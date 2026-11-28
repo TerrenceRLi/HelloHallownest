@@ -91,6 +91,10 @@ namespace HelloHallownest
                 yield return SurveyStep(report, "16_survey_tunnel_outside", "146 13 176 26 7 1");
                 yield return Shot(report, "17_tunnel_inside_again", 159f, 20.5f, 1.5f);
                 yield return SurveyStep(report, "18_survey_tunnel_inside", "149 17 171 23 7 1");
+                // leaving through the left end, mid-fade
+                yield return Shot(report, "19a_leaving_left", 151.2f, 18.4f, 0.2f);
+                yield return Shot(report, "19b_leaving_left", 151.2f, 18.4f, 0.25f);
+                yield return Shot(report, "19c_leaving_left", 151.2f, 18.4f, 0.3f);
             }
             else report.AppendLine("tunnel: not built");
 

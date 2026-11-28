@@ -55,6 +55,7 @@ namespace HelloHallownest
         private readonly List<Renderer> hiddenMasks = new();           // the chest room's secret mask, off while inside
         private SpriteRenderer dimmer;                                  // darkens even the Knight's own light
         private Sprite shadeSprite;
+        private readonly List<(SpriteRenderer r, Color c)> artSprites = new();   // faded with the transition
         private readonly List<Collider2D> replaced = new();          // original terrain colliders we cut (disabled)
         private readonly List<(MeshFilter mf, int[][] tris)> meshes = new();   // rock mesh chunks + their original triangles
         private readonly List<(Renderer r, Color c)> hiddenRoomArt = new();   // faded out while the tunnel is shown
@@ -335,19 +336,36 @@ namespace HelloHallownest
             Drips(root.transform, "Ceiling Drips Front 2", 1.8f, 57, hanging: true, z: -0.45f, order: 61, thickness: 1.6f);
             Drips(root.transform, "Floor Spikes Front", 1.6f, 33, hanging: false, z: -0.4f, order: 60, thickness: 2.0f, density: 3.0f);
             Drips(root.transform, "Floor Spikes Front 2", 1.1f, 71, hanging: false, z: -0.45f, order: 61, thickness: 1.4f);
-            // A few huge ones: long fat drips reaching past the Knight's head, and big rock silhouettes.
-            Drips(root.transform, "Huge Drips", 2.75f, 91, hanging: true, z: -0.6f, order: 62, thickness: 5.5f, density: 0.35f);
-            Drips(root.transform, "Huge Spikes", 1.9f, 97, hanging: false, z: -0.6f, order: 62, thickness: 5f, density: 0.25f);
-            BigRock(root.transform, "rocks_FG_114", 156.2f, 3.4f, Floor + 1.0f, flip: false);
-            BigRock(root.transform, "rocks_FG_112", 161.6f, 3.0f, Floor + 0.9f, flip: true);
-            BigRock(root.transform, "rocks_FG_114", 159.0f, 2.6f, Ceiling + 0.2f, flip: true, hanging: true);
+            // A few huge ones scattered at random spots, heights and tilts, and big rock silhouettes of
+            // different sizes on the floor - nothing lined up.
+            var rnd = new System.Random(1234);
+            float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
+            for (int i = 0; i < 6; i++)
+            {
+                bool hanging = i % 3 != 2;
+                float x = R(Mouth + 0.8f, (hanging ? NotchEnd : floorEnd) - 1.5f);
+                var go = new GameObject(hanging ? "Huge Drip" : "Huge Spike");
+                go.transform.SetParent(root.transform);
+                float w = R(0.9f, 1.8f), h = hanging ? R(1.6f, 2.8f) : R(1.0f, 1.8f);
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = HiddenCave.MakeSpikeSprite(w, h, 300 + i, hanging, thickness: R(3.5f, 6f), density: 1.2f);
+                sr.sortingOrder = 62;
+                float y = hanging ? Ceiling + R(0.1f, 0.45f) - h : Floor - R(0.35f, 0.6f);
+                go.transform.position = new Vector3(x, y, R(-0.7f, -0.5f));
+                go.transform.rotation = Quaternion.Euler(0, 0, R(-9f, 9f));
+            }
+            BigRock(root.transform, "rocks_FG_114", 155.6f, 3.6f, Floor + 1.15f, flip: false, tilt: -4f);
+            BigRock(root.transform, "rocks_FG_112", 159.1f, 2.1f, Floor + 0.5f, flip: true, tilt: 6f);
+            BigRock(root.transform, "rocks_FG_112", 162.2f, 3.1f, Floor + 0.95f, flip: false, tilt: 3f);
+            artSprites.Clear();
+            foreach (var sr in root.GetComponentsInChildren<SpriteRenderer>(true)) artSprites.Add((sr, sr.color));
             log.Log($"Secret tunnel: art copied ({bg} background, {floor} floor sprites; example floor y={exFloor:F2})");
             return root;
         }
 
         // One of King's Pass's own foreground rock silhouettes, scaled to `width` and placed by its drawn
         // bounds (standing with its top at `edge`, or hanging upside-down from the ceiling at `edge`).
-        private void BigRock(Transform parent, string name, float x, float width, float edge, bool flip, bool hanging = false)
+        private void BigRock(Transform parent, string name, float x, float width, float edge, bool flip, bool hanging = false, float tilt = 0f)
         {
             var src = SceneQuery.Find(scene, "_Scenery/" + name)?.GetComponent<SpriteRenderer>();
             if (src == null || src.sprite == null) { log.LogWarn($"Secret tunnel: rock '{name}' not found"); return; }
@@ -367,6 +385,7 @@ namespace HelloHallownest
             Bounds b = r.bounds;
             float dy = hanging ? edge - b.max.y + (b.size.y * 0.45f) : edge - b.max.y;   // hanging: mostly inside the ceiling
             go.transform.position = new Vector3(x - b.center.x, dy, -0.6f);
+            go.transform.rotation = Quaternion.Euler(0, 0, tilt);
         }
 
         private static void Copy(SpriteRenderer sr, Transform parent, Vector3 delta, float brightness)
@@ -387,17 +406,30 @@ namespace HelloHallownest
             n.sortingOrder = sr.sortingOrder + ArtOrderShift;
         }
 
+        // A row of drips (hanging) or spikes (standing) along the tunnel, built from uneven segments with
+        // their own offsets, lengths and slight tilts, so the row doesn't read as one straight band.
         private void Drips(Transform parent, string name, float height, int seed, bool hanging, float z, int order,
                            float thickness = 1f, float density = 4.5f)
         {
-            float x0 = Mouth - 0.6f, x1 = hanging ? NotchEnd + 0.6f : floorEnd + 0.4f;
-            float edgeY = hanging ? Ceiling + 0.15f : Floor - 0.35f;
-            var go = new GameObject(name);
-            go.transform.SetParent(parent);
-            go.transform.position = new Vector3(x0, hanging ? edgeY - height : edgeY, z);
-            var r = go.AddComponent<SpriteRenderer>();
-            r.sprite = HiddenCave.MakeSpikeSprite(x1 - x0, height, seed, hanging, thickness, density);
-            r.sortingOrder = order;
+            float x0 = Mouth, x1 = hanging ? NotchEnd + 0.6f : floorEnd;   // not past the mouth: it would show in the room
+            var rnd = new System.Random(seed * 7919);
+            float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
+            int part = 0;
+            for (float x = x0; x < x1; part++)
+            {
+                float w = Mathf.Min(R(1.6f, 3.6f), x1 - x);
+                if (w < 0.4f) break;
+                float h = height * R(0.7f, 1.2f);
+                float edgeY = hanging ? Ceiling + R(0.1f, 0.45f) : Floor - R(0.25f, 0.5f);
+                var go = new GameObject($"{name} {part}");
+                go.transform.SetParent(parent);
+                go.transform.position = new Vector3(x - 0.2f, hanging ? edgeY - h : edgeY, z + R(-0.05f, 0.05f));
+                go.transform.rotation = Quaternion.Euler(0, 0, R(-3f, 3f));
+                var r = go.AddComponent<SpriteRenderer>();
+                r.sprite = HiddenCave.MakeSpikeSprite(w + 0.4f, h, seed * 31 + part, hanging, thickness, density);
+                r.sortingOrder = order;
+                x += w;
+            }
         }
 
         // ---------- Darkness (like Deepnest's dark rooms) ----------
@@ -599,10 +631,13 @@ namespace HelloHallownest
             foreach (var m in hiddenMasks) if (m && m.enabled != show) m.enabled = show;
         }
 
+        // Entering: the room's rock art fades late, under the darkness (it hides the square tile mesh).
+        // Leaving: it comes back first, before anything else changes.
         private void FadeRoomArt(float k)
         {
+            float gone = revealed ? Mathf.SmoothStep(0f, 1f, (k - 0.3f) / 0.55f) : Mathf.SmoothStep(0f, 1f, (k - 0.8f) / 0.2f);
             foreach (var (r, c) in hiddenRoomArt)
-                if (r is SpriteRenderer sr) sr.color = new Color(c.r, c.g, c.b, c.a * (1f - Mathf.SmoothStep(0f, 1f, (k - 0.3f) / 0.55f)));   // mostly under the darkness, so the square rock tiles it covers don't show
+                if (r is SpriteRenderer sr) sr.color = new Color(c.r, c.g, c.b, c.a * (1f - gone));
         }
 
         // ---------- Every frame ----------
@@ -663,6 +698,11 @@ namespace HelloHallownest
             float k = Mathf.SmoothStep(0f, 1f, phase);
             foreach (var panel in outsidePanels) panel.color = new Color(0, 0, 0, k);
             FadeRoomArt(k);
+            // The tunnel's own art fades with it too, so its black drips and rocks don't sit over the
+            // returning room art when you leave.
+            // the tunnel's art: in after the shades on entering; gone first on leaving
+            float artK = revealed ? Mathf.SmoothStep(0f, 1f, (phase - 0.6f) / 0.4f) : Mathf.SmoothStep(0f, 1f, (phase - 0.85f) / 0.15f);
+            foreach (var (ar, ac) in artSprites) if (ar) ar.color = new Color(ac.r, ac.g, ac.b, ac.a * artK);
             ShowMasks(!(revealed && phase >= 0.999f));
             if (swapped)
             {
