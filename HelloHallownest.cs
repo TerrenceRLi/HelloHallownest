@@ -15,7 +15,9 @@ namespace HelloHallownest
         public static GlobalSettings Settings { get; private set; } = new();
 
         private int swings;
+        private bool inGameplay;   // true while in a gameplay room (not menus/cutscenes)
         private ScreenMessage screenMessage;
+        private SwingCounter swingCounter;
 
         public HelloHallownest() : base("Hello Hallownest") { }
 
@@ -39,10 +41,16 @@ namespace HelloHallownest
             Log("Hello Hallownest!");
 
             screenMessage = ScreenMessage.Create();
+            swingCounter = new SwingCounter();
+            // If re-enabled mid-game via the toggle, pick up where we are.
+            inGameplay = IsGameplayScene(USceneManager.GetActiveScene().name);
+            swingCounter.SetCount(swings);
             ApplySettings();
 
             ModHooks.AttackHook += OnAttack;
             ModHooks.SoulGainHook += OnSoulGain;
+            ModHooks.AfterSavegameLoadHook += OnSaveLoaded;
+            ModHooks.NewGameHook += OnNewGame;
             USceneManager.activeSceneChanged += OnSceneChanged;
         }
 
@@ -51,11 +59,15 @@ namespace HelloHallownest
         {
             ModHooks.AttackHook -= OnAttack;
             ModHooks.SoulGainHook -= OnSoulGain;
+            ModHooks.AfterSavegameLoadHook -= OnSaveLoaded;
+            ModHooks.NewGameHook -= OnNewGame;
             USceneManager.activeSceneChanged -= OnSceneChanged;
 
             if (screenMessage != null)
                 UnityEngine.Object.Destroy(screenMessage.gameObject);
             screenMessage = null;
+            swingCounter?.Destroy();
+            swingCounter = null;
             Instance = null;
         }
 
@@ -64,11 +76,23 @@ namespace HelloHallownest
         {
             if (screenMessage != null)
                 screenMessage.SetFontSize(Settings.FontSize);
+            swingCounter?.SetVisible(Settings.ShowSwingCounter && inGameplay);
+        }
+
+        // The counter is per play session: it restarts when a save is loaded or a new game starts.
+        private void OnSaveLoaded(SaveGameData _) => ResetSwings();
+        private void OnNewGame() => ResetSwings();
+
+        private void ResetSwings()
+        {
+            swings = 0;
+            swingCounter?.SetCount(0);
         }
 
         private void OnAttack(GlobalEnums.AttackDirection direction)
         {
             swings++;
+            swingCounter?.SetCount(swings);
             if (Settings.LogSwings)
                 Log($"Nail swing #{swings} ({direction})");
         }
@@ -88,7 +112,10 @@ namespace HelloHallownest
         {
             Log($"Entered scene: {to.name}");
 
-            if (!Settings.ShowRoomMessage || !IsGameplayScene(to.name))
+            inGameplay = IsGameplayScene(to.name);
+            swingCounter?.SetVisible(Settings.ShowSwingCounter && inGameplay);
+
+            if (!Settings.ShowRoomMessage || !inGameplay)
                 return;
 
             string message = Settings.MessageText;
