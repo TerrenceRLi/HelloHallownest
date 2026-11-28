@@ -17,7 +17,9 @@ DOTNET="/mnt/c/Program Files/dotnet/dotnet.exe"
 SLOT="${SLOT:-1}"
 TIMEOUT="${TIMEOUT:-300}"
 
-running() { tasklist.exe 2>/dev/null | grep -qi "hollow_knight.exe"; }
+# Read tasklist's whole output first: `tasklist | grep -q` + pipefail reports failure on a match
+# (grep -q exits early, tasklist gets SIGPIPE), which made the game look like it never started.
+running() { local out; out="$(tasklist.exe /FI "IMAGENAME eq ${1:-hollow_knight.exe}" 2>/dev/null || true)"; [[ "${out,,}" == *"${1:-hollow_knight.exe}"* ]]; }
 
 if running; then
     echo "Hollow Knight is already running - close it first." >&2
