@@ -18,6 +18,9 @@ namespace HelloHallownest
         private static readonly int[] FontSizes = { 36, 48, 64 };
         private static readonly string[] FontSizeNames = { "Small", "Medium", "Large" };
 
+        private static readonly int[] Slots = { 0, 1, 2, 3, 4 };
+        private static readonly string[] SlotNames = { "Off", "1", "2", "3", "4" };
+
         private static readonly float[] SoulMultipliers = { 1f, 1.5f, 2f, 3f };
         private static readonly string[] SoulNames = { "Normal", "1.5x", "2x", "3x" };
 
@@ -52,6 +55,21 @@ namespace HelloHallownest
 
             entries.Add(Bool("Secret room door", "Door on the big King's Pass platform leading to an empty room (needs platforms on)",
                 () => gs.AddSecretRoom, v => gs.AddSecretRoom = v, onChanged));
+
+            entries.Add(Bool("Hidden cave", "Breakable wall left of the geo rock hiding a cave with a 100-geo chest (next time you enter)",
+                () => gs.AddHiddenCave, v => gs.AddHiddenCave = v, onChanged));
+
+            entries.Add(Bool("Reset hidden cave each visit", "Testing: the wall is unbroken and the chest closed again every time you enter",
+                () => gs.ResetHiddenCave, v => gs.ResetHiddenCave = v, onChanged));
+
+            entries.Add(Bool("Dev: photo tour", "On entering King's Pass, auto-tour the hidden cave and save screenshots (takes control for ~20s)",
+                () => gs.PhotoTour, v => gs.PhotoTour = v, onChanged));
+
+            entries.Add(Choice("Dev: auto-load save", "At the main menu, load this save slot by itself (once per game launch)",
+                SlotNames, Slots, 0, () => gs.AutoLoadSlot, v => gs.AutoLoadSlot = v, onChanged));
+
+            entries.Add(Bool("Dev: quit after tour", "Quit the game (without saving) when the photo tour finishes",
+                () => gs.QuitAfterTour, v => gs.QuitAfterTour = v, onChanged));
 
             entries.Add(Choice("Soul per hit", "Multiplies soul gained from nail hits (stacks with Soul Catcher/Eater)",
                 SoulNames, SoulMultipliers, 2, () => gs.SoulMultiplier, v => gs.SoulMultiplier = v, onChanged));

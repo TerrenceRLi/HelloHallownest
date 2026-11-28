@@ -21,6 +21,8 @@ namespace HelloHallownest
         private VengeflySpawner vengeflySpawner;
         private PlatformPlacer platformPlacer;
         private SecretRoom secretRoom;
+        private HiddenCave hiddenCave;
+        private DevPhotoTour photoTour;
 
         public HelloHallownest() : base("Hello Hallownest") { }
 
@@ -45,8 +47,12 @@ namespace HelloHallownest
             names.AddRange(VengeflySpawner.PreloadNames);
             names.AddRange(PlatformPlacer.PreloadNames);
             names.AddRange(SecretRoom.PreloadNames);
+            names.AddRange(HiddenCave.PreloadNames);
             return names;
         }
+
+        // Developer scene scan (see DevDump.cs); returns nothing when DevDump.Enabled is false.
+        public override (string, System.Func<System.Collections.IEnumerator>)[] PreloadSceneHooks() => DevDump.Hooks;
 
         // Runs once at startup with the preloaded objects. When re-enabled via the toggle the API
         // calls Initialize() without preloads, so we keep the spawner from the first call.
@@ -58,6 +64,7 @@ namespace HelloHallownest
             {
                 platformPlacer = new PlatformPlacer(preloadedObjects, this);
                 secretRoom = new SecretRoom(preloadedObjects, this);
+                hiddenCave = new HiddenCave(preloadedObjects, this);
             }
             Initialize();
         }
@@ -82,6 +89,10 @@ namespace HelloHallownest
             ModHooks.HeroUpdateHook += OnHeroUpdate;
             USceneManager.activeSceneChanged += OnSceneChanged;
             On.HeroController.FinishedEnteringScene += OnFinishedEnteringScene;
+
+            // With many mods, loading can finish after the main menu is already showing.
+            if (USceneManager.GetActiveScene().name == "Menu_Title")
+                DevPhotoTour.OnMainMenu(this);
             On.GameManager.BeginSceneTransition += OnBeginSceneTransition;
         }
 
@@ -146,6 +157,9 @@ namespace HelloHallownest
         // handy for choosing where to put platforms or spawn enemies.
         private void OnHeroUpdate()
         {
+            if (Settings.AddHiddenCave)
+                hiddenCave?.Update(HeroController.instance);
+
             if (!UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.P))
                 return;
             var pos = HeroController.instance.transform.position;
@@ -171,18 +185,28 @@ namespace HelloHallownest
         {
             orig(self, setHazardMarker, preventRunBob);
 
+            if (Settings.PhotoTour && Settings.AddHiddenCave && USceneManager.GetActiveScene().name == HiddenCave.Scene && hiddenCave != null)
+            {
+                photoTour ??= new DevPhotoTour(hiddenCave, this, screenMessage);
+                photoTour.Start();
+            }
+
             if (!Settings.SpawnVengefly || vengeflySpawner == null)
                 return;
             if (USceneManager.GetActiveScene().name != VengeflySpawner.TargetScene)
                 return;
 
             var enemy = vengeflySpawner.Spawn(self.transform.position);
+            enemy.SetActive(!Settings.PhotoTour);   // keep it out of the photos
             Log($"Spawned Vengefly at {enemy.transform.position} (Knight at {self.transform.position})");
         }
 
         private void OnSceneChanged(Scene from, Scene to)
         {
             Log($"Entered scene: {to.name}");
+
+            if (to.name == "Menu_Title")
+                DevPhotoTour.OnMainMenu(this);
 
             inGameplay = IsGameplayScene(to.name);
             swingCounter?.SetVisible(Settings.ShowSwingCounter && inGameplay);
@@ -200,6 +224,11 @@ namespace HelloHallownest
             }
 
             secretRoom?.OnSceneChanged(to);
+
+            if (Settings.AddHiddenCave)
+                hiddenCave?.OnSceneChanged(to, Settings.ResetHiddenCave || Settings.PhotoTour);   // the tour always starts with the wall intact
+            else
+                CaveCamera.Active = false;
 
             if (!Settings.ShowRoomMessage || !inGameplay)
                 return;
