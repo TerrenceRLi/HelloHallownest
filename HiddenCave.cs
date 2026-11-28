@@ -416,6 +416,7 @@ namespace HelloHallownest
             ("rocks_FG_112",  2.0f, 4.0f, 11.5f, false),
         };
         private const float MoundZ = -0.3f;   // in front of the Knight, close to z = 0 so parallax stays small
+        private const int MoundSortingOrder = 50;
 
         private void AddTunnelMounds(UScene scene, Transform parent)
         {
@@ -434,7 +435,9 @@ namespace HelloHallownest
                 r.color = src.color;
                 r.flipX = flip ^ src.flipX;
                 r.sortingLayerID = src.sortingLayerID;
-                r.sortingOrder = src.sortingOrder;
+                // Draw in front of all the copied cave art: HK sprite materials don't reliably sort by depth
+                // against each other, so the example's floor stones showed through the mounds.
+                r.sortingOrder = MoundSortingOrder;
 
                 // Scale the sprite to the wanted width, then place it by its drawn bounds.
                 Vector2 size = src.sprite.bounds.size;
