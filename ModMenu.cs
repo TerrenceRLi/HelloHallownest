@@ -50,6 +50,9 @@ namespace HelloHallownest
             entries.Add(Bool("King's Pass platforms", "Add floating platforms near the start of King's Pass (next time you enter)",
                 () => gs.AddPlatforms, v => gs.AddPlatforms = v, onChanged));
 
+            entries.Add(Bool("Secret room door", "Door on the big King's Pass platform leading to an empty room (needs platforms on)",
+                () => gs.AddSecretRoom, v => gs.AddSecretRoom = v, onChanged));
+
             entries.Add(Choice("Soul per hit", "Multiplies soul gained from nail hits (stacks with Soul Catcher/Eater)",
                 SoulNames, SoulMultipliers, 2, () => gs.SoulMultiplier, v => gs.SoulMultiplier = v, onChanged));
 

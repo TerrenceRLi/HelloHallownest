@@ -20,6 +20,7 @@ namespace HelloHallownest
         private SwingCounter swingCounter;
         private VengeflySpawner vengeflySpawner;
         private PlatformPlacer platformPlacer;
+        private SecretRoom secretRoom;
 
         public HelloHallownest() : base("Hello Hallownest") { }
 
@@ -43,6 +44,7 @@ namespace HelloHallownest
             var names = new List<(string, string)>();
             names.AddRange(VengeflySpawner.PreloadNames);
             names.AddRange(PlatformPlacer.PreloadNames);
+            names.AddRange(SecretRoom.PreloadNames);
             return names;
         }
 
@@ -53,7 +55,10 @@ namespace HelloHallownest
             if (preloadedObjects != null && preloadedObjects.ContainsKey(VengeflySpawner.SourceScene))
                 vengeflySpawner = new VengeflySpawner(preloadedObjects);
             if (preloadedObjects != null)
+            {
                 platformPlacer = new PlatformPlacer(preloadedObjects, this);
+                secretRoom = new SecretRoom(preloadedObjects, this);
+            }
             Initialize();
         }
 
@@ -77,6 +82,7 @@ namespace HelloHallownest
             ModHooks.HeroUpdateHook += OnHeroUpdate;
             USceneManager.activeSceneChanged += OnSceneChanged;
             On.HeroController.FinishedEnteringScene += OnFinishedEnteringScene;
+            On.GameManager.BeginSceneTransition += OnBeginSceneTransition;
         }
 
         // Runs when the mod is toggled off. Undo everything Initialize did.
@@ -89,6 +95,7 @@ namespace HelloHallownest
             ModHooks.HeroUpdateHook -= OnHeroUpdate;
             USceneManager.activeSceneChanged -= OnSceneChanged;
             On.HeroController.FinishedEnteringScene -= OnFinishedEnteringScene;
+            On.GameManager.BeginSceneTransition -= OnBeginSceneTransition;
 
             if (screenMessage != null)
                 UnityEngine.Object.Destroy(screenMessage.gameObject);
@@ -147,6 +154,16 @@ namespace HelloHallownest
             screenMessage?.Show($"Position\n<size={Settings.FontSize * 7 / 12}>{where}</size>", 2f);
         }
 
+        // On. hook on GameManager.BeginSceneTransition: runs whenever any door/exit starts a room
+        // change. `info` says where it's going; we may rewrite it before the game acts on it.
+        private void OnBeginSceneTransition(On.GameManager.orig_BeginSceneTransition orig, GameManager self,
+                                            GameManager.SceneLoadInfo info)
+        {
+            if (Settings.AddSecretRoom)
+                secretRoom?.RedirectTransition(self.sceneName, info);
+            orig(self, info);
+        }
+
         // On. hook: wraps the game's own HeroController.FinishedEnteringScene method.
         // We call the original first, then act - by now the Knight is placed in the room.
         private void OnFinishedEnteringScene(On.HeroController.orig_FinishedEnteringScene orig,
@@ -174,16 +191,23 @@ namespace HelloHallownest
             // anything we Instantiate belongs to it and is cleaned up when we leave.
             if (Settings.AddPlatforms && to.name == PlatformPlacer.TargetScene && platformPlacer is { Ready: true })
             {
-                platformPlacer.PlaceAll();
-                Log($"Placed {platformPlacer.Count} platforms in {to.name}");
+                var bigTop = platformPlacer.PlaceAll();
+                Log($"Placed platforms in {to.name}");
+
+                // The door stands centered on the big platform.
+                if (Settings.AddSecretRoom && bigTop is UnityEngine.Vector2 top && secretRoom is { Ready: true })
+                    secretRoom.PlaceDoor(top.x, top.y);
             }
+
+            secretRoom?.OnSceneChanged(to);
 
             if (!Settings.ShowRoomMessage || !inGameplay)
                 return;
 
             string message = Settings.MessageText;
+            string roomName = secretRoom is { InSecretRoom: true } ? "Secret Room" : to.name;
             if (Settings.ShowRoomName)
-                message += $"\n<size={Settings.FontSize * 7 / 12}>{to.name}</size>";
+                message += $"\n<size={Settings.FontSize * 7 / 12}>{roomName}</size>";
 
             screenMessage.Show(message, Settings.MessageSeconds);
         }

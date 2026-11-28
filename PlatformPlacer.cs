@@ -4,59 +4,92 @@ using UnityEngine;
 
 namespace HelloHallownest
 {
-    // Adds extra floating platforms to King's Pass by copying one of the room's own platforms.
-    // Same preload technique as VengeflySpawner; path from The Glimmering Realm mod (Prefabs.cs).
+    // Adds extra floating platforms to King's Pass by copying existing platforms (preload technique).
+    // Paths from The Glimmering Realm mod (Prefabs.cs): SMALL_PLATFORM and LARGE_PLATFORM.
     public class PlatformPlacer
     {
-        public const string SourceScene = "Tutorial_01";
-        public const string SourcePath = "_Scenery/plat_float_17";
-
         public const string TargetScene = "Tutorial_01";
 
+        private const string SmallScene = "Tutorial_01";
+        private const string SmallPath = "_Scenery/plat_float_17";
+        private const string LargeScene = "Crossroads_01";
+        private const string LargePath = "_Scenery/plat_float_07";
+
         // Absolute room coordinates (Unity units). The Knight arrives at about (35.5, 11.4) when a
-        // save is loaded in King's Pass; these make a staircase up and to the right of that spot.
-        // Press P in-game to see your current position if you want to move them.
-        private static readonly Vector2[] Positions =
+        // save is loaded in King's Pass. Press P in-game to see your current position.
+        private static readonly Vector2[] SmallPositions =
         {
             new(40f, 14.5f),
             new(45f, 18f),
-            new(50f, 21.5f),
         };
 
-        public static List<(string, string)> PreloadNames => new() { (SourceScene, SourcePath) };
+        // The big platform: its left edge and top surface (world units). It sits up-LEFT of the
+        // second small platform, in open air: the King's Pass rock wall starts at about x = 49
+        // at this height (seen with DebugMod hitboxes), and the platform is 3.8 wide.
+        private const float LargeLeftEdge = 39.5f;
+        private const float LargeTop = 22f;
 
-        private readonly GameObject template;
+        public static List<(string, string)> PreloadNames => new() { (SmallScene, SmallPath), (LargeScene, LargePath) };
 
-        public bool Ready => template != null;
+        private readonly GameObject small;
+        private readonly GameObject large;
+        private readonly Loggable log;
+
+        public bool Ready => small != null || large != null;
 
         public PlatformPlacer(Dictionary<string, Dictionary<string, GameObject>> preloaded, Loggable log)
         {
-            if (preloaded.TryGetValue(SourceScene, out var objects) && objects.TryGetValue(SourcePath, out var go))
-            {
-                template = go;
-                // Diagnostics: a platform the Knight can stand on needs a 2D collider on a terrain layer.
-                var col = go.GetComponentInChildren<Collider2D>(true);
-                log.Log($"Platform template ready: collider={(col ? col.GetType().Name : "none")}, " +
-                        $"layer={(col ? LayerMask.LayerToName(col.gameObject.layer) : "-")}");
-            }
-            else
-            {
-                log.LogWarn($"Platform '{SourcePath}' not found in {SourceScene}; platforms disabled");
-            }
+            this.log = log;
+            small = Get(preloaded, SmallScene, SmallPath);
+            large = Get(preloaded, LargeScene, LargePath);
         }
 
-        public void PlaceAll()
+        // Places all platforms. Returns the big platform's top-center (for the door), or null.
+        public Vector2? PlaceAll()
         {
-            if (!Ready) return;
-            foreach (var p in Positions)
+            if (small != null)
+                foreach (var p in SmallPositions)
+                    Spawn(small, new Vector3(p.x, p.y, small.transform.position.z), "HelloHallownest Platform");
+
+            if (large == null)
+                return null;
+
+            // Spawn, measure its collider, then shift it so its left edge / top land where we want.
+            GameObject big = Spawn(large, new Vector3(0, 0, large.transform.position.z), "HelloHallownest Big Platform");
+            Physics2D.SyncTransforms();
+            var col = big.GetComponentInChildren<Collider2D>();
+            if (col == null)
             {
-                GameObject plat = Object.Instantiate(template, new Vector3(p.x, p.y, template.transform.position.z),
-                                                     template.transform.rotation);
-                plat.name = "HelloHallownest Platform";
-                plat.SetActive(true);
+                log.LogWarn("Big platform has no collider");
+                return null;
             }
+            Bounds b = col.bounds;
+            big.transform.position += new Vector3(LargeLeftEdge - b.min.x, LargeTop - b.max.y, 0);
+            Physics2D.SyncTransforms();
+            b = col.bounds;
+            log.Log($"Big platform: x {b.min.x:F1}..{b.max.x:F1}, top {b.max.y:F1} (size {b.size.x:F1} x {b.size.y:F1})");
+            return new Vector2(b.center.x, b.max.y);
         }
 
-        public int Count => Positions.Length;
+        private GameObject Get(Dictionary<string, Dictionary<string, GameObject>> preloaded, string scene, string path)
+        {
+            if (preloaded.TryGetValue(scene, out var objects) && objects.TryGetValue(path, out var go) && go != null)
+            {
+                var col = go.GetComponentInChildren<Collider2D>(true);
+                log.Log($"Platform template {scene}/{path}: collider={(col ? col.GetType().Name : "none")}, " +
+                        $"layer={(col ? LayerMask.LayerToName(col.gameObject.layer) : "-")}");
+                return go;
+            }
+            log.LogWarn($"Platform '{path}' not found in {scene}");
+            return null;
+        }
+
+        private static GameObject Spawn(GameObject template, Vector3 position, string name)
+        {
+            GameObject plat = Object.Instantiate(template, position, template.transform.rotation);
+            plat.name = name;
+            plat.SetActive(true);
+            return plat;
+        }
     }
 }

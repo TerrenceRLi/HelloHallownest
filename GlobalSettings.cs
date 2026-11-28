@@ -14,6 +14,7 @@ namespace HelloHallownest
         public bool ShowSwingCounter = true;
         public bool SpawnVengefly = true;      // extra Vengefly at the start of King's Pass
         public bool AddPlatforms = true;       // extra floating platforms in King's Pass (applies on next room entry)
+        public bool AddSecretRoom = true;      // door on the big platform -> empty Sly's room (needs AddPlatforms)
         public string MessageText = "Hello Hallownest!";
     }
 }
