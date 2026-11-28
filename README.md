@@ -59,3 +59,10 @@ Close the game before building. Then launch the game and check
   (`tools/hk-survey.sh`). The photo tour includes one of the hidden cave (`09_survey_cave.png`).
 - **Dev safety** (`DevSafety.cs`): while the bridge or photo tour is on, the game never saves and the
   Knight takes no damage (an unattended session once let a Vengefly kill the Knight and the death was saved).
+
+## Agent skill
+
+`skill/hollow-knight-modding/` is an agent skill with what was learned building this mod (setup,
+API patterns, recipes, rendering fixes, the dev loop). This repo holds the main version; after editing
+it, run `tools/sync-skill.sh` to copy it into the game folder for Claude Code (`.claude/skills/`),
+Codex (`.codex/skills/`) and Antigravity (`.agents/skills/`).

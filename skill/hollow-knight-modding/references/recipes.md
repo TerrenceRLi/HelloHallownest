@@ -1,0 +1,54 @@
+# Recipes (all implemented in HelloHallownest - read the named file for full code)
+
+## Spawn a copied enemy - `VengeflySpawner.cs`
+Preload it (`("Tutorial_01", "_Enemies/Buzzer 2")`; enemy paths in data-sources.md), remove/re-id its
+`PersistentBoolItem` (else killing the copy marks the original dead, or the copy vanishes), and
+`Instantiate` + `SetActive(true)` from `On.HeroController.FinishedEnteringScene` (the Knight is placed by then).
+
+## Add platforms / any static scenery - `PlatformPlacer.cs`, `layout.json`
+Copy an existing object (`Tutorial_01 "_Scenery/plat_float_17"`, `Crossroads_01 "_Scenery/plat_float_07"`):
+it keeps art + collider on the Terrain layer. Position by measuring `Collider2D.bounds` after activation
+(`Physics2D.SyncTransforms()`), then shift. For pure placement prefer `layout.json` `clone` entries.
+
+## Door to another room - `SecretRoom.cs`
+- Copy a door that is **always open** (`Crossroads_04 "_Transition Gates/door_charmshop"`); Dirtmouth doors
+  are gated by save flags (`slyRescued`, `openedTownBuilding`...).
+- Name the copy before `SetActive` - the name is the entry gate for the return trip.
+- Redirect in `On.GameManager.BeginSceneTransition(orig, self, info)`: rewrite `info.SceneName` /
+  `info.EntryGateName` (ItemChanger's approach), e.g. copied door -> `Room_shop[left1]`, and that room's
+  exit -> back to your door, only while a flag says the player came through your door.
+- Empty a reused room on arrival (Sly's room: destroy `_NPCs`, `Shop Menu`, `Sly Shop`).
+
+## Breakable wall + hidden area - `HiddenCave.cs`
+- Wall: `Cliffs_01 "Breakable Wall"` (FSM `breakable_wall_v2`); delete its `Masks`/`Camera Locks`
+  children, mirror with negative `localScale.x` if its face points the wrong way, re-id its PBI. It's
+  broken when inactive or its collider is disabled; hide its leftover stub sprite afterwards.
+- Tunnel: rewrite the room chunk's EdgeCollider2D outline (split into two chains around the gap) and,
+  only when the wall breaks, remove the chunk mesh's triangles inside the tunnel.
+- Area beyond the map edge: copy another cave's terrain edges (clip segments to a rect, shift), its
+  sprites (skip secret-shade sprites: names with "msk"/"mask" or an `unmasker` FSM), and its tile-map
+  rock mesh triangles (with uvs) - shifted by one offset so its corridor lines up with your tunnel.
+- Hide it: move the left black border out of the way, then add your own black panels (z≈0, queue 4000)
+  above/below/left, plus a soft-edged "cave shade" (hidden until the Knight is inside) and an "outside
+  shade" over the room (while inside). Two thresholds (reveal/hide) avoid flicker.
+- Cover the seam with black foreground drips/spikes and two of the room's foreground rock mounds
+  (`_Scenery/rocks_FG_114`, `rocks_FG_112`, high `sortingOrder`).
+- Camera: `CaveCamera.cs` eases the camera past the 14.6 limit in a LateUpdate postfix while the Knight
+  is in the opened area; add a copy of the room's CameraLockArea over the cave to keep vertical framing.
+
+## Chest with custom geo - `HiddenCave.MakeGeoChest`
+Copy `Tutorial_01 "_Props/Chest"` and **destroy its `Item` children** (it holds Fury of the Fallen). After
+activation set `Chest Control` vars `Geo Chest`=true, `Geo Large/Med/Small`, and the `Spawn Items` state's
+`FlingObjectsFromGlobalPool.spawnMin/Max` by prefab name. 2 large + 8 medium + 10 small = 100. Place it by
+its renderer's bottom (its hitbox reaches lower than the art). Re-id its PBI.
+
+## Gameplay value change - `HelloHallownest.OnSoulGain`
+`ModHooks.SoulGainHook += amount => Mathf.RoundToInt(amount * multiplier)` (11 normal, 6 into reserve
+vessels, after Soul Catcher/Eater).
+
+## On-screen text / HUD label - `ScreenMessage.cs`, `SwingCounter.cs`
+CanvasUtil canvas per element (a CanvasGroup fade affects the whole canvas), `Outline` component for
+readability, hide outside gameplay scenes (`Menu_`, `Cinematic_`, `Quit_To_Menu`...).
+
+## Settings page - `ModMenu.cs`, `GlobalSettings.cs`
+Bool/choice helpers mapping values to option indexes; call an "apply settings" callback from each saver.
