@@ -86,7 +86,8 @@ namespace HelloHallownest
                 yield return Shot(report, "13_tunnel_end", 163.5f, 20.5f, 1.5f);
                 report.AppendLine("tunnel right wall: " + (tunnel.BreakWall(right: true) ? "Break" : "FAILED"));
                 yield return Shot(report, "14_tunnel_exit", 163.5f, 20.5f, 2.0f);
-                yield return Shot(report, "15_chest_room", 167.5f, 21f, 2.5f);   // drops through the exit hole
+                yield return Shot(report, "15a_leaving", 167.5f, 21f, 0.3f);    // mid-fade while dropping out
+                yield return Shot(report, "15_chest_room", 167.5f, 15.5f, 2.2f);
                 yield return SurveyStep(report, "16_survey_tunnel_outside", "146 13 176 26 7 1");
                 yield return Shot(report, "17_tunnel_inside_again", 159f, 20.5f, 1.5f);
                 yield return SurveyStep(report, "18_survey_tunnel_inside", "149 17 171 23 7 1");

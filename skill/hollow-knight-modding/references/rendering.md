@@ -22,4 +22,8 @@ renderQueue; `box X0 Y0 X1 Y1 sprites` lists everything drawn in an area. Then s
 | Part of a new area black until the Knight reaches some x | A neighbouring secret room's mask (`mask_container/*remask*` trigger + shade sprites at negative z, so their edge also shifts with parallax) | Usually fine (reveals as you go); or move/shrink its trigger |
 | A black overlay must darken art but not the Knight | queue-4000 overlays cover everything | Sprites/Default overlay at the normal queue, same sorting layer as the art, `sortingOrder` between the art (shifted down, e.g. -20) and the Knight (0) |
 | Hard black edges around a revealed area | Solid rect panels | Solid panels further out + 1-2 unit gradient strips (64x64 fade sprites) at the edges; at open ends put the fade inside the area |
+| Darker stacked rectangles while shades fade | Several semi-transparent panels overlap (alpha multiplies where they stack) | One generated texture for the soft area + non-overlapping solid panels around it, all faded by the same colour alpha |
+| Square blocks appear while room art fades | The leafy art hides the tile mesh's square corners | Fade that art late (under the darkness), not early |
+| "Darkest" still too bright | Darkness level 2 is the game's maximum and keeps a lit circle | Add a large radial dim disc (Sprites/Default, queue 5000) that follows the Knight, ~55% at the centre |
+| A neighbouring secret room's mask darkens part of your area | Its shade sprites overlap it | Disable them only while your area is fully revealed (earlier exposes that room) |
 | Element missing only in some camera positions | You only checked a few fixed shots | `survey` the whole area (contact sheet) |
