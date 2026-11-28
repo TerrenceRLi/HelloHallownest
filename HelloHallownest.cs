@@ -19,6 +19,7 @@ namespace HelloHallownest
         private ScreenMessage screenMessage;
         private SwingCounter swingCounter;
         private VengeflySpawner vengeflySpawner;
+        private PlatformPlacer platformPlacer;
 
         public HelloHallownest() : base("Hello Hallownest") { }
 
@@ -37,7 +38,13 @@ namespace HelloHallownest
 
         // --- Preloading ---
         // Objects listed here are copied out of their rooms at game startup and passed to Initialize.
-        public override List<(string, string)> GetPreloadNames() => VengeflySpawner.PreloadNames;
+        public override List<(string, string)> GetPreloadNames()
+        {
+            var names = new List<(string, string)>();
+            names.AddRange(VengeflySpawner.PreloadNames);
+            names.AddRange(PlatformPlacer.PreloadNames);
+            return names;
+        }
 
         // Runs once at startup with the preloaded objects. When re-enabled via the toggle the API
         // calls Initialize() without preloads, so we keep the spawner from the first call.
@@ -45,6 +52,8 @@ namespace HelloHallownest
         {
             if (preloadedObjects != null && preloadedObjects.ContainsKey(VengeflySpawner.SourceScene))
                 vengeflySpawner = new VengeflySpawner(preloadedObjects);
+            if (preloadedObjects != null)
+                platformPlacer = new PlatformPlacer(preloadedObjects, this);
             Initialize();
         }
 
@@ -65,6 +74,7 @@ namespace HelloHallownest
             ModHooks.SoulGainHook += OnSoulGain;
             ModHooks.AfterSavegameLoadHook += OnSaveLoaded;
             ModHooks.NewGameHook += OnNewGame;
+            ModHooks.HeroUpdateHook += OnHeroUpdate;
             USceneManager.activeSceneChanged += OnSceneChanged;
             On.HeroController.FinishedEnteringScene += OnFinishedEnteringScene;
         }
@@ -76,6 +86,7 @@ namespace HelloHallownest
             ModHooks.SoulGainHook -= OnSoulGain;
             ModHooks.AfterSavegameLoadHook -= OnSaveLoaded;
             ModHooks.NewGameHook -= OnNewGame;
+            ModHooks.HeroUpdateHook -= OnHeroUpdate;
             USceneManager.activeSceneChanged -= OnSceneChanged;
             On.HeroController.FinishedEnteringScene -= OnFinishedEnteringScene;
 
@@ -124,6 +135,18 @@ namespace HelloHallownest
             return boosted;
         }
 
+        // Runs every frame while the Knight exists. Press P to log/show the Knight's position,
+        // handy for choosing where to put platforms or spawn enemies.
+        private void OnHeroUpdate()
+        {
+            if (!UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.P))
+                return;
+            var pos = HeroController.instance.transform.position;
+            string where = $"{USceneManager.GetActiveScene().name} ({pos.x:F1}, {pos.y:F1})";
+            Log($"Knight position: {where}");
+            screenMessage?.Show($"Position\n<size={Settings.FontSize * 7 / 12}>{where}</size>", 2f);
+        }
+
         // On. hook: wraps the game's own HeroController.FinishedEnteringScene method.
         // We call the original first, then act - by now the Knight is placed in the room.
         private void OnFinishedEnteringScene(On.HeroController.orig_FinishedEnteringScene orig,
@@ -146,6 +169,14 @@ namespace HelloHallownest
 
             inGameplay = IsGameplayScene(to.name);
             swingCounter?.SetVisible(Settings.ShowSwingCounter && inGameplay);
+
+            // Room-structure changes go here: the new room is now the active scene, so
+            // anything we Instantiate belongs to it and is cleaned up when we leave.
+            if (Settings.AddPlatforms && to.name == PlatformPlacer.TargetScene && platformPlacer is { Ready: true })
+            {
+                platformPlacer.PlaceAll();
+                Log($"Placed {platformPlacer.Count} platforms in {to.name}");
+            }
 
             if (!Settings.ShowRoomMessage || !inGameplay)
                 return;

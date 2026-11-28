@@ -47,6 +47,9 @@ namespace HelloHallownest
             entries.Add(Bool("King's Pass Vengefly", "Spawn an extra Vengefly next to you when entering King's Pass",
                 () => gs.SpawnVengefly, v => gs.SpawnVengefly = v, onChanged));
 
+            entries.Add(Bool("King's Pass platforms", "Add floating platforms near the start of King's Pass (next time you enter)",
+                () => gs.AddPlatforms, v => gs.AddPlatforms = v, onChanged));
+
             entries.Add(Choice("Soul per hit", "Multiplies soul gained from nail hits (stacks with Soul Catcher/Eater)",
                 SoulNames, SoulMultipliers, 2, () => gs.SoulMultiplier, v => gs.SoulMultiplier = v, onChanged));
 

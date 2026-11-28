@@ -13,6 +13,7 @@ namespace HelloHallownest
         public float SoulMultiplier = 2f;      // 1 = vanilla
         public bool ShowSwingCounter = true;
         public bool SpawnVengefly = true;      // extra Vengefly at the start of King's Pass
+        public bool AddPlatforms = true;       // extra floating platforms in King's Pass (applies on next room entry)
         public string MessageText = "Hello Hallownest!";
     }
 }
