@@ -20,6 +20,8 @@ namespace HelloHallownest
         public bool PhotoTour = false;         // dev: scripted screenshot tour of the hidden cave on entering King's Pass
         public int AutoLoadSlot = 0;           // dev: 1-4 = load this save slot automatically at the main menu (0 = off)
         public bool QuitAfterTour = false;     // dev: quit the game (without saving) when the photo tour finishes
+        public bool DevBridge = false;         // dev: accept commands from tools (HelloHallownest_bridge folder) + hot-reload layout
+        public string LayoutPath = "";         // layout.json to use ("" = the one next to the mod DLL)
         public string MessageText = "Hello Hallownest!";
     }
 }

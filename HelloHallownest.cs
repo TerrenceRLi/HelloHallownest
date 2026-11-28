@@ -90,6 +90,10 @@ namespace HelloHallownest
             USceneManager.activeSceneChanged += OnSceneChanged;
             On.HeroController.FinishedEnteringScene += OnFinishedEnteringScene;
 
+            DevSafety.Install(this);   // no saves / no damage while a developer mode is on
+            if (Settings.DevBridge)
+                DevBridge.Start(this);
+
             // With many mods, loading can finish after the main menu is already showing.
             if (USceneManager.GetActiveScene().name == "Menu_Title")
                 DevPhotoTour.OnMainMenu(this);
@@ -197,7 +201,7 @@ namespace HelloHallownest
                 return;
 
             var enemy = vengeflySpawner.Spawn(self.transform.position);
-            enemy.SetActive(!Settings.PhotoTour);   // keep it out of the photos
+            enemy.SetActive(!DevSafety.Active);   // keep it out of photos and away from the unattended Knight
             Log($"Spawned Vengefly at {enemy.transform.position} (Knight at {self.transform.position})");
         }
 
@@ -224,6 +228,13 @@ namespace HelloHallownest
             }
 
             secretRoom?.OnSceneChanged(to);
+
+            // Data-driven edits from layout.json (after the code-built ones, so it can refer to them).
+            if (IsGameplayScene(to.name))
+            {
+                Layout.Apply(to, this);
+                DevBridge.OnRoomEntered();
+            }
 
             if (Settings.AddHiddenCave)
                 hiddenCave?.OnSceneChanged(to, Settings.ResetHiddenCave || Settings.PhotoTour);   // the tour always starts with the wall intact

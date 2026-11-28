@@ -31,3 +31,23 @@ The build copies `HelloHallownest.dll`/`.pdb` into
 `Hollow Knight\hollow_knight_Data\Managed\Mods\HelloHallownest\`.
 Close the game before building. Then launch the game and check
 `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\ModLog.txt`.
+
+## Developer tools
+
+- **`layout.json`**: data-driven room edits (`clone`, `hide`, `disable`, `move` per room), applied on
+  room entry; reloaded live while the dev bridge is on. Format documented in `Layout.cs`.
+- **Dev bridge** (`DevBridge.cs`, `DevCommands.cs`): with the `DevBridge` setting on, tools send text
+  commands through `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\HelloHallownest_bridge\`.
+  From WSL:
+  - `tools/hk-start.sh` – build, launch the game with the bridge on, auto-load save 1, wait for a room,
+    turn on DebugMod invincibility + hitboxes (`HITBOXES=0` to skip). `LayoutPath` points at this repo's
+    `layout.json`, so edits apply live.
+  - `tools/hk.sh "cmd" ["cmd" ...]` – run commands, print results (`tools/hk.sh help`):
+    `state`, `find X Y [R]`, `box X0 Y0 X1 Y1 [colliders|sprites]`, `inspect PATH`, `tp X Y`,
+    `clone PATH X Y [scale] [flip]`, `move`, `hide`/`show`, `disable`/`enable`, `delete`, `order`, `z`,
+    `layout reload`, `shot [NAME]`, `hitboxes 0|1|2`, `invincible on|off`, `debug DEBUGMOD_FUNCTION`,
+    `pd FIELD [VALUE]`, `quit`. Paths are hierarchy paths; `@id` = a layout clone.
+  - `tools/hk-stop.sh` – quit and restore the settings.
+  - `tools/photo-tour.sh` – unattended photo tour of the hidden cave.
+- **Dev safety** (`DevSafety.cs`): while the bridge or photo tour is on, the game never saves and the
+  Knight takes no damage (an unattended session once let a Vengefly kill the Knight and the death was saved).
