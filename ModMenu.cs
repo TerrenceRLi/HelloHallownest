@@ -1,0 +1,66 @@
+using System;
+using System.Collections.Generic;
+using Modding;
+
+namespace HelloHallownest
+{
+    // Builds the "Hello Hallownest" page in Options > Mods.
+    // Each entry is a row with left/right arrows that cycles through `Values`.
+    // Loader: returns the index to show. Saver: called with the index the player picked.
+    // The API saves GlobalSettings to disk automatically when the menu closes / game quits.
+    internal static class ModMenu
+    {
+        private static readonly string[] OffOn = { "Off", "On" };
+
+        private static readonly float[] Durations = { 1f, 2f, 3f, 5f, 8f };
+        private static readonly string[] DurationNames = { "1s", "2s", "3s", "5s", "8s" };
+
+        private static readonly int[] FontSizes = { 36, 48, 64 };
+        private static readonly string[] FontSizeNames = { "Small", "Medium", "Large" };
+
+        public static List<IMenuMod.MenuEntry> Build(IMenuMod.MenuEntry? toggleButtonEntry, GlobalSettings gs, Action onChanged)
+        {
+            var entries = new List<IMenuMod.MenuEntry>();
+
+            // The API's built-in on/off button for ITogglableMod (calls Initialize/Unload).
+            if (toggleButtonEntry is IMenuMod.MenuEntry toggle)
+                entries.Add(toggle);
+
+            entries.Add(Bool("Room message", "Show a message on screen when entering a room",
+                () => gs.ShowRoomMessage, v => gs.ShowRoomMessage = v, onChanged));
+
+            entries.Add(Bool("Show room name", "Show the room's internal name under the message",
+                () => gs.ShowRoomName, v => gs.ShowRoomName = v, onChanged));
+
+            entries.Add(Choice("Message duration", "How long the message stays fully visible",
+                DurationNames, Durations, 2, () => gs.MessageSeconds, v => gs.MessageSeconds = v, onChanged));
+
+            entries.Add(Choice("Text size", "Size of the on-screen message",
+                FontSizeNames, FontSizes, 1, () => gs.FontSize, v => gs.FontSize = v, onChanged));
+
+            entries.Add(Bool("Log nail swings", "Write every nail swing to ModLog.txt",
+                () => gs.LogSwings, v => gs.LogSwings = v, onChanged));
+
+            return entries;
+        }
+
+        private static IMenuMod.MenuEntry Bool(string name, string desc, Func<bool> get, Action<bool> set, Action onChanged) =>
+            new IMenuMod.MenuEntry(name, OffOn, desc,
+                saver: i => { set(i == 1); onChanged(); },
+                loader: () => get() ? 1 : 0);
+
+        // A row that maps each label to a stored value. If the saved value isn't in the list
+        // (e.g. hand-edited JSON), the row shows `defaultIndex`.
+        private static IMenuMod.MenuEntry Choice<T>(string name, string desc, string[] labels, T[] values, int defaultIndex,
+                                                   Func<T> get, Action<T> set, Action onChanged)
+        {
+            return new IMenuMod.MenuEntry(name, labels, desc,
+                saver: i => { set(values[i]); onChanged(); },
+                loader: () =>
+                {
+                    int i = Array.IndexOf(values, get());
+                    return i >= 0 ? i : defaultIndex;
+                });
+        }
+    }
+}

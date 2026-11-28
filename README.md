@@ -1,0 +1,24 @@
+# Hello Hallownest
+
+Minimal Hollow Knight mod (Modding API v77, game 1.5.78).
+
+- Logs "Hello Hallownest!" when it loads
+- Logs every nail swing and every scene change
+- Shows "Hello Hallownest!" + the room name on screen for 3 seconds whenever you enter a room (`ScreenMessage.cs`)
+- Settings page under Options > Mods > Hello Hallownest (`ModMenu.cs`, `GlobalSettings.cs`)
+
+## Settings
+
+In-game: mod on/off, room message on/off, show room name, message duration (1-8s),
+text size, log nail swings. Saved to
+`%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\HelloHallownest.GlobalSettings.json`.
+To change the message text, edit `MessageText` in that file while the game is closed.
+
+## Build & test
+
+    dotnet build
+
+The build copies `HelloHallownest.dll`/`.pdb` into
+`Hollow Knight\hollow_knight_Data\Managed\Mods\HelloHallownest\`.
+Close the game before building. Then launch the game and check
+`%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\ModLog.txt`.

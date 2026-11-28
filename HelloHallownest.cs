@@ -1,0 +1,96 @@
+using System.Collections.Generic;
+using Modding;
+using Scene = UnityEngine.SceneManagement.Scene;
+using USceneManager = UnityEngine.SceneManagement.SceneManager;
+
+namespace HelloHallownest
+{
+    // ITogglableMod:            can be switched on/off from the in-game Mods menu.
+    // IGlobalSettings<T>:       the API saves/loads GlobalSettings as JSON for us.
+    // IMenuMod:                 adds a settings page under Options > Mods.
+    public class HelloHallownest : Mod, ITogglableMod, IGlobalSettings<GlobalSettings>, IMenuMod
+    {
+        public static HelloHallownest Instance { get; private set; }
+
+        public static GlobalSettings Settings { get; private set; } = new();
+
+        private int swings;
+        private ScreenMessage screenMessage;
+
+        public HelloHallownest() : base("Hello Hallownest") { }
+
+        // Shown in the top-left mod list on the main menu.
+        public override string GetVersion() => GetType().Assembly.GetName().Version.ToString();
+
+        // --- Settings (IGlobalSettings) ---
+        public void OnLoadGlobal(GlobalSettings s) => Settings = s ?? new GlobalSettings();
+        public GlobalSettings OnSaveGlobal() => Settings;
+
+        // --- Menu (IMenuMod) ---
+        // true: put the mod's on/off button on our page instead of on the main Mods list.
+        public bool ToggleButtonInsideMenu => true;
+        public List<IMenuMod.MenuEntry> GetMenuData(IMenuMod.MenuEntry? toggleButtonEntry) =>
+            ModMenu.Build(toggleButtonEntry, Settings, ApplySettings);
+
+        // Runs when the game loads mods (and again when re-enabled via the toggle).
+        public override void Initialize()
+        {
+            Instance = this;
+            Log("Hello Hallownest!");
+
+            screenMessage = ScreenMessage.Create();
+            ApplySettings();
+
+            ModHooks.AttackHook += OnAttack;
+            USceneManager.activeSceneChanged += OnSceneChanged;
+        }
+
+        // Runs when the mod is toggled off. Undo everything Initialize did.
+        public void Unload()
+        {
+            ModHooks.AttackHook -= OnAttack;
+            USceneManager.activeSceneChanged -= OnSceneChanged;
+
+            if (screenMessage != null)
+                UnityEngine.Object.Destroy(screenMessage.gameObject);
+            screenMessage = null;
+            Instance = null;
+        }
+
+        // Called after any menu change so it takes effect immediately.
+        private void ApplySettings()
+        {
+            if (screenMessage != null)
+                screenMessage.SetFontSize(Settings.FontSize);
+        }
+
+        private void OnAttack(GlobalEnums.AttackDirection direction)
+        {
+            swings++;
+            if (Settings.LogSwings)
+                Log($"Nail swing #{swings} ({direction})");
+        }
+
+        private void OnSceneChanged(Scene from, Scene to)
+        {
+            Log($"Entered scene: {to.name}");
+
+            if (!Settings.ShowRoomMessage || !IsGameplayScene(to.name))
+                return;
+
+            string message = Settings.MessageText;
+            if (Settings.ShowRoomName)
+                message += $"\n<size={Settings.FontSize * 7 / 12}>{to.name}</size>";
+
+            screenMessage.Show(message, Settings.MessageSeconds);
+        }
+
+        // Skip the title screen, loading/quit scenes and cutscenes.
+        private static bool IsGameplayScene(string name) =>
+            !(name.StartsWith("Menu_")
+              || name.StartsWith("Cinematic_")
+              || name.StartsWith("Cutscene_")
+              || name.StartsWith("End_")
+              || name is "Quit_To_Menu" or "Opening_Sequence" or "Pre_Menu_Intro" or "PermaDeath" or "PermaDeath_Unlock");
+    }
+}
