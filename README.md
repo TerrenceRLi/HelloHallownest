@@ -49,5 +49,13 @@ Close the game before building. Then launch the game and check
     `pd FIELD [VALUE]`, `quit`. Paths are hierarchy paths; `@id` = a layout clone.
   - `tools/hk-stop.sh` – quit and restore the settings.
   - `tools/photo-tour.sh` – unattended photo tour of the hidden cave.
+- **In-game commands** (`TerminalCommands.cs`, needs the ModTerminal mod): press **/** (DebugMod's
+  "Toggle Terminal" bind) and type `hh <command>` - the same commands as the bridge, plus:
+  `hh pos` (Knight's position), `here` instead of X Y (e.g. `hh clone _Scenery/rocks_FG_114 here`,
+  `hh find here`), and `hh keep` to save the last clone/move into `layout.json` (the `LayoutPath`
+  setting points at this repo's file, so in-game edits persist and are version-controlled).
+- **Looking around**: `look X Y [ZOOM]`, `look off`, `hud on|off`, and
+  `survey NAME X0 Y0 X1 Y1 [STEP] [ZOOM]` - the game tiles a grid of views into one contact sheet
+  (`tools/hk-survey.sh`). The photo tour includes one of the hidden cave (`09_survey_cave.png`).
 - **Dev safety** (`DevSafety.cs`): while the bridge or photo tour is on, the game never saves and the
   Knight takes no damage (an unattended session once let a Vengefly kill the Knight and the death was saved).

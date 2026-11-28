@@ -25,6 +25,7 @@
     <Reference Include="Mono.Cecil"><HintPath>$(HollowKnightRefs)\Mono.Cecil.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="MonoMod.RuntimeDetour"><HintPath>$(HollowKnightRefs)\MonoMod.RuntimeDetour.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="MonoMod.Utils"><HintPath>$(HollowKnightRefs)\MonoMod.Utils.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="ModTerminal"><HintPath>$(HollowKnightRefs)\Mods\ModTerminal\ModTerminal.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Newtonsoft.Json"><HintPath>$(HollowKnightRefs)\Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="PlayMaker"><HintPath>$(HollowKnightRefs)\PlayMaker.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine"><HintPath>$(HollowKnightRefs)\UnityEngine.dll</HintPath><Private>false</Private></Reference>

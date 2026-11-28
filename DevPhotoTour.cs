@@ -62,6 +62,15 @@ namespace HelloHallownest
             else report.AppendLine("chest: could not open (no FSM?)");
             yield return Shot(report, "06_chest_open", chamber + 2.5f, y, 2.5f);
 
+            // All-around check while the cave is revealed: a 4x3 grid of free-look views tiled into one
+            // image, so problems visible only from other camera positions (e.g. when jumping) show up.
+            DevCamera.Install();
+            object surveyResult = null;
+            DevCommands.Run("survey 09_survey_cave -12 8 6 20 6 1", out var survey, r => surveyResult = r);
+            if (survey != null) yield return GameManager.instance.StartCoroutine(survey);
+            report.AppendLine("09_survey_cave: " + DevCommands.ToJson(surveyResult));
+            File.Copy(Path.Combine(DevBridge.Folder, "09_survey_cave.png"), Path.Combine(Folder, "09_survey_cave.png"), true);
+
             yield return Shot(report, "07_back_in_room", 7f, y, 2.0f);
             yield return Shot(report, "08_room_overview", 12f, y, 2.0f);
 

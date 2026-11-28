@@ -18,12 +18,37 @@ namespace HelloHallownest
             "state | find X Y [R] | box X0 Y0 X1 Y1 [colliders|sprites] | inspect PATH | tp X Y | " +
             "clone PATH X Y [scale] [flip] | move PATH X Y [Z] | hide PATH | show PATH | disable PATH | enable PATH | " +
             "delete PATH | order PATH N | z PATH Z | layout reload | shot [NAME] | hitboxes 0|1|2 | invincible on|off | " +
-            "debug DEBUGMOD_FUNCTION | pd FIELD [VALUE] | look X Y [ZOOM] | look off | zoom Z | hud on|off | cave break|chest|state | survey NAME X0 Y0 X1 Y1 [STEP] [ZOOM] | quit";
+            "debug DEBUGMOD_FUNCTION | pd FIELD [VALUE] | look X Y [ZOOM] | look off | zoom Z | hud on|off | cave break|chest|state | survey NAME X0 Y0 X1 Y1 [STEP] [ZOOM] | pos | keep | quit  ('here' = the Knight's X Y)";
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private static float F(string s) => float.Parse(s, Inv);
 
         public static Modding.Loggable Log;
+
+        private static Layout.Clone lastClone;
+        private static GameObject lastCloneObject;
+        private static Layout.Move lastMove;
+
+        // For the in-game terminal: run a line and return readable text. Deferred commands
+        // (shot, survey) run in the background and log their result.
+        public static string RunText(string line)
+        {
+            object result = Run(line, out var deferred, r => Log?.Log($"{line} -> {ToJson(r)}"));
+            if (deferred != null)
+            {
+                GameManager.instance.StartCoroutine(deferred);
+                return $"started '{line}' - the result goes to ModLog.txt";
+            }
+            var jo = Newtonsoft.Json.Linq.JObject.FromObject(result);
+            var items = jo["items"] as Newtonsoft.Json.Linq.JArray;
+            jo.Remove("items");
+            var text = new System.Text.StringBuilder(jo.ToString(Formatting.None));
+            if (items != null)
+                foreach (var it in items.Take(25))
+                    text.Append("\n  ").Append(it["path"]).Append(" | ").Append(it["kind"]).Append(" | ").Append(it["rect"]?.ToString(Formatting.None));
+            if (items != null && items.Count > 25) text.Append($"\n  ... {items.Count - 25} more");
+            return text.ToString();
+        }
 
         // Runs one command line. Some commands finish later (screenshots): they return a coroutine
         // that yields once the result is ready, and put it in `result` then.
@@ -32,6 +57,14 @@ namespace HelloHallownest
             deferred = null;
             var a = Tokenize(line);
             if (a.Count == 0) return Err("empty command");
+            // "here" = the Knight's position (expands to X Y)
+            for (int i = a.Count - 1; i >= 1; i--)
+                if (a[i] == "here" && HeroController.instance != null)
+                {
+                    var hp = HeroController.instance.transform.position;
+                    a[i] = SceneQuery.R(hp.x).ToString(Inv);
+                    a.Insert(i + 1, SceneQuery.R(hp.y).ToString(Inv));
+                }
             string cmd = a[0].ToLowerInvariant();
             var scene = USceneManager.GetActiveScene();
             try
@@ -39,6 +72,39 @@ namespace HelloHallownest
                 switch (cmd)
                 {
                     case "help": return new { ok = true, help = Help };
+
+                    case "text":   // what the in-game terminal shows for `hh <rest>` (same code path)
+                        return new { ok = true, text = RunText(string.Join(" ", a.Skip(1).Select(x => x.Contains(" ") ? $"\"{x}\"" : x))) };
+
+                    case "pos":
+                    {
+                        var hp = HeroController.instance.transform.position;
+                        return new { ok = true, scene = scene.name, x = SceneQuery.R(hp.x), y = SceneQuery.R(hp.y) };
+                    }
+
+                    case "keep":   // save the last clone/move into layout.json (and re-apply it)
+                    {
+                        if (lastClone == null && lastMove == null) return Err("nothing to keep - clone or move something first");
+                        var file = Layout.Load() ?? new Layout.File();
+                        if (!file.rooms.TryGetValue(scene.name, out var room) || room == null) file.rooms[scene.name] = room = new Layout.Room();
+                        string kept;
+                        if (lastClone != null)
+                        {
+                            lastClone.id ??= $"c{room.clone.Count + 1}";
+                            room.clone.Add(lastClone);
+                            if (lastCloneObject) UnityEngine.Object.Destroy(lastCloneObject);   // the layout re-creates it
+                            kept = $"clone {lastClone.id} of {lastClone.from} at ({lastClone.x}, {lastClone.y})";
+                        }
+                        else
+                        {
+                            room.move.RemoveAll(m => m.path == lastMove.path);
+                            room.move.Add(lastMove);
+                            kept = $"move {lastMove.path} to ({lastMove.x}, {lastMove.y})";
+                        }
+                        Layout.Save(file);
+                        lastClone = null; lastMove = null; lastCloneObject = null;
+                        return new { ok = true, kept, file = Layout.FilePath, report = Layout.Apply(scene, Log) };
+                    }
 
                     case "state":
                     {
@@ -87,6 +153,7 @@ namespace HelloHallownest
                         var c = new Layout.Clone { from = a[1], x = F(a[2]), y = F(a[3]), scale = a.Count > 4 ? F(a[4]) : 1f, flip = a.Count > 5 && a[5] == "flip" };
                         var go = Layout.CloneObject(src, c);
                         go.name = "HHDev " + src.name;
+                        lastClone = c; lastCloneObject = go; lastMove = null;
                         return new { ok = true, path = SceneQuery.PathOf(go.transform), bounds = Bounds(go) };
                     }
 
@@ -94,6 +161,8 @@ namespace HelloHallownest
                     {
                         var go = Need(scene, a[1]);
                         Layout.Place(go, F(a[2]), F(a[3]), a.Count > 4 ? F(a[4]) : (float?)null);
+                        if (!go.name.StartsWith("HHDev") && !go.name.StartsWith("HHLayout"))
+                        { lastMove = new Layout.Move { path = a[1], x = F(a[2]), y = F(a[3]), z = a.Count > 4 ? F(a[4]) : (float?)null }; lastClone = null; }
                         return new { ok = true, bounds = Bounds(go) };
                     }
 
@@ -288,6 +357,7 @@ namespace HelloHallownest
                 for (int j = 0; j < ch; j++) { sheet.SetPixel(c * cw, (ys.Count - 1 - r) * ch + j, Color.white); sheet.SetPixel(c * cw + 1, (ys.Count - 1 - r) * ch + j, Color.white); }
             }
             sheet.Apply();
+            Directory.CreateDirectory(DevBridge.Folder);
             string path = Path.Combine(DevBridge.Folder, name + ".png");
             File.WriteAllBytes(path, sheet.EncodeToPNG());
             UnityEngine.Object.Destroy(sheet);

@@ -232,6 +232,7 @@ namespace HelloHallownest
             // Data-driven edits from layout.json (after the code-built ones, so it can refer to them).
             if (IsGameplayScene(to.name))
             {
+                TerminalCommands.TryRegister(this);   // after all mods have loaded
                 Layout.Apply(to, this);
                 DevBridge.OnRoomEntered();
             }

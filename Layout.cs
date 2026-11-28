@@ -76,6 +76,18 @@ namespace HelloHallownest
             }
         }
 
+        public static File Load()
+        {
+            if (!System.IO.File.Exists(FilePath)) return null;
+            return JsonConvert.DeserializeObject<File>(System.IO.File.ReadAllText(FilePath));
+        }
+
+        public static void Save(File data)
+        {
+            var settings = new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore, Formatting = Formatting.Indented };
+            System.IO.File.WriteAllText(FilePath, JsonConvert.SerializeObject(data, settings));
+        }
+
         public static GameObject GetSpawned(string id) => id != null && ById.TryGetValue(id, out var go) && go ? go : null;
 
         public static bool FileChanged =>
