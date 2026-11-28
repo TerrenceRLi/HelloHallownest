@@ -36,6 +36,23 @@ it keeps art + collider on the Terrain layer. Position by measuring `Collider2D.
 - Camera: `CaveCamera.cs` eases the camera past the 14.6 limit in a LateUpdate postfix while the Knight
   is in the opened area; add a copy of the room's CameraLockArea over the cave to keep vertical framing.
 
+## Secret tunnel through existing rock - `SecretTunnel.cs`
+- Collision, generically: take every Terrain Edge/Polygon collider touching the tunnel rect, disable it,
+  and re-add its outline minus the rect as EdgeCollider2D chains; then add the tunnel's own floor and
+  ceiling edges. Rebuild from the untouched originals when the opening grows (second wall broken).
+  Include the slanted "roof collider" polygons, which sit ~0.5 in front of the tile wall face.
+- Hidden walls: scale the breakable wall's collider to exactly fill the tunnel cross-section, flush with
+  the rock face, and disable its renderers (keep its debris particles) - nothing to see or stand on.
+- "Shade" = the room's own black rock mesh: leave it uncut while the Knight is outside, so the tunnel is
+  indistinguishable from rock. On entering: fade black panels in around the tunnel, then cut the mesh,
+  enable the tunnel art and hide room sprites overlapping it, then fade an inner black panel out.
+  Reverse on leaving.
+- Narrow corridor art: copy only the example cave's background layers (z > 0, darkened) and floor stones,
+  shifted so its floor matches; skip its foreground rocks (the big root). Add generated drip/spike rows
+  in front (sortingOrder 60) for a barely-visible road.
+- Camera: a neighbouring room's CameraLockArea can pin the camera far from the Knight - while inside,
+  follow the Knight (`CaveCamera.FollowHero`).
+
 ## Chest with custom geo - `HiddenCave.MakeGeoChest`
 Copy `Tutorial_01 "_Props/Chest"` and **destroy its `Item` children** (it holds Fury of the Fallen). After
 activation set `Chest Control` vars `Geo Chest`=true, `Geo Large/Med/Small`, and the `Spawn Items` state's

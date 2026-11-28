@@ -18,7 +18,7 @@ namespace HelloHallownest
             "state | find X Y [R] | box X0 Y0 X1 Y1 [colliders|sprites] | inspect PATH | tp X Y | " +
             "clone PATH X Y [scale] [flip] | move PATH X Y [Z] | hide PATH | show PATH | disable PATH | enable PATH | " +
             "delete PATH | order PATH N | z PATH Z | layout reload | shot [NAME] | hitboxes 0|1|2 | invincible on|off | " +
-            "debug DEBUGMOD_FUNCTION | pd FIELD [VALUE] | look X Y [ZOOM] | look off | zoom Z | hud on|off | cave break|chest|state | survey NAME X0 Y0 X1 Y1 [STEP] [ZOOM] | pos | keep | quit  ('here' = the Knight's X Y)";
+            "debug DEBUGMOD_FUNCTION | pd FIELD [VALUE] | look X Y [ZOOM] | look off | zoom Z | hud on|off | cave break|chest|state | tunnel break left|right | tunnel state | survey NAME X0 Y0 X1 Y1 [STEP] [ZOOM] | pos | keep | quit  ('here' = the Knight's X Y)";
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private static float F(string s) => float.Parse(s, Inv);
@@ -278,6 +278,14 @@ namespace HelloHallownest
                         if (sub == "break") return new { ok = cave.BreakWall(), state = cave.DebugState };
                         if (sub == "chest") return new { ok = cave.OpenChest(), state = cave.DebugState };
                         return new { ok = true, state = cave.DebugState, chamberCenter = cave.ChamberCenter };
+                    }
+
+                    case "tunnel":   // secret tunnel: "tunnel break left|right" | "tunnel state"
+                    {
+                        var tunnel = SecretTunnel.Current;
+                        if (tunnel == null || !tunnel.IsBuilt) return Err("secret tunnel not built in this room");
+                        if (a.Count > 2 && a[1] == "break") return new { ok = tunnel.BreakWall(a[2] == "right"), state = tunnel.DebugState };
+                        return new { ok = true, state = tunnel.DebugState };
                     }
 
                     // grid of free-look views over a rectangle, tiled into one contact-sheet PNG

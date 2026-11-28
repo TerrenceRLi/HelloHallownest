@@ -383,7 +383,7 @@ namespace HelloHallownest
 
         // Secret-area shades ("Secret Mask", "msk_generic", "Tut_msk_04", ...): black while you're
         // outside the example cave, so copying them would black out half of ours.
-        private static bool IsShade(Transform t)
+        internal static bool IsShade(Transform t)
         {
             for (; t != null; t = t.parent)
             {
@@ -652,7 +652,7 @@ namespace HelloHallownest
 
         // ---------- Helpers ----------
 
-        private static IEnumerable<(Vector2, Vector2)> Segments(Collider2D c)
+        internal static IEnumerable<(Vector2, Vector2)> Segments(Collider2D c)
         {
             var t = c.transform;
             Vector2 W(Vector2 p, Vector2 off) => t.TransformPoint(p + off);
@@ -677,7 +677,7 @@ namespace HelloHallownest
         }
 
         // Liang-Barsky: clip segment a-b to rect r. Returns false if nothing is inside.
-        private static bool Clip(ref Vector2 a, ref Vector2 b, Rect r)
+        internal static bool Clip(ref Vector2 a, ref Vector2 b, Rect r)
         {
             float t0 = 0, t1 = 1;
             Vector2 d = b - a;
@@ -695,7 +695,7 @@ namespace HelloHallownest
             return true;
         }
 
-        private static void SetSaveId(GameObject go, string id)
+        internal static void SetSaveId(GameObject go, string id)
         {
             var pbi = go.GetComponent<PersistentBoolItem>();
             if (pbi == null) return;
@@ -711,7 +711,7 @@ namespace HelloHallownest
         }
 
         // 1x1-unit white square, pivot bottom-left (scaled to size). Used for the shade and the mask.
-        private static Sprite MakeSolidSprite()
+        internal static Sprite MakeSolidSprite()
         {
             var tex = new Texture2D(4, 4);
             tex.SetPixels(Enumerable.Repeat(Color.white, 16).ToArray());
@@ -759,7 +759,7 @@ namespace HelloHallownest
         // Black silhouette of rock drips (hanging) or spikes (standing), `width` x `height` world units
         // at 1:1 pixel aspect (so edges don't stair-step), pivot bottom-left. A solid band runs along the
         // rock edge; slender tapered points of varied width and length grow out of it.
-        private static Sprite MakeSpikeSprite(float width, float height, int seed, bool hanging)
+        internal static Sprite MakeSpikeSprite(float width, float height, int seed, bool hanging)
         {
             const int ppu = 160;
             int w = Mathf.CeilToInt(width * ppu), h = Mathf.CeilToInt(height * ppu);

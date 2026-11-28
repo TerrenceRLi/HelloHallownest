@@ -59,7 +59,10 @@ namespace HelloHallownest
             entries.Add(Bool("Hidden cave", "Breakable wall left of the geo rock hiding a cave with a 100-geo chest (next time you enter)",
                 () => gs.AddHiddenCave, v => gs.AddHiddenCave = v, onChanged));
 
-            entries.Add(Bool("Reset hidden cave each visit", "Testing: the wall is unbroken and the chest closed again every time you enter",
+            entries.Add(Bool("Secret tunnel", "Hidden breakable walls and a dark tunnel from the high platform room to the Fury chest (next time you enter)",
+                () => gs.AddSecretTunnel, v => gs.AddSecretTunnel = v, onChanged));
+
+            entries.Add(Bool("Reset secret walls each visit", "Testing: the cave and tunnel walls are unbroken and the cave chest closed again every time you enter",
                 () => gs.ResetHiddenCave, v => gs.ResetHiddenCave = v, onChanged));
 
             entries.Add(Bool("Dev: photo tour", "On entering King's Pass, auto-tour the hidden cave and save screenshots (takes control for ~20s)",

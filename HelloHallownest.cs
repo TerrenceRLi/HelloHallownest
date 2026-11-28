@@ -22,6 +22,7 @@ namespace HelloHallownest
         private PlatformPlacer platformPlacer;
         private SecretRoom secretRoom;
         private HiddenCave hiddenCave;
+        private SecretTunnel secretTunnel;
         private DevPhotoTour photoTour;
 
         public HelloHallownest() : base("Hello Hallownest") { }
@@ -65,6 +66,7 @@ namespace HelloHallownest
                 platformPlacer = new PlatformPlacer(preloadedObjects, this);
                 secretRoom = new SecretRoom(preloadedObjects, this);
                 hiddenCave = new HiddenCave(preloadedObjects, this);
+                secretTunnel = new SecretTunnel(preloadedObjects, this);
             }
             Initialize();
         }
@@ -163,6 +165,8 @@ namespace HelloHallownest
         {
             if (Settings.AddHiddenCave)
                 hiddenCave?.Update(HeroController.instance);
+            if (Settings.AddSecretTunnel)
+                secretTunnel?.Update(HeroController.instance);
 
             if (!UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.P))
                 return;
@@ -241,6 +245,8 @@ namespace HelloHallownest
                 hiddenCave?.OnSceneChanged(to, Settings.ResetHiddenCave || Settings.PhotoTour);   // the tour always starts with the wall intact
             else
                 CaveCamera.Active = false;
+            if (Settings.AddSecretTunnel)
+                secretTunnel?.OnSceneChanged(to, Settings.ResetHiddenCave || Settings.PhotoTour);
 
             if (!Settings.ShowRoomMessage || !inGameplay)
                 return;

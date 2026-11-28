@@ -16,6 +16,7 @@ namespace HelloHallownest
         public bool AddPlatforms = true;       // extra floating platforms in King's Pass (applies on next room entry)
         public bool AddSecretRoom = true;      // door on the big platform -> empty Sly's room (needs AddPlatforms)
         public bool AddHiddenCave = true;      // breakable wall left of the geo rock -> cave with a 100-geo chest
+        public bool AddSecretTunnel = true;    // hidden tunnel from the high platform room to the Fury chest room
         public bool ResetHiddenCave = false;   // testing: wall unbroken + chest closed again on every visit
         public bool PhotoTour = false;         // dev: scripted screenshot tour of the hidden cave on entering King's Pass
         public int AutoLoadSlot = 0;           // dev: 1-4 = load this save slot automatically at the main menu (0 = off)

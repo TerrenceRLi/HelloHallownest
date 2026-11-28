@@ -17,6 +17,7 @@ namespace HelloHallownest
         public const float VanillaMinX = 14.6f;
 
         public static bool Active;       // set by HiddenCave each frame
+        public static bool FollowHero;   // set by SecretTunnel: center on the Knight, ignoring the room's camera zones
         public static float MinX = VanillaMinX;
 
         private static bool installed, overriding;
@@ -37,11 +38,11 @@ namespace HelloHallownest
             float gameX = t.position.x;                     // where the game put the camera this frame
             float k = 1f - Mathf.Exp(-Time.deltaTime * 6f);   // smooth, frame-rate independent easing
 
-            if (Active && HeroController.instance != null)
+            if ((Active || FollowHero) && HeroController.instance != null)
             {
                 if (!overriding) { overriding = true; camX = gameX; }
                 float heroX = HeroController.instance.transform.position.x;
-                float target = Mathf.Clamp(heroX, MinX, gameX);
+                float target = FollowHero ? heroX : Mathf.Clamp(heroX, MinX, gameX);
                 camX = Mathf.Lerp(camX, target, k);
             }
             else if (overriding)
@@ -57,6 +58,7 @@ namespace HelloHallownest
         public static void Reset()
         {
             Active = false;
+            FollowHero = false;
             overriding = false;
         }
     }
