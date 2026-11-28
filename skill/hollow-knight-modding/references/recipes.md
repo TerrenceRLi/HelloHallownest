@@ -52,6 +52,17 @@ it keeps art + collider on the Terrain layer. Position by measuring `Collider2D.
   in front (sortingOrder 60) for a barely-visible road.
 - Camera: a neighbouring room's CameraLockArea can pin the camera far from the Knight - while inside,
   follow the Knight (`CaveCamera.FollowHero`).
+- Darkness like Deepnest: copy the room's `_Scenery/Darkness Region (N)` (FSM "Darkness Region", int vars
+  `Darkness` = level for inside, `Scene Darkness` = level restored on exit), resize its first BoxCollider2D
+  to the area, set `Darkness` = 2. Overlapping regions don't re-apply on exit, so set `Scene Darkness`
+  each frame to the level of the side the Knight is leaving to.
+- Transitions: open the area the moment the Knight steps in (else the Knight vanishes into the rock
+  mesh), then cross-fade ~0.9 s: surroundings to black via soft-edged panels (gradient strips, not hard
+  rects), the area's art in from an inner shade. Fade the room's overlapping sprites via their colour
+  alpha instead of disabling them (disabling leaves rectangular holes).
+- Show an intact breakable wall from inside only: its renderers off outside, on (mirrored to face the
+  tunnel) while the tunnel is shown. Scale walls uniformly - non-uniform scale squashes the art.
+- Join new floor/ceiling edges to where the cut outlines end (record clip points) so no stubs remain.
 
 ## Chest with custom geo - `HiddenCave.MakeGeoChest`
 Copy `Tutorial_01 "_Props/Chest"` and **destroy its `Item` children** (it holds Fury of the Fallen). After

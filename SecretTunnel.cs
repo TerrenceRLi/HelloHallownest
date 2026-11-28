@@ -9,26 +9,31 @@ namespace HelloHallownest
     // King's Pass: a secret tunnel through the rock between the high platform room (wall face x = 153)
     // and the Fury of the Fallen chest room (its ceiling notch at x 166..169), at y 19..22.
     //
-    // - Two hidden breakable walls seal its ends: their art is hidden and their faces sit flush with
-    //   the rock, so from outside there's nothing to see or stand on - only the rock you'd hit.
-    // - From outside the tunnel always looks like solid rock: the room's black rock mesh stays in place.
-    //   Only when the Knight is inside does it swap: the rest of the screen fades to black, the rock
-    //   mesh is cut, and the tunnel art (the example cave's background and floor, squeezed into a
-    //   3-unit corridor, behind lots of black foreground drips) fades in.
+    // - Two hidden breakable walls seal its ends: from outside their art is hidden and their faces sit
+    //   flush with the rock, so there's nothing to see or stand on. From inside the tunnel you see the
+    //   cracked wall you have to break.
+    // - From outside the tunnel looks like solid rock: the room's black rock mesh stays in place. When
+    //   the Knight steps in, soft-edged shades fade in around the tunnel, the rock mesh is cut and the
+    //   tunnel art fades in. A Deepnest-style darkness region (level 2) shrinks the light to a small
+    //   circle around the Knight; dense foreground drips leave the road barely visible.
     // - Walls are saved like the cave's and use the same "reset each visit" setting.
     public class SecretTunnel
     {
         private const string Scene = HiddenCave.Scene;
         private const string WallScene = "Cliffs_01", WallPath = "Breakable Wall";
         private const string LeftId = "HelloHallownest Tunnel Wall L", RightId = "HelloHallownest Tunnel Wall R";
+        private const string DarknessTemplatePath = "_Scenery/Darkness Region (9)";
+        private const string LeftDarknessPath = "_Scenery/Darkness Region (3)";
 
         // Tunnel geometry (world units, King's Pass tiles are 1x1)
         private const float Floor = 19f, Ceiling = 22f;
-        private const float Mouth = 153f;       // the platform room's rock face
-        private const float RightWallX = 165f;  // right wall occupies 165..166 (its right face = the notch's face)
-        private const float NotchEnd = 169f;    // the chest room's ceiling notch, opened up to y 22 once the right wall breaks
-        private const float CollisionLeft = 152f;   // also clears the slanted roof collider just in front of the face
+        private const float Mouth = 153f;          // the platform room's rock face
+        private const float NotchFace = 166f;      // the chest room notch's rock face (right wall's right side)
+        private const float NotchEnd = 169f;       // the notch, opened up to y 22 once the right wall breaks
+        private const float CollisionLeft = 152f;  // also clears the slanted roof collider just in front of the face
+        private const float CollisionRightOpen = 170.6f;   // ...and where it meets y 22 past the notch
         private const float OverlayZ = -0.02f;
+        private const int DarknessLevel = 2;       // Deepnest without a lantern
 
         private static readonly Vector2 ExampleProbe = new(110.2f, 55.4f);
         private static readonly Rect ExampleRegion = new(102.5f, 52.5f, 120f - 102.5f, 61f - 52.5f);
@@ -36,19 +41,26 @@ namespace HelloHallownest
 
         private readonly GameObject wallTemplate;
         private readonly Loggable log;
-        private readonly Sprite solidSprite;
+        private readonly Sprite solidSprite, fadeLeft, fadeRight, fadeUp, fadeDown;
         private Material overlayMaterial;
 
         // Per visit
-        private GameObject leftWall, rightWall, art, terrain, outside, inner;
+        private GameObject leftWall, rightWall, art, terrain, outside, inner, darkness;
         private SpriteRenderer innerRenderer;
+        private PlayMakerFSM darknessFsm;
+        private int leftRoomDarkness = -1, chestRoomDarkness = 1;
+        private float wallWidth = 1f;
+        private float floorEnd = 165f;             // where the tunnel floor ends at the exit hole (measured)
         private readonly List<SpriteRenderer> outsidePanels = new();
         private readonly List<Collider2D> replaced = new();          // original terrain colliders we cut (disabled)
         private readonly List<(MeshFilter mf, int[][] tris)> meshes = new();   // rock mesh chunks + their original triangles
-        private readonly List<Renderer> hiddenRoomArt = new();
+        private readonly List<(Renderer r, Color c)> hiddenRoomArt = new();   // faded out while the tunnel is shown
         private UScene scene;
         private bool active, leftBroken, rightBroken, revealed, swapped;
-        private float phase;   // 0 = outside view .. 1 = screen black around the tunnel .. 2 = tunnel fully shown
+        private float phase;   // 0 = outside view .. 1 = tunnel fully shown, surroundings black
+        private const float FadeSpeed = 1.1f;   // ~0.9 s for the whole cross-fade
+        private const int ArtOrderShift = -20;  // copied tunnel art sorts below the inner shade (-19), the Knight stays above
+        private int artLayer;
 
         public static SecretTunnel Current { get; private set; }
         public bool IsBuilt => active;
@@ -66,6 +78,10 @@ namespace HelloHallownest
             }
             else log.LogWarn("Secret tunnel: breakable wall template not found");
             solidSprite = HiddenCave.MakeSolidSprite();
+            fadeLeft = MakeFade(horizontal: true, blackAtHigh: false);    // black on the left, clear on the right
+            fadeRight = MakeFade(horizontal: true, blackAtHigh: true);
+            fadeUp = MakeFade(horizontal: false, blackAtHigh: true);      // clear at the bottom, black at the top
+            fadeDown = MakeFade(horizontal: false, blackAtHigh: false);
         }
 
         // ---------- Dev helpers ----------
@@ -97,57 +113,63 @@ namespace HelloHallownest
             phase = 0;
 
             FindRockMeshes();
-            leftWall = SpawnWall(LeftId, Mouth, Mouth + 1f);
-            rightWall = SpawnWall(RightId, RightWallX, RightWallX + 1f);
+            leftWall = SpawnWall(LeftId, alignLeft: Mouth, faceRight: true);
+            rightWall = SpawnWall(RightId, alignRight: NotchFace, faceRight: false);
             RebuildTerrain();
             art = BuildArt();
             art.SetActive(false);
             BuildShades();
+            BuildDarknessRegion();
             active = true;
             log.Log("Secret tunnel: built");
         }
 
-        private GameObject SpawnWall(string id, float x0, float x1)
+        // The wall is scaled uniformly so its collider fills the tunnel's height (3 units), flush with the
+        // rock on the outside. Its art is only shown from inside, mirrored to face the tunnel.
+        private GameObject SpawnWall(string id, float alignLeft = float.NaN, float alignRight = float.NaN, bool faceRight = false)
         {
             var w = Object.Instantiate(wallTemplate);
             w.name = id;
             HiddenCave.SetSaveId(w, id);
             w.SetActive(true);
 
-            // Resize the collider to exactly fill the tunnel cross-section: flush with the rock on every
-            // side, so there's no ledge to stand on and nothing sticks out.
             Physics2D.SyncTransforms();
             var col = w.GetComponent<Collider2D>();
             Bounds b = col.bounds;
-            var s = w.transform.localScale;
-            w.transform.localScale = new Vector3(s.x * (x1 - x0) / b.size.x, s.y * (Ceiling - Floor) / b.size.y, s.z);
+            float k = (Ceiling - Floor) / b.size.y;
+            w.transform.localScale = Vector3.Scale(w.transform.localScale, new Vector3(k, k, 1f));
             Physics2D.SyncTransforms();
             b = col.bounds;
-            w.transform.position += new Vector3(x0 - b.min.x, Floor - b.min.y, 0);
+            float dx = float.IsNaN(alignLeft) ? alignRight - b.max.x : alignLeft - b.min.x;
+            w.transform.position += new Vector3(dx, Floor - b.min.y, 0);
             Physics2D.SyncTransforms();
-            HideArt(w);
+            wallWidth = col.bounds.size.x;
+            foreach (var sr in w.GetComponentsInChildren<SpriteRenderer>(true)) sr.flipX = faceRight ^ sr.flipX;
+            ShowArt(w, false);
             log.Log($"Secret tunnel: {id} collider x[{col.bounds.min.x:F2}..{col.bounds.max.x:F2}] y[{col.bounds.min.y:F2}..{col.bounds.max.y:F2}]");
             return w;
         }
 
-        private static void HideArt(GameObject w)
+        private static void ShowArt(GameObject w, bool show)
         {
             foreach (var r in w.GetComponentsInChildren<Renderer>(true))
-                if (r.GetType().Name != "ParticleSystemRenderer") r.enabled = false;   // keep its debris particles
+                if (r.GetType().Name != "ParticleSystemRenderer" && r.enabled != show) r.enabled = show;   // keep its debris particles
         }
 
         // ---------- Collision ----------
 
         // Cuts the tunnel out of every terrain collider (the tile chunks' outlines and the slanted
-        // "roof collider" polygon), then adds the tunnel's own floor and ceiling. Rebuilt from the
-        // untouched originals each time a wall breaks.
+        // "roof collider" polygons), then adds the tunnel's own floor and ceiling, joined to where the
+        // cut outlines end so there are no stray stubs. Rebuilt from the untouched originals when the
+        // opening grows (right wall broken).
         private void RebuildTerrain()
         {
             if (terrain != null) Object.Destroy(terrain);
             terrain = new GameObject("HelloHallownest Tunnel Terrain") { layer = 8 };   // 8 = Terrain
 
-            float right = rightBroken ? NotchEnd : RightWallX + 1f;
+            float right = rightBroken ? CollisionRightOpen : NotchFace;
             var cut = Rect.MinMaxRect(CollisionLeft, Floor, right, Ceiling);
+            var widest = Rect.MinMaxRect(CollisionLeft, Floor, CollisionRightOpen, Ceiling);
 
             if (replaced.Count == 0)
                 foreach (var col in scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Collider2D>()))
@@ -155,17 +177,14 @@ namespace HelloHallownest
                     if (col.isTrigger || !col.enabled || col.gameObject.layer != 8) continue;
                     if (!(col is EdgeCollider2D || col is PolygonCollider2D)) continue;
                     if (col.transform.root.name.StartsWith("HelloHallownest")) continue;
-                    if (!HiddenCave.Segments(col).Any(seg => Touches(seg.Item1, seg.Item2, cut, out _, out _)) &&
-                        !HiddenCave.Segments(col).Any(seg => Touches(seg.Item1, seg.Item2, Rect.MinMaxRect(CollisionLeft, Floor, NotchEnd, Ceiling), out _, out _)))
-                        continue;
-                    replaced.Add(col);
+                    if (HiddenCave.Segments(col).Any(seg => Inside(seg.Item1, seg.Item2, widest, out _, out _))) replaced.Add(col);
                 }
 
             int pieces = 0;
+            var cutEnds = new List<Vector2>();   // where kept outlines stop at the cut
             foreach (var col in replaced)
             {
                 col.enabled = false;
-                // Keep the parts of its outline outside the cut, as chains of connected segments.
                 var chains = new List<List<Vector2>>();
                 void Keep(Vector2 a, Vector2 b)
                 {
@@ -177,25 +196,35 @@ namespace HelloHallownest
                 }
                 foreach (var (a, b) in HiddenCave.Segments(col))
                 {
-                    if (!Touches(a, b, cut, out float t0, out float t1) || t1 - t0 < 1e-4f) { Keep(a, b); continue; }
-                    if (t0 > 1e-4f) Keep(a, Vector2.Lerp(a, b, t0));
+                    if (!Inside(a, b, cut, out float t0, out float t1) || t1 - t0 < 1e-4f) { Keep(a, b); continue; }
+                    if (t0 > 1e-4f) { Keep(a, Vector2.Lerp(a, b, t0)); cutEnds.Add(Vector2.Lerp(a, b, t0)); }
                     chains.Add(new List<Vector2>());   // break the chain at the cut
-                    if (t1 < 1f - 1e-4f) Keep(Vector2.Lerp(a, b, t1), b);
+                    if (t1 < 1f - 1e-4f) { Keep(Vector2.Lerp(a, b, t1), b); cutEnds.Add(Vector2.Lerp(a, b, t1)); }
                 }
                 foreach (var c in chains.Where(c => c.Count >= 2)) { AddEdge(c.ToArray()); pieces++; }
             }
 
-            // The tunnel's own surfaces.
-            AddEdge(new Vector2(Mouth, Ceiling), new Vector2(right, Ceiling));
-            AddEdge(new Vector2(Mouth, Floor), new Vector2(RightWallX, Floor));
-            if (!rightBroken) AddEdge(new Vector2(RightWallX + 1f, Ceiling), new Vector2(RightWallX + 1f, 20f));   // rock above the notch
-            log.Log($"Secret tunnel: terrain cut x[{cut.xMin}..{cut.xMax}] y[{Floor}..{Ceiling}] in {replaced.Count} colliders ({pieces} pieces kept)");
+            // Join the tunnel's surfaces to the cut outlines (the slanted roof collider meets the ceiling
+            // left of the tile face, and the floor right of the hole's edge).
+            float EndOn(float y, float x0, float x1, bool max, float fallback)
+            {
+                var xs = cutEnds.Where(p => Mathf.Abs(p.y - y) < 0.02f && p.x >= x0 && p.x <= x1).Select(p => p.x).ToList();
+                return xs.Count == 0 ? fallback : max ? xs.Max() : xs.Min();
+            }
+            float ceilingLeft = EndOn(Ceiling, CollisionLeft, Mouth, max: false, Mouth);
+            float ceilingRight = rightBroken ? EndOn(Ceiling, NotchEnd, CollisionRightOpen, max: true, NotchEnd) : NotchFace;
+            floorEnd = EndOn(Floor, NotchFace - 2f, NotchFace, max: true, NotchFace - 1f);
+            AddEdge(new Vector2(ceilingLeft, Ceiling), new Vector2(ceilingRight, Ceiling));
+            AddEdge(new Vector2(Mouth, Floor), new Vector2(floorEnd, Floor));
+            if (!rightBroken) AddEdge(new Vector2(NotchFace, Ceiling), new Vector2(NotchFace, 20f));   // rock above the notch
+            log.Log($"Secret tunnel: terrain cut x[{cut.xMin}..{cut.xMax}] y[{Floor}..{Ceiling}] in {replaced.Count} colliders " +
+                    $"({pieces} pieces kept); ceiling {ceilingLeft:F2}..{ceilingRight:F2}, floor {Mouth}..{floorEnd:F2}");
         }
 
         private void AddEdge(params Vector2[] points) => terrain.AddComponent<EdgeCollider2D>().points = points;
 
         // Liang-Barsky: the part [t0, t1] of segment a-b inside the closed rect r.
-        private static bool Touches(Vector2 a, Vector2 b, Rect r, out float t0, out float t1)
+        private static bool Inside(Vector2 a, Vector2 b, Rect r, out float t0, out float t1)
         {
             float lo = 0, hi = 1;
             Vector2 d = b - a;
@@ -227,12 +256,10 @@ namespace HelloHallownest
                 Mesh mesh = mf.mesh;   // per-instance copy
                 meshes.Add((mf, Enumerable.Range(0, mesh.subMeshCount).Select(mesh.GetTriangles).ToArray()));
             }
-            log.Log($"Secret tunnel: {meshes.Count} rock mesh chunks overlap the tunnel");
         }
 
         private void SetRockCut(Rect? cut)
         {
-            int removed = 0;
             foreach (var (mf, tris) in meshes)
             {
                 Mesh mesh = mf.mesh;
@@ -244,7 +271,7 @@ namespace HelloHallownest
                     for (int i = 0; i < tris[s].Length; i += 3)
                     {
                         Vector3 c = mf.transform.TransformPoint((v[tris[s][i]] + v[tris[s][i + 1]] + v[tris[s][i + 2]]) / 3f);
-                        if (cut.Value.Contains(new Vector2(c.x, c.y))) { removed++; continue; }
+                        if (cut.Value.Contains(new Vector2(c.x, c.y))) continue;
                         keep.Add(tris[s][i]); keep.Add(tris[s][i + 1]); keep.Add(tris[s][i + 2]);
                     }
                     mesh.SetTriangles(keep, s);
@@ -252,8 +279,12 @@ namespace HelloHallownest
             }
         }
 
-        // What the Knight sees from inside: x from the mouth (or the left wall) to the end (or the right wall).
-        private Rect Visible => Rect.MinMaxRect(leftBroken ? Mouth : Mouth + 1f, Floor, rightBroken ? NotchEnd : RightWallX, Ceiling);
+        // The open part of the tunnel: from the mouth (or the left wall) to the notch (or the right wall).
+        private Rect Visible => Rect.MinMaxRect(leftBroken ? Mouth : Mouth + wallWidth, Floor,
+                                                rightBroken ? NotchEnd : NotchFace - wallWidth, Ceiling);
+        // Where the rock mesh is cut: also behind an intact wall, so its art stands against the tunnel's
+        // background rather than black rock.
+        private Rect MeshCut => Rect.MinMaxRect(Mouth, Floor, rightBroken ? NotchEnd : NotchFace, Ceiling);
 
         // ---------- Art ----------
 
@@ -284,23 +315,23 @@ namespace HelloHallownest
 
                 if (isFloor)
                 {
-                    // The floor ends at the exit hole (x = 165): pull pieces that would overhang it back.
-                    float over = b.max.x + delta.x - (RightWallX + 0.3f);
-                    Copy(r, root.transform, delta - new Vector3(Mathf.Max(0f, over), 0, 0), 0.8f);
+                    // The floor ends at the exit hole: pull pieces that would overhang it back.
+                    float over = b.max.x + delta.x - (floorEnd + 0.2f);
+                    Copy(r, root.transform, delta - new Vector3(Mathf.Max(0f, over), 0, 0), 0.55f);
                     floor++;
                     // Floor pieces start ~0.7 right of the mouth: add a second copy shifted left to fill it.
-                    if (b.min.x + delta.x < Mouth + 1.5f) Copy(r, root.transform, delta + new Vector3(-4.5f, 0, 0), 0.8f);
+                    if (b.min.x + delta.x < Mouth + 1.5f) Copy(r, root.transform, delta + new Vector3(-4.5f, 0, 0), 0.55f);
                 }
-                else { Copy(r, root.transform, delta, 0.5f); bg++; }
+                else { Copy(r, root.transform, delta, 0.32f); bg++; artLayer = r.sortingLayerID; }
             }
 
-            // Lots of black drips: a row behind the Knight and a denser one in front of everything, plus
-            // floor spikes in front - so the road is only glimpsed between them.
-            Drips(root.transform, "Ceiling Drips Back", Mouth - 0.3f, NotchEnd + 0.3f, Ceiling + 0.15f, 1.3f, 4, hanging: true, z: 0.03f, order: 0);
-            Drips(root.transform, "Ceiling Drips Front", Mouth - 0.3f, NotchEnd + 0.3f, Ceiling + 0.15f, 2.0f, 21, hanging: true, z: -0.4f, order: 60);
-            Drips(root.transform, "Ceiling Drips Front 2", Mouth - 0.3f, NotchEnd + 0.3f, Ceiling + 0.15f, 1.6f, 57, hanging: true, z: -0.45f, order: 61);
-            Drips(root.transform, "Floor Spikes Front", Mouth - 0.3f, RightWallX + 0.6f, Floor - 0.35f, 1.35f, 33, hanging: false, z: -0.4f, order: 60);
-            Drips(root.transform, "Floor Spikes Front 2", Mouth - 0.3f, RightWallX + 0.6f, Floor - 0.35f, 1.0f, 71, hanging: false, z: -0.45f, order: 61);
+            // Big black drips: a row behind the Knight and two dense, thick rows in front of everything,
+            // plus thick floor spikes in front - the road is only glimpsed between them.
+            Drips(root.transform, "Ceiling Drips Back", 1.4f, 4, hanging: true, z: 0.03f, order: -1, thickness: 1.3f);
+            Drips(root.transform, "Ceiling Drips Front", 2.3f, 21, hanging: true, z: -0.4f, order: 60, thickness: 2.2f, density: 3.2f);
+            Drips(root.transform, "Ceiling Drips Front 2", 1.8f, 57, hanging: true, z: -0.45f, order: 61, thickness: 1.6f);
+            Drips(root.transform, "Floor Spikes Front", 1.6f, 33, hanging: false, z: -0.4f, order: 60, thickness: 2.0f, density: 3.0f);
+            Drips(root.transform, "Floor Spikes Front 2", 1.1f, 71, hanging: false, z: -0.45f, order: 61, thickness: 1.4f);
             log.Log($"Secret tunnel: art copied ({bg} background, {floor} floor sprites; example floor y={exFloor:F2})");
             return root;
         }
@@ -320,55 +351,102 @@ namespace HelloHallownest
             n.flipY = sr.flipY;
             n.sharedMaterial = sr.sharedMaterial;
             n.sortingLayerID = sr.sortingLayerID;
-            n.sortingOrder = sr.sortingOrder;
+            n.sortingOrder = sr.sortingOrder + ArtOrderShift;
         }
 
-        private static void Drips(Transform parent, string name, float x0, float x1, float edgeY, float height, int seed, bool hanging, float z, int order)
+        private void Drips(Transform parent, string name, float height, int seed, bool hanging, float z, int order,
+                           float thickness = 1f, float density = 4.5f)
         {
+            float x0 = Mouth - 0.6f, x1 = hanging ? NotchEnd + 0.6f : floorEnd + 0.4f;
+            float edgeY = hanging ? Ceiling + 0.15f : Floor - 0.35f;
             var go = new GameObject(name);
             go.transform.SetParent(parent);
             go.transform.position = new Vector3(x0, hanging ? edgeY - height : edgeY, z);
             var r = go.AddComponent<SpriteRenderer>();
-            r.sprite = HiddenCave.MakeSpikeSprite(x1 - x0, height, seed, hanging);
+            r.sprite = HiddenCave.MakeSpikeSprite(x1 - x0, height, seed, hanging, thickness, density);
             r.sortingOrder = order;
+        }
+
+        // ---------- Darkness (like Deepnest's dark rooms) ----------
+
+        // A copy of the room's own darkness trigger, resized to the tunnel and set to level 2: the Knight's
+        // light shrinks to a small circle while inside. On leaving, it restores the level of the side the
+        // Knight leaves to (the platform room's -1 or the chest room's 1).
+        private void BuildDarknessRegion()
+        {
+            var template = SceneQuery.Find(scene, DarknessTemplatePath);
+            if (template == null) { log.LogWarn("Secret tunnel: darkness region template not found"); return; }
+            int Level(string path) =>
+                SceneQuery.Find(scene, path)?.LocateMyFSM("Darkness Region")?.FsmVariables.GetFsmInt("Darkness").Value ?? 0;
+            leftRoomDarkness = Level(LeftDarknessPath);
+            chestRoomDarkness = Level(DarknessTemplatePath);
+
+            darkness = Object.Instantiate(template);
+            darkness.name = "HelloHallownest Tunnel Darkness";
+            darkness.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            darkness.transform.localScale = Vector3.one;
+            var boxes = darkness.GetComponents<BoxCollider2D>();
+            for (int i = 1; i < boxes.Length; i++) Object.Destroy(boxes[i]);
+            var area = Rect.MinMaxRect(Mouth + 0.3f, Floor, NotchEnd, Ceiling + 0.3f);
+            boxes[0].offset = area.center;
+            boxes[0].size = area.size;
+            darknessFsm = darkness.LocateMyFSM("Darkness Region");
+            darknessFsm.FsmVariables.GetFsmInt("Darkness").Value = DarknessLevel;
+            log.Log($"Secret tunnel: darkness region {DarknessLevel} (platform room {leftRoomDarkness}, chest room {chestRoomDarkness})");
         }
 
         // ---------- Shades ----------
 
         private void BuildShades()
         {
-            // "Outside": black everywhere except the tunnel while the Knight is inside it.
+            // "Outside": black around the tunnel while the Knight is inside it, with soft edges.
             outside = new GameObject("HelloHallownest Tunnel Outside Shade");
-            for (int i = 0; i < 4; i++) Panel(outside.transform, 0, 0, 1, 1);   // sized by PlaceOutsidePanels
+            for (int i = 0; i < 12; i++) Panel(outside.transform);
             outside.SetActive(false);
 
-            // "Inner": over the tunnel itself; fades out once the swap to the tunnel art has happened.
+            // "Inner": black over the tunnel art that fades out as you enter. It sorts just above the copied
+            // art but below the Knight, so the Knight stays visible while the tunnel fades in.
             inner = new GameObject("HelloHallownest Tunnel Inner Shade");
-            innerRenderer = Panel(inner.transform, Mouth - 0.1f, Floor - 1.3f, NotchEnd + 0.1f, Ceiling + 0.5f);
+            innerRenderer = Panel(inner.transform);
+            innerRenderer.sharedMaterial = new Material(Shader.Find("Sprites/Default"));
+            innerRenderer.sortingLayerID = artLayer;
+            innerRenderer.sortingOrder = ArtOrderShift + 1;
+            Place(innerRenderer, solidSprite, Mouth - 3f, Floor - 3f, NotchEnd + 3f, Ceiling + 3f);
             inner.SetActive(false);
         }
 
-        // Black everywhere except the visible tunnel (which grows when a wall breaks).
+        // Black outside the drawn tunnel. Open ends fade to black over their last 2 units inside the
+        // tunnel (so nothing of the neighbouring rooms shows next to it); an intact wall stays unshaded.
         private void PlaceOutsidePanels()
         {
-            Rect v = Visible;
-            void Set(SpriteRenderer r, float x0, float y0, float x1, float y1)
-            {
-                r.transform.position = new Vector3(x0, y0, OverlayZ);
-                r.transform.localScale = new Vector3(x1 - x0, y1 - y0, 1f);
-            }
-            Set(outsidePanels[0], v.xMin - 100f, -100f, v.xMin, 200f);          // left (the platform room)
-            Set(outsidePanels[1], v.xMax, -100f, v.xMax + 300f, 200f);          // right (wall / chest room)
-            Set(outsidePanels[2], v.xMin, Ceiling + 0.4f, v.xMax, 200f);
-            Set(outsidePanels[3], v.xMin, -100f, v.xMax, Floor - 0.85f);       // the floor stones show 0.8 deep
+            Rect v = MeshCut;
+            const float vFade = 1.0f;
+            float fadeL = leftBroken ? 2f : 0.001f, fadeR = rightBroken ? 2f : 0.001f;
+            float top = Ceiling + 0.3f, bottom = Floor - 0.7f;
+            Place(outsidePanels[0], solidSprite, v.xMin - 300f, -300f, v.xMin, 300f);             // left (the platform room)
+            Place(outsidePanels[1], solidSprite, v.xMax, -300f, v.xMax + 300f, 300f);             // right (the chest room)
+            Place(outsidePanels[2], solidSprite, v.xMin, top + vFade, v.xMax, 300f);              // above
+            Place(outsidePanels[3], solidSprite, v.xMin, -300f, v.xMax, bottom - vFade);          // below
+            Place(outsidePanels[4], fadeLeft, v.xMin, bottom - vFade, v.xMin + fadeL, top + vFade);
+            Place(outsidePanels[5], fadeRight, v.xMax - fadeR, bottom - vFade, v.xMax, top + vFade);
+            Place(outsidePanels[6], fadeUp, v.xMin, top, v.xMax, top + vFade);
+            Place(outsidePanels[7], fadeDown, v.xMin, bottom - vFade, v.xMax, bottom);
+            // Below the floor stones both neighbouring rooms are open (under the platform room's overhang,
+            // under the chest room's ceiling): keep them black. Next to an intact right wall the chest
+            // room's notch reaches up to the tunnel floor.
+            const float stonesBottom = Floor - 0.95f;
+            Place(outsidePanels[8], solidSprite, v.xMin, bottom - vFade, Mouth + 2.3f, stonesBottom);
+            Place(outsidePanels[9], solidSprite, 162.9f, bottom - vFade, rightBroken ? floorEnd : v.xMax, stonesBottom);
+            if (rightBroken) Place(outsidePanels[10], fadeDown, floorEnd, Floor - 1.6f, v.xMax, Floor);   // the exit hole fades down into the dark
+            else Place(outsidePanels[10], solidSprite, NotchFace - 1f, bottom - vFade, v.xMax, Floor);
+            // ...and the notch is open right under the floor's last stretch (x 165 .. floor end).
+            Place(outsidePanels[11], solidSprite, NotchFace - 1f, bottom - vFade, floorEnd, Floor - 0.25f);
         }
 
-        private SpriteRenderer Panel(Transform parent, float x0, float y0, float x1, float y1)
+        private SpriteRenderer Panel(Transform parent)
         {
             var go = new GameObject("Panel");
             go.transform.SetParent(parent);
-            go.transform.position = new Vector3(x0, y0, OverlayZ);
-            go.transform.localScale = new Vector3(x1 - x0, y1 - y0, 1f);
             var r = go.AddComponent<SpriteRenderer>();
             r.sprite = solidSprite;
             r.color = Color.black;
@@ -377,16 +455,40 @@ namespace HelloHallownest
             return r;
         }
 
-        // While the tunnel is shown, the platform room's own rock art in front of it is hidden.
+        private static void Place(SpriteRenderer r, Sprite sprite, float x0, float y0, float x1, float y1)
+        {
+            r.sprite = sprite;
+            r.transform.position = new Vector3(x0, y0, OverlayZ);
+            r.transform.localScale = new Vector3(x1 - x0, y1 - y0, 1f);
+        }
+
+        // 1x1-unit gradient (scaled to size), pivot bottom-left. blackAtHigh: opaque at the right/top end.
+        private static Sprite MakeFade(bool horizontal, bool blackAtHigh)
+        {
+            const int n = 64;
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float u = ((horizontal ? x : y) + 0.5f) / n;
+                    float a = Mathf.SmoothStep(0f, 1f, blackAtHigh ? u : 1f - u);
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255));
+                }
+            var tex = new Texture2D(n, n) { wrapMode = TextureWrapMode.Clamp };
+            tex.SetPixels32(px);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.zero, n);
+        }
+
+        // While the tunnel is shown, the platform room's own rock art in front of it fades out (it would
+        // otherwise cover the tunnel). Sprites fade with the shades; other renderers just switch off.
         private void HideRoomArt(bool hide)
         {
-            if (!hide)
-            {
-                foreach (var r in hiddenRoomArt) if (r) r.enabled = true;
-                hiddenRoomArt.Clear();
-                return;
-            }
-            Rect t = Visible;
+            foreach (var (r, c) in hiddenRoomArt)
+                if (r) { r.enabled = true; if (r is SpriteRenderer sr) sr.color = c; }
+            hiddenRoomArt.Clear();
+            if (!hide) return;
+            Rect t = MeshCut;
             foreach (var r in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Renderer>()))
             {
                 if (!r.enabled || r.transform.root.name.StartsWith("HelloHallownest") || r.transform.root.name == "TileMap Render Data") continue;
@@ -395,10 +497,15 @@ namespace HelloHallownest
                 if (b.size.x > 30f || b.size.y > 30f) continue;
                 if (!t.Overlaps(new Rect(b.min.x, b.min.y, b.size.x, b.size.y))) continue;
                 if (r.transform.position.z > 5f) continue;   // far background: covered by the tunnel art anyway
-                r.enabled = false;
-                hiddenRoomArt.Add(r);
+                hiddenRoomArt.Add((r, r is SpriteRenderer s ? s.color : Color.white));
+                if (!(r is SpriteRenderer)) r.enabled = false;
             }
-            log.Log($"Secret tunnel: hid {hiddenRoomArt.Count} room sprites over the tunnel");
+        }
+
+        private void FadeRoomArt(float k)
+        {
+            foreach (var (r, c) in hiddenRoomArt)
+                if (r is SpriteRenderer sr) sr.color = new Color(c.r, c.g, c.b, c.a * Mathf.Clamp01(1f - 2f * k));   // gone at half-way
         }
 
         // ---------- Every frame ----------
@@ -414,11 +521,9 @@ namespace HelloHallownest
                 bool rightChanged = r != rightBroken;
                 leftBroken = l; rightBroken = r;
                 if (rightChanged) RebuildTerrain();
-                if (swapped) { SetRockCut(Visible); PlaceOutsidePanels(); HideRoomArt(false); HideRoomArt(true); }
+                if (swapped) { SetRockCut(MeshCut); PlaceOutsidePanels(); HideRoomArt(true); }
                 log.Log($"Secret tunnel: {DebugState}");
             }
-            if (leftBroken && leftWall != null) HideArt(leftWall);
-            if (rightBroken && rightWall != null) HideArt(rightWall);
 
             Vector3 p = hero.transform.position;
             if (leftBroken || rightBroken)
@@ -434,21 +539,34 @@ namespace HelloHallownest
             // the Knight in the tunnel's last stretch: follow the Knight while inside instead.
             CaveCamera.FollowHero = revealed;
 
-            phase = Mathf.MoveTowards(phase, revealed ? 2f : 0f, Time.deltaTime * 6f);
-            bool shouldSwap = phase >= 1f;
+            // On leaving the darkness region, return to the darkness of the side the Knight leaves to.
+            if (darknessFsm != null)
+                darknessFsm.FsmVariables.GetFsmInt("Scene Darkness").Value =
+                    p.x < (Mouth + NotchEnd) / 2f ? leftRoomDarkness : chestRoomDarkness;
+
+            // Entering: the tunnel opens at once (so the Knight never vanishes into the rock), then the
+            // surroundings fade to black while the tunnel art fades in. Leaving reverses it.
+            phase = Mathf.MoveTowards(phase, revealed ? 1f : 0f, Time.deltaTime * FadeSpeed);
+            bool shouldSwap = phase > 0f;
             if (shouldSwap != swapped)
             {
                 swapped = shouldSwap;
                 PlaceOutsidePanels();
                 art.SetActive(swapped);
                 inner.SetActive(swapped);
-                SetRockCut(swapped ? Visible : (Rect?)null);
+                outside.SetActive(swapped);
+                SetRockCut(swapped ? MeshCut : (Rect?)null);
                 HideRoomArt(swapped);
             }
-            outside.SetActive(phase > 0f);
-            float oa = Mathf.Clamp01(phase);
-            foreach (var panel in outsidePanels) panel.color = new Color(0, 0, 0, oa);
-            if (swapped) innerRenderer.color = new Color(0, 0, 0, 1f - Mathf.Clamp01(phase - 1f));
+
+            // Intact walls show their cracked face from inside (only while the tunnel is shown).
+            if (leftWall != null) ShowArt(leftWall, swapped && !leftBroken);
+            if (rightWall != null) ShowArt(rightWall, swapped && !rightBroken);
+
+            float k = Mathf.SmoothStep(0f, 1f, phase);
+            foreach (var panel in outsidePanels) panel.color = new Color(0, 0, 0, k);
+            FadeRoomArt(k);
+            innerRenderer.color = new Color(0, 0, 0, 1f - k);
         }
     }
 }

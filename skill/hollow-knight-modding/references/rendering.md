@@ -20,4 +20,6 @@ renderQueue; `box X0 Y0 X1 Y1 sprites` lists everything drawn in an area. Then s
 | Object renders above/below the Knight wrongly | Knight is at z≈0.004 | z 0.03 = just behind the Knight; small negative = in front |
 | Camera won't show an area | CameraController clamps centre >= (14.6, 8.3); CameraLockArea limits are set on entry | Postfix override in `On.CameraController.LateUpdate`; for dev, `look X Y [ZOOM]` |
 | Part of a new area black until the Knight reaches some x | A neighbouring secret room's mask (`mask_container/*remask*` trigger + shade sprites at negative z, so their edge also shifts with parallax) | Usually fine (reveals as you go); or move/shrink its trigger |
+| A black overlay must darken art but not the Knight | queue-4000 overlays cover everything | Sprites/Default overlay at the normal queue, same sorting layer as the art, `sortingOrder` between the art (shifted down, e.g. -20) and the Knight (0) |
+| Hard black edges around a revealed area | Solid rect panels | Solid panels further out + 1-2 unit gradient strips (64x64 fade sprites) at the edges; at open ends put the fade inside the area |
 | Element missing only in some camera positions | You only checked a few fixed shots | `survey` the whole area (contact sheet) |

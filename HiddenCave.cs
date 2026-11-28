@@ -759,7 +759,7 @@ namespace HelloHallownest
         // Black silhouette of rock drips (hanging) or spikes (standing), `width` x `height` world units
         // at 1:1 pixel aspect (so edges don't stair-step), pivot bottom-left. A solid band runs along the
         // rock edge; slender tapered points of varied width and length grow out of it.
-        internal static Sprite MakeSpikeSprite(float width, float height, int seed, bool hanging)
+        internal static Sprite MakeSpikeSprite(float width, float height, int seed, bool hanging, float thickness = 1f, float density = 4.5f)
         {
             const int ppu = 160;
             int w = Mathf.CeilToInt(width * ppu), h = Mathf.CeilToInt(height * ppu);
@@ -767,11 +767,11 @@ namespace HelloHallownest
             var rnd = new System.Random(seed);
             for (int x = 0; x < w; x++) reach[x] = 0.12f + 0.04f * Mathf.Sin(x * 0.05f + seed);   // wavy solid band
 
-            int count = Mathf.RoundToInt(width * 4.5f);
+            int count = Mathf.RoundToInt(width * density);
             for (int k = 0; k < count; k++)
             {
                 float cx = (float)rnd.NextDouble() * width;
-                float half = 0.06f + (float)rnd.NextDouble() * 0.16f;                 // 0.12 .. 0.44 wide
+                float half = (0.06f + (float)rnd.NextDouble() * 0.16f) * thickness;    // 0.12 .. 0.44 wide (x thickness)
                 float len = 0.25f + (float)System.Math.Pow(rnd.NextDouble(), 1.6) * (height - 0.35f);
                 for (int x = Mathf.Max(0, (int)((cx - half) * ppu)); x < Mathf.Min(w, (int)((cx + half) * ppu) + 1); x++)
                 {

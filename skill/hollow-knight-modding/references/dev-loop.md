@@ -2,7 +2,9 @@
 
 All tools live in the repo (`tools/`, `DevBridge.cs`, `DevCommands.cs`, `DevCamera.cs`, `DevSafety.cs`,
 `DevPhotoTour.cs`, `Layout.cs`). Run scripts from WSL in the repo root. Each launch takes over the user's
-screen for ~1 minute, so batch fixes per run.
+screen for ~1 minute, so batch fixes per run. Never leave a bridge session open while you think or
+write code - the user sees a frozen game: query, `tools/hk-stop.sh` in the same command, then work.
+The photo tour quits by itself, so prefer it for checking visuals.
 
 ## Interactive session (dev bridge)
 

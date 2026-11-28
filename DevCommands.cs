@@ -449,6 +449,13 @@ namespace HelloHallownest
                     points = SceneQuery.WorldPoints(c).Take(60).Select(p => new[] { SceneQuery.R(p.x), SceneQuery.R(p.y) }).ToList(),
                 }).ToList(),
                 fsms = go.GetComponents<PlayMakerFSM>().Select(f => $"{f.FsmName} [{f.ActiveStateName}]").ToList(),
+                fsmVars = go.GetComponents<PlayMakerFSM>().ToDictionary(f => f.FsmName + "#" + f.GetInstanceID(), f =>
+                    f.FsmVariables.IntVariables.Select(v => $"int {v.Name}={v.Value}")
+                     .Concat(f.FsmVariables.FloatVariables.Select(v => $"float {v.Name}={v.Value}"))
+                     .Concat(f.FsmVariables.BoolVariables.Select(v => $"bool {v.Name}={v.Value}"))
+                     .Concat(f.FsmVariables.StringVariables.Select(v => $"string {v.Name}={v.Value}"))
+                     .Concat(f.FsmStates.Select(st => $"state {st.Name}: " + string.Join(",", st.Actions.Select(a => a.GetType().Name))))
+                     .ToList()),
                 children = t.Cast<Transform>().Select(c => c.name).ToList(),
             };
         }
