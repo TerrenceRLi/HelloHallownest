@@ -26,6 +26,7 @@ namespace HelloHallownest
         {
             if (instance != null) return;
             DevCommands.Log = log;
+            DevCamera.Install();
             Directory.CreateDirectory(Folder);
             foreach (var pattern in new[] { "out-*.json", "cmd-*.txt", "ready.json" })
                 foreach (var f in Directory.GetFiles(Folder, pattern))

@@ -42,6 +42,8 @@ namespace HelloHallownest
         // moves, so overlays that must line up with the room's geometry sit (just in front of) z = 0.
         // They draw last thanks to overlayMaterial's render queue, not their depth.
         private const float OverlayZ = -0.02f;
+        private const float CeilingY = 15.1f;   // the copied cave's highest interior ceiling (example 59.1 - 44)
+        private const float FadeH = 0.6f;
 
         // The example cave in King's Pass (Knight stood at (110.2, 55.4) there).
         private static readonly Vector2 ExampleProbe = new(110.2f, 55.4f);
@@ -55,7 +57,7 @@ namespace HelloHallownest
 
         private readonly GameObject wallTemplate, chestTemplate;
         private readonly Loggable log;
-        private readonly Sprite solidSprite, softShadeSprite, softShadeLeftSprite;
+        private readonly Sprite solidSprite, softShadeSprite, softShadeLeftSprite, fadeUpSprite, fadeDownSprite;
 
         // Per-visit state
         private GameObject wall, art, shade, outside;
@@ -70,6 +72,8 @@ namespace HelloHallownest
         private float caveTop = 16f;
 
         public bool Ready => wallTemplate != null && chestTemplate != null;
+
+        public static HiddenCave Current { get; private set; }   // for dev commands
 
         // ---------- For the developer photo tour ----------
         private GameObject chest;
@@ -116,6 +120,8 @@ namespace HelloHallownest
             solidSprite = MakeSolidSprite();
             softShadeSprite = MakeSoftEdgeSprite(fadeOnLeft: false);
             softShadeLeftSprite = MakeSoftEdgeSprite(fadeOnLeft: true);   // (flipX mirrors around the pivot, not the bounds)
+            fadeUpSprite = MakeVerticalFadeSprite(blackAtTop: true);
+            fadeDownSprite = MakeVerticalFadeSprite(blackAtTop: false);
             CaveCamera.Install();
             ModHooks.DrawBlackBordersHook += OnDrawBlackBorders;
         }
@@ -125,6 +131,7 @@ namespace HelloHallownest
         public void OnSceneChanged(UScene to, bool resetEachVisit)
         {
             active = false;
+            Current = this;
             CaveCamera.Reset();
             if (to.name != Scene || !Ready) return;
 
@@ -467,10 +474,14 @@ namespace HelloHallownest
                 r.color = Color.black;
                 r.sharedMaterial = overlayMaterial;
             }
-            // Top panel fades in over its lowest unit, so the cave's background glow doesn't end in a hard line.
-            float topStart = cave.yMax - 0.5f, topEnd = 120f;
-            Panel("Top", -40f, topStart, 0f, topEnd, MakeVerticalFadeSprite(1f / (topEnd - topStart)));
-            Panel("Bottom", -40f, -40f, 0f, cave.yMin);
+            // Solid black above the cave's highest ceiling and below its floor art, each with a short
+            // soft edge (separate strips, so the fade has enough texture resolution - squeezing it into
+            // the big panel's texture produced jagged triangles).
+            float top = CeilingY + 0.5f, bottom = Floor - 0.2f;   // bottom: solid black up to 9.2, fading out by 9.8
+            Panel("Top", -40f, top + FadeH, 0f, 120f);
+            Panel("Top Fade", -40f, top, 0f, top + FadeH, fadeUpSprite);       // transparent -> black going up
+            Panel("Bottom", -40f, -40f, 0f, bottom - FadeH);
+            Panel("Bottom Fade", -40f, bottom - FadeH, 0f, bottom, fadeDownSprite);   // black -> transparent going up
             Panel("Left", -40f, cave.yMin, cave.xMin, cave.yMax);
         }
 
@@ -727,15 +738,15 @@ namespace HelloHallownest
         }
         private const float caveLeftGuess = -12.2f;   // only used to size the shade's soft edge
 
-        // 1x1-unit sprite, transparent at the bottom, opaque from `fadeFraction` of its height upward.
-        private static Sprite MakeVerticalFadeSprite(float fadeFraction)
+        // 1x1-unit vertical gradient (scaled to size): opaque at the top or at the bottom.
+        private static Sprite MakeVerticalFadeSprite(bool blackAtTop)
         {
-            const int n = 256;   // square texture at ppu = n -> exactly 1x1 unit, then scaled
+            const int n = 64;
             var px = new Color32[n * n];
             for (int y = 0; y < n; y++)
             {
                 float v = (y + 0.5f) / n;
-                float a = v >= fadeFraction ? 1f : Mathf.SmoothStep(0f, 1f, v / fadeFraction);
+                float a = Mathf.SmoothStep(0f, 1f, blackAtTop ? v : 1f - v);
                 var c = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255));
                 for (int x = 0; x < n; x++) px[y * n + x] = c;
             }

@@ -18,7 +18,7 @@ namespace HelloHallownest
             "state | find X Y [R] | box X0 Y0 X1 Y1 [colliders|sprites] | inspect PATH | tp X Y | " +
             "clone PATH X Y [scale] [flip] | move PATH X Y [Z] | hide PATH | show PATH | disable PATH | enable PATH | " +
             "delete PATH | order PATH N | z PATH Z | layout reload | shot [NAME] | hitboxes 0|1|2 | invincible on|off | " +
-            "debug DEBUGMOD_FUNCTION | pd FIELD [VALUE] | quit";
+            "debug DEBUGMOD_FUNCTION | pd FIELD [VALUE] | look X Y [ZOOM] | look off | zoom Z | hud on|off | cave break|chest|state | survey NAME X0 Y0 X1 Y1 [STEP] [ZOOM] | quit";
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private static float F(string s) => float.Parse(s, Inv);
@@ -176,6 +176,50 @@ namespace HelloHallownest
                         return new { ok = true, field = a[1], value = f.GetValue(PlayerData.instance) };
                     }
 
+                    // ---- free-look camera (screenshots of any spot, beyond room limits) ----
+                    case "look":
+                    {
+                        if (a.Count > 1 && a[1] == "off")
+                        {
+                            DevCamera.Release();
+                            return new { ok = true, look = "off" };
+                        }
+                        DevCamera.Target = new Vector2(F(a[1]), F(a[2]));
+                        DevCamera.Active = true;
+                        if (a.Count > 3) DevCamera.Zoom = F(a[3]);
+                        return new { ok = true, camera = new[] { DevCamera.Target.x, DevCamera.Target.y }, zoom = DevCamera.Zoom };
+                    }
+
+                    case "zoom":
+                        DevCamera.Zoom = F(a[1]);
+                        return new { ok = true, zoom = DevCamera.Zoom };
+
+                    case "hud":
+                    {
+                        bool on = a.Count < 2 || a[1] == "on";
+                        GameCameras.instance.hudCanvas.gameObject.SetActive(on);
+                        return new { ok = true, hud = on };
+                    }
+
+                    case "cave":   // hidden cave: "cave break" | "cave chest" | "cave state"
+                    {
+                        var cave = HiddenCave.Current;
+                        if (cave == null || !cave.IsBuilt) return Err("hidden cave not built in this room");
+                        string sub = a.Count > 1 ? a[1] : "state";
+                        if (sub == "break") return new { ok = cave.BreakWall(), state = cave.DebugState };
+                        if (sub == "chest") return new { ok = cave.OpenChest(), state = cave.DebugState };
+                        return new { ok = true, state = cave.DebugState, chamberCenter = cave.ChamberCenter };
+                    }
+
+                    // grid of free-look views over a rectangle, tiled into one contact-sheet PNG
+                    // (rows top to bottom = high y to low y; columns left to right = low x to high x)
+                    case "survey":
+                    {
+                        float step = a.Count > 6 ? F(a[6]) : 6f, zoom = a.Count > 7 ? F(a[7]) : 1f;
+                        deferred = Survey(a[1], F(a[2]), F(a[3]), F(a[4]), F(a[5]), step, zoom, deferredResult);
+                        return null;
+                    }
+
                     case "quit":
                         Log?.Log("Dev bridge: quitting the game (without saving)");
                         Application.Quit();
@@ -209,6 +253,48 @@ namespace HelloHallownest
         {
             var f = DebugModType()?.GetField(name, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
             f?.SetValue(null, value);
+        }
+
+        private static IEnumerator Survey(string name, float x0, float y0, float x1, float y1, float step, float zoom, Action<object> done)
+        {
+            var xs = new List<float>(); for (float x = x0; x <= x1 + 1e-4f; x += step) xs.Add(x);
+            var ys = new List<float>(); for (float y = y1; y >= y0 - 1e-4f; y -= step) ys.Add(y);   // top row first
+            int cw = 480, ch = Mathf.RoundToInt(cw * (float)Screen.height / Screen.width);
+            var sheet = new Texture2D(cw * xs.Count, ch * ys.Count, TextureFormat.RGB24, false);
+
+            var hud = GameCameras.instance.hudCanvas.gameObject;
+            bool hudWas = hud.activeSelf;
+            hud.SetActive(false);
+            DevCamera.Active = true;
+            DevCamera.Zoom = zoom;
+
+            for (int r = 0; r < ys.Count; r++)
+            for (int c = 0; c < xs.Count; c++)
+            {
+                DevCamera.Target = new Vector2(xs[c], ys[r]);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return new WaitForEndOfFrame();
+                var shot = ScreenCapture.CaptureScreenshotAsTexture();
+                var rt = RenderTexture.GetTemporary(cw, ch);
+                Graphics.Blit(shot, rt);
+                var prev = RenderTexture.active;
+                RenderTexture.active = rt;
+                sheet.ReadPixels(new Rect(0, 0, cw, ch), c * cw, (ys.Count - 1 - r) * ch);
+                RenderTexture.active = prev;
+                RenderTexture.ReleaseTemporary(rt);
+                UnityEngine.Object.Destroy(shot);
+                // 2px white grid lines between cells
+                for (int i = 0; i < cw; i++) { sheet.SetPixel(c * cw + i, (ys.Count - 1 - r) * ch, Color.white); sheet.SetPixel(c * cw + i, (ys.Count - 1 - r) * ch + 1, Color.white); }
+                for (int j = 0; j < ch; j++) { sheet.SetPixel(c * cw, (ys.Count - 1 - r) * ch + j, Color.white); sheet.SetPixel(c * cw + 1, (ys.Count - 1 - r) * ch + j, Color.white); }
+            }
+            sheet.Apply();
+            string path = Path.Combine(DevBridge.Folder, name + ".png");
+            File.WriteAllBytes(path, sheet.EncodeToPNG());
+            UnityEngine.Object.Destroy(sheet);
+
+            DevCamera.Release();
+            hud.SetActive(hudWas);
+            done?.Invoke(new { ok = true, path, columnsX = xs, rowsY = ys, zoom });
         }
 
         private static IEnumerator Capture(string path, Action<object> done)

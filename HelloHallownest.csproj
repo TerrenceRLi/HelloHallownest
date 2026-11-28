@@ -30,6 +30,7 @@
     <Reference Include="UnityEngine"><HintPath>$(HollowKnightRefs)\UnityEngine.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(HollowKnightRefs)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.ScreenCaptureModule"><HintPath>$(HollowKnightRefs)\UnityEngine.ScreenCaptureModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.ImageConversionModule"><HintPath>$(HollowKnightRefs)\UnityEngine.ImageConversionModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.SpriteMaskModule"><HintPath>$(HollowKnightRefs)\UnityEngine.SpriteMaskModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.UI"><HintPath>$(HollowKnightRefs)\UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.UIModule"><HintPath>$(HollowKnightRefs)\UnityEngine.UIModule.dll</HintPath><Private>false</Private></Reference>
