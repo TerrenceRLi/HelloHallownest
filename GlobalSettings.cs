@@ -12,6 +12,7 @@ namespace HelloHallownest
         public bool LogSwings = true;          // menu label: "Log combat" (swings + soul gains)
         public float SoulMultiplier = 2f;      // 1 = vanilla
         public bool ShowSwingCounter = true;
+        public bool SpawnVengefly = true;      // extra Vengefly at the start of King's Pass
         public string MessageText = "Hello Hallownest!";
     }
 }

@@ -44,6 +44,9 @@ namespace HelloHallownest
             entries.Add(Bool("Swing counter", "Show a live nail swing count in the top-right corner",
                 () => gs.ShowSwingCounter, v => gs.ShowSwingCounter = v, onChanged));
 
+            entries.Add(Bool("King's Pass Vengefly", "Spawn an extra Vengefly next to you when entering King's Pass",
+                () => gs.SpawnVengefly, v => gs.SpawnVengefly = v, onChanged));
+
             entries.Add(Choice("Soul per hit", "Multiplies soul gained from nail hits (stacks with Soul Catcher/Eater)",
                 SoulNames, SoulMultipliers, 2, () => gs.SoulMultiplier, v => gs.SoulMultiplier = v, onChanged));
 

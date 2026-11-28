@@ -18,6 +18,7 @@ namespace HelloHallownest
         private bool inGameplay;   // true while in a gameplay room (not menus/cutscenes)
         private ScreenMessage screenMessage;
         private SwingCounter swingCounter;
+        private VengeflySpawner vengeflySpawner;
 
         public HelloHallownest() : base("Hello Hallownest") { }
 
@@ -33,6 +34,19 @@ namespace HelloHallownest
         public bool ToggleButtonInsideMenu => true;
         public List<IMenuMod.MenuEntry> GetMenuData(IMenuMod.MenuEntry? toggleButtonEntry) =>
             ModMenu.Build(toggleButtonEntry, Settings, ApplySettings);
+
+        // --- Preloading ---
+        // Objects listed here are copied out of their rooms at game startup and passed to Initialize.
+        public override List<(string, string)> GetPreloadNames() => VengeflySpawner.PreloadNames;
+
+        // Runs once at startup with the preloaded objects. When re-enabled via the toggle the API
+        // calls Initialize() without preloads, so we keep the spawner from the first call.
+        public override void Initialize(Dictionary<string, Dictionary<string, UnityEngine.GameObject>> preloadedObjects)
+        {
+            if (preloadedObjects != null && preloadedObjects.ContainsKey(VengeflySpawner.SourceScene))
+                vengeflySpawner = new VengeflySpawner(preloadedObjects);
+            Initialize();
+        }
 
         // Runs when the game loads mods (and again when re-enabled via the toggle).
         public override void Initialize()
@@ -52,6 +66,7 @@ namespace HelloHallownest
             ModHooks.AfterSavegameLoadHook += OnSaveLoaded;
             ModHooks.NewGameHook += OnNewGame;
             USceneManager.activeSceneChanged += OnSceneChanged;
+            On.HeroController.FinishedEnteringScene += OnFinishedEnteringScene;
         }
 
         // Runs when the mod is toggled off. Undo everything Initialize did.
@@ -62,6 +77,7 @@ namespace HelloHallownest
             ModHooks.AfterSavegameLoadHook -= OnSaveLoaded;
             ModHooks.NewGameHook -= OnNewGame;
             USceneManager.activeSceneChanged -= OnSceneChanged;
+            On.HeroController.FinishedEnteringScene -= OnFinishedEnteringScene;
 
             if (screenMessage != null)
                 UnityEngine.Object.Destroy(screenMessage.gameObject);
@@ -106,6 +122,22 @@ namespace HelloHallownest
             if (Settings.LogSwings)
                 Log($"Soul gain: {amount} -> {boosted}");
             return boosted;
+        }
+
+        // On. hook: wraps the game's own HeroController.FinishedEnteringScene method.
+        // We call the original first, then act - by now the Knight is placed in the room.
+        private void OnFinishedEnteringScene(On.HeroController.orig_FinishedEnteringScene orig,
+                                             HeroController self, bool setHazardMarker, bool preventRunBob)
+        {
+            orig(self, setHazardMarker, preventRunBob);
+
+            if (!Settings.SpawnVengefly || vengeflySpawner == null)
+                return;
+            if (USceneManager.GetActiveScene().name != VengeflySpawner.TargetScene)
+                return;
+
+            var enemy = vengeflySpawner.Spawn(self.transform.position);
+            Log($"Spawned Vengefly at {enemy.transform.position} (Knight at {self.transform.position})");
         }
 
         private void OnSceneChanged(Scene from, Scene to)
