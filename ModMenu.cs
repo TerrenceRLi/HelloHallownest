@@ -18,6 +18,9 @@ namespace HelloHallownest
         private static readonly int[] FontSizes = { 36, 48, 64 };
         private static readonly string[] FontSizeNames = { "Small", "Medium", "Large" };
 
+        private static readonly float[] SoulMultipliers = { 1f, 1.5f, 2f, 3f };
+        private static readonly string[] SoulNames = { "Normal", "1.5x", "2x", "3x" };
+
         public static List<IMenuMod.MenuEntry> Build(IMenuMod.MenuEntry? toggleButtonEntry, GlobalSettings gs, Action onChanged)
         {
             var entries = new List<IMenuMod.MenuEntry>();
@@ -38,7 +41,10 @@ namespace HelloHallownest
             entries.Add(Choice("Text size", "Size of the on-screen message",
                 FontSizeNames, FontSizes, 1, () => gs.FontSize, v => gs.FontSize = v, onChanged));
 
-            entries.Add(Bool("Log nail swings", "Write every nail swing to ModLog.txt",
+            entries.Add(Choice("Soul per hit", "Multiplies soul gained from nail hits (stacks with Soul Catcher/Eater)",
+                SoulNames, SoulMultipliers, 2, () => gs.SoulMultiplier, v => gs.SoulMultiplier = v, onChanged));
+
+            entries.Add(Bool("Log combat", "Write nail swings and soul gains to ModLog.txt",
                 () => gs.LogSwings, v => gs.LogSwings = v, onChanged));
 
             return entries;

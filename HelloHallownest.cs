@@ -42,6 +42,7 @@ namespace HelloHallownest
             ApplySettings();
 
             ModHooks.AttackHook += OnAttack;
+            ModHooks.SoulGainHook += OnSoulGain;
             USceneManager.activeSceneChanged += OnSceneChanged;
         }
 
@@ -49,6 +50,7 @@ namespace HelloHallownest
         public void Unload()
         {
             ModHooks.AttackHook -= OnAttack;
+            ModHooks.SoulGainHook -= OnSoulGain;
             USceneManager.activeSceneChanged -= OnSceneChanged;
 
             if (screenMessage != null)
@@ -69,6 +71,17 @@ namespace HelloHallownest
             swings++;
             if (Settings.LogSwings)
                 Log($"Nail swing #{swings} ({direction})");
+        }
+
+        // Called by the game each time a nail hit gives soul. `amount` is the vanilla value
+        // (11 normally, 6 when filling reserve vessels, plus Soul Catcher/Eater bonuses).
+        // Whatever we return is what the player actually gets. A full vessel is 99; a spell costs 33.
+        private int OnSoulGain(int amount)
+        {
+            int boosted = UnityEngine.Mathf.RoundToInt(amount * Settings.SoulMultiplier);
+            if (Settings.LogSwings)
+                Log($"Soul gain: {amount} -> {boosted}");
+            return boosted;
         }
 
         private void OnSceneChanged(Scene from, Scene to)

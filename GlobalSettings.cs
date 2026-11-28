@@ -9,7 +9,8 @@ namespace HelloHallownest
         public bool ShowRoomName = true;
         public float MessageSeconds = 3f;
         public int FontSize = 48;
-        public bool LogSwings = true;
+        public bool LogSwings = true;          // menu label: "Log combat" (swings + soul gains)
+        public float SoulMultiplier = 2f;      // 1 = vanilla
         public string MessageText = "Hello Hallownest!";
     }
 }
