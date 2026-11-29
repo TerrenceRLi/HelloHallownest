@@ -44,9 +44,16 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   - **`--edits FILE`** (anywhere on the command line) makes it use a test edits file instead of the user's.
     Always pass it for self-tests and snapshots of test fixtures.
 - Editor layout: a top bar (room, undo/redo, save, **View ▾** and **Room ▾** menus) and a tool panel left of the map:
-  Edit: Select; Terrain: Carve (C), Transition (T), Breakable; Areas: Shade, Darkness, Camera limit. **Room ▾** holds
-  **Built-ins → editable** (Dirtmouth: tunnel shade/darkness/camera; King's Pass: cave and tunnel walls, shade
-  and camera settings).
+  - Edit: Select.
+  - Terrain: Carve (C), Transition (T), Rock (R), Breakable.
+  - Areas: Shade, Darkness, Camera limit.
+- **Room ▾** holds:
+  - **New room…**;
+  - **Built-ins → editable** (Dirtmouth: tunnel shade/darkness/camera; King's Pass: cave and tunnel walls, shade and camera settings);
+  - Re-export (refused for new rooms);
+  - Reset room.
+- Double-click a transition (its rectangle or label) to change where it leads: it adds a `retarget` op, or edits the
+  gate op for transitions made in the editor.
 - Working with items:
   - Click an item's outline or label to select it: a white outline with 8 handles.
   - Drag a handle to resize it, or the outline to move it (snap 0.1 unit, Shift 0.5).
@@ -139,6 +146,8 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
 | `shade` | `group` (same name = one shade), `soft`, `softTop`, `z` (default −2), `level` | Generated soft black texture at depth z; fades out while the Knight is inside any rectangle of the group. Sprites nearer the camera that sit ≥40 % inside fade with it. `level` = lantern darkness while inside |
 | `camera` | `group` (optional), `follow`, `lockX`/`lockY` (null = limit that axis) | While the Knight is in the rectangle (or the group's shade is open), the view stays inside it on the locked axes. `follow` centres on the Knight first. The limit's edges are eased (close in on entering, recede ~7 units/s on leaving), because the game's camera starts each frame from where we left it, so an eased offset would accumulate |
 | `darkness` | `level` (−1..2) | While the Knight is inside, lantern darkness = level (via the Vignette FSM); leaving restores the room's. A shade with its own level wins |
+| `solid` | — | Rock: a Terrain BoxCollider2D plus Dirtmouth's `black_solid 413` sprite stretched over it, at z 0 (further back it vanishes behind the Knight's light glow) |
+| `retarget` | `path` (an existing transition), `target`, `entry` | That transition leads elsewhere; restored when edits are re-applied |
 | `breakable` | `kind` wall/floor, `facing` left/right, `sides` single/double, `group` | Wall = Cliffs_01 breakable wall stretched to the rectangle; `double` mirrors the art onto the back; `group` = art only while that shade is open. Floor = King's Pass's Break Floor 1 (breaks from below only) |
 
 **Built-in groups** `hidden cave` and `secret tunnel` (King's Pass only):
@@ -150,16 +159,24 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
 - Their art, terrain cut, drips and chest stay in code.
 - If the user moves a tunnel wall far away, the cut and the art won't follow.
 
-**State of the user's own file** (re-checked read-only after `fb4d781`: unchanged, last saved 04:02, sha256 `9921b193a647…`): Town 391 edits and King's Pass 72 edits,
-and **no** shade / camera / breakable / darkness items yet. So the built-in behaviour runs everywhere:
+**New rooms** (`CustomRooms.cs`):
+- `"customRooms": { NAME: { host, width, height } }` in `editor-edits.json`, plus an empty export `HelloHallownest_export/NAME/scene.json` for the editor.
+- A transition to NAME loads the host. The mod empties the host, resizes it and applies `rooms[NAME]`.
+- The "between Dirtmouth's well and Crossroads_01" starter, as tested:
+  - Town bot1 → NAME:top1, and Crossroads_01 top1/top2 → NAME:bot1;
+  - a 6-wide shaft with ledges at y 1 on both sides (the Knight hops out ~2 units coming up) and zig-zag ledges every 4 units.
+- To the game it's still the host (music, map, and a shade from dying there appears in the host).
+
+**State of the user's own file** (re-checked read-only after `d7874f7`: last saved 05:36, sha256 `06db39fb5bf6…`;
+the user edited it themselves after 04:02): Town 405 edits and King's Pass 72 edits. It has **no** custom rooms,
+reroutes, rock, shade, camera, breakable or darkness items yet. So the built-in behaviour runs everywhere:
 - Dirtmouth tunnel: the camera is limited sideways only and eases in and out.
 - King's Pass: the cave and secret tunnel run as before.
 
 To make them editable, the user picks **Room ▾ → Built-ins → editable** in that room and saves. Converted and built-in
 give identical results (checked in game). Don't do this conversion for them: it writes their file.
 
-**Save file:** it changed at 05:04 between our sessions (the user playing, most likely); the current hash is
-`9b902239f1db`. Compare hashes before and after your own session, not against older notes.
+**Save file:** it changed between our sessions (the user playing); its current hash is `30b1a6f9a9e8`. Compare hashes before and after your own session, not against older notes.
 
 **Open items** (only work on these if the user asks for them)
 - The plank in Dirtmouth only breaks from below (vanilla Hero Range check). The user said not to change that.
@@ -168,6 +185,10 @@ give identical results (checked in game). Don't do this conversion for them: it 
 - Camera easing speed (2.5/s in, ~7 units/s out) and the darkness switch (instant, the game's own vignette change)
   are fixed in code; make them settings only if the user asks.
 - Some Crossroads rooms overlap on the editor map; the user can drag them (map pins).
+- New rooms:
+  - Climbing the whole starter shaft is untested (no jump input from the bridge); only the arrival hop was tested.
+  - There's no "delete room" button. To remove a room by hand, delete `customRooms[NAME]`, `rooms[NAME]`, the reroutes in Town and Crossroads_01, and the export folder.
+  - New rooms have no map entry of their own.
 - Exports take about 1 GB. Only King's Pass was exported "fresh"; the user said the others don't need it.
 
 ## 5. Work log (newest at the bottom; every agent adds an entry)
