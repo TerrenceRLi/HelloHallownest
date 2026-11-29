@@ -66,6 +66,7 @@ namespace HallownestEditor
         public event Action<Node> SelectionChanged;
         public event Action<Point> CursorMoved;
         public event Action<List<EditOp>, string> OpsRequested;   // one action: (ops, kind)
+        public event Action<string> Hint;
 
         private Point cam = new(100, 40);      // world point at the view centre
         private double zoom = 8;               // pixels per world unit
@@ -81,6 +82,8 @@ namespace HallownestEditor
         private Point? marqueeFrom;            // area selection box (screen)
         private Point marqueeTo;
         private Node pendingCtrlClick;         // Ctrl+click toggles this object unless it turns into a drag
+        private Point panStart;
+        private (int, int)? pendingRemove;     // right-click on a hitbox point: removed if the mouse doesn't move
 
         public MapView()
         {
@@ -301,11 +304,10 @@ namespace HallownestEditor
 
         private void DrawCollider(DrawingContext dc, Node n, int i, Color color, double width)
         {
-            var c = n.colliders[i];
             var pts = LivePoints(n, i);
             if (pts.Length == 0) return;
             var pen = new Pen(new SolidColorBrush(color), width);
-            if (c.kind == "CircleCollider2D" && pts.Length > 1)
+            if (n.ColliderKind(i) == "CircleCollider2D" && pts.Length > 1)
             {
                 double r = (pts[1] - pts[0]).Length * zoom;
                 dc.DrawEllipse(null, pen, ToScreen(pts[0]), r, r);
@@ -314,7 +316,7 @@ namespace HallownestEditor
             var g = new StreamGeometry();
             using (var ctx = g.Open())
             {
-                ctx.BeginFigure(ToScreen(pts[0]), false, c.closed);
+                ctx.BeginFigure(ToScreen(pts[0]), false, n.ColliderClosed(i));
                 ctx.PolyLineTo(pts.Skip(1).Select(ToScreen).ToList(), true, false);
             }
             g.Freeze();
@@ -377,7 +379,7 @@ namespace HallownestEditor
                         var c = n.colliders[i];
                         if (!c.enabled || (c.trigger ? !ShowTriggers : !ShowHitboxes)) continue;
                         var pts = n.ColliderPoints(i).Select(ToScreen).ToArray();
-                        int segs = c.closed ? pts.Length : pts.Length - 1;
+                        int segs = n.ColliderClosed(i) ? pts.Length : pts.Length - 1;
                         for (int k = 0; k < segs; k++)
                         {
                             double d = DistToSegment(screen, pts[k], pts[(k + 1) % pts.Length]);
@@ -427,12 +429,22 @@ namespace HallownestEditor
         {
             Focus();
             var pos = e.GetPosition(this);
+            bool alt = Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
+            var vertex = Selection.Count <= 1 ? VertexAt(pos) : null;
+            if (vertex is (int vi, int vk) && (e.ChangedButton == MouseButton.Right || (e.ChangedButton == MouseButton.Left && alt)))
+            {
+                // right-click (without dragging) or Alt+click a hitbox point: delete it
+                if (e.ChangedButton == MouseButton.Left) { RemoveVertex(vi, vk); return; }
+                pendingRemove = (vi, vk);
+            }
             if (e.ChangedButton == MouseButton.Middle || e.ChangedButton == MouseButton.Right || Keyboard.IsKeyDown(Key.Space))
             {
                 panFrom = pos;
+                panStart = pos;
                 CaptureMouse();
                 return;
             }
+            if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2 && Selected != null && Selection.Count <= 1 && InsertVertexAt(pos)) return;
             if (e.ChangedButton != MouseButton.Left || Doc == null) return;
 
             bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
@@ -492,8 +504,7 @@ namespace HallownestEditor
             if (dragPoints != null)
             {
                 var w = Snap(ToWorld(pos));
-                var c = Selected.colliders[dragCollider];
-                if (c.kind == "BoxCollider2D")
+                if (Selected.ColliderKind(dragCollider) == "BoxCollider2D")
                 {
                     // keep it a rectangle: move this corner, the opposite one stays
                     var opp = dragPoints[(dragVertex + 2) % 4];
@@ -521,7 +532,13 @@ namespace HallownestEditor
         protected override void OnMouseUp(MouseButtonEventArgs e)
         {
             ReleaseMouseCapture();
-            if (panFrom != null) { panFrom = null; return; }
+            if (panFrom != null)
+            {
+                panFrom = null;
+                if (pendingRemove is (int ri, int rk) && (e.GetPosition(this) - panStart).Length < 4) RemoveVertex(ri, rk);
+                pendingRemove = null;
+                return;
+            }
             if (marqueeFrom is Point mf)
             {
                 marqueeFrom = null;
@@ -568,6 +585,61 @@ namespace HallownestEditor
         }
 
         public static float R(double v) => (float)Math.Round(v, 2);
+
+        // ---------- adding / removing hitbox points ----------
+
+        private (int, int)? VertexAt(Point screen)
+        {
+            if (Selected == null) return null;
+            for (int i = 0; i < Selected.colliders.Count; i++)
+            {
+                var pts = Selected.ColliderPoints(i);
+                for (int k = 0; k < pts.Length; k++)
+                    if ((ToScreen(pts[k]) - screen).Length < 7) return (i, k);
+            }
+            return null;
+        }
+
+        private void RemoveVertex(int i, int k)
+        {
+            string kind = Selected.ColliderKind(i);
+            var pts = Selected.ColliderPoints(i).ToList();
+            int min = kind == "EdgeCollider2D" ? 2 : 3;
+            if (kind is "BoxCollider2D" or "CircleCollider2D") { Hint?.Invoke("Box and circle hitboxes keep their shape - use \"Convert to polygon\" in the properties first."); return; }
+            if (pts.Count <= min) { Hint?.Invoke($"A {(kind == "EdgeCollider2D" ? "line" : "polygon")} hitbox needs at least {min} points."); return; }
+            pts.RemoveAt(k);
+            OpsRequested?.Invoke(new List<EditOp> { ColliderOp(i, pts) }, "hitbox");
+        }
+
+        // Double-click on an edge of the selected object's hitbox: a new point there.
+        private bool InsertVertexAt(Point screen)
+        {
+            for (int i = 0; i < Selected.colliders.Count; i++)
+            {
+                var pts = Selected.ColliderPoints(i);
+                bool closed = Selected.ColliderClosed(i);
+                int segs = closed ? pts.Length : pts.Length - 1;
+                for (int k = 0; k < segs; k++)
+                {
+                    Point a = ToScreen(pts[k]), b = ToScreen(pts[(k + 1) % pts.Length]);
+                    if (DistToSegment(screen, a, b) > 7) continue;
+                    string kind = Selected.ColliderKind(i);
+                    if (kind is "BoxCollider2D" or "CircleCollider2D")
+                    {
+                        Hint?.Invoke("Box and circle hitboxes can't get extra points - use \"Convert to polygon\" in the properties first.");
+                        return true;
+                    }
+                    var list = pts.ToList();
+                    list.Insert(k + 1, Snap(ToWorld(screen)));
+                    OpsRequested?.Invoke(new List<EditOp> { ColliderOp(i, list) }, "hitbox");
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private EditOp ColliderOp(int i, IEnumerable<Point> pts) =>
+            new() { op = "collider", path = Selected.path, index = i, points = pts.Select(p => new[] { R(p.X), R(p.Y) }).ToArray() };
 
         // Area selection in world coordinates: objects fully inside the box, or (touching) any overlap.
         public void SelectArea(Rect box, bool touching, bool add)

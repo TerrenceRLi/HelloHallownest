@@ -163,7 +163,7 @@ namespace HallownestEditor
                     return "moved " + string.Join(", ", parts);
                 case "delete": return "deleted";
                 case "clone": return $"cloned as @{op.id} at ({F(op.x)}, {F(op.y)})";
-                case "collider": return $"hitbox #{op.index} edited ({op.points?.Length ?? 0} points)";
+                case "collider": return op.shape == "polygon" ? $"hitbox #{op.index} converted to polygon" : $"hitbox #{op.index} edited ({op.points?.Length ?? 0} points)";
                 default: return op.op;
             }
         }
@@ -255,6 +255,11 @@ namespace HallownestEditor
                 {
                     var n = Find(op.path) ?? throw new Exception("object not found");
                     if (op.index < 0 || op.index >= n.colliders.Count) throw new Exception("no such hitbox");
+                    if (op.shape == "polygon")
+                    {
+                        if (n.ColliderKind(op.index) != "BoxCollider2D") throw new Exception("only box hitboxes can be converted");
+                        n.ColliderShape[op.index] = "PolygonCollider2D";
+                    }
                     var inv = n.Delta; inv.Invert();
                     n.ColliderOverride[op.index] = op.points.Select(p => inv.Transform(new Point(p[0], p[1]))).ToArray();
                     break;

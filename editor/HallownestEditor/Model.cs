@@ -40,6 +40,10 @@ namespace HallownestEditor
         [JsonIgnore] public Point EffPos;
         [JsonIgnore] public double EffZ, EffRot, EffSx, EffSy;
         [JsonIgnore] public Dictionary<int, Point[]> ColliderOverride = new();   // in the base frame
+        [JsonIgnore] public Dictionary<int, string> ColliderShape = new();       // box hitboxes turned into polygons
+
+        public string ColliderKind(int i) => ColliderShape.TryGetValue(i, out var k) ? k : colliders[i].kind;
+        public bool ColliderClosed(int i) => ColliderKind(i) is "PolygonCollider2D" or "BoxCollider2D" || colliders[i].closed;
 
         [JsonIgnore] public bool IsVisibleInGame
         {
@@ -57,6 +61,7 @@ namespace HallownestEditor
             Delta = Matrix.Identity;
             Deleted = false;
             ColliderOverride.Clear();
+            ColliderShape.Clear();
             EffPos = new Point(pos[0], pos[1]);
             EffZ = pos[2];
             EffRot = rot;
@@ -79,6 +84,7 @@ namespace HallownestEditor
             n.CloneId = cloneId;
             n.Children = new List<Node>();
             n.ColliderOverride = new Dictionary<int, Point[]>(ColliderOverride);
+            n.ColliderShape = new Dictionary<int, string>(ColliderShape);
             n.tags = tags.Concat(new[] { "modded" }).Distinct().ToList();
             return n;
         }
@@ -121,6 +127,7 @@ namespace HallownestEditor
         public float? sy { get; set; }
         public float? rot { get; set; }
         public int index { get; set; }
+        public string shape { get; set; }                  // "polygon": a box hitbox becomes a polygon
         public float[][] points { get; set; }
 
         [JsonIgnore] public bool Saved { get; set; }

@@ -23,6 +23,7 @@ namespace HallownestEditor
             Map.SelectionChanged += n => { ShowProps(n); SelectInTree(n); };
             Map.CursorMoved += p => CursorText.Text = $"x {p.X:0.00}   y {p.Y:0.00}   zoom {Map.Zoom:0.#} px/unit";
             Map.OpsRequested += AddOps;
+            Map.Hint += h => StatusText.Text = h;
             PreviewKeyDown += OnKeys;
             Loaded += (_, _) =>
             {
@@ -380,7 +381,19 @@ namespace HallownestEditor
                 for (int i = 0; i < n.colliders.Count; i++)
                 {
                     var c = n.colliders[i];
-                    Line($"#{i} {c.kind.Replace("2D", "")}  layer {c.layer}{(c.trigger ? "  trigger" : "")}{(c.enabled ? "" : "  (disabled)")}", Brushes.LightSkyBlue);
+                    string kind = n.ColliderKind(i);
+                    Line($"#{i} {kind.Replace("2D", "")}{(kind != c.kind ? " (converted from box)" : "")}  layer {c.layer}{(c.trigger ? "  trigger" : "")}{(c.enabled ? "" : "  (disabled)")}", Brushes.LightSkyBlue);
+                    if (kind == "BoxCollider2D")
+                    {
+                        int bi = i;
+                        var conv = new Button { Content = $"Convert #{i} to polygon (any shape)", HorizontalAlignment = HorizontalAlignment.Left };
+                        conv.Click += (_, _) => AddOp(new EditOp
+                        {
+                            op = "collider", path = n.path, index = bi, shape = "polygon",
+                            points = n.ColliderPoints(bi).Select(p => new[] { MapView.R(p.X), MapView.R(p.Y) }).ToArray(),
+                        });
+                        Props.Children.Add(conv);
+                    }
                     var pts = n.ColliderPoints(i);
                     var box = new TextBox
                     {

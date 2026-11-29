@@ -293,6 +293,17 @@ namespace HelloHallownest
                         });
                         return new { ok = true, going = a[1] };
 
+                    case "editortest":   // editortest FILE - apply a test edits file (not the user's), report, switch back
+                    {
+                        EditorEdits.OverridePath = a[1];
+                        string report = Layout.Apply(scene, Log);
+                        var probe = a.Count > 2 ? SceneQuery.Find(scene, a[2]) : null;
+                        var cols = probe != null ? probe.GetComponents<Collider2D>().Select(c => new { kind = c.GetType().Name, c.enabled, points = SceneQuery.WorldPoints(c).Select(p => new[] { SceneQuery.R(p.x), SceneQuery.R(p.y) }) }).ToList() : null;
+                        EditorEdits.OverridePath = null;
+                        Layout.Apply(scene, Log);
+                        return new { ok = true, report, probe = a.Count > 2 ? a[2] : null, colliders = cols };
+                    }
+
                     case "export":   // current room -> HelloHallownest_export (for the room editor app)
                         deferred = DevExport.Run(scene, Log, deferredResult);
                         return null;
