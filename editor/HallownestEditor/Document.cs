@@ -23,6 +23,11 @@ namespace HallownestEditor
 
         public event Action Changed;
 
+        private record ArtHide(string Path, string From, string FromScene, string CreatedAt, float[] CarveAt);
+        private record RoomLayout(List<ArtHide> HideAfterEdits);
+        private record LayoutData(Dictionary<string, RoomLayout> Rooms);
+        private List<ArtHide> artHides = new();
+
         // carving
         public HashSet<(int, int)> Solid { get; } = new();                       // solid rock tiles (export)
         public List<Rect> CarveRects { get; } = new();
@@ -65,10 +70,23 @@ namespace HallownestEditor
         {
             Ops.Clear();
             redo.Clear();
+            artHides = LoadArtHides();
             var f = ReadEditsFile();
             if (f.rooms.TryGetValue(Scene.scene, out var room) && room?.edits != null)
                 foreach (var op in room.edits) { op.Saved = true; op.Batch = nextBatch++; Ops.Add(op); }
             undo.Clear();
+        }
+
+        private List<ArtHide> LoadArtHides()
+        {
+            try
+            {
+                var layout = JsonSerializer.Deserialize<LayoutData>(File.ReadAllText(Paths.LayoutFile), Json.Read);
+                return layout?.Rooms?.GetValueOrDefault(SceneName)?.HideAfterEdits ?? new();
+            }
+            catch (IOException) { return new(); }
+            catch (JsonException) { return new(); }
+            catch (UnauthorizedAccessException) { return new(); }
         }
 
         public void Save()
@@ -246,8 +264,27 @@ namespace HallownestEditor
                 try { ApplyOp(op); }
                 catch (Exception e) { op.Problem = e.Message; }
             }
+            ApplyArtHides();
             ComputeCarves();
             Changed?.Invoke();
+        }
+
+        private void ApplyArtHides()
+        {
+            string SourceScene(string scene) => string.IsNullOrEmpty(scene) ? SceneName : scene;
+            foreach (var rule in artHides)
+            {
+                if (rule == null || Find(rule.Path) is not Node root) continue;
+                if (rule.CarveAt is { Length: 2 } point && !IsCarved(new Point(point[0], point[1]))) continue;
+                if (rule.Path.StartsWith("@"))
+                {
+                    var clone = Ops.LastOrDefault(op => op.op == "clone" && op.id == root.CloneId);
+                    if (clone == null || clone.from != rule.From || SourceScene(clone.fromScene) != SourceScene(rule.FromScene) ||
+                        (rule.CreatedAt != null && clone.time != rule.CreatedAt))
+                        continue;
+                }
+                foreach (var node in Subtree(root)) node.ArtHiddenByLayout = true;
+            }
         }
 
         private void Index()
@@ -517,7 +554,7 @@ namespace HallownestEditor
         // ---------- draw order ----------
 
         public List<Node> DrawOrder() => Nodes
-            .Where(n => n.renderer?.image != null)
+            .Where(n => n.renderer?.image != null && !n.ArtHiddenByLayout)
             .OrderByDescending(n => Math.Round(n.renderer.z + (n.EffZ - n.pos[2]), 3))
             .ThenBy(n => n.renderer.sortingOrder)
             .ThenBy(n => n.Order)

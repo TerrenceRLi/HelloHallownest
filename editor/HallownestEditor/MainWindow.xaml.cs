@@ -316,6 +316,7 @@ namespace HallownestEditor
         private void View_Click(object sender, RoutedEventArgs e)
         {
             Map.ShowImages = ImagesBox.IsChecked == true;
+            Map.ShowPerspective = PerspectiveBox.IsChecked == true;
             Map.ShowHitboxes = HitboxBox.IsChecked == true;
             Map.ShowTriggers = TriggerBox.IsChecked == true;
             Map.ShowGrid = GridBox.IsChecked == true;
@@ -344,6 +345,7 @@ namespace HallownestEditor
             if (n.Deleted) Line("DELETED (by an edit)", Brushes.OrangeRed);
             else if (!n.IsVisibleInGame) Line("inactive in the game", Brushes.Gray);
             if (n.CloneId != null) Line($"clone @{n.CloneId}", Brushes.LightGreen);
+            if (n.ArtHiddenByLayout) Line("Art hidden by layout.json", Brushes.Orange);
             if (Map.IsHidden(n)) Line("hidden in the view" + (Map.HiddenPaths.Contains(n.path) ? "" : " (a parent is hidden)"), Brushes.Orange);
             if (Map.IsLocked(n)) Line("locked against clicks" + (Map.LockedPaths.Contains(n.path) ? "" : " (a parent is locked)"), Brushes.Orange);
 

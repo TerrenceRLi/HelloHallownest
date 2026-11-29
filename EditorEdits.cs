@@ -84,7 +84,7 @@ namespace HelloHallownest
             File.Exists(FilePath) ? File.GetLastWriteTimeUtc(FilePath) != LastLoadedWrite : LastLoadedWrite != default;
 
         // Copies made by clone ops in the current room: where each came from.
-        private static readonly Dictionary<string, (string from, string fromScene)> Sources = new();
+        private static readonly Dictionary<string, (string from, string fromScene, string time)> Sources = new();
         public static IEnumerable<(string from, string fromScene, GameObject go)> Clones =>
             Sources.Where(kv => GetSpawned(kv.Key) != null).Select(kv => (kv.Value.from, kv.Value.fromScene, GetSpawned(kv.Key)));
         public static List<Rect> Carves { get; private set; } = new();   // the current room's carved tunnels
@@ -92,19 +92,24 @@ namespace HelloHallownest
 
         public static GameObject GetSpawned(string id) => id != null && ById.TryGetValue(id, out var go) && go ? go : null;
 
+        public static bool IsCloneFrom(string id, string from, string fromScene, string createdAt) =>
+            id != null && Sources.TryGetValue(id, out var source) &&
+            source.from == from && source.fromScene == fromScene &&
+            (createdAt == null || source.time == createdAt);
+
         // ---------- objects from other rooms ----------
 
         private static readonly Dictionary<(string scene, string path), GameObject> Preloaded = new();
 
-        // The preload path for an editor path: the API finds objects by plain hierarchy path, so for
-        // "a/b#1/c" it loads "a" and the rest is found inside the copy.
+        // A detached preload retains only its local transform. Preload the root so a nested
+        // source still has its original world position, rotation, scale and sibling order.
         private static (string preload, string rest) Split(string path)
         {
-            var segs = path.Split('/');
-            int k = Array.FindIndex(segs, s => System.Text.RegularExpressions.Regex.IsMatch(s, "#\\d+$"));
-            if (k < 0) return (path, null);
-            if (k == 0) return (null, null);   // duplicated root names can't be preloaded
-            return (string.Join("/", segs.Take(k)), string.Join("/", segs.Skip(k)));
+            if (string.IsNullOrEmpty(path)) return (null, null);
+            int slash = path.IndexOf('/');
+            string root = slash < 0 ? path : path.Substring(0, slash);
+            if (System.Text.RegularExpressions.Regex.IsMatch(root, @"#\d+$")) return (null, null);
+            return (root, slash < 0 ? null : path.Substring(slash + 1));
         }
 
         public static List<(string, string)> PreloadNames()
@@ -136,6 +141,28 @@ namespace HelloHallownest
             if (preload == null || !Preloaded.TryGetValue((scene, preload), out var go) || go == null) return null;
             if (rest == null) return go;
             return SceneQuery.FindIn(go.transform, rest)?.gameObject;
+        }
+
+        private static GameObject CloneFromOtherRoom(GameObject source)
+        {
+            // Nested preload children may have activeSelf set. Keep the clone inactive until
+            // its persistent ID, destination transform and editor ID have all been assigned.
+            var staging = new GameObject("HelloHallownest Clone Staging");
+            staging.SetActive(false);
+            try
+            {
+                var copy = UnityEngine.Object.Instantiate(source, staging.transform);
+                copy.SetActive(false);
+                copy.transform.SetParent(null, false);
+                var original = source.transform;
+                copy.transform.SetPositionAndRotation(original.position, original.rotation);
+                copy.transform.localScale = original.lossyScale;
+                return copy;
+            }
+            finally
+            {
+                UnityEngine.Object.Destroy(staging);
+            }
         }
 
         public static string Apply(UScene scene, Modding.Loggable log)
@@ -188,7 +215,7 @@ namespace HelloHallownest
                                                    : $"clone: '{e.from}' not found");
                                 break;
                             }
-                            var go = other ? UnityEngine.Object.Instantiate(src) : UnityEngine.Object.Instantiate(src, src.transform.parent);
+                            var go = other ? CloneFromOtherRoom(src) : UnityEngine.Object.Instantiate(src, src.transform.parent);
                             go.name = "HHEdit " + e.id;
                             // A copy must not share the original's saved state (broken / opened / collected).
                             foreach (var pbi in go.GetComponentsInChildren<PersistentBoolItem>(true))
@@ -196,10 +223,10 @@ namespace HelloHallownest
                                 pbi.persistentBoolData.id = "HHEdit " + e.id + " " + pbi.name;
                                 pbi.persistentBoolData.sceneName = scene.name;
                             }
-                            go.SetActive(true);
                             Spawned.Add(go);
-                            if (!string.IsNullOrEmpty(e.id)) { ById[e.id] = go; Sources[e.id] = (e.from, other ? e.fromScene : scene.name); }
+                            if (!string.IsNullOrEmpty(e.id)) { ById[e.id] = go; Sources[e.id] = (e.from, other ? e.fromScene : scene.name, e.time); }
                             SetTransform(go.transform, e, remember: false);
+                            go.SetActive(true);
                             break;
                         }
                         case "collider":

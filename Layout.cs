@@ -36,6 +36,13 @@ namespace HelloHallownest
             public List<string> hide = new();
             public List<string> disable = new();
             public List<Move> move = new();
+            public List<ArtHide> hideAfterEdits = new();
+        }
+
+        public class ArtHide
+        {
+            public string path, from, fromScene, createdAt;
+            public float[] carveAt;
         }
 
         public class Clone
@@ -97,12 +104,34 @@ namespace HelloHallownest
         public static string Apply(UScene scene, Modding.Loggable log)
         {
             Revert();
-            string report = ApplyLayout(scene, log);
-            return report + " | " + EditorEdits.Apply(scene, log);   // the room editor's edits, after layout.json
+            string report = ApplyLayout(scene, log, out var room);
+            string editorReport = EditorEdits.Apply(scene, log);
+            foreach (var rule in room?.hideAfterEdits ?? Enumerable.Empty<ArtHide>())
+            {
+                if (string.IsNullOrEmpty(rule?.path)) continue;
+                if (rule.carveAt is { Length: 2 } point && !EditorEdits.Carves.Any(r => r.Contains(new Vector2(point[0], point[1]))))
+                    continue;
+                string fromScene = string.IsNullOrEmpty(rule.fromScene) ? scene.name : rule.fromScene;
+                if (rule.path.StartsWith("@") &&
+                    !EditorEdits.IsCloneFrom(rule.path.Substring(1), rule.from, fromScene, rule.createdAt)) continue;
+                var go = SceneQuery.Find(scene, rule.path);
+                if (go != null) HideArt(go);
+            }
+            return report + " | " + editorReport;
         }
 
-        private static string ApplyLayout(UScene scene, Modding.Loggable log)
+        private static void HideArt(GameObject go)
         {
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true).Where(r => r.enabled))
+            {
+                r.enabled = false;
+                Hidden.Add(r);
+            }
+        }
+
+        private static string ApplyLayout(UScene scene, Modding.Loggable log, out Room room)
+        {
+            room = null;
             if (!System.IO.File.Exists(FilePath)) return $"no layout file at {FilePath}";
 
             File data;
@@ -118,14 +147,14 @@ namespace HelloHallownest
                 return msg;
             }
 
-            if (!data.rooms.TryGetValue(scene.name, out var room) || room == null) return $"no entries for {scene.name}";
+            if (!data.rooms.TryGetValue(scene.name, out room) || room == null) return $"no entries for {scene.name}";
 
             var problems = new List<string>();
             foreach (var path in room.hide)
             {
                 var go = SceneQuery.Find(scene, path);
                 if (go == null) { problems.Add($"hide: '{path}' not found"); continue; }
-                foreach (var r in go.GetComponentsInChildren<Renderer>(true).Where(r => r.enabled)) { r.enabled = false; Hidden.Add(r); }
+                HideArt(go);
             }
             foreach (var path in room.disable)
             {

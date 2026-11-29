@@ -222,6 +222,7 @@ namespace HallownestEditor
             map.ShowHitboxes = a.Contains("--hitboxes");
             map.ShowTriggers = a.Contains("--triggers");
             map.ShowImages = !a.Contains("--noart");
+            map.ShowPerspective = a.Contains("--perspective");
             int w = 2400, h = 1200;
             int si = Array.IndexOf(a, "--size");
             if (si > 0) { w = int.Parse(a[si + 1]); h = int.Parse(a[si + 2]); }

@@ -1,5 +1,19 @@
 {
   "rooms": {
-    "Tutorial_01": { "clone": [], "hide": [], "disable": [], "move": [] }
+    "Tutorial_01": { "clone": [], "hide": [], "disable": [], "move": [] },
+    "Town": {
+      "hideAfterEdits": [
+        { "path": "@e9", "fromScene": "Tutorial_01", "from": "_Scenery/tut_BG_07 (1)/tut_BG_set_01_0004_01", "createdAt": "2026-11-29 01:29:29" },
+        { "path": "@e14", "fromScene": "Tutorial_01", "from": "_Scenery/right_wall (6)/tut_wall_r_0005_01", "createdAt": "2026-11-29 01:29:29" },
+        { "path": "@e15", "fromScene": "Tutorial_01", "from": "_Scenery/right_wall (6)/tut_wall_r_0004_02", "createdAt": "2026-11-29 01:29:29" },
+        { "path": "@e16", "fromScene": "Tutorial_01", "from": "_Scenery/right_wall (6)/tut_wall_r_0003_03", "createdAt": "2026-11-29 01:29:29" },
+        { "path": "@e18", "fromScene": "Tutorial_01", "from": "_Scenery/right_wall (6)/tut_wall_r_0001_05", "createdAt": "2026-11-29 01:29:29" },
+        { "path": "@e20", "fromScene": "Tutorial_01", "from": "_Scenery/right_wall (6)/tut_wall_r_0001_05 (1)", "createdAt": "2026-11-29 01:29:29" },
+        { "path": "@e7", "from": "_Scenery/Left_cliff/rocks_right_left3_BG_11 (1)", "createdAt": "2026-11-29 01:57:31" },
+        { "path": "@e46", "fromScene": "Tutorial_01", "from": "_Scenery/cd_FG_rock_20 (201)", "createdAt": "2026-11-29 02:05:35" },
+        { "path": "@e61", "from": "_Scenery/Left_cliff/rocks_right_left3_BG_10", "createdAt": "2026-11-29 02:14:23" },
+        { "path": "_Scenery/Left_cliff/rocks_BG_06", "carveAt": [20, 8] }
+      ]
+    }
   }
 }

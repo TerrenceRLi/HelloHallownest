@@ -88,7 +88,9 @@ A Windows app to view and edit rooms outside the game: `editor/dist/HallownestEd
 - **View:** zoom with the wheel, pan with right/middle drag, depth layers (far background ... near
   foreground, tile-map rock) and tags (terrain, breakable, interactive, enemy, hazard, transition,
   camera, darkness, secret-mask, pickup, platform, modded, ...) can be hidden or locked; hitboxes and
-  trigger zones as overlays.
+  trigger zones as overlays. Turn on **Game perspective** to see how foreground and background art
+  shifts as you pan. You can select artwork where it appears, and the grid and hitboxes stay on the
+  gameplay plane.
 - **Edit:** select by clicking the art or a hitbox, drag to move (Shift snaps), arrows nudge, Del deletes,
   Ctrl+D clones, drag the yellow points to reshape a hitbox, or type values in the properties panel.
   Area selection: drag on empty space or Ctrl+drag (left→right: fully inside, right→left: touching,
@@ -106,5 +108,6 @@ A Windows app to view and edit rooms outside the game: `editor/dist/HallownestEd
   Every change is listed in the change log (undo, remove entries); *Save to game* writes
   `editor-edits.json` next to `layout.json`, and the mod applies it on entering the room (live with
   the dev bridge on). *Reset room to game* removes all edits of the room.
-- `HallownestEditor.exe --snapshot SCENE OUT.png [--hitboxes] [--view CX CY ZOOM]` renders a room to a PNG.
+- `HallownestEditor.exe --snapshot SCENE OUT.png [--hitboxes] [--perspective] [--view CX CY ZOOM]`
+  renders a room to a PNG.
 

@@ -41,6 +41,7 @@ namespace HallownestEditor
         [JsonIgnore] public string CloneId;            // set on clones made by an op
         [JsonIgnore] public Matrix Delta = Matrix.Identity;   // base world -> current world
         [JsonIgnore] public bool Deleted;
+        [JsonIgnore] public bool ArtHiddenByLayout;
         [JsonIgnore] public Point EffPos;
         [JsonIgnore] public double EffZ, EffRot, EffSx, EffSy;
         [JsonIgnore] public Dictionary<int, Point[]> ColliderOverride = new();   // in the base frame
@@ -64,6 +65,7 @@ namespace HallownestEditor
         {
             Delta = Matrix.Identity;
             Deleted = false;
+            ArtHiddenByLayout = false;
             ColliderOverride.Clear();
             ColliderShape.Clear();
             if (BaseColliders != null) colliders = BaseColliders.ToList();
@@ -184,8 +186,9 @@ namespace HallownestEditor
         public static string ModSettings => Path.Combine(LocalLow, "HelloHallownest.GlobalSettings.json");
         public const string GameModDir = @"C:\Program Files (x86)\Steam\steamapps\common\Hollow Knight\hollow_knight_Data\Managed\Mods\HelloHallownest";
 
-        // Next to the layout.json the mod reads (its LayoutPath setting, or the mod folder).
-        public static string EditsFile
+        public static string EditsFile => Path.Combine(Path.GetDirectoryName(LayoutFile), "editor-edits.json");
+
+        public static string LayoutFile
         {
             get
             {
@@ -193,10 +196,10 @@ namespace HallownestEditor
                 {
                     using var doc = JsonDocument.Parse(File.ReadAllText(ModSettings));
                     if (doc.RootElement.TryGetProperty("LayoutPath", out var lp) && lp.GetString() is string p && p.Length > 0)
-                        return Path.Combine(Path.GetDirectoryName(p), "editor-edits.json");
+                        return p;
                 }
                 catch { }
-                return Path.Combine(GameModDir, "editor-edits.json");
+                return Path.Combine(GameModDir, "layout.json");
             }
         }
 

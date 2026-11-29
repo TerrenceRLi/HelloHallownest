@@ -48,6 +48,8 @@ namespace HallownestEditor
         public bool IsLocked(Node n) { for (var x = n; x != null; x = x.Parent) if (LockedPaths.Contains(x.path)) return true; return false; }
         public bool ShowHitboxes = true, ShowTriggers, ShowImages = true, ShowGrid = true, ShowOverlays = true;
 
+        public bool ShowPerspective;
+
         public enum Tool { Select, Carve, Gate }
         public Tool Mode = Tool.Select;
         public event Action<Tool, Rect> RectDrawn;          // a carve / transition rectangle (world)
@@ -90,6 +92,7 @@ namespace HallownestEditor
         // drag state
         private Point? panFrom;
         private Point dragStartWorld;
+        private double dragProjection = 1;
         private Vector dragOffset;             // live preview of a move
         private bool draggingObject;
         private int dragCollider = -1, dragVertex = -1;
@@ -177,10 +180,22 @@ namespace HallownestEditor
             return m;
         }
 
+        // The game camera looks down +Z. Project each artwork plane around the view center.
+        // Grid, terrain edits and 2D colliders use the gameplay plane.
+        private double ArtProjection(Node n)
+        {
+            if (!ShowPerspective) return 1;
+            const double cameraDistance = 38.1;
+            double distance = cameraDistance + DepthLayer.Z(n);
+            return distance > 0.01 ? cameraDistance / distance : 0;
+        }
+
         private Matrix ImageToScreen(Node n, bool withDrag)
         {
             var m = Placement(n) * n.Delta;
             if (withDrag && draggingObject && IsUnderSelection(n)) m.Translate(dragOffset.X, dragOffset.Y);
+            double projection = ArtProjection(n);
+            m.ScaleAt(projection, projection, cam.X, cam.Y);
             return m * WorldToScreen();
         }
 
@@ -216,6 +231,33 @@ namespace HallownestEditor
             return rect;
         }
 
+        private bool HasVisibleArt(Node n) =>
+            n.renderer?.image != null && !n.ArtHiddenByLayout &&
+            (!ShowPerspective || (n.renderer.enabled && ArtProjection(n) > 0));
+
+        private Rect ScreenBounds(Node n, bool visibleOnly = false)
+        {
+            var bounds = Rect.Empty;
+            if (HasVisibleArt(n) && (!visibleOnly || ShowImages))
+            {
+                var r = n.renderer.rect;
+                bounds = new Rect(0, 0, r[2] - r[0], r[3] - r[1]);
+                bounds.Transform(ImageToScreen(n, true));
+            }
+            for (int i = 0; i < n.colliders.Count; i++)
+            {
+                var c = n.colliders[i];
+                if (visibleOnly && (!c.enabled || (c.trigger ? !ShowTriggers : !ShowHitboxes))) continue;
+                if (visibleOnly && Doc.CutPieces.TryGetValue((n, i), out var pieces))
+                {
+                    foreach (var piece in pieces)
+                        foreach (var p in piece) bounds.Union(ToScreen(p));
+                }
+                else foreach (var p in LivePoints(n, i)) bounds.Union(ToScreen(p));
+            }
+            return bounds;
+        }
+
         // ---------- drawing ----------
 
         protected override void OnRender(DrawingContext dc)
@@ -245,7 +287,7 @@ namespace HallownestEditor
             if (ShowImages)
                 foreach (var n in drawList)
                 {
-                    if (!Shown(n)) continue;
+                    if (!Shown(n) || !HasVisibleArt(n)) continue;
                     var m = ImageToScreen(n, true);
                     var r = n.renderer.rect;
                     double w = r[2] - r[0], h = r[3] - r[1];
@@ -425,23 +467,23 @@ namespace HallownestEditor
         private void DrawOutline(DrawingContext dc, Node n)
         {
             var pen = new Pen(new SolidColorBrush(Color.FromRgb(255, 200, 60)), 1.2);
-            var b = WorldBounds(n);
-            if (b.IsEmpty) return;
-            if (draggingObject) b.Offset(dragOffset);
-            dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(25, 255, 200, 60)), pen, new Rect(ToScreen(b.TopLeft), ToScreen(b.BottomRight)));
+            var b = ScreenBounds(n);
+            if (!b.IsEmpty) dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(25, 255, 200, 60)), pen, b);
         }
 
         private void DrawSelection(DrawingContext dc, Node n, bool handles)
         {
             var hl = new Pen(new SolidColorBrush(Color.FromRgb(255, 220, 0)), 2) { DashStyle = DashStyles.Dash };
-            if (n.renderer != null)
+            if (HasVisibleArt(n))
             {
                 var r = n.renderer.rect;
                 var m = ImageToScreen(n, true);
                 var g = new RectangleGeometry(new Rect(0, 0, r[2] - r[0], r[3] - r[1]), 0, 0, new MatrixTransform(m));
                 dc.DrawGeometry(null, hl, g);
             }
-            var pivot = ToScreen(n.EffPos + (draggingObject ? dragOffset : new Vector()));
+            var pos = n.EffPos + (draggingObject ? dragOffset : new Vector());
+            double projection = HasVisibleArt(n) ? ArtProjection(n) : 1;
+            var pivot = ToScreen(cam + (pos - cam) * projection);
             dc.DrawLine(new Pen(Brushes.Yellow, 1.5), pivot - new Vector(6, 0), pivot + new Vector(6, 0));
             dc.DrawLine(new Pen(Brushes.Yellow, 1.5), pivot - new Vector(0, 6), pivot + new Vector(0, 6));
 
@@ -464,12 +506,24 @@ namespace HallownestEditor
 
         // ---------- picking ----------
 
-        public Node PickAt(Point screen)
+        private Node PickAt(Point screen, out double projection)
         {
+            projection = 1;
             // hitbox vertices/edges of shown colliders first when they're on, then drawn images top-down
             if (ShowHitboxes || ShowTriggers)
             {
                 Node best = null; double bestD = 6;
+                void CheckEdges(Node n, Point[] points, bool closed)
+                {
+                    var pts = points.Select(ToScreen).ToArray();
+                    int segments = closed ? pts.Length : pts.Length - 1;
+                    for (int k = 0; k < segments; k++)
+                    {
+                        double d = DistToSegment(screen, pts[k], pts[(k + 1) % pts.Length]);
+                        if (d < bestD) { bestD = d; best = n; }
+                    }
+                }
+
                 foreach (var n in Doc.Nodes)
                 {
                     if (n.colliders.Count == 0 || !Pickable(n) || !n.IsVisibleInGame) continue;
@@ -477,21 +531,20 @@ namespace HallownestEditor
                     {
                         var c = n.colliders[i];
                         if (!c.enabled || (c.trigger ? !ShowTriggers : !ShowHitboxes)) continue;
-                        var pts = n.ColliderPoints(i).Select(ToScreen).ToArray();
-                        int segs = n.ColliderClosed(i) ? pts.Length : pts.Length - 1;
-                        for (int k = 0; k < segs; k++)
+                        if (Doc.CutPieces.TryGetValue((n, i), out var pieces))
                         {
-                            double d = DistToSegment(screen, pts[k], pts[(k + 1) % pts.Length]);
-                            if (d < bestD) { bestD = d; best = n; }
+                            foreach (var piece in pieces) CheckEdges(n, piece, false);
                         }
+                        else CheckEdges(n, n.ColliderPoints(i), n.ColliderClosed(i));
                     }
                 }
                 if (best != null) return best;
             }
+            bool inCarve = Doc.IsCarved(ToWorld(screen));
             for (int i = drawList.Count - 1; i >= 0; i--)
             {
                 var n = drawList[i];
-                if (!ShowImages || !Pickable(n)) continue;
+                if (!ShowImages || !Pickable(n) || !HasVisibleArt(n) || (inCarve && n.IsTileMap)) continue;
                 var m = ImageToScreen(n, false);
                 if (!m.HasInverse) continue;
                 m.Invert();
@@ -500,7 +553,11 @@ namespace HallownestEditor
                 double w = r[2] - r[0], h = r[3] - r[1];
                 if (p.X < 0 || p.Y < 0 || p.X > w || p.Y > h) continue;
                 int a = Images.AlphaAt(Doc.ImagePath(n), p.X / w, p.Y / h);
-                if (a > 40 || a < 0) return n;
+                if (a > 40 || a < 0)
+                {
+                    projection = ArtProjection(n);
+                    return n;
+                }
             }
             return null;
         }
@@ -591,7 +648,7 @@ namespace HallownestEditor
                         }
                 }
 
-            var hit = PickAt(pos);
+            var hit = PickAt(pos, out double projection);
             if (ctrl || hit == null)
             {
                 // area selection (Ctrl+drag anywhere, or a drag starting on nothing); a plain Ctrl+click
@@ -606,6 +663,7 @@ namespace HallownestEditor
             else if (hit != Selected) { Selected = hit; SelectionChanged?.Invoke(hit); }
             draggingObject = true;
             dragStartWorld = ToWorld(pos);
+            dragProjection = projection;
             dragOffset = new Vector();
             CaptureMouse();
             InvalidateVisual();
@@ -657,7 +715,7 @@ namespace HallownestEditor
             if (draggingObject && e.LeftButton == MouseButtonState.Pressed)
             {
                 var w = ToWorld(pos);
-                dragOffset = w - dragStartWorld;
+                dragOffset = (w - dragStartWorld) / dragProjection;
                 if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) dragOffset = new Vector(Math.Round(dragOffset.X), Math.Round(dragOffset.Y));
                 InvalidateVisual();
             }
@@ -797,8 +855,9 @@ namespace HallownestEditor
         // Area selection in world coordinates: objects fully inside the box, or (touching) any overlap.
         public void SelectArea(Rect box, bool touching, bool add)
         {
-            var picked = Doc.Nodes.Where(n => Pickable(n) && (n.renderer?.image != null || n.colliders.Count > 0))
-                .Where(n => { var r = WorldBounds(n); return !r.IsEmpty && (touching ? box.IntersectsWith(r) : box.Contains(r)); })
+            var screenBox = new Rect(ToScreen(box.TopLeft), ToScreen(box.BottomRight));
+            var picked = Doc.Nodes.Where(Pickable)
+                .Where(n => { var r = ScreenBounds(n, visibleOnly: ShowPerspective); return !r.IsEmpty && (touching ? screenBox.IntersectsWith(r) : screenBox.Contains(r)); })
                 .ToList();
             SetSelection(add ? Selection.Concat(picked) : picked);
         }

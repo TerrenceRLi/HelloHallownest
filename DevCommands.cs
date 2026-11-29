@@ -117,6 +117,7 @@ namespace HelloHallownest
                             knight = hero ? new[] { SceneQuery.R(hero.transform.position.x), SceneQuery.R(hero.transform.position.y) } : null,
                             knightState = hero ? hero.hero_state.ToString() : null,
                             camera = new[] { SceneQuery.R(cam.x), SceneQuery.R(cam.y) },
+                            cameraZ = SceneQuery.R(cam.z),
                             layout = Layout.FilePath,
                         };
                     }

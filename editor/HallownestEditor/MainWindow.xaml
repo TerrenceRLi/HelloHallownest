@@ -23,6 +23,7 @@
             <CheckBox x:Name="NeighborBox" Content="Rooms around" IsChecked="True" ToolTip="Show the rooms connected by transitions and every other room nearby on the map" Click="View_Click" VerticalAlignment="Center"/>
             <Button x:Name="ResetMapButton" Content="Reset map positions" Click="ResetMap_Click" ToolTip="Forget rooms you dragged on the map - back to the automatic layout"/>
             <CheckBox x:Name="ImagesBox" Content="Art" IsChecked="True" Click="View_Click" VerticalAlignment="Center"/>
+            <CheckBox x:Name="PerspectiveBox" Content="Game perspective" ToolTip="Preview how depth shifts artwork as the game camera moves" Click="View_Click" VerticalAlignment="Center"/>
             <CheckBox x:Name="HitboxBox" Content="Hitboxes" IsChecked="True" Click="View_Click" VerticalAlignment="Center"/>
             <CheckBox x:Name="TriggerBox" Content="Trigger zones" Click="View_Click" VerticalAlignment="Center"/>
             <CheckBox x:Name="GridBox" Content="Grid" IsChecked="True" Click="View_Click" VerticalAlignment="Center"/>

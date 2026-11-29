@@ -85,7 +85,8 @@ namespace HallownestEditor
             if (!File.Exists(f)) return false;
             var t = File.GetLastWriteTimeUtc(f);
             return t > File.GetLastWriteTimeUtc(Path.Combine(Paths.ExportRoot, scene, "scene.json")) &&
-                   (!File.Exists(Paths.EditsFile) || t > File.GetLastWriteTimeUtc(Paths.EditsFile));
+                   (!File.Exists(Paths.EditsFile) || t > File.GetLastWriteTimeUtc(Paths.EditsFile)) &&
+                   (!File.Exists(Paths.LayoutFile) || t > File.GetLastWriteTimeUtc(Paths.LayoutFile));
         }
 
         // Loads the flat picture, making it first (in a separate process of this app) if it's missing or old.
