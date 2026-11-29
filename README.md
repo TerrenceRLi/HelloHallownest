@@ -28,6 +28,18 @@ Minimal Hollow Knight mod (Modding API v77, game 1.5.78).
   breakable items (ids `cave-wall`, `tunnel-left`, `tunnel-right`, keeping their save ids) and their shade/camera settings into
   items in the groups `hidden cave` / `secret tunnel` (rectangle = where it opens, dark outside on/off, darkness level, camera
   follow on/off, camera left edge); their art stays built in. Dev: `features`, `attack left|right|up|down [X Y]`. Editor tests: `--edits FILE`.
+- **Real new rooms (Unity scenes, proof of concept).**
+  - **Build:** `tools/build-room.sh NAME [EDITS]` builds `customRooms[NAME]` with `"bundle": true` (its size and
+    `solid` ops) in Unity 2020.3.48f1 in the background (`unity/HHRooms`, `RoomBuilder.Build`).
+    `tools/bundle-downgrade.py` then rewrites the bundle so the game's Unity 2020.2.2 can read it: format 6,
+    uncompressed. The result is copied to `Mods/HelloHallownest/Rooms/NAME.room`. Close the game first.
+  - **In the game:** the mod loads `Rooms/*.room` at startup.
+    - Transitions to NAME load the real scene.
+    - On entry the mod adds a copied `_SceneManager`, the game's sprite material and the room's size. Its
+      transitions come from the room's `gate` ops, copied from Crossroads_01's plain `top2`.
+    - If the bundle is missing, the Knight is sent back through the transition he took.
+  - **Why 2020.3 and not 2020.2.2:** 2020.2.2 can't be licensed any more. Its licensing helper is too old for
+    current licences, and newer helpers fail its signature check (`tools/unity-licensing.sh` documents this).
 - **New rooms** (`CustomRooms.cs`; editor **Room ▾ → New room…**).
   - **How it works:** the game can only load its own scenes, so a new room borrows a *host* room.
     - A transition to the new room's name loads the host instead.

@@ -25,6 +25,11 @@ public static class RoomBuilder
         Directory.CreateDirectory("Assets/Rooms");
         var black = BlackSprite();
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        // no sky or lighting assets: their shaders are compiled by this Unity version and the game's 2020.2
+        // can't create them (everything turns magenta)
+        RenderSettings.skybox = null;
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+        RenderSettings.fog = false;
         var rocks = new GameObject("_Rock");
         int k = 0;
         foreach (var r in spec.rocks)
@@ -46,7 +51,7 @@ public static class RoomBuilder
 
         Directory.CreateDirectory(outDir);
         var bundle = new AssetBundleBuild { assetBundleName = spec.name.ToLowerInvariant() + ".room", assetNames = new[] { path } };
-        var manifest = BuildPipeline.BuildAssetBundles(outDir, new[] { bundle }, BuildAssetBundleOptions.None, BuildTarget.StandaloneWindows64);
+        var manifest = BuildPipeline.BuildAssetBundles(outDir, new[] { bundle }, BuildAssetBundleOptions.UncompressedAssetBundle, BuildTarget.StandaloneWindows64);
         if (manifest == null) throw new Exception("bundle build failed");
         Debug.Log("RoomBuilder: done " + Path.Combine(outDir, bundle.assetBundleName));
     }

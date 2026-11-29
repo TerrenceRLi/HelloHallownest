@@ -7,7 +7,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 NAME=$1; EDITS=${2:-editor-edits.json}
-UNITY="/mnt/c/Program Files/Unity/Editor/Unity.exe"
+# Unity 2020.2.2f1 (the game's version) can't be licensed any more (see tools/unity-licensing.sh), so 2020.3 LTS
+# builds the rooms; override with UNITY=... if needed.
+UNITY=${UNITY:-"/mnt/c/Program Files/Unity/Hub/Editor/2020.3.48f1/Editor/Unity.exe"}
 MODDIR="/mnt/c/Program Files (x86)/Steam/steamapps/common/Hollow Knight/hollow_knight_Data/Managed/Mods/HelloHallownest/Rooms"
 OUT=unity/build; mkdir -p "$OUT"
 python3 -I - "$NAME" "$EDITS" "$OUT/$NAME.spec.json" <<'PY'
@@ -26,10 +28,10 @@ PROJECT=$(wslpath -w "$PWD/unity/HHRooms"); SPEC=$(wslpath -w "$PWD/$OUT/$NAME.s
 # Unity 2020.2's own licensing helper is too old for today's licences, and the Microsoft Store Hub's helper is
 # rejected (signature check fails in WindowsApps). A copy of Hub's helper in a normal folder, listening on the
 # channel Unity 2020.2 looks for, works (tools/unity-licensing.sh).
-"$(dirname "$0")/unity-licensing.sh" start
-trap '"$(dirname "$0")/unity-licensing.sh" stop' EXIT
+if [[ "${LICENSING_HELPER:-0}" == 1 ]]; then "$(dirname "$0")/unity-licensing.sh" start; trap '"$(dirname "$0")/unity-licensing.sh" stop' EXIT; fi
 (cd /mnt/c && "$UNITY" -batchmode -nographics -quit -projectPath "$PROJECT" -executeMethod RoomBuilder.Build \
    -spec "$SPEC" -out "$OUTW" -logFile "$LOG") || { echo "Unity failed - see tools/build-room.log" >&2; grep -iE "error|exception|licen" tools/build-room.log | head -15 >&2; exit 1; }
 BUNDLE="$OUT/$(echo "$NAME" | tr 'A-Z' 'a-z').room"
+python3 -I "$(dirname "$0")/bundle-downgrade.py" "$BUNDLE"   # 2020.3 writes a header the game's Unity 2020.2 can't read
 mkdir -p "$MODDIR"; cp "$BUNDLE" "$MODDIR/"
 echo "built $(ls -l "$BUNDLE" | awk '{print $5}') bytes -> Mods/HelloHallownest/Rooms/"

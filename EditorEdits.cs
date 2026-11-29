@@ -362,6 +362,7 @@ namespace HelloHallownest
             var go = template != null ? UnityEngine.Object.Instantiate(templateGo, template.transform.parent) : UnityEngine.Object.Instantiate(templateGo);
             go.name = e.name;   // the gate name is what the other room's transition points at
             foreach (var r in go.GetComponentsInChildren<Renderer>(true)) UnityEngine.Object.DestroyImmediate(r);   // no copied fog/art
+            foreach (var fsm in go.GetComponents<PlayMakerFSM>()) if (fsm.FsmName == "Delay Collider") UnityEngine.Object.DestroyImmediate(fsm);
             var tp = go.GetComponent<TransitionPoint>();
             tp.targetScene = e.target;
             tp.entryPoint = e.entry;
@@ -370,6 +371,7 @@ namespace HelloHallownest
             go.transform.position = new Vector3((x0 + x1) / 2f, (y0 + y1) / 2f, templateGo.transform.position.z);
             if (go.GetComponent<BoxCollider2D>() is BoxCollider2D box)
             {
+                box.enabled = true;   // some gates start with it off and an FSM switches it on later
                 var ls = go.transform.lossyScale;
                 box.offset = Vector2.zero;
                 box.size = new Vector2(Mathf.Abs(x1 - x0) / Mathf.Max(1e-4f, Mathf.Abs(ls.x)), Mathf.Abs(y1 - y0) / Mathf.Max(1e-4f, Mathf.Abs(ls.y)));

@@ -26,7 +26,7 @@ namespace HelloHallownest
         // own components) is added on entry: a copy of a real room's _SceneManager, and transitions copied from a
         // real gate (EditorEdits.MakeGate uses GateTemplate).
         private const string SceneManagerScene = "Crossroads_07", SceneManagerPath = "_SceneManager";
-        private const string GateScene = "Crossroads_01", GatePath = "_Transition Gates/top1";
+        private const string GateScene = "Crossroads_01", GatePath = "_Transition Gates/top2";   // a plain gate (top1's trigger starts off, switched on by a "Delay Collider" FSM)
         public static IEnumerable<(string, string)> PreloadNames => new[] { (SceneManagerScene, SceneManagerPath), (GateScene, GatePath) };
         private static GameObject sceneManagerTemplate;
         public static GameObject GateTemplate { get; private set; }
@@ -94,6 +94,18 @@ namespace HelloHallownest
                 Pending = info.SceneName;   // a real scene: loads by its own name
                 return;
             }
+            if (info.SceneName != null && defs.TryGetValue(info.SceneName, out var missing) && missing.bundle)
+            {
+                // a real room whose bundle isn't loaded: the game would hang loading a scene it doesn't have.
+                // Send the Knight back out of the transition he walked into instead.
+                var gm = GameManager.instance;
+                var back = Object.FindObjectsOfType<TransitionPoint>().FirstOrDefault(t => t.targetScene == info.SceneName);
+                log?.LogError($"Real room {info.SceneName}: no Rooms/{info.SceneName.ToLowerInvariant()}.room loaded - staying in {gm.sceneName}");
+                info.SceneName = gm.sceneName;
+                if (back != null) info.EntryGateName = back.name;
+                Pending = null;
+                return;
+            }
             if (info.SceneName != null && defs.TryGetValue(info.SceneName, out var d) && !string.IsNullOrEmpty(d.host))
             {
                 log?.Log($"Custom room: {info.SceneName}[{info.EntryGateName}] -> host {d.host}");
@@ -110,6 +122,11 @@ namespace HelloHallownest
             if (bundleScenes.Contains(to.name))
             {
                 Current = to.name;
+                // the bundle's materials were built by a newer Unity: use the game's own sprite material
+                var spriteMat = new Material(Shader.Find("Sprites/Default"));
+                foreach (var r in to.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<SpriteRenderer>(true)))
+                    r.sharedMaterial = spriteMat;
+                RenderSettings.skybox = null;
                 if (!to.GetRootGameObjects().Any(r => r.GetComponent<SceneManager>() != null) && sceneManagerTemplate != null)
                 {
                     var sm = Object.Instantiate(sceneManagerTemplate);

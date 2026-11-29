@@ -322,3 +322,18 @@ Use this format:
   - There's no "delete room" button yet: remove `customRooms[NAME]`, `rooms[NAME]`, the reroutes, and `HelloHallownest_export/NAME`.
   - The user hasn't created a room in their own file yet.
 
+### 2026-11-29: Claude (Opus 5.5)
+- Asked: make real new rooms with Unity, with Unity in the background and the room editor as the front end.
+- Did: `unity/HHRooms` (`RoomBuilder.Build`), `tools/build-room.sh`, `tools/bundle-downgrade.py`, `tools/unity-licensing.sh` (kept as a record), and in the mod `CustomRooms` (bundle rooms, missing-bundle safety) and `EditorEdits.MakeGate` (preloaded gate template, trigger forced on).
+- Findings, in order:
+  1. Unity 2020.2.2f1 (the game's version) can't be licensed in 2026: its helper 1.6.1 can't use entitlement licences, Hub's 1.19 helper fails its signature check ("Code 10") from any folder, and the legacy `Unity_lic.ulf` isn't issued. The user has Personal and Student licences in Hub 4.0.2 (Microsoft Store).
+  2. Unity 2020.3.48f1 builds fine (it falls back to working licensing).
+  3. Its bundles: the game says "Unable to read header" (UnityFS format 8, flag 0x200, padding), then "Failed to decompress data". `bundle-downgrade.py` repacks to format 6, uncompressed, engine 2020.2.2f1, and then it loads.
+  4. Magenta screen: the 2020.3 sky shader can't be created in 2020.2. No skybox in the builder, and the mod sets the game's Sprites/Default on the scene's sprites.
+  5. No exits: the template gate Crossroads_01 `top1` has its trigger off (a "Delay Collider" FSM). Use `top2`, and force `BoxCollider2D.enabled`.
+- Verified in game (fixture `editor/snap/real-room`, room `HH_Real1` = the tested shaft): the scene really is `HH_Real1`; top entry falls through to Crossroads_01; entry from below lands on the ledge; the bottom gate works from standing; a missing bundle sends the Knight back. User edits/save hashes unchanged. The test bundle was removed from the game's `Rooms` folder.
+- Left open:
+  - The editor has no "Build room" button yet (the build is still the WSL script).
+  - Only rock is baked so far: art copied from other rooms isn't packed into the bundle yet (the export PNGs could be).
+  - The game logs "Failed to find tilemap" (harmless; size comes from the editor).
+

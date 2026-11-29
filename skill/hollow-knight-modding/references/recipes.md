@@ -157,3 +157,29 @@ Ops in `editor-edits.json` (rectangle `x0..y1`), built at the end of `EditorEdit
   on whatever is under it.
 - Check both directions in the game: entering from the top and from the bottom behave differently.
 
+## A real new scene from Unity (asset bundle) - `unity/HHRooms`, `tools/build-room.sh`, `CustomRooms.cs`
+- **Unity 2020.2.2f1 can't be activated in 2026:**
+  - its licensing helper 1.6.1 can't read entitlement licences;
+  - newer helpers fail its signature check ("Code 10");
+  - legacy `.ulf` licences aren't issued.
+
+  Build with **2020.3.48f1** instead (batch mode works), then downgrade the bundle.
+- **2020.3 bundles in a 2020.2 game:**
+  - Header: "Unable to read header from archive file" (UnityFS format 8 / flag 0x200 / 16-byte padding).
+  - Then "Failed to decompress data".
+  - Fix: repack as format 6, uncompressed, engine string "2020.2.2f1" (`tools/bundle-downgrade.py`, with
+    LZ4/LZMA decoding in plain Python). The serialized data inside loads fine.
+- **Shaders compiled by 2020.3 fail in 2020.2** ("D3D shader create error", magenta screen). Set
+  `RenderSettings.skybox = null` in the builder, and on entry give the scene's sprites `Shader.Find("Sprites/Default")`.
+- **Load and finish the scene:**
+  - `AssetBundle.LoadFromFile` at startup makes the scene loadable by name; `BeginSceneTransition` just works.
+  - On `activeSceneChanged`, add what a game room needs that the bundle can't hold: a copy of a preloaded
+    `_SceneManager`, and gates instantiated from a preloaded TransitionPoint.
+  - "Failed to find tilemap" is logged but harmless when `sceneWidth/Height` and the camera limits are set.
+- **Gate templates:** some gates start with their trigger off and a "Delay Collider" FSM that switches it on in
+  their own room (Crossroads_01 `top1`). Pick a plain gate (`top2`) and force `BoxCollider2D.enabled`.
+- **A missing bundle makes the transition hang** (the game waits for a scene it doesn't have). Redirect back to the
+  current scene through the gate the Knight walked into.
+- **Unity background run:** `Unity.exe -batchmode -nographics -quit -projectPath P -executeMethod Class.Method -logFile L`.
+  Work out Windows paths *before* `cd /mnt/c` (relative paths otherwise land on C:\).
+
