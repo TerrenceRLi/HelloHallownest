@@ -13,7 +13,7 @@ namespace HelloHallownest
     //   placed, and those copies are hidden. Saved like the cave walls, with the same "reset each
     //   visit" setting.
     // - A soft-edged shade covers the tunnel unless the Knight is inside it: from Dirtmouth it looks
-    //   like solid rock, and a broken plank leaves a black hole.
+    //   like solid rock, and a broken plank leaves a black hole. Inside, the game applies level 1 darkness.
     // The tunnel's shape comes from the room's carve edits, so it follows changes made in the editor.
     public class TownTunnel
     {
@@ -22,6 +22,7 @@ namespace HelloHallownest
         private const string PlankId = "HelloHallownest Town Plank";
         public static readonly List<(string, string)> PreloadNames = new() { (PlankScene, PlankPath) };
 
+        private const int TunnelDarkness = 1;
         private const float Soft = 1.2f;        // the shade fades out over this distance around the tunnel
         private const float FadeSpeed = 3f;     // ~0.35 s
         // The shade sits at this depth, not over everything: the room's foreground rocks (further in
@@ -39,6 +40,7 @@ namespace HelloHallownest
         private readonly List<GameObject> hiddenCopies = new();
         private int editsVersion;
         private bool active, inside;
+        private int? outsideDarkness;
         private float phase = 1f, sinceBuilt;   // phase: 1 = covered, 0 = shown
 
         public static TownTunnel Current { get; private set; }
@@ -65,6 +67,8 @@ namespace HelloHallownest
         public void OnSceneChanged(UScene to, bool resetEachVisit)
         {
             active = false;
+            // Scene entry applies the destination's lighting through the game's own reset.
+            outsideDarkness = null;
             Current = this;
             if (to.name != Scene) return;
             tunnel = EditorEdits.Carves.ToList();
@@ -187,6 +191,30 @@ namespace HelloHallownest
             return Mathf.Sqrt(dx * dx + dy * dy);
         }
 
+        // Match the shade's inside test so crossing between the tunnel's carve rectangles
+        // does not fire a false exit or reset the game's vignette.
+        private static int? ApplyDarkness(HeroController hero, int level)
+        {
+            if (!hero) return null;
+            var vignette = hero.transform.Find("Vignette");
+            var control = vignette != null ? vignette.gameObject.LocateMyFSM("Darkness Control") : null;
+            if (control == null) return null;
+
+            var darkness = control.FsmVariables.GetFsmInt("Darkness Level");
+            int previous = darkness.Value;
+            hero.SetDarkness(level);
+            darkness.Value = level;
+            control.SendEvent("SCENE RESET");
+            return previous;
+        }
+
+        public void RestoreLighting(HeroController hero)
+        {
+            if (outsideDarkness is not int level) return;
+            outsideDarkness = null;
+            ApplyDarkness(hero, level);
+        }
+
         // ---------- Every frame ----------
 
         public void Update(HeroController hero)
@@ -203,6 +231,12 @@ namespace HelloHallownest
             bool In(float margin) => tunnel.Any(r => p.x > r.xMin - margin && p.x < r.xMax + margin && p.y > r.yMin - margin && p.y < r.yMax + margin);
             if (!inside && In(0.2f)) inside = true;
             else if (inside && !In(0.6f)) inside = false;
+
+            if (hero.isHeroInPosition && inside != outsideDarkness.HasValue)
+            {
+                if (inside) outsideDarkness = ApplyDarkness(hero, TunnelDarkness);
+                else RestoreLighting(hero);
+            }
 
             float target = inside ? 0f : 1f;
             sinceBuilt += Time.deltaTime;

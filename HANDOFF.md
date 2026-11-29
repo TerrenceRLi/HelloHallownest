@@ -147,3 +147,9 @@ Use this format:
 - Did: Added a yellow rotate handle for single and group selections, with live art and hitbox preview, a displayed angle, Shift snapping in 15° steps, Escape to cancel, and one undo step per drag. Single-object rotation keeps the object's position at full precision. Published the updated Windows editor in `editor/dist`.
 - Verified: The published editor passed 23 self-tests with a separate edits fixture. Inspected the rotation screenshot in `editor/snap/rotation-check/`. Applied the same 270° transform to a mirrored-parent collider in an isolated in-game check and confirmed all four vertices rotated clockwise around the editor's pivot. Save and user edits checksums matched before and after.
 - Left open / notes: The editor still reports the existing MapLayout.cs CS0162 and ImageCache.cs CA2022 build warnings.
+
+### 2026-11-29: Codex (GPT-6)
+- Asked: Set the bottom-left Dirtmouth tunnel to darkness level 1.
+- Did: Used the tunnel's existing entrance detection to apply level 1 through the game's vignette. Restored the previous lighting when the Knight leaves the tunnel within Dirtmouth. Built and installed the mod.
+- Verified: Used a separate edits fixture. The game reported level 1 in both legs of the tunnel and when arriving through its King's Pass gate, and level 0 on the surface and after leaving for King's Pass. Inspected before and after screenshots and confirmed the save and user edits checksums matched.
+- Left open / notes: The visual checks used the existing save without the Lumafly Lantern. The after screenshot is in `editor/snap/town-darkness-check/dirtmouth-level-1.png`.

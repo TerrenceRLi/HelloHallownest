@@ -124,6 +124,7 @@ namespace HelloHallownest
             screenMessage = null;
             swingCounter?.Destroy();
             swingCounter = null;
+            townTunnel?.RestoreLighting(HeroController.SilentInstance);
             Instance = null;
         }
 
