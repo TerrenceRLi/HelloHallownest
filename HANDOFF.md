@@ -120,7 +120,7 @@ Pitfalls that cost time before (more in the skill's references):
   that abut it, not overlap it.
 - **`SceneManager`:** the game has its own class by that name. Write `UnityEngine.SceneManagement.SceneManager` in full.
 
-## 4. Where things stand (2026-11-29, latest commit `548d8b9`)
+## 4. Where things stand (2026-11-29, latest commit `7f0711f`)
 
 The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor is published in
 `editor/dist`. The game and the editor were closed at handoff.
@@ -143,14 +143,24 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
 - Their art, terrain cut, drips and chest stay in code.
 - If the user moves a tunnel wall far away, the cut and the art won't follow.
 
-**State of the user's own file:** the user has not clicked "Built-ins → editable" yet, as far as we know, so the
-built-in behaviour is what runs. Converted and built-in give identical results (checked in game).
+**State of the user's own file** (checked read-only, last saved 04:02): Town 391 edits and King's Pass 72 edits,
+and **no** shade / camera / breakable / darkness items yet. So the built-in behaviour runs everywhere:
+- Dirtmouth tunnel: the camera is limited sideways only and eases in and out.
+- King's Pass: the cave and secret tunnel run as before.
+
+To make them editable, the user picks **Room ▾ → Built-ins → editable** in that room and saves. Converted and built-in
+give identical results (checked in game). Don't do this conversion for them: it writes their file.
+
+**Save file:** it changed at 05:04 between our sessions (the user playing, most likely); the current hash is
+`9b902239f1db`. Compare hashes before and after your own session, not against older notes.
 
 **Open items** (only work on these if the user asks for them)
 - The plank in Dirtmouth only breaks from below (vanilla Hero Range check). The user said not to change that.
 - The secret-wall option (`breakable` with `group`) hasn't been checked from outside with a generic shade.
   A `floor` breakable placed with the new tool is untested.
 - Items can only be resized by typing numbers in their dialog; there are no drag handles.
+- Camera easing speed (2.5/s in, ~7 units/s out) and the darkness switch (instant, the game's own vignette change)
+  are fixed in code; make them settings only if the user asks.
 - Some Crossroads rooms overlap on the editor map; the user can drag them (map pins).
 - Exports take about 1 GB. Only King's Pass was exported "fresh"; the user said the others don't need it.
 
