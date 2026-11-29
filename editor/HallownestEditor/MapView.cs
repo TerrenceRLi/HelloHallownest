@@ -50,7 +50,8 @@ namespace HallownestEditor
 
         public bool ShowPerspective;
 
-        public enum Tool { Select, Carve, Gate }
+        public enum Tool { Select, Carve, Gate, Shade, Camera, Breakable }
+        public event Action<EditOp> FeatureOpened;          // double-click on a shade / camera limit / breakable
         public Tool Mode = Tool.Select;
         public event Action<Tool, Rect> RectDrawn;          // a carve / transition rectangle (world)
         public event Action<string> NeighborOpened;         // double-click on a neighbouring room
@@ -268,6 +269,71 @@ namespace HallownestEditor
             return bounds;
         }
 
+        // ---------- shades, camera limits, breakables ----------
+
+        public static Color ToolColor(Tool t) => t switch
+        {
+            Tool.Carve => Color.FromRgb(255, 170, 80),
+            Tool.Gate => Color.FromRgb(255, 235, 60),
+            Tool.Shade => Color.FromRgb(190, 130, 255),
+            Tool.Camera => Color.FromRgb(80, 220, 255),
+            _ => Color.FromRgb(255, 120, 70),
+        };
+
+        private static Tool FeatureTool(EditOp f) => f.op == "shade" ? Tool.Shade : f.op == "camera" ? Tool.Camera : Tool.Breakable;
+
+        public static string FeatureLabel(EditOp f) => f.op switch
+        {
+            "shade" => $"shade '{f.group}'" + (f.level != null ? $"  darkness {f.level}" : ""),
+            "camera" => "camera limit" + (string.IsNullOrEmpty(f.group) ? "" : $"  (while '{f.group}' is open)"),
+            _ => f.kind == "floor" ? "breakable floor (breaks from below)"
+                 : $"breakable wall {((f.facing ?? "right") == "left" ? "◀" : "▶")} {f.sides ?? "single"}-sided" + (string.IsNullOrEmpty(f.group) ? "" : $"  (seen inside '{f.group}')"),
+        };
+
+        private Rect FeatureScreenRect(EditOp f)
+        {
+            var r = Document.OpRect(f);
+            return new Rect(ToScreen(r.TopLeft), ToScreen(r.BottomRight));
+        }
+
+        private void DrawFeature(DrawingContext dc, EditOp f)
+        {
+            var col = ToolColor(FeatureTool(f));
+            var sr = FeatureScreenRect(f);
+            byte fill = f.op == "shade" ? (byte)60 : f.op == "breakable" ? (byte)55 : (byte)0;
+            var fillBrush = f.op == "shade" ? new SolidColorBrush(Color.FromArgb(fill, 0, 0, 0)) : new SolidColorBrush(Color.FromArgb(fill, col.R, col.G, col.B));
+            var pen = new Pen(new SolidColorBrush(col), f.op == "camera" ? 2 : 1.5);
+            if (f.op != "breakable") pen.DashStyle = DashStyles.Dash;
+            dc.DrawRectangle(fillBrush, pen, sr);
+            if (f.op == "shade" && (f.soft ?? 1.2f) > 0)
+            {
+                // where its soft edge ends
+                double s = (f.soft ?? 1.2f) * Zoom, st = (f.softTop ?? f.soft ?? 1.2f) * Zoom;
+                var outer = new Rect(sr.X - s, sr.Y - st, sr.Width + 2 * s, sr.Height + s + st);
+                dc.DrawRectangle(null, new Pen(new SolidColorBrush(Color.FromArgb(90, col.R, col.G, col.B)), 1) { DashStyle = DashStyles.Dot }, outer);
+            }
+            // one label per shade (on its biggest rectangle); breakables labelled above them
+            if (f.op == "shade" && Doc.Features.Where(x => x.op == "shade" && x.group == f.group).OrderByDescending(x => Document.OpRect(x).Width * Document.OpRect(x).Height).First() != f) return;
+            var at = f.op == "breakable" ? new Point(sr.X, sr.Y - 15) : new Point(sr.X + 3, sr.Y + 2);
+            dc.DrawText(Text(FeatureLabel(f), 11, new SolidColorBrush(col)), at);
+        }
+
+        // A feature under the mouse: on its label or within a few pixels of its outline.
+        public EditOp FeatureAt(Point screen)
+        {
+            if (Doc == null) return null;
+            foreach (var f in Doc.Features.AsEnumerable().Reverse())
+            {
+                var sr = FeatureScreenRect(f);
+                var label = f.op == "breakable" ? new Rect(sr.X, sr.Y - 15, 260, 15) : new Rect(sr.X, sr.Y, Math.Min(Math.Max(sr.Width, 120), 300), 16);
+                var outer = sr; outer.Inflate(5, 5);
+                var inner = sr; inner.Inflate(-5, -5);
+                bool onEdge = outer.Contains(screen) && (inner.Width <= 0 || inner.Height <= 0 || !inner.Contains(screen));
+                if (label.Contains(screen) || onEdge) return f;
+            }
+            return null;
+        }
+
         // ---------- drawing ----------
 
         protected override void OnRender(DrawingContext dc)
@@ -376,13 +442,17 @@ namespace HallownestEditor
                 }
             }
 
+            if (ShowOverlays)
+                foreach (var f in Doc.Features) DrawFeature(dc, f);
+
             if (mode2From is Point rf)
             {
                 var rr = new Rect(ToScreen(SnapTool(ToWorld(rf))), ToScreen(SnapTool(ToWorld(lastMouse))));
-                var col = Mode == Tool.Carve ? Color.FromRgb(255, 170, 80) : Color.FromRgb(255, 235, 60);
+                var col = ToolColor(Mode);
                 dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(50, col.R, col.G, col.B)), new Pen(new SolidColorBrush(col), 1.5), rr);
                 var wr = new Rect(SnapTool(ToWorld(rf)), SnapTool(ToWorld(lastMouse)));
-                dc.DrawText(Text($"{(Mode == Tool.Carve ? "carve" : "transition")} {wr.Width:0.#} x {wr.Height:0.#}", 12, new SolidColorBrush(col)), new Point(rr.X + 4, rr.Y - 16));
+                string what = Mode switch { Tool.Carve => "carve", Tool.Gate => "transition", Tool.Shade => "shade", Tool.Camera => "camera limit", _ => "breakable" };
+                dc.DrawText(Text($"{what} {wr.Width:0.#} x {wr.Height:0.#}", 12, new SolidColorBrush(col)), new Point(rr.X + 4, rr.Y - 16));
             }
 
             // the Knight's position at export time
@@ -645,6 +715,11 @@ namespace HallownestEditor
                     Hint?.Invoke($"Moving {nb.Scene} on the map (Shift: whole units). Double-click it to edit it.");
                     return;
                 }
+            }
+            if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2 && ShowOverlays && FeatureAt(pos) is EditOp feature)
+            {
+                FeatureOpened?.Invoke(feature);
+                return;
             }
             if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2)
             {

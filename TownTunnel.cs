@@ -84,8 +84,12 @@ namespace HelloHallownest
             BuildPlank();
             tunnelFloor = tunnel.Min(r => r.yMin);
             FindTunnelExit(to);
-            BuildShade();
-            FindFrontArt(to);
+            shade = null; shadeRenderer = null; frontArt.Clear();
+            if (!EditorFeatures.HasShades)   // the room's own shade items (made in the editor) replace the built-in shade and darkness
+            {
+                BuildShade();
+                FindFrontArt(to);
+            }
             inside = false;
             phase = 1f;
             sinceBuilt = 0f;
@@ -209,7 +213,7 @@ namespace HelloHallownest
         // because the game's GateSnap can move it after the editor creates the transition.
         internal void ClampCamera(CameraController controller)
         {
-            if (!active || !inside || !tunnelExit || !tunnelExit.isActiveAndEnabled ||
+            if (!active || !inside || EditorFeatures.HasCameras || !tunnelExit || !tunnelExit.isActiveAndEnabled ||
                 CaveCamera.ViewportBottomLeft(controller.cam) is not Vector3 viewMin) return;
 
             var position = controller.transform.position;
@@ -225,7 +229,7 @@ namespace HelloHallownest
 
         // Match the shade's inside test so crossing between the tunnel's carve rectangles
         // does not fire a false exit or reset the game's vignette.
-        private static int? ApplyDarkness(HeroController hero, int level)
+        internal static int? ApplyDarkness(HeroController hero, int level)
         {
             if (!hero) return null;
             var vignette = hero.transform.Find("Vignette");
@@ -271,6 +275,7 @@ namespace HelloHallownest
             if (!inside && In(0.2f)) inside = true;
             else if (inside && !In(0.6f)) inside = false;
 
+            if (shadeRenderer == null) return;   // shade and darkness come from the editor's shade items
             if (hero.isHeroInPosition && inside != outsideDarkness.HasValue)
             {
                 if (inside) outsideDarkness = ApplyDarkness(hero, TunnelDarkness);

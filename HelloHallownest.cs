@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using Modding;
 using Scene = UnityEngine.SceneManagement.Scene;
@@ -51,8 +52,9 @@ namespace HelloHallownest
             names.AddRange(SecretRoom.PreloadNames);
             names.AddRange(HiddenCave.PreloadNames);
             names.AddRange(TownTunnel.PreloadNames);
+            names.AddRange(EditorFeatures.PreloadNames);
             names.AddRange(EditorEdits.PreloadNames());   // objects the room editor copies from other rooms
-            return names;
+            return names.Distinct().ToList();
         }
 
         // Developer scene scan (see DevDump.cs); returns nothing when DevDump.Enabled is false.
@@ -70,6 +72,7 @@ namespace HelloHallownest
                 secretRoom = new SecretRoom(preloadedObjects, this);
                 hiddenCave = new HiddenCave(preloadedObjects, this);
                 EditorEdits.SetPreloaded(preloadedObjects);
+                EditorFeatures.SetTemplates(preloadedObjects);
                 secretTunnel = new SecretTunnel(preloadedObjects, this);
                 townTunnel = new TownTunnel(preloadedObjects, this);
             }
@@ -175,6 +178,7 @@ namespace HelloHallownest
             if (Settings.AddSecretTunnel)
                 secretTunnel?.Update(HeroController.instance);
             townTunnel?.Update(HeroController.instance);
+            EditorFeatures.Update(HeroController.instance);
 
             if (!UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.P))
                 return;
@@ -245,6 +249,7 @@ namespace HelloHallownest
             if (IsGameplayScene(to.name))
             {
                 TerminalCommands.TryRegister(this);   // after all mods have loaded
+                EditorFeatures.ResetEachVisit = Settings.ResetHiddenCave || Settings.PhotoTour;
                 Layout.Apply(to, this);
                 DevBridge.OnRoomEntered();
             }

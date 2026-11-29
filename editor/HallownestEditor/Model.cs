@@ -152,6 +152,14 @@ namespace HallownestEditor
         public string target { get; set; }                 // gate: the room it leads to
         public string entry { get; set; }                  // gate: the gate it arrives at there
         public string shape { get; set; }                  // "polygon": a box hitbox becomes a polygon
+        // shade / camera / breakable (rectangle in x0..y1)
+        public string group { get; set; }                  // shade: rectangles with the same group make one shade; camera/breakable: tied to that shade
+        public string kind { get; set; }                   // breakable: "wall" or "floor"
+        public string sides { get; set; }                  // breakable wall art: "single" or "double"
+        public string facing { get; set; }                 // breakable wall: which way its cracked face looks ("left"/"right")
+        public float? soft { get; set; }                   // shade: soft edge width
+        public float? softTop { get; set; }                // shade: soft edge width at the top (default = soft)
+        public int? level { get; set; }                    // shade: darkness level inside (null = unchanged)
         public float[][] points { get; set; }
 
         [JsonIgnore] public bool Saved { get; set; }
@@ -186,7 +194,8 @@ namespace HallownestEditor
         public static string ModSettings => Path.Combine(LocalLow, "HelloHallownest.GlobalSettings.json");
         public const string GameModDir = @"C:\Program Files (x86)\Steam\steamapps\common\Hollow Knight\hollow_knight_Data\Managed\Mods\HelloHallownest";
 
-        public static string EditsFile => Path.Combine(Path.GetDirectoryName(LayoutFile), "editor-edits.json");
+        public static string EditsOverride;   // --edits FILE (tests)
+        public static string EditsFile => EditsOverride ?? Path.Combine(Path.GetDirectoryName(LayoutFile), "editor-edits.json");
 
         public static string LayoutFile
         {

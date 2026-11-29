@@ -18,7 +18,7 @@ namespace HelloHallownest
             "state | find X Y [R] | box X0 Y0 X1 Y1 [colliders|sprites] | inspect PATH | tp X Y | " +
             "clone PATH X Y [scale] [flip] | move PATH X Y [Z] | hide PATH | show PATH | disable PATH | enable PATH | " +
             "delete PATH | order PATH N | z PATH Z | layout reload | shot [NAME] | hitboxes 0|1|2 | invincible on|off | " +
-            "debug DEBUGMOD_FUNCTION | pd FIELD [VALUE] | look X Y [ZOOM] | look off | zoom Z | hud on|off | cave break|chest|state | tunnel break left|right | tunnel state | townplank break|state | attack side|up|down [X Y] | export | goto SCENE GATE | survey NAME X0 Y0 X1 Y1 [STEP] [ZOOM] | pos | keep | quit  ('here' = the Knight's X Y)";
+            "debug DEBUGMOD_FUNCTION | pd FIELD [VALUE] | look X Y [ZOOM] | look off | zoom Z | hud on|off | cave break|chest|state | tunnel break left|right | tunnel state | townplank break|state | attack left|right|up|down [X Y] | features | export | goto SCENE GATE | survey NAME X0 Y0 X1 Y1 [STEP] [ZOOM] | pos | keep | quit  ('here' = the Knight's X Y)";
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private static float F(string s) => float.Parse(s, Inv);
@@ -145,6 +145,8 @@ namespace HelloHallownest
                     case "attack":   // a real nail swing: "attack side|up|down" (down only works in the air)
                     {
                         var hero = HeroController.instance;
+                        if (a.Count > 1 && a[1] == "left") hero.FaceLeft();
+                        if (a.Count > 1 && a[1] == "right") hero.FaceRight();
                         var dir = a.Count > 1 && a[1] == "up" ? GlobalEnums.AttackDirection.upward
                                 : a.Count > 1 && a[1] == "down" ? GlobalEnums.AttackDirection.downward : GlobalEnums.AttackDirection.normal;
                         var m = typeof(HeroController).GetMethod("Attack", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public,
@@ -331,6 +333,9 @@ namespace HelloHallownest
                     case "export":   // current room -> HelloHallownest_export (for the room editor app); "export fresh" = as in a new game
                         deferred = a.Count > 1 && a[1] == "fresh" ? DevExport.RunFresh(Log, deferredResult) : DevExport.Run(scene, Log, deferredResult);
                         return null;
+
+                    case "features":   // editor shades / camera limits / breakables in this room
+                        return new { ok = true, state = EditorFeatures.DebugState };
 
                     case "townplank":   // Dirtmouth tunnel: "townplank break" | "townplank state"
                     {

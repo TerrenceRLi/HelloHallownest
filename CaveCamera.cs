@@ -55,6 +55,7 @@ namespace HelloHallownest
                 t.position = new Vector3(camX, t.position.y, t.position.z);
 
             TownTunnel.Current?.ClampCamera(self);
+            EditorFeatures.ClampCamera(self);
         }
 
         // Measure at z = 0, the gameplay plane. The viewport projection includes the live
@@ -63,6 +64,14 @@ namespace HelloHallownest
         {
             if (!camera) return null;
             var ray = camera.ViewportPointToRay(Vector3.zero);
+            var plane = new Plane(Vector3.forward, Vector3.zero);
+            return plane.Raycast(ray, out float distance) ? ray.GetPoint(distance) : (Vector3?)null;
+        }
+
+        internal static Vector3? ViewportTopRight(Camera camera)
+        {
+            if (!camera) return null;
+            var ray = camera.ViewportPointToRay(Vector3.one);
             var plane = new Plane(Vector3.forward, Vector3.zero);
             return plane.Raycast(ray, out float distance) ? ray.GetPoint(distance) : (Vector3?)null;
         }

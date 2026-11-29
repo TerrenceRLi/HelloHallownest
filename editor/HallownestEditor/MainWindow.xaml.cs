@@ -25,6 +25,7 @@ namespace HallownestEditor
             Map.OpsRequested += AddOps;
             Map.Hint += h => StatusText.Text = h;
             Map.RectDrawn += OnRectDrawn;
+            Map.FeatureOpened += EditFeature;
             Map.NeighborOpened += s => { if (ConfirmLeave()) SceneBox.SelectedItem = s; };
             Map.RoomMoved += (scene, by) =>
             {
@@ -633,7 +634,8 @@ namespace HallownestEditor
         // ---------- tools: carve, transition, split ----------
 
         private void Tool_Click(object sender, RoutedEventArgs e) =>
-            SetTool(sender == CarveTool ? MapView.Tool.Carve : sender == GateTool ? MapView.Tool.Gate : MapView.Tool.Select);
+            SetTool(sender == CarveTool ? MapView.Tool.Carve : sender == GateTool ? MapView.Tool.Gate : sender == ShadeTool ? MapView.Tool.Shade
+                  : sender == CameraTool ? MapView.Tool.Camera : sender == BreakableTool ? MapView.Tool.Breakable : MapView.Tool.Select);
 
         private void SetTool(MapView.Tool t)
         {
@@ -642,6 +644,9 @@ namespace HallownestEditor
             SelectTool.IsChecked = t == MapView.Tool.Select;
             CarveTool.IsChecked = t == MapView.Tool.Carve;
             GateTool.IsChecked = t == MapView.Tool.Gate;
+            ShadeTool.IsChecked = t == MapView.Tool.Shade;
+            CameraTool.IsChecked = t == MapView.Tool.Camera;
+            BreakableTool.IsChecked = t == MapView.Tool.Breakable;
             Map.Cursor = t == MapView.Tool.Select ? null : Cursors.Cross;
             Map.ToolTip = null;
             Map.InvalidateVisual();
@@ -649,6 +654,9 @@ namespace HallownestEditor
             {
                 MapView.Tool.Carve => "Carve: drag a rectangle through the rock (snaps to whole tiles). Esc to stop.",
                 MapView.Tool.Gate => "Transition: drag a rectangle where the Knight should leave the room. Esc to stop.",
+                MapView.Tool.Shade => "Shade: drag a rectangle to hide until the Knight is inside. Same name = one shade. Esc to stop.",
+                MapView.Tool.Camera => "Camera limit: drag the area the view must stay inside while the Knight is in it. Esc to stop.",
+                MapView.Tool.Breakable => "Breakable: drag the rectangle the wall's or floor's hitbox should fill. Esc to stop.",
                 _ => "",
             };
         }
@@ -659,6 +667,152 @@ namespace HallownestEditor
                 AddOp(new EditOp { op = "carve", x0 = (float)r.Left, y0 = (float)r.Top, x1 = (float)r.Right, y1 = (float)r.Bottom });
             else if (tool == MapView.Tool.Gate)
                 ShowGateDialog(r);
+            else if (tool is MapView.Tool.Shade or MapView.Tool.Camera or MapView.Tool.Breakable)
+            {
+                string op = tool == MapView.Tool.Shade ? "shade" : tool == MapView.Tool.Camera ? "camera" : "breakable";
+                var shades = doc.Features.Where(f => f.op == "shade").Select(f => f.group).Distinct().ToList();
+                var fresh = new EditOp
+                {
+                    op = op, id = doc.NewFeatureId(op == "shade" ? "s" : op == "camera" ? "cam" : "b"),
+                    x0 = (float)r.Left, y0 = (float)r.Top, x1 = (float)r.Right, y1 = (float)r.Bottom,
+                    group = op == "shade" ? (shades.FirstOrDefault() ?? "tunnel") : null,
+                    soft = op == "shade" ? 1.2f : null, z = op == "shade" ? -2f : null,
+                    kind = op == "breakable" ? "wall" : null, sides = op == "breakable" ? "double" : null, facing = op == "breakable" ? "right" : null,
+                };
+                if (FeatureDialog(fresh, isNew: true) is EditOp made) AddOp(made);
+            }
+        }
+
+        // ---------- shades, camera limits, breakables ----------
+
+        private void EditFeature(EditOp f)
+        {
+            if (doc == null || !doc.Ops.Contains(f)) return;
+            var copy = (EditOp)Activator.CreateInstance(typeof(EditOp));
+            foreach (var p in typeof(EditOp).GetProperties().Where(p => p.CanWrite)) p.SetValue(copy, p.GetValue(f));
+            var result = FeatureDialog(copy, isNew: false);
+            if (result == null) return;
+            if (result.op == "delete-feature") { doc.RemoveOps(new[] { f }); StatusText.Text = "Removed (Ctrl+Z to undo)."; return; }
+            doc.ReplaceOp(f, result);
+            StatusText.Text = Document.Summary(result) + "  (not saved yet)";
+        }
+
+        // Settings of a shade / camera limit / breakable. Returns the edited op, null for Cancel, or an op
+        // named "delete-feature" for Delete.
+        private EditOp FeatureDialog(EditOp f, bool isNew)
+        {
+            string title = f.op == "shade" ? "Shade" : f.op == "camera" ? "Camera limit" : "Breakable wall / floor";
+            var win = new Window { Title = (isNew ? "New " : "Edit ") + title.ToLower(), Width = 480, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = new SolidColorBrush(Color.FromRgb(35, 38, 58)), ResizeMode = ResizeMode.NoResize };
+            var panel = new StackPanel { Margin = new Thickness(12) };
+            TextBlock L(string t) => new() { Text = t, Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 8, 0, 2), TextWrapping = TextWrapping.Wrap };
+            TextBlock Note(string t) => new() { Text = t, Foreground = Brushes.Gray, Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap };
+            string N(float? v) => v?.ToString("0.##", CultureInfo.InvariantCulture) ?? "";
+            float? P(TextBox t) => float.TryParse(t.Text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
+
+            panel.Children.Add(L("Rectangle (left, bottom, right, top):"));
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            var bx = new[] { f.x0, f.y0, f.x1, f.y1 }.Select(v => new TextBox { Text = N(v), Width = 70, Margin = new Thickness(0, 0, 6, 0) }).ToArray();
+            foreach (var b in bx) row.Children.Add(b);
+            panel.Children.Add(row);
+
+            var shadeNames = doc.Features.Where(x => x.op == "shade").Select(x => x.group).Where(g => !string.IsNullOrEmpty(g)).Distinct().ToList();
+            ComboBox group = null, level = null, kind = null, facing = null, sides = null;
+            TextBox soft = null, softTop = null, depth = null;
+            if (f.op == "shade")
+            {
+                panel.Children.Add(L("Shade name (rectangles with the same name are one shade; it opens when the Knight is in any of them):"));
+                group = new ComboBox { IsEditable = true, ItemsSource = shadeNames, Text = f.group ?? "tunnel" }; panel.Children.Add(group);
+                panel.Children.Add(L("Soft edge (units) - sides and bottom / top:"));
+                var r2 = new StackPanel { Orientation = Orientation.Horizontal };
+                soft = new TextBox { Text = N(f.soft ?? 1.2f), Width = 70, Margin = new Thickness(0, 0, 6, 0) };
+                softTop = new TextBox { Text = N(f.softTop), Width = 70 };
+                r2.Children.Add(soft); r2.Children.Add(softTop); panel.Children.Add(r2);
+                panel.Children.Add(Note("Leave the top empty to use the same width. A small top value keeps the ground above sharp."));
+                panel.Children.Add(L("Depth (z): decorations nearer the camera than this stay visible over the shade:"));
+                depth = new TextBox { Text = N(f.z ?? -2f), Width = 70, HorizontalAlignment = HorizontalAlignment.Left }; panel.Children.Add(depth);
+                panel.Children.Add(Note("-2 = just in front of the rock. Your decorations in front of it that sit mostly inside the shade fade with it."));
+                panel.Children.Add(L("Darkness inside (the game's lantern darkness while the Knight is in the shade):"));
+                var levels = new[] { "unchanged", "-1 (brighter)", "0 (normal)", "1 (dark)", "2 (darkest, like Deepnest)" };
+                level = new ComboBox { ItemsSource = levels, SelectedIndex = f.level is int lv ? Math.Clamp(lv + 2, 1, 4) : 0 }; panel.Children.Add(level);
+            }
+            else if (f.op == "camera")
+            {
+                panel.Children.Add(L("Active while the Knight is inside this rectangle, or while this shade is open:"));
+                group = new ComboBox { IsEditable = true, ItemsSource = new[] { "" }.Concat(shadeNames).ToList(), Text = f.group ?? "" }; panel.Children.Add(group);
+                panel.Children.Add(Note("Empty = while the Knight is inside the rectangle. The view never shows anything outside it (if the rectangle is smaller than the view, it's centred)."));
+            }
+            else
+            {
+                panel.Children.Add(L("Kind:"));
+                kind = new ComboBox { ItemsSource = new[] { "wall", "floor" }, SelectedItem = f.kind ?? "wall" }; panel.Children.Add(kind);
+                panel.Children.Add(Note("wall = the game's breakable wall (hit from either side); floor = King's Pass's breakable plank (it only breaks when hit from below)."));
+                panel.Children.Add(L("Wall: cracked face looks to the"));
+                facing = new ComboBox { ItemsSource = new[] { "right", "left" }, SelectedItem = f.facing ?? "right" }; panel.Children.Add(facing);
+                panel.Children.Add(L("Wall art:"));
+                sides = new ComboBox { ItemsSource = new[] { "single", "double" }, SelectedItem = f.sides ?? "single" }; panel.Children.Add(sides);
+                panel.Children.Add(Note("double = cracked face on both sides (no plain back showing from the other side)."));
+                panel.Children.Add(L("Secret: show its art only while this shade is open (empty = always visible):"));
+                group = new ComboBox { IsEditable = true, ItemsSource = new[] { "" }.Concat(shadeNames).ToList(), Text = f.group ?? "" }; panel.Children.Add(group);
+            }
+
+            var buttons = new DockPanel { Margin = new Thickness(0, 14, 0, 0), LastChildFill = false };
+            bool deleted = false;
+            if (!isNew)
+            {
+                var del = new Button { Content = "Delete", Padding = new Thickness(10, 2, 10, 2) };
+                del.Click += (_, _) => { deleted = true; win.DialogResult = true; };
+                DockPanel.SetDock(del, Dock.Left); buttons.Children.Add(del);
+            }
+            var ok = new Button { Content = isNew ? "Create" : "Apply", IsDefault = true, Padding = new Thickness(10, 2, 10, 2) };
+            var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(6, 0, 0, 0) };
+            DockPanel.SetDock(cancel, Dock.Right); DockPanel.SetDock(ok, Dock.Right);
+            buttons.Children.Add(cancel); buttons.Children.Add(ok);
+            panel.Children.Add(buttons);
+            ok.Click += (_, _) =>
+            {
+                if (bx.Any(b => P(b) == null)) { MessageBox.Show(win, "The rectangle needs four numbers."); return; }
+                if (f.op == "shade" && string.IsNullOrWhiteSpace(group.Text)) { MessageBox.Show(win, "Give the shade a name."); return; }
+                win.DialogResult = true;
+            };
+            win.Content = panel;
+            if (win.ShowDialog() != true) return null;
+            if (deleted) return new EditOp { op = "delete-feature" };
+
+            float a0 = P(bx[0]).Value, b0 = P(bx[1]).Value, a1 = P(bx[2]).Value, b1 = P(bx[3]).Value;
+            f.x0 = Math.Min(a0, a1); f.x1 = Math.Max(a0, a1); f.y0 = Math.Min(b0, b1); f.y1 = Math.Max(b0, b1);
+            string G() => string.IsNullOrWhiteSpace(group?.Text) ? null : group.Text.Trim();
+            if (f.op == "shade")
+            {
+                f.group = G(); f.soft = P(soft) ?? 1.2f; f.softTop = P(softTop); f.z = P(depth) ?? -2f;
+                f.level = level.SelectedIndex <= 0 ? null : level.SelectedIndex - 2;
+            }
+            else if (f.op == "camera") f.group = G();
+            else
+            {
+                f.kind = (string)kind.SelectedItem; f.facing = (string)facing.SelectedItem; f.sides = (string)sides.SelectedItem; f.group = G();
+            }
+            return f;
+        }
+
+        // Dirtmouth's tunnel shade, darkness and camera limit were built in (TownTunnel): add the same
+        // as items. Once Town has any shade item, the mod's built-in shade, darkness and camera step aside.
+        private void Builtin_Click(object sender, RoutedEventArgs e)
+        {
+            if (doc == null) return;
+            if (doc.SceneName != "Town" || doc.CarveRects.Count == 0) { StatusText.Text = "Only Dirtmouth (Town) has a built-in tunnel, and it needs its carves."; return; }
+            if (doc.Features.Any(f => f.op == "shade")) { StatusText.Text = "This room already has shade items - edit those (double-click their outline)."; return; }
+            var ops = new List<EditOp>();
+            float cap = 9.6f;   // just under the plank's top, as the built-in shade
+            int k = 1;
+            foreach (var r in doc.CarveRects)
+                ops.Add(new EditOp { op = "shade", id = "s" + k++, group = "tunnel", x0 = (float)r.Left, y0 = (float)r.Top, x1 = (float)r.Right, y1 = (float)Math.Min(r.Bottom, cap),
+                                     soft = 1.2f, softTop = r.Bottom > cap ? 0.3f : null, z = -2f, level = 1 });
+            var gate = doc.Nodes.FirstOrDefault(n => n.gate != null && n.name == "left2" && n.colliders.Count > 0);
+            float left = gate != null ? (float)Math.Round(gate.ColliderPoints(0).Max(p => p.X), 2) : (float)doc.CarveRects.Min(r => r.Left);
+            float floor = (float)doc.CarveRects.Min(r => r.Top);
+            ops.Add(new EditOp { op = "camera", id = "cam1", group = "tunnel", x0 = left, y0 = floor, x1 = left + 60, y1 = floor + 40 });
+            AddOps(ops, "built-in tunnel");
+            StatusText.Text = $"Added the tunnel's shade ({ops.Count - 1} rectangles, darkness 1) and camera limit as items - double-click an outline to edit. Not saved yet.";
         }
 
         private void SplitAtHover()
@@ -821,6 +975,7 @@ namespace HallownestEditor
 
         private void LogList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
+            if (LogList.SelectedItem is EditOp fop && fop.op is "shade" or "camera" or "breakable") { EditFeature(fop); return; }
             if (LogList.SelectedItem is EditOp op)
             {
                 var n = doc.Find(op.op == "clone" ? "@" + op.id : op.path);

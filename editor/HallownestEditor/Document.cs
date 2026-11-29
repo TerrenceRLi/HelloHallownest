@@ -31,6 +31,8 @@ namespace HallownestEditor
         // carving
         public HashSet<(int, int)> Solid { get; } = new();                       // solid rock tiles (export)
         public List<Rect> CarveRects { get; } = new();
+        public List<EditOp> Features { get; } = new();                           // shades, camera limits, breakables
+        public static Rect OpRect(EditOp op) => new(new Point(op.x0 ?? 0, op.y0 ?? 0), new Point(op.x1 ?? 0, op.y1 ?? 0));
         public Dictionary<(Node, int), List<Point[]>> CutPieces { get; } = new(); // hitboxes cut by carves
         public List<Point[]> CarveWalls { get; } = new();                       // new walls around carves
 
@@ -168,6 +170,30 @@ namespace HallownestEditor
             Rebuild();
         }
 
+        // Replace one op with another as one undo step (editing a shade, camera limit or breakable).
+        public void ReplaceOp(EditOp old, EditOp neu)
+        {
+            int i = Ops.IndexOf(old);
+            if (i < 0) return;
+            neu.time = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            neu.Batch = nextBatch++;
+            neu.Kind = neu.op;
+            neu.summary = Summary(neu);
+            Ops.RemoveAt(i);
+            Ops.Insert(i, neu);
+            // undo puts the old one back at its place; redo removes it again and puts the new one there
+            undo.Push(new HistoryStep { Added = new List<EditOp> { neu }, Removed = new List<(int, EditOp)> { (i, old) } });
+            redo.Clear();
+            Rebuild();
+        }
+
+        public string NewFeatureId(string prefix)
+        {
+            int k = 1;
+            while (Ops.Any(o => o.id == prefix + k)) k++;
+            return prefix + k;
+        }
+
         private static string Group(int n) => n > 1 ? $"  · group of {n}" : "";
 
         public void Undo()
@@ -236,6 +262,9 @@ namespace HallownestEditor
                 case "clone": return string.IsNullOrEmpty(op.fromScene) ? $"cloned as @{op.id} at ({F(op.x)}, {F(op.y)})" : $"copied from {op.fromScene} as @{op.id} at ({F(op.x)}, {F(op.y)})";
                 case "split": return $"hitbox #{op.index} split at point {op.at}";
                 case "carve": return $"tunnel carved {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}";
+                case "shade": return $"shade '{op.group}' {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}" + (op.level != null ? $", darkness {op.level}" : "");
+                case "camera": return $"camera limit {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}" + (string.IsNullOrEmpty(op.group) ? "" : $" while shade '{op.group}' is open");
+                case "breakable": return $"breakable {op.kind ?? "wall"} {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}" + (op.kind == "floor" ? "" : $", faces {op.facing ?? "right"}, {op.sides ?? "single"}-sided") + (string.IsNullOrEmpty(op.group) ? "" : $", art only inside '{op.group}'");
                 case "gate": return $"transition '{op.name}' to {op.target} : {op.entry}";
                 case "collider": return op.shape == "polygon" ? $"hitbox #{op.index} converted to polygon" : $"hitbox #{op.index} edited ({op.points?.Length ?? 0} points)";
                 default: return op.op;
@@ -258,6 +287,7 @@ namespace HallownestEditor
             foreach (var n in Nodes) { n.ResetState(); n.Children.Clear(); n.Parent = null; }
             Index();
             CarveRects.Clear();
+            Features.Clear();
             foreach (var op in Ops)
             {
                 op.Problem = null;
@@ -379,6 +409,12 @@ namespace HallownestEditor
                     });
                     break;
                 }
+                case "shade":
+                case "camera":
+                case "breakable":
+                    if (OpRect(op).Width <= 0 || OpRect(op).Height <= 0) throw new Exception("empty rectangle");
+                    Features.Add(op);
+                    break;
                 case "carve":
                     CarveRects.Add(new Rect(new Point(op.x0 ?? 0, op.y0 ?? 0), new Point(op.x1 ?? 0, op.y1 ?? 0)));
                     break;

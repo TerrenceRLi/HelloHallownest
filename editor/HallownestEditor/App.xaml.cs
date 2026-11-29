@@ -18,6 +18,13 @@ namespace HallownestEditor
         {
             base.OnStartup(e);
             var a = e.Args;
+            // --edits FILE (anywhere): use another edits file (tests never touch the user's)
+            int ei = Array.IndexOf(a, "--edits");
+            if (ei >= 0 && ei + 1 < a.Length)
+            {
+                Paths.EditsOverride = a[ei + 1];
+                a = a.Take(ei).Concat(a.Skip(ei + 2)).ToArray();
+            }
             if (a.Length >= 3 && a[0] == "--snapshot")
             {
                 int code = 0;

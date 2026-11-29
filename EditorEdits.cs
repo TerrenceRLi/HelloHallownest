@@ -49,6 +49,9 @@ namespace HelloHallownest
             public int index, at;
             public float? x0, y0, x1, y1;
             public string name, target, entry;
+            public string group, kind, sides, facing;   // shade / camera / breakable (EditorFeatures)
+            public float? soft, softTop;
+            public int? level;
             public float[][] points;
         }
 
@@ -185,6 +188,7 @@ namespace HelloHallownest
 
             var problems = new List<string>();
             var carves = new List<Rect>();
+            var features = new List<Op>();
             foreach (var e in room.edits)
             {
                 try
@@ -272,6 +276,11 @@ namespace HelloHallownest
                         case "carve":
                             carves.Add(Rect.MinMaxRect(Mathf.Min(e.x0 ?? 0, e.x1 ?? 0), Mathf.Min(e.y0 ?? 0, e.y1 ?? 0), Mathf.Max(e.x0 ?? 0, e.x1 ?? 0), Mathf.Max(e.y0 ?? 0, e.y1 ?? 0)));
                             break;
+                        case "shade":
+                        case "camera":
+                        case "breakable":
+                            features.Add(e);   // built after the loop
+                            break;
                         case "gate":
                         {
                             var gate = MakeGate(scene, e);
@@ -297,6 +306,8 @@ namespace HelloHallownest
                 catch (Exception ex) { problems.Add("carve: " + ex.Message); }
             }
             Physics2D.SyncTransforms();
+            try { EditorFeatures.Build(scene, features, problems, log); }
+            catch (Exception ex) { problems.Add("features: " + ex.Message); }
             string report = $"editor: {room.edits.Count} edits" + (problems.Count > 0 ? " | " + string.Join("; ", problems) : "");
             log.Log(report);
             return report;
@@ -304,6 +315,7 @@ namespace HelloHallownest
 
         public static void Revert()
         {
+            EditorFeatures.Clear();
             foreach (var c in Added) if (c) UnityEngine.Object.DestroyImmediate(c);
             foreach (var undo in ColliderUndo.Values) undo();
             foreach (var kv in MeshUndo)

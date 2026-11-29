@@ -17,6 +17,14 @@ Minimal Hollow Knight mod (Modding API v77, game 1.5.78).
 - Settings page under Options > Mods > Hello Hallownest (`ModMenu.cs`, `GlobalSettings.cs`)
 
 
+- **Shades, camera limits, breakables from the editor** (`EditorFeatures.cs`, ops `shade` / `camera` /
+  `breakable` in `editor-edits.json`; editor toolbar buttons **Shade**, **Camera limit**, **Breakable**; double-click
+  an outline or its label to edit or delete). Shade rectangles with the same name are one shade (soft edge,
+  separate top edge, depth z, darkness level inside). A camera limit keeps the view inside its rectangle while the
+  Knight is in it (or its shade is open). Breakable = the game's wall (facing, single/double-sided art, optionally
+  only visible while a shade is open) or King's Pass's floor (breaks from below). In Dirtmouth, **Built-in tunnel →
+  editable** turns the built-in shade/darkness/camera into these items; once a room has shade (camera) items, the
+  built-in ones step aside. Dev: `features`, `attack left|right|up|down [X Y]`. Editor tests: `--edits FILE`.
 - **Dirtmouth tunnel** (`TownTunnel.cs`): the plank pieces copied from King's Pass's breakable floor
   (`_Scenery/Break Floor 1/...`) are replaced by the real breakable floor, lined up with them. A shade
   covers the room's carved tunnel unless the Knight is inside; decorations in front of the shade that

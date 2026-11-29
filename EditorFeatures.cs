@@ -1,0 +1,352 @@
+using System.Collections.Generic;
+using System.Linq;
+using Modding;
+using UnityEngine;
+using UScene = UnityEngine.SceneManagement.Scene;
+
+namespace HelloHallownest
+{
+    // Shades, camera limits and breakable walls/floors drawn in the room editor (ops "shade", "camera",
+    // "breakable" in editor-edits.json), built in any room after the other editor edits.
+    //
+    // - shade: rectangles with the same `group` make one soft-edged black shade at depth `z` (default -2,
+    //   so the room's foreground stays over it). It fades away while the Knight is inside any of its
+    //   rectangles; decorations nearer the camera that sit mostly inside it fade with it. `level` sets
+    //   the lantern darkness while inside.
+    // - camera: while the Knight is inside the rectangle (or its `group` shade is open), the view stays
+    //   inside the rectangle.
+    // - breakable: the game's breakable wall (Cliffs_01) or King's Pass's breakable floor, sized to the
+    //   rectangle. Walls face `facing`; "double" sides mirror the art onto the back; with a `group` the
+    //   art only shows while that shade is open (a secret wall). Saved per room like the cave walls.
+    public static class EditorFeatures
+    {
+        private const string WallScene = "Cliffs_01", WallPath = "Breakable Wall";
+        private const string FloorScene = "Tutorial_01", FloorPath = "_Scenery/Break Floor 1";
+        private static readonly string[] FloorPieces = { "floor 1", "floor 2", "wood small", "wood large", "Solid" };
+        private const float FadeSpeed = 3f;
+
+        private static GameObject wallTemplate, floorTemplate;
+        public static bool ResetEachVisit;   // the "reset each visit" setting (ResetHiddenCave)
+
+        private class Shade
+        {
+            public string Name;
+            public List<Rect> Rects = new();
+            public int? Level;
+            public float Z;
+            public SpriteRenderer Renderer;
+            public readonly List<(SpriteRenderer r, Color c)> FrontArt = new();
+            public bool Inside;
+            public float Phase = 1f;   // 1 = covered
+            public bool Open => Phase < 0.5f;
+            public bool In(Vector3 p, float m) => Rects.Any(r => p.x > r.xMin - m && p.x < r.xMax + m && p.y > r.yMin - m && p.y < r.yMax + m);
+        }
+
+        private class Breakable
+        {
+            public GameObject Go;
+            public string Group;
+            public List<(SpriteRenderer orig, SpriteRenderer copy)> Mirror = new();
+            public GameObject MirrorRoot;
+        }
+
+        private static readonly List<Shade> shades = new();
+        private static readonly List<(Rect rect, string group)> cameras = new();
+        private static readonly List<Breakable> breakables = new();
+        private static readonly List<GameObject> spawned = new();
+        private static int? outsideDarkness;
+        private static float sinceBuilt;
+
+        public static bool HasShades => shades.Count > 0;
+        public static bool HasCameras => cameras.Count > 0;
+        public static string DebugState => string.Join(" | ", shades.Select(s => $"shade {s.Name}: inside={s.Inside} cover={s.Phase:F2}"))
+            + $" | cameras={cameras.Count} breakables={string.Join(",", breakables.Select(b => b.Go ? b.Go.name + (Broken(b.Go) ? " broken" : " intact") : "?"))}";
+
+        public static IEnumerable<(string, string)> PreloadNames => new[] { (WallScene, WallPath), (FloorScene, FloorPath) };
+
+        public static void SetTemplates(Dictionary<string, Dictionary<string, GameObject>> preloaded)
+        {
+            if (preloaded.TryGetValue(WallScene, out var a) && a.TryGetValue(WallPath, out var w)) wallTemplate = w;
+            if (preloaded.TryGetValue(FloorScene, out var b) && b.TryGetValue(FloorPath, out var f)) floorTemplate = f;
+        }
+
+        // ---------- building ----------
+
+        public static void Build(UScene scene, List<EditorEdits.Op> ops, List<string> problems, Loggable log)
+        {
+            Clear();
+            sinceBuilt = 0f;
+            foreach (var g in ops.Where(o => o.op == "shade").GroupBy(o => string.IsNullOrEmpty(o.group) ? "shade" : o.group))
+            {
+                try { shades.Add(BuildShade(g.Key, g.ToList())); }
+                catch (System.Exception e) { problems.Add($"shade '{g.Key}': {e.Message}"); }
+            }
+            foreach (var o in ops.Where(o => o.op == "camera"))
+                cameras.Add((R(o), string.IsNullOrEmpty(o.group) ? null : o.group));
+            foreach (var o in ops.Where(o => o.op == "breakable"))
+            {
+                try { var b = BuildBreakable(scene, o); if (b != null) breakables.Add(b); else problems.Add($"breakable {o.id}: template not loaded"); }
+                catch (System.Exception e) { problems.Add($"breakable {o.id}: {e.Message}"); }
+            }
+            foreach (var s in shades) FindFrontArt(scene, s);
+            if (shades.Count + cameras.Count + breakables.Count > 0)
+                log.Log($"Editor features: {shades.Count} shades, {cameras.Count} camera limits, {breakables.Count} breakables - {DebugState}");
+        }
+
+        public static void Clear()
+        {
+            RestoreLighting(HeroController.SilentInstance);
+            foreach (var s in shades) foreach (var (r, c) in s.FrontArt) if (r) r.color = c;
+            foreach (var go in spawned) if (go) Object.Destroy(go);
+            spawned.Clear(); shades.Clear(); cameras.Clear(); breakables.Clear();
+        }
+
+        private static Rect R(EditorEdits.Op o) => Rect.MinMaxRect(Mathf.Min(o.x0 ?? 0, o.x1 ?? 0), Mathf.Min(o.y0 ?? 0, o.y1 ?? 0), Mathf.Max(o.x0 ?? 0, o.x1 ?? 0), Mathf.Max(o.y0 ?? 0, o.y1 ?? 0));
+
+        // One generated texture: opaque over the rectangles, fading out over each one's soft edge
+        // (its own top width above it).
+        private static Shade BuildShade(string name, List<EditorEdits.Op> ops)
+        {
+            var s = new Shade { Name = name, Level = ops.Select(o => o.level).FirstOrDefault(l => l != null), Z = ops.Select(o => o.z).FirstOrDefault(z => z != null) ?? -2f };
+            var parts = ops.Select(o => (rect: R(o), soft: Mathf.Max(0.01f, o.soft ?? 1.2f), top: Mathf.Max(0.01f, o.softTop ?? o.soft ?? 1.2f))).ToList();
+            s.Rects = parts.Select(p => p.rect).ToList();
+            float m = parts.Max(p => Mathf.Max(p.soft, p.top));
+            var B = Rect.MinMaxRect(parts.Min(p => p.rect.xMin) - m, parts.Min(p => p.rect.yMin) - m, parts.Max(p => p.rect.xMax) + m, parts.Max(p => p.rect.yMax) + m);
+            int ppu = Mathf.Clamp(Mathf.FloorToInt(2048f / Mathf.Max(B.width, B.height)), 2, 16);
+            int w = Mathf.CeilToInt(B.width * ppu), h = Mathf.CeilToInt(B.height * ppu);
+            var px = new Color32[w * h];
+            for (int j = 0; j < h; j++)
+                for (int i = 0; i < w; i++)
+                {
+                    float x = B.xMin + (i + 0.5f) / ppu, y = B.yMin + (j + 0.5f) / ppu;
+                    float a = 0f;
+                    foreach (var (r, soft, top) in parts)
+                    {
+                        float dx = Mathf.Max(r.xMin - x, 0f, x - r.xMax), dy = Mathf.Max(r.yMin - y, 0f, y - r.yMax);
+                        float d = Mathf.Sqrt(dx * dx + dy * dy);
+                        float width = y > r.yMax ? top : soft;
+                        a = Mathf.Max(a, 1f - Mathf.SmoothStep(0f, 1f, d / width));
+                        if (a >= 1f) break;
+                    }
+                    px[j * w + i] = new Color32(0, 0, 0, (byte)Mathf.RoundToInt(a * 255));
+                }
+            var tex = new Texture2D(w, h) { wrapMode = TextureWrapMode.Clamp };
+            tex.SetPixels32(px);
+            tex.Apply();
+            var go = new GameObject("HelloHallownest Editor Shade " + name);
+            go.transform.position = new Vector3(B.xMin, B.yMin, s.Z);
+            s.Renderer = go.AddComponent<SpriteRenderer>();
+            s.Renderer.sprite = Sprite.Create(tex, new Rect(0, 0, w, h), Vector2.zero, ppu);
+            s.Renderer.sharedMaterial = new Material(Shader.Find("Sprites/Default"));
+            spawned.Add(go);
+            return s;
+        }
+
+        // Sprites nearer the camera than the shade that are mostly inside it fade with it.
+        private static void FindFrontArt(UScene scene, Shade s)
+        {
+            foreach (var r in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<SpriteRenderer>()))
+            {
+                if (!r.enabled || r.sprite == null || r.transform.position.z >= s.Z) continue;
+                if (r.transform.root.name.StartsWith("HelloHallownest") || r.GetComponentInParent<HeroController>() != null) continue;
+                if (breakables.Any(b => b.Go && r.transform.IsChildOf(b.Go.transform))) continue;
+                Bounds b0 = r.bounds;
+                float area = b0.size.x * b0.size.y;
+                if (area <= 0f) continue;
+                float inside = s.Rects.Sum(t => Mathf.Max(0f, Mathf.Min(b0.max.x, t.xMax) - Mathf.Max(b0.min.x, t.xMin)) *
+                                                Mathf.Max(0f, Mathf.Min(b0.max.y, t.yMax) - Mathf.Max(b0.min.y, t.yMin)));
+                if (inside / area >= 0.4f) s.FrontArt.Add((r, r.color));
+            }
+        }
+
+        private static Breakable BuildBreakable(UScene scene, EditorEdits.Op o)
+        {
+            bool floor = o.kind == "floor";
+            var template = floor ? floorTemplate : wallTemplate;
+            if (template == null) return null;
+            var rect = R(o);
+            string id = "HHEdit " + (o.id ?? $"breakable {rect.xMin:F1},{rect.yMin:F1}");
+            if (ResetEachVisit)
+                GameManager.instance.sceneData.SaveMyState(new PersistentBoolData { id = id, sceneName = scene.name, activated = false, semiPersistent = false });
+
+            var go = Object.Instantiate(template);
+            go.name = id;
+            foreach (var pbi in go.GetComponentsInChildren<PersistentBoolItem>(true))
+            {
+                pbi.persistentBoolData.id = id;
+                pbi.persistentBoolData.sceneName = scene.name;
+            }
+            foreach (var name in new[] { "Masks", "Camera Locks" })
+                if (go.transform.Find(name) is Transform t) Object.DestroyImmediate(t.gameObject);
+            if (floor)
+                foreach (var piece in FloorPieces)
+                    if (go.transform.Find(piece) is Transform t) t.gameObject.SetActive(true);   // they come switched off with the preloaded floor
+
+            go.transform.position = Vector3.zero;
+            Physics2D.SyncTransforms();
+            var col = floor ? go.transform.Find("Solid")?.GetComponent<Collider2D>() : go.GetComponent<Collider2D>();
+            if (col == null) { Object.Destroy(go); throw new System.Exception("no hitbox on the template"); }
+            if (!col.enabled) col.enabled = true;
+            Bounds b = BoundsOf(col);
+            var s = go.transform.localScale;
+            if (floor)
+            {
+                float k = rect.width / b.size.x;   // the plank keeps its proportions
+                go.transform.localScale = new Vector3(s.x * k, s.y * k, s.z);
+            }
+            else
+            {
+                float kx = rect.width / b.size.x, ky = rect.height / b.size.y;
+                bool flip = (o.facing ?? "right") == "right";   // the game's wall faces left
+                go.transform.localScale = new Vector3(s.x * kx * (flip ? -1 : 1), s.y * ky, s.z);
+            }
+            Physics2D.SyncTransforms();
+            b = BoundsOf(col);
+            // floor: its top on the rectangle's top; wall: fills the rectangle
+            var target = floor ? new Vector3(rect.xMin, rect.yMax - b.size.y) : new Vector3(rect.xMin, rect.yMin);
+            go.transform.position += target - b.min;
+            go.SetActive(true);
+            Physics2D.SyncTransforms();
+            spawned.Add(go);
+
+            var result = new Breakable { Go = go, Group = string.IsNullOrEmpty(o.group) ? null : o.group };
+            if (!floor && o.sides == "double") MirrorArt(result, BoundsOf(col).center.x);
+            return result;
+        }
+
+        private static Bounds BoundsOf(Collider2D col)
+        {
+            if (col is BoxCollider2D box)   // inactive objects report empty bounds: compute from the shape
+            {
+                var t = box.transform;
+                var c = (Vector2)t.TransformPoint(box.offset);
+                var e = Vector2.Scale(box.size / 2f, new Vector2(Mathf.Abs(t.lossyScale.x), Mathf.Abs(t.lossyScale.y)));
+                return new Bounds(c, e * 2f);
+            }
+            if (col is PolygonCollider2D poly && poly.points.Length > 0)
+            {
+                var pts = poly.points.Select(p => (Vector2)poly.transform.TransformPoint(p + poly.offset)).ToList();
+                var bb = new Bounds(pts[0], Vector3.zero);
+                foreach (var p in pts) bb.Encapsulate(p);
+                return bb;
+            }
+            return col.bounds;
+        }
+
+        // The art again, mirrored across the wall's centre, so its back shows the cracked face too.
+        private static void MirrorArt(Breakable b, float centerX)
+        {
+            var root = new GameObject(b.Go.name + " back");
+            root.transform.position = new Vector3(centerX, 0, 0);
+            root.transform.localScale = new Vector3(-1, 1, 1);
+            foreach (var sr in b.Go.GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                var copy = new GameObject(sr.name);
+                copy.transform.SetParent(root.transform, false);
+                var d = sr.transform.position - root.transform.position;
+                copy.transform.localPosition = new Vector3(d.x, d.y, d.z + 0.001f);   // the root's -1 scale mirrors x
+                copy.transform.localRotation = sr.transform.rotation;
+                var ls = sr.transform.lossyScale;
+                copy.transform.localScale = ls;
+                var r = copy.AddComponent<SpriteRenderer>();
+                r.sprite = sr.sprite; r.color = sr.color; r.sharedMaterial = sr.sharedMaterial;
+                r.sortingLayerID = sr.sortingLayerID; r.sortingOrder = sr.sortingOrder;
+                r.flipX = sr.flipX; r.flipY = sr.flipY;
+                r.enabled = sr.enabled && sr.gameObject.activeInHierarchy;
+                b.Mirror.Add((sr, r));
+            }
+            b.MirrorRoot = root;
+            spawned.Add(root);
+        }
+
+        private static bool Broken(GameObject go)
+        {
+            if (!go || !go.activeInHierarchy) return true;
+            var solid = go.transform.Find("Solid");
+            var col = solid != null ? solid.GetComponent<Collider2D>() : go.GetComponent<Collider2D>();
+            return col == null || !col.enabled || !col.gameObject.activeInHierarchy;
+        }
+
+        // ---------- every frame ----------
+
+        public static void Update(HeroController hero)
+        {
+            if (shades.Count + breakables.Count == 0 || hero == null) return;
+            sinceBuilt += Time.deltaTime;
+            Vector3 p = hero.transform.position;
+            foreach (var s in shades)
+            {
+                if (!s.Inside && s.In(p, 0.2f)) s.Inside = true;
+                else if (s.Inside && !s.In(p, 0.6f)) s.Inside = false;
+                float target = s.Inside ? 0f : 1f;
+                s.Phase = sinceBuilt < 0.6f ? target : Mathf.MoveTowards(s.Phase, target, Time.deltaTime * FadeSpeed);   // arriving inside: shown at once
+                float k = Mathf.SmoothStep(0f, 1f, s.Phase);
+                if (s.Renderer) s.Renderer.color = new Color(1, 1, 1, k);
+                foreach (var (r, c) in s.FrontArt) if (r) r.color = new Color(c.r, c.g, c.b, c.a * (1f - k));
+            }
+
+            // darkness of the shade the Knight is in
+            var current = shades.FirstOrDefault(s => s.Inside && s.Level != null);
+            if (hero.isHeroInPosition)
+            {
+                if (current != null && outsideDarkness == null) outsideDarkness = TownTunnel.ApplyDarkness(hero, current.Level.Value);
+                else if (current == null && outsideDarkness != null) RestoreLighting(hero);
+            }
+
+            foreach (var b in breakables)
+            {
+                if (!b.Go) continue;
+                bool broken = Broken(b.Go);
+                if (b.Group != null)
+                {
+                    bool show = !broken && shades.Any(s => s.Name == b.Group && s.Open);
+                    foreach (var r in b.Go.GetComponentsInChildren<Renderer>(true))
+                        if (r.GetType().Name != "ParticleSystemRenderer" && r.enabled != show) r.enabled = show;
+                }
+                foreach (var (orig, copy) in b.Mirror)
+                {
+                    if (!copy) continue;
+                    bool on = orig && orig.enabled && orig.gameObject.activeInHierarchy && !broken;
+                    if (copy.enabled != on) copy.enabled = on;
+                    if (on) { copy.sprite = orig.sprite; copy.color = orig.color; }
+                }
+            }
+        }
+
+        private static void RestoreLighting(HeroController hero)
+        {
+            if (outsideDarkness is not int level) return;
+            outsideDarkness = null;
+            if (hero) TownTunnel.ApplyDarkness(hero, level);
+        }
+
+        // After the game (and the other camera tweaks) placed the camera: keep the view inside the
+        // active camera limit.
+        internal static void ClampCamera(CameraController controller)
+        {
+            var hero = HeroController.SilentInstance;
+            if (cameras.Count == 0 || !hero || !controller.cam) return;
+            Vector3 p = hero.transform.position;
+            foreach (var (rect, group) in cameras)
+            {
+                bool on = group != null ? shades.Any(s => s.Name == group && s.Inside) : rect.Contains(p);
+                if (!on) continue;
+                if (CaveCamera.ViewportBottomLeft(controller.cam) is not Vector3 lo || CaveCamera.ViewportTopRight(controller.cam) is not Vector3 hi) return;
+                var pos = controller.transform.position;
+                pos.x += Shift(lo.x, hi.x, rect.xMin, rect.xMax);
+                pos.y += Shift(lo.y, hi.y, rect.yMin, rect.yMax);
+                controller.transform.position = pos;
+                return;
+            }
+        }
+
+        // How far to move a view [lo, hi] so it fits in [min, max] (centred if it's larger).
+        private static float Shift(float lo, float hi, float min, float max)
+        {
+            if (hi - lo >= max - min) return (min + max) / 2f - (lo + hi) / 2f;
+            if (lo < min) return min - lo;
+            if (hi > max) return max - hi;
+            return 0f;
+        }
+    }
+}

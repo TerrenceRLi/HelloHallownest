@@ -198,3 +198,10 @@ Use this format:
   - Down-slash from above: 9 tries, never breaks (vanilla Hero Range check, see section 4).
 - Left open: whether the user wants the plank breakable from above too. The user's layout now carves the tunnel further left (x 6..9, past the `left2` gate). The camera hides that part, as the user asked Codex to.
 
+### 2026-11-29: Claude (Opus 5.5)
+- Asked: make the breakable walls (single/double-sided), camera and shade editable in the editor.
+- Did: new ops `shade` / `camera` / `breakable` (mod: `EditorFeatures.cs`, built at the end of `EditorEdits.Apply`; editor: toolbar tools, an edit dialog opened by double-clicking an outline, label or change-log entry, `Document.ReplaceOp` as one undo step). Added "Built-in tunnel → editable" for Dirtmouth: TownTunnel's shade and darkness step aside when the room has shade items, and its camera clamp when it has camera items; the plank stays in TownTunnel. Editor `--edits FILE` for tests. Dev commands `features`, `attack left|right`.
+- Verified with the fixture `editor/snap/features-test/editor-edits.json` (the user's file + converted tunnel + 2 walls) via `editortest ... keep`: shade opens on arrival; camera limit holds the view's left edge at 9.0; the double-sided wall shows its cracked face from both sides and breaks from the right; the secret wall (group "tunnel") is seen inside and breaks. Editor snapshot checked. Selftest 22 OK, 1 WRONG (`maproom`): the user pinned King's Pass on the map, so it no longer follows Town - the test's assumption, not a regression. User edits and save sha256 unchanged.
+- Not verified: the secret wall's art being hidden from outside (the shade covers it anyway); a `breakable` of kind floor; resizing items by dragging (the dialog has number fields instead).
+- Left open: the King's Pass cave and secret tunnel walls/shades are still code (custom art), not editor items.
+

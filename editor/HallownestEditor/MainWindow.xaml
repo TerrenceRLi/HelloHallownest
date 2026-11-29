@@ -20,6 +20,10 @@
             <ToggleButton x:Name="SelectTool" Content="Select (Esc)" Margin="2" Padding="8,2" IsChecked="True" Click="Tool_Click"/>
             <ToggleButton x:Name="CarveTool" Content="Carve tunnel (C)" Margin="2" Padding="8,2" Click="Tool_Click" ToolTip="Drag a rectangle: cuts the hitboxes and rock tiles there (snaps to whole tiles)"/>
             <ToggleButton x:Name="GateTool" Content="Add transition (T)" Margin="2" Padding="8,2" Click="Tool_Click" ToolTip="Drag a rectangle where the Knight should leave the room"/>
+            <ToggleButton x:Name="ShadeTool" Content="Shade" Margin="2" Padding="8,2" Click="Tool_Click" ToolTip="Drag a rectangle to cover with a soft shade until the Knight goes inside (rectangles with the same name make one shade). Double-click an outline or label to edit it."/>
+            <ToggleButton x:Name="CameraTool" Content="Camera limit" Margin="2" Padding="8,2" Click="Tool_Click" ToolTip="Drag a rectangle: while the Knight is inside it, the view stays within it"/>
+            <ToggleButton x:Name="BreakableTool" Content="Breakable" Margin="2" Padding="8,2" Click="Tool_Click" ToolTip="Drag a rectangle for a breakable wall or floor (the game's own, sized to it)"/>
+            <Button x:Name="BuiltinButton" Content="Built-in tunnel → editable" Click="Builtin_Click" ToolTip="Dirtmouth: turn the built-in tunnel shade, darkness and camera limit into shade and camera items you can edit"/>
             <CheckBox x:Name="NeighborBox" Content="Rooms around" IsChecked="True" ToolTip="Show the rooms connected by transitions and every other room nearby on the map" Click="View_Click" VerticalAlignment="Center"/>
             <Button x:Name="ResetMapButton" Content="Reset map positions" Click="ResetMap_Click" ToolTip="Forget rooms you dragged on the map - back to the automatic layout"/>
             <CheckBox x:Name="ImagesBox" Content="Art" IsChecked="True" Click="View_Click" VerticalAlignment="Center"/>
