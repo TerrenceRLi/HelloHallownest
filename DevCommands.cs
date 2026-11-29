@@ -18,7 +18,7 @@ namespace HelloHallownest
             "state | find X Y [R] | box X0 Y0 X1 Y1 [colliders|sprites] | inspect PATH | tp X Y | " +
             "clone PATH X Y [scale] [flip] | move PATH X Y [Z] | hide PATH | show PATH | disable PATH | enable PATH | " +
             "delete PATH | order PATH N | z PATH Z | layout reload | shot [NAME] | hitboxes 0|1|2 | invincible on|off | " +
-            "debug DEBUGMOD_FUNCTION | pd FIELD [VALUE] | look X Y [ZOOM] | look off | zoom Z | hud on|off | cave break|chest|state | tunnel break left|right | tunnel state | townplank break|state | export | goto SCENE GATE | survey NAME X0 Y0 X1 Y1 [STEP] [ZOOM] | pos | keep | quit  ('here' = the Knight's X Y)";
+            "debug DEBUGMOD_FUNCTION | pd FIELD [VALUE] | look X Y [ZOOM] | look off | zoom Z | hud on|off | cave break|chest|state | tunnel break left|right | tunnel state | townplank break|state | attack side|up|down [X Y] | export | goto SCENE GATE | survey NAME X0 Y0 X1 Y1 [STEP] [ZOOM] | pos | keep | quit  ('here' = the Knight's X Y)";
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private static float F(string s) => float.Parse(s, Inv);
@@ -141,6 +141,23 @@ namespace HelloHallownest
                     }
 
                     case "inspect": return Inspect(Need(scene, a[1]));
+
+                    case "attack":   // a real nail swing: "attack side|up|down" (down only works in the air)
+                    {
+                        var hero = HeroController.instance;
+                        var dir = a.Count > 1 && a[1] == "up" ? GlobalEnums.AttackDirection.upward
+                                : a.Count > 1 && a[1] == "down" ? GlobalEnums.AttackDirection.downward : GlobalEnums.AttackDirection.normal;
+                        var m = typeof(HeroController).GetMethod("Attack", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public,
+                                                                 null, new[] { typeof(GlobalEnums.AttackDirection) }, null);
+                        if (m == null) return Err("HeroController.Attack not found");
+                        if (a.Count > 3)   // "attack down X Y": teleport there first, same frame (in the air for a down-slash)
+                        {
+                            hero.transform.position = new Vector3(F(a[2]), F(a[3]), hero.transform.position.z);
+                            Physics2D.SyncTransforms();
+                        }
+                        m.Invoke(hero, new object[] { dir });
+                        return new { ok = true, dir = dir.ToString(), knight = new[] { hero.transform.position.x, hero.transform.position.y } };
+                    }
 
                     case "tp":
                     {

@@ -126,8 +126,11 @@ Latest implementation commit is `4eb7754`. The DLL is installed in the Steam gam
 
 - Confirm which game build the user meant when they flagged the older test build. Verify API and
   dependency compatibility for the intended build before using it for tests.
-- The plank was broken with the `townplank break` dev command. Real nail hits and down-slashes
-  still need a check if the user asks.
+- Plank, tested with real nail swings (`attack up|down|side [X Y]`): up-slashes from inside the shaft
+  break it on the 3rd hit. Down-slashes from Dirtmouth above never break it, because the original
+  floor only takes hits while the Knight is in its "Hero Range" box under the plank. It's a one-way
+  shortcut, as in King's Pass. Making it breakable from above would mean changing that FSM check;
+  only do it if the user asks.
 - Some Crossroads rooms overlap on the editor map. The user can drag rooms to set map pins.
   Existing exports occupy about 1 GB. King's Pass is the only room exported in fresh mode.
 
@@ -185,3 +188,13 @@ Use this format:
 - Did: Updated the project state, published editor build, and isolated testing instructions in this file.
 - Verified: Steam manifest build ID `20231655`, beta `1.5.78.11833`, and ModLog API `1.5.78.11833-77`. Windows reported the game closed.
 - Left open: Confirm the user's intended build and verify the tunnel on it using a separate fixture. The last screenshots used the older beta and the fixture in section 4.
+
+### 2026-11-29: Claude (Opus 5.5)
+- Asked: "test the tunnel with my current layout in game" (the user's real `editor-edits.json`, read only).
+- Did: added the dev command `attack side|up|down [X Y]` (a real nail swing via `HeroController.Attack`; with X Y it teleports and swings in the same frame, because bridge latency means the Knight has always landed before a separate swing).
+- Verified with the user's layout: edits and save sha256 unchanged.
+  - Screenshots: arriving from King's Pass, mid-tunnel, the shaft, the surface with the plank intact and broken.
+  - Up-slash from inside breaks the plank (3rd hit). The Knight falls through into the tunnel. The `left2` exit leads to King's Pass.
+  - Down-slash from above: 9 tries, never breaks (vanilla Hero Range check, see section 4).
+- Left open: whether the user wants the plank breakable from above too. The user's layout now carves the tunnel further left (x 6..9, past the `left2` gate). The camera hides that part, as the user asked Codex to.
+
