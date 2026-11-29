@@ -26,6 +26,12 @@ namespace HallownestEditor
             Map.Hint += h => StatusText.Text = h;
             Map.RectDrawn += OnRectDrawn;
             Map.NeighborOpened += s => { if (ConfirmLeave()) SceneBox.SelectedItem = s; };
+            Map.RoomMoved += (scene, by) =>
+            {
+                MapLayout.MoveRoom(scene, doc?.SceneName, by);
+                RefreshNeighborPositions();
+                StatusText.Text = $"Moved {scene} on the map by ({by.X:0.##}, {by.Y:0.##}). {MapLayout.PinCount} room(s) placed by hand - 'Reset map positions' forgets them.";
+            };
             PreviewKeyDown += OnKeys;
             Loaded += (_, _) =>
             {
@@ -732,6 +738,27 @@ namespace HallownestEditor
                 catch { }
                 Map.InvalidateVisual();
             }
+        }
+
+        // New positions without reloading the rooms' pictures.
+        private void RefreshNeighborPositions()
+        {
+            if (doc == null) return;
+            var old = Map.NeighborRooms.ToDictionary(n => n.Scene, n => n.Image);
+            var list = Neighbors.Find(doc);
+            foreach (var nb in list) if (old.TryGetValue(nb.Scene, out var img)) nb.Image = img;
+            Map.NeighborRooms = list;
+            Map.InvalidateVisual();
+            if (list.Any(n => n.Image == null)) LoadNeighbors();
+        }
+
+        private void ResetMap_Click(object sender, RoutedEventArgs e)
+        {
+            if (MapLayout.PinCount == 0) { StatusText.Text = "No rooms were moved by hand."; return; }
+            if (MessageBox.Show($"Forget the positions of the {MapLayout.PinCount} room(s) you placed by hand?", "Reset map positions", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            MapLayout.ResetPins();
+            RefreshNeighborPositions();
+            StatusText.Text = "Map positions back to the automatic layout.";
         }
 
         private bool ConfirmLeave()

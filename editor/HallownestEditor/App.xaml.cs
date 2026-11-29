@@ -150,6 +150,22 @@ namespace HallownestEditor
                 enc3.Save(f3);
             }
 
+            // drag a room on the map (pins are restored afterwards)
+            {
+                string pinsFile = Path.Combine(Paths.ExportRoot, "map-pins.json");
+                string saved = File.Exists(pinsFile) ? File.ReadAllText(pinsFile) : null;
+                var p0 = MapLayout.Positions;
+                var rel0 = p0["Town"] - p0["Crossroads_01"];
+                MapLayout.MoveRoom("Town", "Crossroads_01", new Vector(3, 10));
+                var p1 = MapLayout.Positions;
+                var rel1 = p1["Town"] - p1["Crossroads_01"];
+                var follow = p1["Tutorial_01"] - p1["Town"] - (p0["Tutorial_01"] - p0["Town"]);
+                log.AppendLine($"maproom Town vs Crossroads_01 moved by ({(rel1 - rel0).X:0.##}, {(rel1 - rel0).Y:0.##}); King's Pass follows Town: {follow.Length < 0.01}" +
+                               ((rel1 - rel0 - new Vector(3, 10)).Length < 0.01 && follow.Length < 0.01 ? "   OK" : "   WRONG"));
+                if (saved != null) File.WriteAllText(pinsFile, saved); else File.Delete(pinsFile);
+                MapLayout.ResetCache();
+            }
+
             if (CarveSpot is Point cs)
             {
                 var m2 = new MapView { Doc = doc, ShowHitboxes = true, ShowTriggers = true, Width = 1600, Height = 900 };

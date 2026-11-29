@@ -23,6 +23,53 @@ namespace HallownestEditor
         public class RoomInfo { public string scene; public double w, h; public List<GateRect> gates = new(); }
 
         private static Dictionary<string, Point> positions;
+        private static Dictionary<string, Point> pins;   // rooms dragged by hand: fixed positions
+
+        private static string PinsFile => Path.Combine(Paths.ExportRoot, "map-pins.json");
+
+        private static Dictionary<string, Point> Pins
+        {
+            get
+            {
+                if (pins != null) return pins;
+                pins = new Dictionary<string, Point>();
+                try
+                {
+                    if (File.Exists(PinsFile))
+                        foreach (var kv in JsonSerializer.Deserialize<Dictionary<string, double[]>>(File.ReadAllText(PinsFile)))
+                            pins[kv.Key] = new Point(kv.Value[0], kv.Value[1]);
+                }
+                catch { }
+                return pins;
+            }
+        }
+
+        private static void SavePins()
+        {
+            File.WriteAllText(PinsFile, JsonSerializer.Serialize(Pins.ToDictionary(kv => kv.Key, kv => new[] { Math.Round(kv.Value.X, 2), Math.Round(kv.Value.Y, 2) }), Json.Write));
+            positions = null;
+        }
+
+        // Dragged `scene` by `by` while editing `editing`: both get pinned, so the two rooms' positions
+        // relative to each other change by exactly that (rooms placed through `scene` follow it).
+        public static void MoveRoom(string scene, string editing, Vector by)
+        {
+            var pos = Positions;
+            if (!pos.ContainsKey(scene)) return;
+            if (editing != null && pos.TryGetValue(editing, out var e) && !Pins.ContainsKey(editing)) Pins[editing] = e;
+            Pins[scene] = pos[scene] + by;
+            SavePins();
+        }
+
+        public static void ResetPins()
+        {
+            Pins.Clear();
+            SavePins();
+        }
+
+        public static int PinCount => Pins.Count;
+
+        public static void ResetCache() { pins = null; positions = null; }
         private static Dictionary<string, RoomInfo> rooms;
         private static string fingerprint;
 
@@ -42,6 +89,10 @@ namespace HallownestEditor
         {
             string fp = Fingerprint();
             if (positions != null && fp == fingerprint) return;
+            if (fp != fingerprint || rooms == null) rooms = LoadRooms(fp);
+            positions = Compute(rooms);
+            fingerprint = fp;
+            return;
             rooms = LoadRooms(fp);
             positions = Compute(rooms);
             fingerprint = fp;
@@ -88,7 +139,7 @@ namespace HallownestEditor
             foreach (var start in order)
             {
                 if (pos.ContainsKey(start)) continue;   // another group of rooms not linked to the first: own origin
-                pos[start] = new Point(pos.Count == 0 ? 0 : pos.Values.Max(p => p.X) + 400, 0);
+                pos[start] = Pins.TryGetValue(start, out var pinnedStart) ? pinnedStart : new Point(pos.Count == 0 ? 0 : pos.Values.Max(p => p.X) + 400, 0);
                 var queue = new Queue<string>();
                 queue.Enqueue(start);
                 while (queue.Count > 0)
@@ -111,7 +162,7 @@ namespace HallownestEditor
                             "bot" => new Vector(cxs - cxd, Math.Min(0, g.y0) - dst.h),
                             _ => new Vector(cxs - cxd, Math.Max(src.h, g.y1)),   // top
                         };
-                        pos[g.target] = pos[s] + off;
+                        pos[g.target] = Pins.TryGetValue(g.target, out var pinned) ? pinned : pos[s] + off;
                         queue.Enqueue(g.target);
                     }
                 }

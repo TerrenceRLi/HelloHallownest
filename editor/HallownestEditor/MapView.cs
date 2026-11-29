@@ -52,6 +52,10 @@ namespace HallownestEditor
         public Tool Mode = Tool.Select;
         public event Action<Tool, Rect> RectDrawn;          // a carve / transition rectangle (world)
         public event Action<string> NeighborOpened;         // double-click on a neighbouring room
+        public event Action<string, Vector> RoomMoved;      // a neighbouring room dragged on the map
+        private Neighbor draggingRoom;
+        private Point roomDragStart;
+        private Vector roomDragOffset;
         public List<Neighbor> NeighborRooms = new();
         private Point lastMouse;
 
@@ -266,7 +270,9 @@ namespace HallownestEditor
             if (outside != null) dc.PushClip(outside);
             foreach (var nb in NeighborRooms)
             {
-                var a = ToScreen(nb.Bounds.BottomLeft); var b = ToScreen(nb.Bounds.TopRight);
+                var nbBounds = nb.Bounds;
+                if (nb == draggingRoom) nbBounds.Offset(roomDragOffset);
+                var a = ToScreen(nbBounds.BottomLeft); var b = ToScreen(nbBounds.TopRight);
                 var sr = new Rect(a, b);
                 if (!sr.IntersectsWith(view)) continue;
                 if (nb.Image != null)
@@ -543,6 +549,21 @@ namespace HallownestEditor
                 return;
             }
             if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2 && Selected != null && Selection.Count <= 1 && InsertVertexAt(pos)) return;
+            // drag a neighbouring room (outside this room) to move it on the map
+            if (e.ChangedButton == MouseButton.Left && e.ClickCount == 1 && !Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+            {
+                var w = ToWorld(pos);
+                var size = Doc.Scene.sceneSize;
+                bool inRoom = size != null && w.X >= 0 && w.Y >= 0 && w.X <= size[0] && w.Y <= size[1];
+                var nb = inRoom ? null : NeighborRooms.LastOrDefault(r => r.Bounds.Contains(w));
+                if (nb != null)
+                {
+                    draggingRoom = nb; roomDragStart = w; roomDragOffset = new Vector();
+                    CaptureMouse();
+                    Hint?.Invoke($"Moving {nb.Scene} on the map (Shift: whole units). Double-click it to edit it.");
+                    return;
+                }
+            }
             if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2)
             {
                 var w = ToWorld(pos);
@@ -595,6 +616,13 @@ namespace HallownestEditor
             lastMouse = pos;
             CursorMoved?.Invoke(ToWorld(pos));
             if (mode2From != null) { InvalidateVisual(); return; }
+            if (draggingRoom != null)
+            {
+                roomDragOffset = ToWorld(pos) - roomDragStart;
+                if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) roomDragOffset = new Vector(Math.Round(roomDragOffset.X), Math.Round(roomDragOffset.Y));
+                InvalidateVisual();
+                return;
+            }
             if (panFrom is Point from)
             {
                 var d = pos - from;
@@ -640,6 +668,14 @@ namespace HallownestEditor
         protected override void OnMouseUp(MouseButtonEventArgs e)
         {
             ReleaseMouseCapture();
+            if (draggingRoom != null)
+            {
+                var nb = draggingRoom; var by = roomDragOffset;
+                draggingRoom = null; roomDragOffset = new Vector();
+                if (by.Length > 0.05) RoomMoved?.Invoke(nb.Scene, new Vector(Math.Round(by.X, 2), Math.Round(by.Y, 2)));
+                InvalidateVisual();
+                return;
+            }
             if (mode2From is Point from2)
             {
                 mode2From = null;
