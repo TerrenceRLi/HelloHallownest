@@ -356,8 +356,10 @@ namespace HelloHallownest
                 .Where(g => !g.isADoor && !g.name.StartsWith("HHEdit")).ToList();
             string side = new[] { "left", "right", "top", "bot" }.FirstOrDefault(s => (e.name ?? "").StartsWith(s)) ?? "left";
             var template = gates.FirstOrDefault(g => g.name.StartsWith(side)) ?? gates.FirstOrDefault();
-            if (template == null) return null;
-            var go = UnityEngine.Object.Instantiate(template.gameObject, template.transform.parent);
+            // a real room built in Unity has no transitions of the game's own to copy: use a preloaded one
+            var templateGo = template != null ? template.gameObject : CustomRooms.GateTemplate;
+            if (templateGo == null) return null;
+            var go = template != null ? UnityEngine.Object.Instantiate(templateGo, template.transform.parent) : UnityEngine.Object.Instantiate(templateGo);
             go.name = e.name;   // the gate name is what the other room's transition points at
             foreach (var r in go.GetComponentsInChildren<Renderer>(true)) UnityEngine.Object.DestroyImmediate(r);   // no copied fog/art
             var tp = go.GetComponent<TransitionPoint>();
@@ -365,7 +367,7 @@ namespace HelloHallownest
             tp.entryPoint = e.entry;
             tp.isADoor = false;
             float x0 = e.x0 ?? 0, y0 = e.y0 ?? 0, x1 = e.x1 ?? 1, y1 = e.y1 ?? 1;
-            go.transform.position = new Vector3((x0 + x1) / 2f, (y0 + y1) / 2f, template.transform.position.z);
+            go.transform.position = new Vector3((x0 + x1) / 2f, (y0 + y1) / 2f, templateGo.transform.position.z);
             if (go.GetComponent<BoxCollider2D>() is BoxCollider2D box)
             {
                 var ls = go.transform.lossyScale;

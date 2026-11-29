@@ -19,7 +19,41 @@ namespace HelloHallownest
     // after dying there appears in the host room).
     public static class CustomRooms
     {
-        public class Def { public string host; public float width = 40, height = 30; }
+        public class Def { public string host; public float width = 40, height = 30; public bool bundle; }
+
+        // ---- real rooms: Unity scenes built by tools/build-room.sh, loaded from Mods/HelloHallownest/Rooms/*.room ----
+        // The game loads them by name like its own rooms. What a game room needs and a bundle can't hold (the game's
+        // own components) is added on entry: a copy of a real room's _SceneManager, and transitions copied from a
+        // real gate (EditorEdits.MakeGate uses GateTemplate).
+        private const string SceneManagerScene = "Crossroads_07", SceneManagerPath = "_SceneManager";
+        private const string GateScene = "Crossroads_01", GatePath = "_Transition Gates/top1";
+        public static IEnumerable<(string, string)> PreloadNames => new[] { (SceneManagerScene, SceneManagerPath), (GateScene, GatePath) };
+        private static GameObject sceneManagerTemplate;
+        public static GameObject GateTemplate { get; private set; }
+        private static readonly HashSet<string> bundleScenes = new();
+        public static bool CurrentIsBundle => Current != null && bundleScenes.Contains(Current);
+
+        public static void SetPreloaded(Dictionary<string, Dictionary<string, GameObject>> preloaded)
+        {
+            if (preloaded.TryGetValue(SceneManagerScene, out var a) && a.TryGetValue(SceneManagerPath, out var sm)) sceneManagerTemplate = sm;
+            if (preloaded.TryGetValue(GateScene, out var b) && b.TryGetValue(GatePath, out var g)) GateTemplate = g;
+        }
+
+        public static void LoadBundles(string modDir)
+        {
+            string dir = Path.Combine(modDir, "Rooms");
+            if (!Directory.Exists(dir)) return;
+            foreach (var file in Directory.GetFiles(dir, "*.room"))
+            {
+                var bundle = AssetBundle.LoadFromFile(file);
+                if (bundle == null) { log?.LogWarn($"Real room: could not load {file}"); continue; }
+                foreach (var path in bundle.GetAllScenePaths())
+                {
+                    bundleScenes.Add(Path.GetFileNameWithoutExtension(path));
+                    log?.Log($"Real room: {Path.GetFileNameWithoutExtension(path)} from {Path.GetFileName(file)}");
+                }
+            }
+        }
         private class FileDefs { public Dictionary<string, Def> customRooms = new(); }
 
         public static string Pending { get; private set; }   // the next scene load is this custom room
@@ -55,6 +89,11 @@ namespace HelloHallownest
         public static void Redirect(GameManager.SceneLoadInfo info)
         {
             Load();
+            if (info.SceneName != null && bundleScenes.Contains(info.SceneName))
+            {
+                Pending = info.SceneName;   // a real scene: loads by its own name
+                return;
+            }
             if (info.SceneName != null && defs.TryGetValue(info.SceneName, out var d) && !string.IsNullOrEmpty(d.host))
             {
                 log?.Log($"Custom room: {info.SceneName}[{info.EntryGateName}] -> host {d.host}");
@@ -68,6 +107,19 @@ namespace HelloHallownest
         public static void OnSceneChanged(UScene to)
         {
             Current = null;
+            if (bundleScenes.Contains(to.name))
+            {
+                Current = to.name;
+                if (!to.GetRootGameObjects().Any(r => r.GetComponent<SceneManager>() != null) && sceneManagerTemplate != null)
+                {
+                    var sm = Object.Instantiate(sceneManagerTemplate);
+                    sm.name = "_SceneManager";
+                    sm.SetActive(true);
+                }
+                log?.Log($"Real room: {to.name} entered");
+                Pending = null;
+                return;
+            }
             if (Pending != null && defs.TryGetValue(Pending, out var d) && d.host == to.name)
             {
                 Current = Pending;
@@ -101,7 +153,12 @@ namespace HelloHallownest
         // The room's size: the game takes it from the host's tile map; use the custom room's instead.
         private static void OnRefreshTilemapInfo(On.GameManager.orig_RefreshTilemapInfo orig, GameManager self, string targetScene)
         {
-            orig(self, targetScene);
+            if (bundleScenes.Contains(targetScene))
+            {
+                // a real room has no tk2d tile map; the size comes from the editor
+                try { orig(self, targetScene); } catch (System.Exception e) { log?.Log($"Real room: no tile map ({e.GetType().Name}), using the editor's size"); }
+            }
+            else orig(self, targetScene);
             var d = SizeFor(targetScene);
             if (d == null) return;
             Set(self, "sceneWidth", d.width);
@@ -120,6 +177,7 @@ namespace HelloHallownest
 
         private static Def SizeFor(string scene)
         {
+            if (scene != null && bundleScenes.Contains(scene)) { Load(); return defs.TryGetValue(scene, out var r) ? r : null; }
             string name = Pending ?? Current;
             return name != null && defs.TryGetValue(name, out var d) && d.host == scene ? d : null;
         }

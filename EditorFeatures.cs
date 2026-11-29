@@ -133,7 +133,7 @@ namespace HelloHallownest
                 if (o.group != null && BuiltinGroups.Contains(o.group)) builtinCameras[o.group] = new BuiltinCameraSettings { Rect = R(o), Follow = o.follow ?? true };
                 else cameras.Add(new CameraLimit { Rect = R(o), Group = string.IsNullOrEmpty(o.group) ? null : o.group, Follow = o.follow ?? false, LockX = o.lockX ?? true, LockY = o.lockY ?? true });
             }
-            foreach (var o in ops.Where(o => o.op == "solid"))
+            foreach (var o in ops.Where(o => o.op == "solid" && !CustomRooms.CurrentIsBundle))   // a real room has its rock baked in
             {
                 try { BuildRock(o); }
                 catch (System.Exception e) { problems.Add($"rock {o.id}: {e.Message}"); }

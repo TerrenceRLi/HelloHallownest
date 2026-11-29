@@ -53,6 +53,7 @@ namespace HelloHallownest
             names.AddRange(HiddenCave.PreloadNames);
             names.AddRange(TownTunnel.PreloadNames);
             names.AddRange(EditorFeatures.PreloadNames);
+            names.AddRange(CustomRooms.PreloadNames);
             names.AddRange(EditorEdits.PreloadNames());   // objects the room editor copies from other rooms
             return names.Distinct().ToList();
         }
@@ -73,6 +74,7 @@ namespace HelloHallownest
                 hiddenCave = new HiddenCave(preloadedObjects, this);
                 EditorEdits.SetPreloaded(preloadedObjects);
                 EditorFeatures.SetTemplates(preloadedObjects);
+                CustomRooms.SetPreloaded(preloadedObjects);
                 secretTunnel = new SecretTunnel(preloadedObjects, this);
                 townTunnel = new TownTunnel(preloadedObjects, this);
             }
@@ -102,6 +104,7 @@ namespace HelloHallownest
 
             CaveCamera.Install();
             CustomRooms.Install(this);
+            CustomRooms.LoadBundles(System.IO.Path.GetDirectoryName(typeof(HelloHallownest).Assembly.Location));
             DevSafety.Install(this);   // no saves / no damage while a developer mode is on
             if (Settings.DevBridge)
                 DevBridge.Start(this);

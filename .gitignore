@@ -3,3 +3,5 @@ obj/
 .vs/
 *.user
 tools/export-area.log
+unity/build/
+tools/build-room.log
