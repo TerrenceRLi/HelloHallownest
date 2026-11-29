@@ -9,11 +9,10 @@ Read this whole file before doing anything. **When you finish a piece of work, a
 - Repo: `C:\Users\ma\source\repos\HelloHallownest`
   - In WSL it's `/mnt/c/Users/ma/source/repos/HelloHallownest`.
   - It is local git only.
-- Last test build was Hollow Knight **1.5.78.11833** with Modding API v77, installed via Lumafly.
-  The Steam manifest reported build ID `20231655` and beta branch `1.5.78.11833`. ModLog confirmed
-  `1.5.78.11833-77`. The user flagged this as an older version after the last test.
-  Verify the build the user intends to use before further gameplay verification. Keep Steam on its
-  current branch unless the user asks to switch. Build `1.5.12620` previously crashed with API v77.
+- Game: Hollow Knight **1.5.78.11833** (Steam beta branch, build ID `20231655`) with Modding API v77,
+  installed via Lumafly.
+  - This older branch is deliberate: the default 1.5.12620 build crashes with API v77.
+  - Keep Steam on this branch unless the user asks to switch. If they do, first check whether any API build supports the new version.
 - Agent skill with all the know-how: `skill/hollow-knight-modding/SKILL.md` and its `references/`.
   Read it, especially `references/dev-loop.md`.
   - Codex and Antigravity read synced copies in the game folder (`.codex/skills/`, `.agents/skills/`).
@@ -23,10 +22,11 @@ Read this whole file before doing anything. **When you finish a piece of work, a
 ### Mod features (C#, net472)
 | File | What it does |
 |---|---|
-| `HiddenCave.cs`, `CaveCamera.cs` | King's Pass breakable wall and cave chest, plus the camera hook shared with Dirtmouth |
+| `HiddenCave.cs`, `CaveCamera.cs` | King's Pass breakable wall and cave chest, plus the camera hook (CaveCamera also calls TownTunnel's and EditorFeatures' camera clamps) |
 | `SecretTunnel.cs` | King's Pass: hidden dark tunnel to the Fury chest room (two hidden breakable walls, shades, Deepnest darkness, drips) |
-| `TownTunnel.cs` | Bottom-left Dirtmouth tunnel. The King's Pass breakable plank covers the opening. The shade conceals it from the surface. Inside, darkness is level 1 and the camera stops at the live `left2` gate and the tunnel floor |
-| `EditorEdits.cs` | Applies `editor-edits.json` (made by the editor app): move/delete/clone (also from other rooms)/hitbox/split/carve/gate ops |
+| `TownTunnel.cs` | Bottom-left Dirtmouth tunnel. The King's Pass breakable plank (only breaks from below, like the original) covers the opening. The built-in shade conceals it from the surface; inside, darkness is level 1 and the camera stops at the live `left2` gate and the tunnel floor. **Shade, darkness and camera step aside when Town has editor shade/camera items** |
+| `EditorFeatures.cs` | Editor items `shade` / `camera` / `breakable` in any room (see section 4). For King's Pass it also holds the settings items of HiddenCave/SecretTunnel (groups `hidden cave`, `secret tunnel`) and builds their walls (ids `cave-wall`, `tunnel-left`, `tunnel-right`, which keep the old save ids) |
+| `EditorEdits.cs` | Applies `editor-edits.json` (made by the editor app): move/delete/clone (also from other rooms)/hitbox/split/carve/gate ops, then calls `EditorFeatures.Build` for the shade/camera/breakable ops |
 | `Layout.cs` + `layout.json` | Applies layout and editor edits. `hideAfterEdits` hides specific Dirtmouth rocks by original clone identity or, for a native rock, by a point in the shaft carve |
 | `DevBridge.cs`, `DevCommands.cs`, `DevExport.cs`, `DevPhotoTour.cs`, `DevSafety.cs` | Dev tools: commands from files, screenshots, room export for the editor, no saving during dev sessions |
 
@@ -35,8 +35,14 @@ Read this whole file before doing anything. **When you finish a piece of work, a
 - Reads exported rooms from `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\HelloHallownest_export\<Scene>\`.
 - Writes `editor-edits.json` at the repo root; the mod applies it.
 - Self-checks with no window:
-  - `HallownestEditor.exe --selftest Tutorial_01 OUT.txt` (23 OK checks on the current build)
+  - `HallownestEditor.exe --selftest Tutorial_01 OUT.txt` (22 OK + 1 known `maproom` WRONG: the user pinned King's
+    Pass on the map, so the test's "King's Pass follows Town" assumption is false. Not a regression)
   - `--snapshot SCENE OUT.png [--hitboxes --neighbors --perspective --view CX CY ZOOM --size W H]`
+  - **`--edits FILE`** (anywhere on the command line) makes it use a test edits file instead of the user's.
+    Always pass it for self-tests and snapshots of test fixtures.
+- Editor tools: Select, Carve (C), Transition (T), **Shade**, **Camera limit**, **Breakable**, and
+  **Built-ins → editable** (Dirtmouth: tunnel shade/darkness/camera; King's Pass: cave and tunnel walls, shade
+  and camera settings). Double-click an item's outline, label or change-log line to edit or delete it.
 - Exported so far:
   - Tutorial_01 (King's Pass, exported "fresh", i.e. as in a new game)
   - Town (Dirtmouth)
@@ -47,10 +53,15 @@ Read this whole file before doing anything. **When you finish a piece of work, a
 1. **Never push, and never create a git remote.** Commit locally only. Don't commit `editor-edits.json`:
    it's the user's own work, stage with `git add -A -- . ':!editor-edits.json'`. End commit messages
    with your own attribution line.
-2. **Never modify the user's `editor-edits.json` or use it for tests.** Use a separate fixture. For
-   cross-room clones, point GlobalSettings `LayoutPath` to the fixture's `layout.json` before startup.
-   The sibling fixture `editor-edits.json` supplies preloads. The bridge's `editortest FILE` can apply a
-   test file mid-session when its sources are already loaded. Restore settings after quitting.
+2. **Never modify the user's `editor-edits.json` or use it for tests.** Use a copy (a "fixture") in
+   `editor/snap/<name>/` (git-ignored).
+   - Simplest: copy the user's file with python, add your test ops, start the game normally, then run
+     `tools/hk.sh "editortest <windows path of fixture> keep"` before `goto`.
+   - Preloads for cross-room clones come from the user's file at startup. Any clone the user already
+     has is therefore loaded. If your fixture needs new cross-room sources, point GlobalSettings `LayoutPath`
+     at a fixture `layout.json` before startup and restore it after quitting.
+   - Built-in King's Pass/Dirtmouth features build on room entry, so `goto` the room *after* `editortest`.
+   - Record `sha256sum editor-edits.json` and the save's hash before and after; they must match.
 3. **Never leave the game running idle.** Start it, do the work, and stop it in the same command
    (`tools/hk-start.sh … ; tools/hk.sh … ; tools/hk-stop.sh`). Twice the user found it "frozen" and had to quit it.
 4. **Never touch the save files** (`user1.dat` etc.). Dev sessions turn saving off (DevSafety). The
@@ -75,22 +86,26 @@ cd /mnt/c/Users/ma/source/repos/HelloHallownest
 #   screenshots: %LOCALAPPDATA%Low\Team Cherry\Hollow Knight\HelloHallownest_bridge\*.png
 #   log:         ...\Hollow Knight\ModLog.txt
 #   commands:    tools/hk.sh help   (tp X Y, state, inspect PATH, box X0 Y0 X1 Y1, look X Y ZOOM,
-#                tunnel break left|right, townplank break|state, export [fresh], editortest FILE, ...)
+#                tunnel break left|right|state, cave break|state, townplank break|state, features,
+#                attack left|right|up|down [X Y], export [fresh], editortest FILE [keep] | off, ...)
+#   attack = a real nail swing. With X Y it teleports and swings in the same frame (the bridge is too
+#   slow to swing mid-air otherwise). tp Y: the Knight's centre is 1.41 above the ground; lower = falls into the rock.
 # editor: build, check with the isolated LayoutPath, publish
 cd editor/HallownestEditor
 "/mnt/c/Program Files/dotnet/dotnet.exe" build -nologo -c Release
-./bin/Release/net9.0-windows/HallownestEditor.exe --selftest Tutorial_01 "$(wslpath -w ../snap)\\selftest.txt"
+./bin/Release/net9.0-windows/HallownestEditor.exe --selftest Tutorial_01 "$(wslpath -w ../snap)\\selftest.txt" --edits "$(wslpath -w ../snap/<fixture>/editor-edits.json)"
 "/mnt/c/Program Files/dotnet/dotnet.exe" publish -nologo -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o ../dist
 # export a whole area for the editor (game runs unattended for a while; FRESH=1 = as in a new game)
 tools/export-area.sh PREFIX START_SCENE GATE
 ```
 
-For an isolated game test, use `editor/snap/town-camera-check/` as a starting fixture. Point
-`LayoutPath` at its Windows `layout.json` while Hollow Knight is closed. `tools/hk-start.sh` normally
-sets `LayoutPath` to the main repo, so use the launch and cleanup pattern from that script with the
-fixture path. `/tmp/hh-town-camera-check.sh` is the last launcher if it still exists. It enables
-DevSafety, checks save and edits hashes, and stops the game in an EXIT trap. The editor resolves its
-edits file from the same setting, so isolate it for editor self-tests too.
+Existing fixtures (all git-ignored, under `editor/snap/`):
+- `features-test/`: Dirtmouth with the converted tunnel plus two test walls.
+- `kp-builtins/`: King's Pass converted; `editor-edits-changed.json` has changed settings.
+- `town-camera-check/`: Codex's Dirtmouth camera fixture, which uses the LayoutPath method.
+
+A test script pattern that worked (start, `editortest … keep`, `goto`, `tp`/`attack`/`shot`, stop in an EXIT
+trap, hashes before/after) is in the work log entries of 2026-11-29.
 
 Pitfalls that cost time before (more in the skill's references):
 - **Camera:** it's a perspective camera. Overlays go at z≈0, or they drift with parallax.
@@ -102,37 +117,38 @@ Pitfalls that cost time before (more in the skill's references):
   that abut it, not overlap it.
 - **`SceneManager`:** the game has its own class by that name. Write `UnityEngine.SceneManagement.SceneManager` in full.
 
-## 4. Where things stand (2026-11-29)
+## 4. Where things stand (2026-11-29, latest commit `548d8b9`)
 
-Latest implementation commit is `4eb7754`. The DLL is installed in the Steam game's
-`hollow_knight_Data\Managed\Mods\HelloHallownest\` folder. Hollow Knight was closed at handoff.
+The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor is published in
+`editor/dist`. The game and the editor were closed at handoff.
 
-- **Dirtmouth tunnel.** `c22d873` applied darkness level 1, with normal light restored on exit.
-  `4eb7754` constrains the camera inside to the tunnel side of `left2` and to the floor. It uses
-  the live viewport projection and the gate collider after GateSnap. The shade's top was raised
-  by about 0.4 units. The camera stopped at x 9.25 and floor y 1 in the fixture at 0.8×, 1× and
-  1.25× zoom and on arrival from King's Pass. See `editor/snap/town-camera-check/`.
-- **Room editor.** `2b463a6` is the published editor build in `editor/dist`. Select one or more
-  objects and drag the yellow ↻ to rotate. Shift snaps the drag by 15° and Escape cancels.
-  `8b9c95e` fixed cross-room clone depth, rotation and scale and added **Game perspective**.
-  **Transform → Z (depth)** moves scenery between depth layers. The Unity collision layer is
-  displayed read-only. The editor self-test passed 23 checks with a separate fixture.
-- **Verification scope.** The last run used the Steam beta build above and an independent
-  Dirtmouth fixture. The user is still editing their real `editor-edits.json`. Screenshots from
-  the fixture show its geometry and art. The current user layout and any other intended game build
-  still need verification. The save and user edits hashes matched before and after the tests.
+**Editor items** (ops in `editor-edits.json`, rectangle in `x0..y1`):
 
-**Open items**
+| op | fields | in the game |
+|---|---|---|
+| `shade` | `group` (same name = one shade), `soft`, `softTop`, `z` (default −2), `level` | Generated soft black texture at depth z; fades out while the Knight is inside any rectangle of the group. Sprites nearer the camera that sit ≥40 % inside fade with it. `level` = lantern darkness while inside |
+| `camera` | `group` (optional), `follow` | While the Knight is in the rectangle (or the group's shade is open), the view stays inside it. `follow` centres on the Knight first |
+| `breakable` | `kind` wall/floor, `facing` left/right, `sides` single/double, `group` | Wall = Cliffs_01 breakable wall stretched to the rectangle; `double` mirrors the art onto the back; `group` = art only while that shade is open. Floor = King's Pass's Break Floor 1 (breaks from below only) |
 
-- Confirm which game build the user meant when they flagged the older test build. Verify API and
-  dependency compatibility for the intended build before using it for tests.
-- Plank, tested with real nail swings (`attack up|down|side [X Y]`): up-slashes from inside the shaft
-  break it on the 3rd hit. Down-slashes from Dirtmouth above never break it, because the original
-  floor only takes hits while the Knight is in its "Hero Range" box under the plank. It's a one-way
-  shortcut, as in King's Pass. Making it breakable from above would mean changing that FSM check;
-  only do it if the user asks.
-- Some Crossroads rooms overlap on the editor map. The user can drag rooms to set map pins.
-  Existing exports occupy about 1 GB. King's Pass is the only room exported in fresh mode.
+**Built-in groups** `hidden cave` and `secret tunnel` (King's Pass only):
+- EditorFeatures does not draw these. HiddenCave and SecretTunnel read them instead:
+  - shade rectangle = where it opens;
+  - `outside` = dark outside while inside;
+  - `level`;
+  - camera `follow`, and for the cave the camera rectangle's left edge = how far left the view goes.
+- Their art, terrain cut, drips and chest stay in code.
+- If the user moves a tunnel wall far away, the cut and the art won't follow.
+
+**State of the user's own file:** the user has not clicked "Built-ins → editable" yet, as far as we know, so the
+built-in behaviour is what runs. Converted and built-in give identical results (checked in game).
+
+**Open items** (only work on these if the user asks for them)
+- The plank in Dirtmouth only breaks from below (vanilla Hero Range check). The user said not to change that.
+- The secret-wall option (`breakable` with `group`) hasn't been checked from outside with a generic shade.
+  A `floor` breakable placed with the new tool is untested.
+- Items can only be resized by typing numbers in their dialog; there are no drag handles.
+- Some Crossroads rooms overlap on the editor map; the user can drag them (map pins).
+- Exports take about 1 GB. Only King's Pass was exported "fresh"; the user said the others don't need it.
 
 ## 5. Work log (newest at the bottom; every agent adds an entry)
 
