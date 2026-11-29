@@ -76,6 +76,12 @@ namespace HallownestEditor
             op.time = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
             // Consecutive moves of the same object while unsaved collapse into one entry.
             var last = Ops.LastOrDefault();
+            if (op.op == "transform")
+            {
+                // the latest unsaved move of this object, if only other objects' moves came after it
+                for (int i = Ops.Count - 1; i >= 0 && !Ops[i].Saved && Ops[i].op == "transform"; i--)
+                    if (Ops[i].path == op.path) { last = Ops[i]; break; }
+            }
             if (op.op == "transform" && last != null && !last.Saved && last.op == "transform" && last.path == op.path)
             {
                 last.x = op.x ?? last.x; last.y = op.y ?? last.y; last.z = op.z ?? last.z;

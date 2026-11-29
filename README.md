@@ -82,6 +82,10 @@ A Windows app to view and edit rooms outside the game: `editor/dist/HallownestEd
   trigger zones as overlays.
 - **Edit:** select by clicking the art or a hitbox, drag to move (Shift snaps), arrows nudge, Del deletes,
   Ctrl+D clones, drag the yellow points to reshape a hitbox, or type values in the properties panel.
+  Area selection: drag on empty space or Ctrl+drag (left→right: fully inside, right→left: touching,
+  Shift adds), Ctrl+click adds/removes one, Ctrl+A all shown, Esc clears; moves, nudges, delete, clone,
+  hide and lock apply to the whole selection. The two background layers start locked.
+  Per-object eye/lock toggles (H / L) hide objects in the view or make clicks ignore them.
   Every change is listed in the change log (undo, remove entries); *Save to game* writes
   `editor-edits.json` next to `layout.json`, and the mod applies it on entering the room (live with
   the dev bridge on). *Reset room to game* removes all edits of the room.

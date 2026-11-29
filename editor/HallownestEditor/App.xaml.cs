@@ -45,6 +45,13 @@ namespace HallownestEditor
             int vi = Array.IndexOf(a, "--view");
             if (vi > 0) map.LookAt(new Point(F(a[vi + 1]), F(a[vi + 2])), F(a[vi + 3]));
             else map.FitRoom();
+            int ai = Array.IndexOf(a, "--select-area");   // --select-area X0 Y0 X1 Y1 [touching]
+            if (ai > 0)
+            {
+                map.SelectArea(new Rect(new Point(F(a[ai + 1]), F(a[ai + 2])), new Point(F(a[ai + 3]), F(a[ai + 4]))),
+                               touching: a.Length > ai + 5 && a[ai + 5] == "touching", add: false);
+                File.WriteAllLines(a[2] + ".selection.txt", map.Selection.Select(n => n.path));
+            }
             map.RenderTo(w, h);                       // first pass requests the images
             var bmp = map.RenderTo(w, h);             // second pass draws them
             var enc = new PngBitmapEncoder();

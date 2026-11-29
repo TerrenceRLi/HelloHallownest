@@ -21,8 +21,9 @@ namespace HallownestEditor
 
         public static List<DepthLayer> Create() => new()
         {
-            new() { Name = "Far background (z > 10)", Contains = n => Z(n) > 10 },
-            new() { Name = "Background (z 2 to 10)", Contains = n => Z(n) > 2 && Z(n) <= 10 },
+            // the big background layers start locked, so a drag over them selects an area instead of moving them
+            new() { Name = "Far background (z > 10)", Contains = n => Z(n) > 10, Locked = true },
+            new() { Name = "Background (z 2 to 10)", Contains = n => Z(n) > 2 && Z(n) <= 10, Locked = true },
             new() { Name = "Near background (z 0.05 to 2)", Contains = n => Z(n) > 0.05 && Z(n) <= 2 },
             new() { Name = "Tile map (solid rock)", Contains = n => n.HasTag("tilemap") },
             new() { Name = "Gameplay plane (z ≈ 0)", Contains = n => !n.HasTag("tilemap") && Math.Abs(Z(n)) <= 0.05 },
@@ -47,7 +48,21 @@ namespace HallownestEditor
         public bool IsLocked(Node n) { for (var x = n; x != null; x = x.Parent) if (LockedPaths.Contains(x.path)) return true; return false; }
         public bool ShowHitboxes = true, ShowTriggers, ShowImages = true, ShowGrid = true;
 
-        public Node Selected;
+        public Node Selected;                                  // the primary selection (properties, hitbox points)
+        public List<Node> Selection = new();                   // everything selected (area select, Ctrl+click)
+
+        public void SetSelection(IEnumerable<Node> nodes, Node primary = null)
+        {
+            Selection = nodes.Where(n => n != null).Distinct().ToList();
+            Selected = primary != null && Selection.Contains(primary) ? primary : Selection.LastOrDefault();
+            SelectionChanged?.Invoke(Selected);
+            InvalidateVisual();
+        }
+
+        // The selected objects that aren't under another selected object (they move their children along).
+        public List<Node> SelectionRoots() => Selection.Where(n => !Selection.Any(o => o != n && IsUnder(n, o))).ToList();
+
+        private bool IsUnderSelection(Node n) => Selection.Any(s => IsUnder(n, s));
         public event Action<Node> SelectionChanged;
         public event Action<Point> CursorMoved;
         public event Action<EditOp> OpRequested;
@@ -63,6 +78,9 @@ namespace HallownestEditor
         private bool draggingObject;
         private int dragCollider = -1, dragVertex = -1;
         private Point[] dragPoints;            // live preview of a hitbox edit
+        private Point? marqueeFrom;            // area selection box (screen)
+        private Point marqueeTo;
+        private Node pendingCtrlClick;         // Ctrl+click toggles this object unless it turns into a drag
 
         public MapView()
         {
@@ -138,7 +156,7 @@ namespace HallownestEditor
         private Matrix ImageToScreen(Node n, bool withDrag)
         {
             var m = Placement(n) * n.Delta;
-            if (withDrag && draggingObject && Selected != null && IsUnder(n, Selected)) m.Translate(dragOffset.X, dragOffset.Y);
+            if (withDrag && draggingObject && IsUnderSelection(n)) m.Translate(dragOffset.X, dragOffset.Y);
             return m * WorldToScreen();
         }
 
@@ -158,7 +176,7 @@ namespace HallownestEditor
             return l == null || l.Visible;
         }
 
-        private bool Pickable(Node n) => Shown(n) && !(Layer(n)?.Locked ?? false) && !IsLocked(n);
+        public bool Pickable(Node n) => Shown(n) && !(Layer(n)?.Locked ?? false) && !IsLocked(n);
 
         public Rect WorldBounds(Node n)
         {
@@ -227,7 +245,18 @@ namespace HallownestEditor
                 dc.DrawText(Text("Knight", 11, Brushes.White), new Point(p.X + 6, p.Y - 7));
             }
 
-            if (Selected != null) DrawSelection(dc, Selected);
+            foreach (var s in Selection) if (s != Selected) DrawOutline(dc, s);
+            if (Selected != null) DrawSelection(dc, Selected, Selection.Count <= 1);
+
+            if (marqueeFrom is Point mf)
+            {
+                var rect = new Rect(mf, marqueeTo);
+                bool touching = marqueeTo.X < mf.X;
+                var color = touching ? Color.FromRgb(90, 230, 120) : Color.FromRgb(90, 170, 255);
+                var pen = new Pen(new SolidColorBrush(color), 1.2) { DashStyle = touching ? DashStyles.Dash : DashStyles.Solid };
+                dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(30, color.R, color.G, color.B)), pen, rect);
+                dc.DrawText(Text(touching ? "touching" : "fully inside", 11, new SolidColorBrush(color)), new Point(rect.X + 4, rect.Y + 2));
+            }
         }
 
         private void DrawGrid(DrawingContext dc)
@@ -266,7 +295,7 @@ namespace HallownestEditor
         {
             if (dragPoints != null && n == Selected && i == dragCollider) return dragPoints;
             var pts = n.ColliderPoints(i);
-            if (draggingObject && Selected != null && IsUnder(n, Selected)) pts = pts.Select(p => p + dragOffset).ToArray();
+            if (draggingObject && IsUnderSelection(n)) pts = pts.Select(p => p + dragOffset).ToArray();
             return pts;
         }
 
@@ -292,7 +321,16 @@ namespace HallownestEditor
             dc.DrawGeometry(null, pen, g);
         }
 
-        private void DrawSelection(DrawingContext dc, Node n)
+        private void DrawOutline(DrawingContext dc, Node n)
+        {
+            var pen = new Pen(new SolidColorBrush(Color.FromRgb(255, 200, 60)), 1.2);
+            var b = WorldBounds(n);
+            if (b.IsEmpty) return;
+            if (draggingObject) b.Offset(dragOffset);
+            dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(25, 255, 200, 60)), pen, new Rect(ToScreen(b.TopLeft), ToScreen(b.BottomRight)));
+        }
+
+        private void DrawSelection(DrawingContext dc, Node n, bool handles)
         {
             var hl = new Pen(new SolidColorBrush(Color.FromRgb(255, 220, 0)), 2) { DashStyle = DashStyles.Dash };
             if (n.renderer != null)
@@ -309,14 +347,14 @@ namespace HallownestEditor
             for (int i = 0; i < n.colliders.Count; i++)
             {
                 DrawCollider(dc, n, i, Color.FromRgb(255, 240, 120), 2);
-                if (n.colliders[i].kind == "CircleCollider2D") { }
+                if (!handles) continue;
                 foreach (var p in LivePoints(n, i))
                 {
                     var s = ToScreen(p);
                     dc.DrawRectangle(Brushes.Yellow, new Pen(Brushes.Black, 1), new Rect(s.X - 4, s.Y - 4, 8, 8));
                 }
             }
-            string label = $"{n.name}  [{string.Join(", ", n.tags.Take(6))}]";
+            string label = Selection.Count > 1 ? $"{n.name}  (+{Selection.Count - 1} more selected)" : $"{n.name}  [{string.Join(", ", n.tags.Take(6))}]";
             dc.DrawText(Text(label, 12, Brushes.Yellow), new Point(pivot.X + 8, pivot.Y + 6));
         }
 
@@ -397,8 +435,10 @@ namespace HallownestEditor
             }
             if (e.ChangedButton != MouseButton.Left || Doc == null) return;
 
+            bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+
             // grab a hitbox vertex of the selected object
-            if (Selected != null)
+            if (Selected != null && Selection.Count <= 1 && !ctrl)
                 for (int i = 0; i < Selected.colliders.Count; i++)
                 {
                     var pts = Selected.ColliderPoints(i);
@@ -412,14 +452,22 @@ namespace HallownestEditor
                 }
 
             var hit = PickAt(pos);
-            if (hit != Selected) { Selected = hit; SelectionChanged?.Invoke(hit); }
-            if (hit != null)
+            if (ctrl || hit == null)
             {
-                draggingObject = true;
-                dragStartWorld = ToWorld(pos);
-                dragOffset = new Vector();
+                // area selection (Ctrl+drag anywhere, or a drag starting on nothing); a plain Ctrl+click
+                // toggles the object under the cursor instead
+                marqueeFrom = pos; marqueeTo = pos;
+                pendingCtrlClick = ctrl ? hit : null;
                 CaptureMouse();
+                InvalidateVisual();
+                return;
             }
+            if (!Selection.Contains(hit)) SetSelection(new[] { hit }, hit);
+            else if (hit != Selected) { Selected = hit; SelectionChanged?.Invoke(hit); }
+            draggingObject = true;
+            dragStartWorld = ToWorld(pos);
+            dragOffset = new Vector();
+            CaptureMouse();
             InvalidateVisual();
         }
 
@@ -432,6 +480,12 @@ namespace HallownestEditor
                 var d = pos - from;
                 cam -= new Vector(d.X / zoom, -d.Y / zoom);
                 panFrom = pos;
+                InvalidateVisual();
+                return;
+            }
+            if (marqueeFrom != null)
+            {
+                marqueeTo = pos;
                 InvalidateVisual();
                 return;
             }
@@ -468,6 +522,30 @@ namespace HallownestEditor
         {
             ReleaseMouseCapture();
             if (panFrom != null) { panFrom = null; return; }
+            if (marqueeFrom is Point mf)
+            {
+                marqueeFrom = null;
+                bool add = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+                if ((marqueeTo - mf).Length < 4)
+                {
+                    // a click, not a drag
+                    if (pendingCtrlClick != null)
+                    {
+                        var sel = Selection.ToList();
+                        if (!sel.Remove(pendingCtrlClick)) sel.Add(pendingCtrlClick);
+                        SetSelection(sel, sel.Contains(pendingCtrlClick) ? pendingCtrlClick : null);
+                    }
+                    else if (!add) SetSelection(Array.Empty<Node>());
+                }
+                else
+                {
+                    SelectArea(new Rect(ToWorld(mf), ToWorld(marqueeTo)), touching: marqueeTo.X < mf.X,
+                               add: add || Keyboard.Modifiers.HasFlag(ModifierKeys.Control));
+                }
+                pendingCtrlClick = null;
+                InvalidateVisual();
+                return;
+            }
             if (dragPoints != null && Selected != null)
             {
                 var op = new EditOp { op = "collider", path = Selected.path, index = dragCollider, points = dragPoints.Select(p => new[] { R(p.X), R(p.Y) }).ToArray() };
@@ -479,16 +557,26 @@ namespace HallownestEditor
             {
                 draggingObject = false;
                 if (dragOffset.Length > 0.005)
-                {
-                    var p = Selected.EffPos + dragOffset;
-                    OpRequested?.Invoke(new EditOp { op = "transform", path = Selected.path, x = R(p.X), y = R(p.Y) });
-                }
+                    foreach (var n in SelectionRoots())
+                    {
+                        var p = n.EffPos + dragOffset;
+                        OpRequested?.Invoke(new EditOp { op = "transform", path = n.path, x = R(p.X), y = R(p.Y) });
+                    }
                 dragOffset = new Vector();
                 InvalidateVisual();
             }
         }
 
         public static float R(double v) => (float)Math.Round(v, 2);
+
+        // Area selection in world coordinates: objects fully inside the box, or (touching) any overlap.
+        public void SelectArea(Rect box, bool touching, bool add)
+        {
+            var picked = Doc.Nodes.Where(n => Pickable(n) && (n.renderer?.image != null || n.colliders.Count > 0))
+                .Where(n => { var r = WorldBounds(n); return !r.IsEmpty && (touching ? box.IntersectsWith(r) : box.Contains(r)); })
+                .ToList();
+            SetSelection(add ? Selection.Concat(picked) : picked);
+        }
 
         // ---------- snapshot (for automated checks) ----------
 

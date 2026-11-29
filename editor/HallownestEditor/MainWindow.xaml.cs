@@ -79,9 +79,12 @@ namespace HallownestEditor
             LogList.ItemsSource = doc.Ops.AsEnumerable().Reverse().ToList();
             int unsaved = doc.Ops.Count(o => !o.Saved);
             Title = $"Hallownest Room Editor - {doc.SceneName}" + (unsaved > 0 ? $"  ({unsaved} unsaved)" : "");
-            if (Map.Selected != null)
+            if (Map.Selected != null || Map.Selection.Count > 0)
             {
-                Map.Selected = doc.Find(Map.Selected.path);
+                // nodes are rebuilt after an edit (clones are new objects): re-find the selection by path
+                var prim = Map.Selected != null ? doc.Find(Map.Selected.path) : null;
+                Map.Selection = Map.Selection.Select(x => doc.Find(x.path)).Where(x => x != null).Distinct().ToList();
+                Map.Selected = prim ?? Map.Selection.LastOrDefault();
                 ShowProps(Map.Selected);
             }
         }
@@ -255,18 +258,18 @@ namespace HallownestEditor
 
         private void Select(Node n, bool focus)
         {
-            Map.Selected = n;
+            Map.SetSelection(new[] { n }, n);
             if (focus) Map.FocusOn(n);
-            ShowProps(n);
-            Map.InvalidateVisual();
         }
+
+        private List<Node> Targets() => Map.Selection.Count > 0 ? Map.SelectionRoots() : Map.Selected != null ? new List<Node> { Map.Selected } : new List<Node>();
 
         // ---------- layers and tags ----------
 
         private void BuildLayers()
         {
             LayersPanel.Children.Clear();
-            LayersPanel.Children.Add(new TextBlock { Text = "Depth layers (as the game stacks them, far to near).\nUntick to hide; lock to stop clicks picking them.", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Gray, Margin = new Thickness(0, 0, 0, 8) });
+            LayersPanel.Children.Add(new TextBlock { Text = "Depth layers (as the game stacks them, far to near).\nUntick to hide; lock to stop clicks picking them (the two background layers start locked).", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Gray, Margin = new Thickness(0, 0, 0, 8) });
             foreach (var l in Map.Layers)
             {
                 var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
@@ -318,9 +321,10 @@ namespace HallownestEditor
             Props.Children.Clear();
             if (n == null)
             {
-                Props.Children.Add(new TextBlock { Text = "Click an object in the room or the tree.", Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap });
+                Props.Children.Add(new TextBlock { Text = "Click an object in the room or the tree.\nDrag on empty space or Ctrl+drag to select an area\n(left→right: fully inside, right→left: touching; Shift adds).", Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap });
                 return;
             }
+            if (Map.Selection.Count > 1) { ShowMultiProps(); return; }
             void Head(string s) => Props.Children.Add(new TextBlock { Text = s, Style = (Style)FindResource("Head") });
             void Line(string s, Brush b = null) => Props.Children.Add(new TextBox { Text = s, IsReadOnly = true, BorderThickness = new Thickness(0), Background = Brushes.Transparent, Foreground = b ?? Brushes.Gainsboro, TextWrapping = TextWrapping.Wrap });
 
@@ -413,6 +417,44 @@ namespace HallownestEditor
             Line("Components: " + string.Join(", ", n.components));
         }
 
+        private void ShowMultiProps()
+        {
+            var sel = Map.Selection;
+            Props.Children.Add(new TextBlock { Text = $"{sel.Count} objects selected", FontSize = 15, FontWeight = FontWeights.Bold, Foreground = Brushes.White });
+            Props.Children.Add(new TextBlock { Text = "Ctrl+click adds/removes one · Esc clears · Ctrl+A selects all shown", Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap });
+
+            Props.Children.Add(new TextBlock { Text = "Move all by", Style = (Style)FindResource("Head") });
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            var dx = new TextBox { Width = 60, Text = "0", Margin = new Thickness(2) };
+            var dy = new TextBox { Width = 60, Text = "0", Margin = new Thickness(2) };
+            var go = new Button { Content = "Move" };
+            go.Click += (_, _) =>
+            {
+                if (double.TryParse(dx.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var x) && double.TryParse(dy.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var y) && (x != 0 || y != 0))
+                    MoveSelectedBy(new Vector(x, y));
+            };
+            row.Children.Add(new TextBlock { Text = "dx", VerticalAlignment = VerticalAlignment.Center }); row.Children.Add(dx);
+            row.Children.Add(new TextBlock { Text = "dy", VerticalAlignment = VerticalAlignment.Center }); row.Children.Add(dy);
+            row.Children.Add(go);
+            Props.Children.Add(row);
+
+            var buttons = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+            void B(string text, Action a) { var b = new Button { Content = text }; b.Click += (_, _) => a(); buttons.Children.Add(b); }
+            B("Delete all (Del)", DeleteSelected);
+            B("Clone all (Ctrl+D)", CloneSelected);
+            B("Hide all (H)", () => ToggleSelected(true));
+            B("Lock / unlock all (L)", () => ToggleSelected(false));
+            B("Clear selection (Esc)", () => Map.SetSelection(Array.Empty<Node>()));
+            Props.Children.Add(buttons);
+
+            Props.Children.Add(new TextBlock { Text = "Selected", Style = (Style)FindResource("Head") });
+            var list = new ListBox { MaxHeight = 420, Background = Brushes.Transparent, Foreground = Brushes.Gainsboro, BorderThickness = new Thickness(0) };
+            foreach (var x in sel.Take(500)) list.Items.Add(new ListBoxItem { Content = x.path, Tag = x, Foreground = Brushes.Gainsboro });
+            list.MouseDoubleClick += (_, _) => { if ((list.SelectedItem as ListBoxItem)?.Tag is Node x) Select(x, focus: true); };
+            list.ToolTip = "Double-click to select only that object";
+            Props.Children.Add(list);
+        }
+
         private void ApplyFields(Node n, Dictionary<string, TextBox> f)
         {
             float? Val(string k, double cur)
@@ -441,21 +483,52 @@ namespace HallownestEditor
 
         private void DeleteSelected()
         {
-            var n = Map.Selected;
-            if (n == null) return;
-            if (n.Deleted) doc.RemoveOps(doc.Ops.Where(o => o.op == "delete" && o.path == n.path));
-            else if (n.CloneId != null && n.path == "@" + n.CloneId) doc.RemoveOps(doc.Ops.Where(o => (o.op == "clone" && o.id == n.CloneId) || (o.path ?? "").StartsWith("@" + n.CloneId)));
-            else AddOp(new EditOp { op = "delete", path = n.path });
+            var targets = Targets();
+            if (targets.Count == 0) return;
+            bool restore = targets.All(n => n.Deleted);
+            foreach (var n in targets.Select(t => t.path).ToList().Select(p => doc.Find(p)).Where(n => n != null))
+            {
+                if (restore) doc.RemoveOps(doc.Ops.Where(o => o.op == "delete" && o.path == n.path));
+                else if (n.Deleted) continue;
+                else if (n.CloneId != null && n.path == "@" + n.CloneId) doc.RemoveOps(doc.Ops.Where(o => (o.op == "clone" && o.id == n.CloneId) || (o.path ?? "").StartsWith("@" + n.CloneId)));
+                else AddOp(new EditOp { op = "delete", path = n.path });
+            }
         }
 
         private void CloneSelected()
         {
-            var n = Map.Selected;
-            if (n == null) return;
-            string id = doc.NewCloneId();
-            AddOp(new EditOp { op = "clone", from = n.path, id = id, x = MapView.R(n.EffPos.X + 1), y = MapView.R(n.EffPos.Y + 1) });
-            var c = doc.Find("@" + id);
-            if (c != null) Select(c, focus: false);
+            var targets = Targets();
+            if (targets.Count == 0) return;
+            var ids = new List<string>();
+            foreach (var n in targets.Select(t => t.path).ToList().Select(p => doc.Find(p)).Where(n => n != null))
+            {
+                string id = doc.NewCloneId();
+                AddOp(new EditOp { op = "clone", from = n.path, id = id, x = MapView.R(n.EffPos.X + 1), y = MapView.R(n.EffPos.Y + 1) });
+                ids.Add(id);
+            }
+            Map.SetSelection(ids.Select(id => doc.Find("@" + id)));
+        }
+
+        private void MoveSelectedBy(Vector d)
+        {
+            foreach (var n in Targets().Select(t => t.path).ToList().Select(p => doc.Find(p)).Where(n => n != null))
+            {
+                var p = n.EffPos + d;
+                AddOp(new EditOp { op = "transform", path = n.path, x = MapView.R(p.X), y = MapView.R(p.Y) });
+            }
+        }
+
+        private void ToggleSelected(bool hide)
+        {
+            var targets = Targets();
+            if (targets.Count == 0) return;
+            var set = hide ? Map.HiddenPaths : Map.LockedPaths;
+            bool allOn = targets.All(t => set.Contains(t.path));
+            foreach (var t in targets) { if (allOn) set.Remove(t.path); else set.Add(t.path); }
+            SaveViewState(); UpdateViewButtons(); BuildTree();
+            if (hide && !allOn) Map.SetSelection(Array.Empty<Node>());
+            else ShowProps(Map.Selected);
+            Map.InvalidateVisual();
         }
 
         private void OnKeys(object sender, KeyEventArgs e)
@@ -467,14 +540,14 @@ namespace HallownestEditor
             else if (ctrl && e.Key == Key.S) { Save_Click(null, null); e.Handled = true; }
             else if (ctrl && e.Key == Key.D) { CloneSelected(); e.Handled = true; }
             else if (e.Key == Key.Delete) { DeleteSelected(); e.Handled = true; }
-            else if (!ctrl && e.Key == Key.H && n != null) { ToggleFlag(n, true); Map.Selected = null; ShowProps(null); BuildTree(); e.Handled = true; }
-            else if (!ctrl && e.Key == Key.L && n != null) { ToggleFlag(n, false); BuildTree(); SelectInTree(n); e.Handled = true; }
+            else if (!ctrl && e.Key == Key.H && n != null) { ToggleSelected(hide: true); e.Handled = true; }
+            else if (!ctrl && e.Key == Key.L && n != null) { ToggleSelected(hide: false); e.Handled = true; }
+            else if (ctrl && e.Key == Key.A && doc != null) { Map.SetSelection(doc.Nodes.Where(x => Map.Shown(x) && !Map.IsLocked(x) && (x.renderer?.image != null || x.colliders.Count > 0))); e.Handled = true; }
+            else if (e.Key == Key.Escape) { Map.SetSelection(Array.Empty<Node>()); e.Handled = true; }
             else if (n != null && e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
             {
                 double s = shift ? 1 : 0.1;
-                var d = e.Key switch { Key.Left => new Vector(-s, 0), Key.Right => new Vector(s, 0), Key.Up => new Vector(0, s), _ => new Vector(0, -s) };
-                var p = n.EffPos + d;
-                AddOp(new EditOp { op = "transform", path = n.path, x = MapView.R(p.X), y = MapView.R(p.Y) });
+                MoveSelectedBy(e.Key switch { Key.Left => new Vector(-s, 0), Key.Right => new Vector(s, 0), Key.Up => new Vector(0, s), _ => new Vector(0, -s) });
                 e.Handled = true;
             }
         }
