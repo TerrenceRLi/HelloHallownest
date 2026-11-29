@@ -15,7 +15,10 @@ namespace HelloHallownest
     //     { "op": "delete",    "path": "_Scenery/rocks_FG_03" },
     //     { "op": "clone",     "from": "_Scenery/plat_float_17", "id": "e1", "x": 40, "y": 14 },
     //     { "op": "collider",  "path": "@e1", "index": 0, "points": [[39,13.7],[41,13.7],[41,14.3],[39,14.3]] },
-    //     { "op": "collider",  "path": "_Props/Chest", "index": 0, "shape": "polygon", "points": [...] }
+    //     { "op": "collider",  "path": "_Props/Chest", "index": 0, "shape": "polygon", "points": [...] },
+    //     { "op": "split",     "path": "TileMap Render Data/Scenemap/Chunk 0 4", "index": 1, "at": 6 },
+    //     { "op": "carve",     "x0": 153, "y0": 19, "x1": 166, "y1": 22 },
+    //     { "op": "gate",      "id": "g1", "name": "right2", "x0": 200, "y0": 19, "x1": 201, "y1": 22, "target": "Town", "entry": "left2" }
     // ] } } }
     //
     // Ops apply in order. Positions are world coordinates of the object's transform; sx/sy are its world
@@ -24,6 +27,12 @@ namespace HelloHallownest
     // paths ("name#k" = k-th sibling of that name); "@id" is a clone made by an earlier op.
     // "shape": "polygon" turns a box hitbox into a polygon one (the box is switched off and a
     // PolygonCollider2D with the same settings takes its place; later ops on that index edit the polygon).
+    // split: a line hitbox becomes two at point "at" (the new piece gets the next index).
+    // carve: a tunnel through a tile-aligned rectangle - every solid line/polygon hitbox is cut there,
+    // the rock left around it gets floor/ceiling/wall edges, and the rock tiles inside are removed.
+    // gate: a new transition (a copy of one of the room's own gates) covering the rectangle, leading to
+    // gate "entry" in room "target"; the name's side (left/right/top/bot) sets how the Knight enters.
+    // Collider indexes count the object's original hitboxes plus pieces added by splits, in order.
     // Applied with layout.json (on entering a room, and live when the file changes with the dev bridge
     // on); every apply first undoes the previous one.
     public static class EditorEdits
@@ -35,7 +44,9 @@ namespace HelloHallownest
         {
             public string op, path, from, id, time, summary, shape;
             public float? x, y, z, sx, sy, rot;
-            public int index;
+            public int index, at;
+            public float? x0, y0, x1, y1;
+            public string name, target, entry;
             public float[][] points;
         }
 
@@ -46,6 +57,21 @@ namespace HelloHallownest
         private static readonly List<GameObject> Deactivated = new();
         private static readonly Dictionary<Collider2D, Action> ColliderUndo = new();
         private static readonly Dictionary<Collider2D, PolygonCollider2D> Converted = new();   // box -> its polygon
+        private static readonly Dictionary<GameObject, List<Collider2D>> Logical = new();      // hitbox indexes as the editor counts them
+        private static readonly List<Component> Added = new();                                 // colliders added by splits
+        private static readonly Dictionary<MeshFilter, int[][]> MeshUndo = new();             // rock meshes before carving
+
+        private static List<Collider2D> LogicalColliders(GameObject go)
+        {
+            if (!Logical.TryGetValue(go, out var l)) Logical[go] = l = go.GetComponents<Collider2D>().ToList();
+            return l;
+        }
+
+        private static void OnUndo(Collider2D c, Action a)
+        {
+            if (ColliderUndo.TryGetValue(c, out var prev)) ColliderUndo[c] = () => { a(); prev(); };
+            else ColliderUndo[c] = a;
+        }
 
         public static DateTime LastLoadedWrite { get; private set; }
 
@@ -75,6 +101,7 @@ namespace HelloHallownest
                 return "editor: no edits for " + scene.name;
 
             var problems = new List<string>();
+            var carves = new List<Rect>();
             foreach (var e in room.edits)
             {
                 try
@@ -116,8 +143,8 @@ namespace HelloHallownest
                         case "collider":
                         {
                             var go = SceneQuery.Find(scene, e.path);
-                            var cols = go != null ? go.GetComponents<Collider2D>() : new Collider2D[0];
-                            if (e.index < 0 || e.index >= cols.Length) { problems.Add($"collider: '{e.path}' #{e.index} not found"); break; }
+                            var cols = go != null ? LogicalColliders(go) : new List<Collider2D>();
+                            if (e.index < 0 || e.index >= cols.Count) { problems.Add($"collider: '{e.path}' #{e.index} not found"); break; }
                             var col = cols[e.index];
                             if (Converted.TryGetValue(col, out var converted)) col = converted;
                             if (e.shape == "polygon" && col is BoxCollider2D box)
@@ -135,6 +162,35 @@ namespace HelloHallownest
                             SetCollider(col, e.points);
                             break;
                         }
+                        case "split":
+                        {
+                            var go = SceneQuery.Find(scene, e.path);
+                            var cols = go != null ? LogicalColliders(go) : new List<Collider2D>();
+                            if (e.index < 0 || e.index >= cols.Count) { problems.Add($"split: '{e.path}' #{e.index} not found"); break; }
+                            if (!(cols[e.index] is EdgeCollider2D ec)) { problems.Add("split: only line hitboxes can be split"); break; }
+                            var pts = ec.points;
+                            if (e.at <= 0 || e.at >= pts.Length - 1) { problems.Add($"split: point {e.at} is an end"); break; }
+                            OnUndo(ec, () => { if (ec) ec.points = pts; });
+                            ec.points = pts.Take(e.at + 1).ToArray();
+                            var ne = go.AddComponent<EdgeCollider2D>();
+                            ne.offset = ec.offset; ne.edgeRadius = ec.edgeRadius; ne.sharedMaterial = ec.sharedMaterial;
+                            ne.isTrigger = ec.isTrigger; ne.usedByEffector = ec.usedByEffector; ne.enabled = ec.enabled;
+                            ne.points = pts.Skip(e.at).ToArray();
+                            cols.Add(ne);
+                            Added.Add(ne);
+                            break;
+                        }
+                        case "carve":
+                            carves.Add(Rect.MinMaxRect(Mathf.Min(e.x0 ?? 0, e.x1 ?? 0), Mathf.Min(e.y0 ?? 0, e.y1 ?? 0), Mathf.Max(e.x0 ?? 0, e.x1 ?? 0), Mathf.Max(e.y0 ?? 0, e.y1 ?? 0)));
+                            break;
+                        case "gate":
+                        {
+                            var gate = MakeGate(scene, e);
+                            if (gate == null) { problems.Add("gate: this room has no transition to copy"); break; }
+                            Spawned.Add(gate);
+                            if (!string.IsNullOrEmpty(e.id)) ById[e.id] = gate;
+                            break;
+                        }
                         default:
                             problems.Add($"unknown op '{e.op}'");
                             break;
@@ -145,6 +201,11 @@ namespace HelloHallownest
                     problems.Add($"{e.op} '{e.path ?? e.from}': {ex.Message}");
                 }
             }
+            if (carves.Count > 0)
+            {
+                try { ApplyCarves(scene, carves); }
+                catch (Exception ex) { problems.Add("carve: " + ex.Message); }
+            }
             Physics2D.SyncTransforms();
             string report = $"editor: {room.edits.Count} edits" + (problems.Count > 0 ? " | " + string.Join("; ", problems) : "");
             log.Log(report);
@@ -153,12 +214,161 @@ namespace HelloHallownest
 
         public static void Revert()
         {
+            foreach (var c in Added) if (c) UnityEngine.Object.DestroyImmediate(c);
             foreach (var undo in ColliderUndo.Values) undo();
+            foreach (var kv in MeshUndo)
+                if (kv.Key) { var mesh = kv.Key.mesh; for (int s = 0; s < kv.Value.Length; s++) mesh.SetTriangles(kv.Value[s], s); }
             foreach (var kv in Moved)
                 if (kv.Key) { kv.Key.position = kv.Value.pos; kv.Key.rotation = kv.Value.rot; kv.Key.localScale = kv.Value.scale; }
             foreach (var go in Deactivated) if (go) go.SetActive(true);
             foreach (var go in Spawned) if (go) UnityEngine.Object.Destroy(go);
+            Added.Clear(); Logical.Clear(); MeshUndo.Clear();
             ColliderUndo.Clear(); Converted.Clear(); Moved.Clear(); Deactivated.Clear(); Spawned.Clear(); ById.Clear();
+        }
+
+        // ---------- gates (transitions) ----------
+
+        private static GameObject MakeGate(UScene scene, Op e)
+        {
+            var gates = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<TransitionPoint>(true))
+                .Where(g => !g.isADoor && !g.name.StartsWith("HHEdit")).ToList();
+            string side = new[] { "left", "right", "top", "bot" }.FirstOrDefault(s => (e.name ?? "").StartsWith(s)) ?? "left";
+            var template = gates.FirstOrDefault(g => g.name.StartsWith(side)) ?? gates.FirstOrDefault();
+            if (template == null) return null;
+            var go = UnityEngine.Object.Instantiate(template.gameObject, template.transform.parent);
+            go.name = e.name;   // the gate name is what the other room's transition points at
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true)) UnityEngine.Object.DestroyImmediate(r);   // no copied fog/art
+            var tp = go.GetComponent<TransitionPoint>();
+            tp.targetScene = e.target;
+            tp.entryPoint = e.entry;
+            tp.isADoor = false;
+            float x0 = e.x0 ?? 0, y0 = e.y0 ?? 0, x1 = e.x1 ?? 1, y1 = e.y1 ?? 1;
+            go.transform.position = new Vector3((x0 + x1) / 2f, (y0 + y1) / 2f, template.transform.position.z);
+            if (go.GetComponent<BoxCollider2D>() is BoxCollider2D box)
+            {
+                var ls = go.transform.lossyScale;
+                box.offset = Vector2.zero;
+                box.size = new Vector2(Mathf.Abs(x1 - x0) / Mathf.Max(1e-4f, Mathf.Abs(ls.x)), Mathf.Abs(y1 - y0) / Mathf.Max(1e-4f, Mathf.Abs(ls.y)));
+            }
+            go.SetActive(true);
+            return go;
+        }
+
+        // ---------- carving ----------
+
+        private static void ApplyCarves(UScene scene, List<Rect> rects)
+        {
+            bool In(Vector2 p) => rects.Any(r => p.x > r.xMin && p.x < r.xMax && p.y > r.yMin && p.y < r.yMax);
+            var solid = DevExport.SolidCells(scene);
+
+            // 1. cut the solid line/polygon hitboxes
+            var carveGo = new GameObject("HHEdit Carve") { layer = 8 };
+            Spawned.Add(carveGo);
+            var cols = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Collider2D>())
+                .Where(c => c.enabled && !c.isTrigger && c.gameObject.layer == 8 && (c is EdgeCollider2D || c is PolygonCollider2D) && c.gameObject != carveGo)
+                .ToList();
+            foreach (var col in cols)
+            {
+                var segs = HiddenCave.Segments(col).ToList();
+                bool Touched((Vector2, Vector2) s) => rects.Any(r => { var p = Cut(s.Item1, s.Item2, r); return p.Count != 1 || (p[0].Item1 - s.Item1).sqrMagnitude > 1e-8f || (p[0].Item2 - s.Item2).sqrMagnitude > 1e-8f; });
+                if (!segs.Any(Touched)) continue;
+                col.enabled = false;
+                var c = col;
+                OnUndo(col, () => { if (c) c.enabled = true; });
+                var chains = new List<List<Vector2>>();
+                foreach (var (a, b) in segs)
+                {
+                    var pieces = new List<(Vector2, Vector2)> { (a, b) };
+                    foreach (var r in rects) pieces = pieces.SelectMany(p => Cut(p.Item1, p.Item2, r)).ToList();
+                    foreach (var (pa, pb) in pieces)
+                    {
+                        var last = chains.LastOrDefault();
+                        if (last != null && (last[last.Count - 1] - pa).sqrMagnitude < 1e-6f) last.Add(pb);
+                        else chains.Add(new List<Vector2> { pa, pb });
+                    }
+                }
+                foreach (var chain in chains.Where(ch => ch.Count >= 2)) carveGo.AddComponent<EdgeCollider2D>().points = chain.ToArray();
+            }
+
+            // 2. new walls where carved tiles meet rock that stays
+            var carved = new HashSet<(int, int)>();
+            foreach (var r in rects)
+                for (int x = Mathf.FloorToInt(r.xMin); x < Mathf.CeilToInt(r.xMax); x++)
+                    for (int y = Mathf.FloorToInt(r.yMin); y < Mathf.CeilToInt(r.yMax); y++)
+                        if (In(new Vector2(x + 0.5f, y + 0.5f))) carved.Add((x, y));
+            bool Rock((int, int) c) => solid.Contains(c) && !carved.Contains(c);
+            var horiz = new List<(int y, int x)>(); var vert = new List<(int x, int y)>();
+            foreach (var (x, y) in carved)
+            {
+                if (Rock((x, y + 1))) horiz.Add((y + 1, x));    // ceiling
+                if (Rock((x, y - 1))) horiz.Add((y, x));        // floor
+                if (Rock((x - 1, y))) vert.Add((x, y));         // left wall
+                if (Rock((x + 1, y))) vert.Add((x + 1, y));     // right wall
+            }
+            foreach (var g in horiz.Distinct().GroupBy(h => h.y))
+                foreach (var (from, to) in Runs(g.Select(h => h.x)))
+                    carveGo.AddComponent<EdgeCollider2D>().points = new[] { new Vector2(from, g.Key), new Vector2(to + 1, g.Key) };
+            foreach (var g in vert.Distinct().GroupBy(v => v.x))
+                foreach (var (from, to) in Runs(g.Select(v => v.y)))
+                    carveGo.AddComponent<EdgeCollider2D>().points = new[] { new Vector2(g.Key, from), new Vector2(g.Key, to + 1) };
+
+            // 3. remove the rock tiles inside
+            var root = scene.GetRootGameObjects().FirstOrDefault(r => r.name.EndsWith("TileMap Render Data"));
+            if (root == null) return;
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                var mesh = mf.mesh;
+                var v = mesh.vertices;
+                if (!MeshUndo.ContainsKey(mf)) MeshUndo[mf] = Enumerable.Range(0, mesh.subMeshCount).Select(mesh.GetTriangles).ToArray();
+                for (int s = 0; s < mesh.subMeshCount; s++)
+                {
+                    var t = mesh.GetTriangles(s);
+                    var keep = new List<int>(t.Length);
+                    for (int i = 0; i < t.Length; i += 3)
+                    {
+                        var c = mf.transform.TransformPoint((v[t[i]] + v[t[i + 1]] + v[t[i + 2]]) / 3f);
+                        if (In(c)) continue;
+                        keep.Add(t[i]); keep.Add(t[i + 1]); keep.Add(t[i + 2]);
+                    }
+                    if (keep.Count != t.Length) mesh.SetTriangles(keep, s);
+                }
+            }
+        }
+
+        private static IEnumerable<(int, int)> Runs(IEnumerable<int> values)
+        {
+            var xs = values.Distinct().OrderBy(x => x).ToList();
+            if (xs.Count == 0) yield break;
+            int start = xs[0], prev = xs[0];
+            foreach (var x in xs.Skip(1))
+            {
+                if (x == prev + 1) { prev = x; continue; }
+                yield return (start, prev);
+                start = prev = x;
+            }
+            yield return (start, prev);
+        }
+
+        // The parts of segment a-b outside the closed rectangle r.
+        private static List<(Vector2, Vector2)> Cut(Vector2 a, Vector2 b, Rect r)
+        {
+            float lo = 0, hi = 1;
+            Vector2 d = b - a;
+            bool Clip(float p, float q)
+            {
+                if (Mathf.Abs(p) < 1e-7f) return q >= -1e-5f;   // closed: lines along the edge go too (new walls replace them)
+                float t = q / p;
+                if (p < 0) { if (t > hi) return false; if (t > lo) lo = t; }
+                else { if (t < lo) return false; if (t < hi) hi = t; }
+                return true;
+            }
+            bool inside = Clip(-d.x, a.x - r.xMin) && Clip(d.x, r.xMax - a.x) && Clip(-d.y, a.y - r.yMin) && Clip(d.y, r.yMax - a.y);
+            if (!inside || hi - lo < 1e-5f) return new List<(Vector2, Vector2)> { (a, b) };
+            var result = new List<(Vector2, Vector2)>();
+            if (lo > 1e-5f) result.Add((a, a + d * lo));
+            if (hi < 1f - 1e-5f) result.Add((a + d * hi, b));
+            return result;
         }
 
         private static void SetTransform(Transform t, Op e, bool remember = true)

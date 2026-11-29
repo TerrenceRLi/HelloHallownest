@@ -33,6 +33,7 @@ namespace HelloHallownest
             public string scene, exportedAt, modVersion;
             public float[] heroPos, sceneSize;
             public float ppu = Ppu;
+            public List<int[]> solid = new();   // solid rock tiles (1x1): runs [y, x0, x1] (x1 inclusive)
             public List<Node> objects = new();
         }
 
@@ -46,6 +47,13 @@ namespace HelloHallownest
             public List<string> components = new(), tags = new(), fsms = new();
             public Rend renderer;
             public List<Col> colliders = new();
+            public Gate gate;
+        }
+
+        public class Gate
+        {
+            public string targetScene, entryPoint;
+            public bool door;
         }
 
         public class Rend
@@ -97,6 +105,7 @@ namespace HelloHallownest
             var hero = HeroController.instance;
             if (hero != null) file.heroPos = new[] { R(hero.transform.position.x), R(hero.transform.position.y) };
             file.sceneSize = SceneSize();
+            file.solid = SolidRuns(SolidCells(scene));
 
             int images = 0, reused = 0, count = 0;
             var all = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true)).ToList();
@@ -119,6 +128,9 @@ namespace HelloHallownest
                 };
                 n.components = go.GetComponents<Component>().Where(c => c != null).Select(c => c.GetType().Name).ToList();
                 n.fsms = go.GetComponents<PlayMakerFSM>().Select(f => f.FsmName).ToList();
+
+                if (go.GetComponent<TransitionPoint>() is TransitionPoint tp)
+                    n.gate = new Gate { targetScene = tp.targetScene, entryPoint = tp.entryPoint, door = tp.isADoor };
 
                 var cols = go.GetComponents<Collider2D>();
                 for (int i = 0; i < cols.Length; i++) n.colliders.Add(ExportCollider(cols[i], i));
@@ -284,7 +296,7 @@ namespace HelloHallownest
             if (comps.Contains("ParticleSystem")) tags.Add("particles");
             if (comps.Contains("AudioSource") && n.renderer == null && n.colliders.Count == 0) tags.Add("audio");
             string root = go.transform.root.name;
-            if (root == "TileMap Render Data") tags.Add("tilemap");
+            if (root.EndsWith("TileMap Render Data")) tags.Add("tilemap");
             if (root.StartsWith("HelloHallownest") || root.StartsWith("HHLayout") || root.StartsWith("HHDev") || go.name.StartsWith("HHEdit")) tags.Add("modded");
             if (n.renderer != null)
             {
@@ -294,6 +306,48 @@ namespace HelloHallownest
             }
             if (!n.active) tags.Add("inactive");
             return tags.OrderBy(x => x).ToList();
+        }
+
+        // Solid rock = the tile-map render mesh: every 1x1 cell that has triangles.
+        public static HashSet<(int, int)> SolidCells(UScene scene)
+        {
+            var cells = new HashSet<(int, int)>();
+            var root = scene.GetRootGameObjects().FirstOrDefault(r => r.name.EndsWith("TileMap Render Data"));
+            if (root == null) return cells;
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mesh = mf.sharedMesh;
+                if (mesh == null) continue;
+                var v = mesh.vertices;
+                for (int s = 0; s < mesh.subMeshCount; s++)
+                {
+                    var t = mesh.GetTriangles(s);
+                    for (int i = 0; i < t.Length; i += 3)
+                    {
+                        var c = mf.transform.TransformPoint((v[t[i]] + v[t[i + 1]] + v[t[i + 2]]) / 3f);
+                        cells.Add((Mathf.FloorToInt(c.x), Mathf.FloorToInt(c.y)));
+                    }
+                }
+            }
+            return cells;
+        }
+
+        private static List<int[]> SolidRuns(HashSet<(int, int)> cells)
+        {
+            var runs = new List<int[]>();
+            foreach (var row in cells.GroupBy(c => c.Item2).OrderBy(g => g.Key))
+            {
+                var xs = row.Select(c => c.Item1).OrderBy(x => x).ToList();
+                int start = xs[0], prev = xs[0];
+                foreach (var x in xs.Skip(1))
+                {
+                    if (x == prev + 1) { prev = x; continue; }
+                    runs.Add(new[] { row.Key, start, prev });
+                    start = prev = x;
+                }
+                runs.Add(new[] { row.Key, start, prev });
+            }
+            return runs;
         }
 
         private static float[] SceneSize()

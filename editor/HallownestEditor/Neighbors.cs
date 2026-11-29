@@ -1,0 +1,112 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Media.Imaging;
+
+namespace HallownestEditor
+{
+    // A connected room shown next to the one being edited, lined up through a transition (this room's
+    // gate and the gate it arrives at over there end up on top of each other), drawn as one flat picture.
+    public class Neighbor
+    {
+        public string Scene;
+        public string ViaGate, ToGate;
+        public Vector Offset;          // that room's coordinates + Offset = this room's coordinates
+        public Rect Bounds;            // in this room's coordinates
+        public BitmapSource Image;     // null while it's being made
+        public SceneFile Data;         // that room's objects (no images), for gates
+    }
+
+    public static class Neighbors
+    {
+        public const double FlatPpu = 6;   // pixels per unit of the flat pictures
+
+        public static List<Neighbor> Find(Document doc)
+        {
+            var result = new List<Neighbor>();
+            var exported = new HashSet<string>(Paths.ExportedScenes);
+            foreach (var g in doc.Nodes.Where(n => n.gate?.targetScene is string t && t.Length > 0 && exported.Contains(t) && n.colliders.Count > 0 && !n.Deleted))
+            {
+                if (g.gate.targetScene == doc.SceneName || result.Any(r => r.Scene == g.gate.targetScene)) continue;
+                var data = Load(g.gate.targetScene);
+                if (data == null) continue;
+                var dst = data.objects.FirstOrDefault(o => o.name == g.gate.entryPoint && o.gate != null && o.colliders.Count > 0);
+                if (dst == null) continue;
+                var offset = Center(g.ColliderPoints(0)) - Center(dst.colliders[0].points.Select(p => new Point(p[0], p[1])).ToArray());
+                var size = data.sceneSize ?? new float[] { 0, 0 };
+                result.Add(new Neighbor
+                {
+                    Scene = g.gate.targetScene, ViaGate = g.name, ToGate = g.gate.entryPoint, Offset = offset, Data = data,
+                    Bounds = new Rect(offset.X, offset.Y, Math.Max(1, size[0]), Math.Max(1, size[1])),
+                });
+            }
+            return result;
+        }
+
+        private static Point Center(Point[] pts) =>
+            new((pts.Min(p => p.X) + pts.Max(p => p.X)) / 2, (pts.Min(p => p.Y) + pts.Max(p => p.Y)) / 2);
+
+        public static SceneFile Load(string scene)
+        {
+            try { return JsonSerializer.Deserialize<SceneFile>(File.ReadAllText(Path.Combine(Paths.ExportRoot, scene, "scene.json")), Json.Read); }
+            catch { return null; }
+        }
+
+        public static string FlatPath(string scene) => Path.Combine(Paths.ExportRoot, scene, "flat.png");
+
+        private static bool FlatIsCurrent(string scene)
+        {
+            var f = FlatPath(scene);
+            if (!File.Exists(f)) return false;
+            var t = File.GetLastWriteTimeUtc(f);
+            return t > File.GetLastWriteTimeUtc(Path.Combine(Paths.ExportRoot, scene, "scene.json")) &&
+                   (!File.Exists(Paths.EditsFile) || t > File.GetLastWriteTimeUtc(Paths.EditsFile));
+        }
+
+        // Loads the flat picture, making it first (in a separate process of this app) if it's missing or old.
+        public static async Task<BitmapSource> FlatImage(string scene)
+        {
+            if (!FlatIsCurrent(scene))
+            {
+                var exe = Environment.ProcessPath;
+                var psi = new ProcessStartInfo(exe, $"--flat \"{scene}\" \"{FlatPath(scene)}\"") { UseShellExecute = false, CreateNoWindow = true };
+                using var p = Process.Start(psi);
+                await p.WaitForExitAsync().ConfigureAwait(false);
+            }
+            if (!File.Exists(FlatPath(scene))) return null;
+            var bi = new BitmapImage();
+            bi.BeginInit();
+            bi.CacheOption = BitmapCacheOption.OnLoad;
+            bi.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
+            bi.UriSource = new Uri(FlatPath(scene));
+            bi.EndInit();
+            bi.Freeze();
+            return bi;
+        }
+
+        // --flat SCENE OUT.png: the whole room (with its saved edits) at FlatPpu, no grid or overlays.
+        public static void RenderFlat(string scene, string outPath)
+        {
+            var doc = Document.Load(scene);
+            var size = doc.Scene.sceneSize ?? new float[] { 100, 60 };
+            int w = (int)Math.Min(6000, Math.Ceiling(size[0] * FlatPpu)), h = (int)Math.Min(6000, Math.Ceiling(size[1] * FlatPpu));
+            var map = new MapView { Doc = doc, ShowGrid = false, ShowHitboxes = false, ShowTriggers = false, ShowOverlays = false, Width = w, Height = h };
+            map.Images.Synchronous = true;
+            map.RenderTo(w, h);
+            map.Refresh();
+            map.LookAt(new Point(size[0] / 2.0, size[1] / 2.0), FlatPpu);
+            map.RenderTo(w, h);
+            var bmp = map.RenderTo(w, h);
+            var enc = new PngBitmapEncoder();
+            enc.Frames.Add(BitmapFrame.Create(bmp));
+            Directory.CreateDirectory(Path.GetDirectoryName(outPath));
+            using var f = File.Create(outPath);
+            enc.Save(f);
+        }
+    }
+}

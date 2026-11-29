@@ -25,8 +25,8 @@ namespace HallownestEditor
             new() { Name = "Far background (z > 10)", Contains = n => Z(n) > 10, Locked = true },
             new() { Name = "Background (z 2 to 10)", Contains = n => Z(n) > 2 && Z(n) <= 10, Locked = true },
             new() { Name = "Near background (z 0.05 to 2)", Contains = n => Z(n) > 0.05 && Z(n) <= 2 },
-            new() { Name = "Tile map (solid rock)", Contains = n => n.HasTag("tilemap") },
-            new() { Name = "Gameplay plane (z ≈ 0)", Contains = n => !n.HasTag("tilemap") && Math.Abs(Z(n)) <= 0.05 },
+            new() { Name = "Tile map (solid rock)", Contains = n => n.IsTileMap },
+            new() { Name = "Gameplay plane (z ≈ 0)", Contains = n => !n.IsTileMap && Math.Abs(Z(n)) <= 0.05 },
             new() { Name = "Foreground (z -2 to -0.05)", Contains = n => Z(n) < -0.05 && Z(n) >= -2 },
             new() { Name = "Near foreground (z < -2)", Contains = n => Z(n) < -2 },
             new() { Name = "Objects without art (hitboxes only)", Contains = n => n.renderer?.image == null },
@@ -46,7 +46,16 @@ namespace HallownestEditor
 
         public bool IsHidden(Node n) { for (var x = n; x != null; x = x.Parent) if (HiddenPaths.Contains(x.path)) return true; return false; }
         public bool IsLocked(Node n) { for (var x = n; x != null; x = x.Parent) if (LockedPaths.Contains(x.path)) return true; return false; }
-        public bool ShowHitboxes = true, ShowTriggers, ShowImages = true, ShowGrid = true;
+        public bool ShowHitboxes = true, ShowTriggers, ShowImages = true, ShowGrid = true, ShowOverlays = true;
+
+        public enum Tool { Select, Carve, Gate }
+        public Tool Mode = Tool.Select;
+        public event Action<Tool, Rect> RectDrawn;          // a carve / transition rectangle (world)
+        public event Action<string> NeighborOpened;         // double-click on a neighbouring room
+        public List<Neighbor> NeighborRooms = new();
+        private Point lastMouse;
+
+        public (int, int)? HoverVertex() => VertexAt(lastMouse);
 
         public Node Selected;                                  // the primary selection (properties, hitbox points)
         public List<Node> Selection = new();                   // everything selected (area select, Ctrl+click)
@@ -83,6 +92,12 @@ namespace HallownestEditor
         private Point marqueeTo;
         private Node pendingCtrlClick;         // Ctrl+click toggles this object unless it turns into a drag
         private Point panStart;
+        private Point? mode2From;              // carve / transition rectangle being drawn (screen)
+
+        // Carves snap to whole tiles (the rock is made of 1x1 tiles); transitions to half units.
+        private Point SnapTool(Point w) => Mode == Tool.Carve
+            ? new Point(Math.Round(w.X), Math.Round(w.Y))
+            : new Point(Math.Round(w.X * 2) / 2, Math.Round(w.Y * 2) / 2);
         private (int, int)? pendingRemove;     // right-click on a hitbox point: removed if the mouse doesn't move
 
         public MapView()
@@ -204,12 +219,22 @@ namespace HallownestEditor
             var view = new Rect(0, 0, ActualWidth, ActualHeight);
 
             // room outline
-            if (Doc.Scene.sceneSize is float[] ss && ss[0] > 0)
+            if (ShowOverlays && Doc.Scene.sceneSize is float[] ss && ss[0] > 0)
             {
                 var a = ToScreen(new Point(0, 0)); var b = ToScreen(new Point(ss[0], ss[1]));
                 dc.DrawRectangle(null, new Pen(new SolidColorBrush(Color.FromArgb(90, 255, 255, 255)), 1), new Rect(a, b));
             }
             if (ShowGrid) DrawGrid(dc);
+
+            // carved tunnels remove the rock tiles inside them
+            Geometry carveClip = null;
+            if (Doc.CarveRects.Count > 0)
+            {
+                Geometry holes = Geometry.Empty;
+                foreach (var r in Doc.CarveRects)
+                    holes = new CombinedGeometry(GeometryCombineMode.Union, holes, new RectangleGeometry(new Rect(ToScreen(r.TopLeft), ToScreen(r.BottomRight))));
+                carveClip = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(view), holes);
+            }
 
             if (ShowImages)
                 foreach (var n in drawList)
@@ -222,10 +247,38 @@ namespace HallownestEditor
                     if (!sb.IntersectsWith(view)) continue;
                     var bmp = Images.For(Doc.ImagePath(n), Math.Max(sb.Width, sb.Height));
                     if (bmp == null) continue;
+                    bool clip = n.IsTileMap && carveClip != null;
+                    if (clip) dc.PushClip(carveClip);
                     dc.PushTransform(new MatrixTransform(m));
                     dc.DrawImage(bmp, new Rect(0, 0, w, h));
                     dc.Pop();
+                    if (clip) dc.Pop();
                 }
+
+            // Connected rooms, on top of this room's black border panels (the game frames every room with
+            // black just outside its edges), but never over the room itself.
+            Geometry outside = null;
+            if (NeighborRooms.Count > 0 && Doc.Scene.sceneSize is float[] rs && rs[0] > 0)
+                outside = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(view),
+                    new RectangleGeometry(new Rect(ToScreen(new Point(0, 0)), ToScreen(new Point(rs[0], rs[1])))));
+            if (outside != null) dc.PushClip(outside);
+            foreach (var nb in NeighborRooms)
+            {
+                var a = ToScreen(nb.Bounds.BottomLeft); var b = ToScreen(nb.Bounds.TopRight);
+                var sr = new Rect(a, b);
+                if (!sr.IntersectsWith(view)) continue;
+                if (nb.Image != null)
+                {
+                    dc.PushOpacity(0.8);
+                    dc.DrawImage(nb.Image, sr);
+                    dc.Pop();
+                }
+                dc.DrawRectangle(nb.Image == null ? new SolidColorBrush(Color.FromArgb(40, 120, 140, 200)) : null,
+                                 new Pen(new SolidColorBrush(Color.FromArgb(160, 140, 170, 255)), 1.5) { DashStyle = DashStyles.Dash }, sr);
+                dc.DrawText(Text($"{nb.Scene}  (via {nb.ViaGate} → {nb.ToGate}) - double-click to edit" + (nb.Image == null ? "  · drawing..." : ""), 13,
+                                 new SolidColorBrush(Color.FromRgb(170, 190, 255))), new Point(sr.X + 8, sr.Y + 6));
+            }
+            if (outside != null) dc.Pop();
 
             if (ShowHitboxes || ShowTriggers)
                 foreach (var n in Doc.Nodes)
@@ -240,8 +293,39 @@ namespace HallownestEditor
                     }
                 }
 
+            if (ShowHitboxes)
+            {
+                var wallPen = new Pen(new SolidColorBrush(Color.FromRgb(60, 230, 90)), 1.6);
+                foreach (var w in Doc.CarveWalls) dc.DrawLine(wallPen, ToScreen(w[0]), ToScreen(w[1]));
+            }
+            if (ShowOverlays)
+            {
+                var carvePen = new Pen(new SolidColorBrush(Color.FromArgb(120, 255, 170, 80)), 1) { DashStyle = DashStyles.Dot };
+                foreach (var r in Doc.CarveRects) dc.DrawRectangle(null, carvePen, new Rect(ToScreen(r.TopLeft), ToScreen(r.BottomRight)));
+
+                // transitions: always outlined and labelled with where they lead
+                var gateBrush = new SolidColorBrush(Color.FromRgb(255, 235, 60));
+                foreach (var g in Doc.Nodes.Where(x => x.gate != null && x.colliders.Count > 0 && x.IsVisibleInGame && !x.gate.door))
+                {
+                    var b = WorldBounds(g);
+                    var sr = new Rect(ToScreen(b.TopLeft), ToScreen(b.BottomRight));
+                    dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(35, 255, 235, 60)), new Pen(gateBrush, 1.5), sr);
+                    string to = string.IsNullOrEmpty(g.gate.targetScene) ? "(nowhere)" : $"{g.gate.targetScene} : {g.gate.entryPoint}";
+                    dc.DrawText(Text($"{g.name} → {to}", 12, gateBrush), new Point(sr.X + 2, sr.Bottom + 2));
+                }
+            }
+
+            if (mode2From is Point rf)
+            {
+                var rr = new Rect(ToScreen(SnapTool(ToWorld(rf))), ToScreen(SnapTool(ToWorld(lastMouse))));
+                var col = Mode == Tool.Carve ? Color.FromRgb(255, 170, 80) : Color.FromRgb(255, 235, 60);
+                dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(50, col.R, col.G, col.B)), new Pen(new SolidColorBrush(col), 1.5), rr);
+                var wr = new Rect(SnapTool(ToWorld(rf)), SnapTool(ToWorld(lastMouse)));
+                dc.DrawText(Text($"{(Mode == Tool.Carve ? "carve" : "transition")} {wr.Width:0.#} x {wr.Height:0.#}", 12, new SolidColorBrush(col)), new Point(rr.X + 4, rr.Y - 16));
+            }
+
             // the Knight's position at export time
-            if (Doc.Scene.heroPos is float[] hp)
+            if (ShowOverlays && Doc.Scene.heroPos is float[] hp)
             {
                 var p = ToScreen(new Point(hp[0], hp[1]));
                 dc.DrawEllipse(Brushes.White, new Pen(Brushes.Black, 1), p, 4, 4);
@@ -304,9 +388,15 @@ namespace HallownestEditor
 
         private void DrawCollider(DrawingContext dc, Node n, int i, Color color, double width)
         {
+            var pen = new Pen(new SolidColorBrush(color), width);
+            if (Doc.CutPieces.TryGetValue((n, i), out var pieces))
+            {
+                foreach (var piece in pieces)
+                    for (int k = 0; k + 1 < piece.Length; k++) dc.DrawLine(pen, ToScreen(piece[k]), ToScreen(piece[k + 1]));
+                return;
+            }
             var pts = LivePoints(n, i);
             if (pts.Length == 0) return;
-            var pen = new Pen(new SolidColorBrush(color), width);
             if (n.ColliderKind(i) == "CircleCollider2D" && pts.Length > 1)
             {
                 double r = (pts[1] - pts[0]).Length * zoom;
@@ -444,7 +534,21 @@ namespace HallownestEditor
                 CaptureMouse();
                 return;
             }
+            if (e.ChangedButton == MouseButton.Left && Mode != Tool.Select)
+            {
+                mode2From = pos;
+                CaptureMouse();
+                return;
+            }
             if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2 && Selected != null && Selection.Count <= 1 && InsertVertexAt(pos)) return;
+            if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2)
+            {
+                var w = ToWorld(pos);
+                var size = Doc.Scene.sceneSize;
+                bool inRoom = size != null && w.X >= 0 && w.Y >= 0 && w.X <= size[0] && w.Y <= size[1];
+                var nb = NeighborRooms.FirstOrDefault(r => r.Bounds.Contains(w));
+                if (nb != null && !inRoom) { NeighborOpened?.Invoke(nb.Scene); return; }
+            }
             if (e.ChangedButton != MouseButton.Left || Doc == null) return;
 
             bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
@@ -486,7 +590,9 @@ namespace HallownestEditor
         protected override void OnMouseMove(MouseEventArgs e)
         {
             var pos = e.GetPosition(this);
+            lastMouse = pos;
             CursorMoved?.Invoke(ToWorld(pos));
+            if (mode2From != null) { InvalidateVisual(); return; }
             if (panFrom is Point from)
             {
                 var d = pos - from;
@@ -532,6 +638,14 @@ namespace HallownestEditor
         protected override void OnMouseUp(MouseButtonEventArgs e)
         {
             ReleaseMouseCapture();
+            if (mode2From is Point from2)
+            {
+                mode2From = null;
+                var r = new Rect(SnapTool(ToWorld(from2)), SnapTool(ToWorld(e.GetPosition(this))));
+                InvalidateVisual();
+                if (r.Width >= 0.5 && r.Height >= 0.5) RectDrawn?.Invoke(Mode, r);
+                return;
+            }
             if (panFrom != null)
             {
                 panFrom = null;

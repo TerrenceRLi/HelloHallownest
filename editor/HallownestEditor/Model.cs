@@ -16,6 +16,7 @@ namespace HallownestEditor
         public string scene, exportedAt, modVersion;
         public float[] heroPos, sceneSize;
         public float ppu;
+        public List<int[]> solid = new();     // solid rock tiles: runs [y, x0, x1]
         public List<Node> objects = new();
     }
 
@@ -29,8 +30,11 @@ namespace HallownestEditor
         public List<string> components = new(), tags = new(), fsms = new();
         public Rend renderer;
         public List<Col> colliders = new();
+        public GateInfo gate;                 // transitions: where they lead
 
         // ---- editor state (rebuilt from the edit ops) ----
+        [JsonIgnore] public List<Col> BaseColliders;      // as exported (splits add to `colliders`)
+        [JsonIgnore] public bool IsTileMap => path.Contains("TileMap Render Data");
         [JsonIgnore] public Node Parent;
         [JsonIgnore] public List<Node> Children = new();
         [JsonIgnore] public int Order;                 // export order (hierarchy order)
@@ -62,6 +66,7 @@ namespace HallownestEditor
             Deleted = false;
             ColliderOverride.Clear();
             ColliderShape.Clear();
+            if (BaseColliders != null) colliders = BaseColliders.ToList();
             EffPos = new Point(pos[0], pos[1]);
             EffZ = pos[2];
             EffRot = rot;
@@ -85,11 +90,19 @@ namespace HallownestEditor
             n.Children = new List<Node>();
             n.ColliderOverride = new Dictionary<int, Point[]>(ColliderOverride);
             n.ColliderShape = new Dictionary<int, string>(ColliderShape);
+            n.colliders = colliders.ToList();
+            n.BaseColliders = colliders.ToList();
             n.tags = tags.Concat(new[] { "modded" }).Distinct().ToList();
             return n;
         }
 
         public override string ToString() => name;
+    }
+
+    public class GateInfo
+    {
+        public string targetScene, entryPoint;
+        public bool door;
     }
 
     public class Rend
@@ -127,6 +140,14 @@ namespace HallownestEditor
         public float? sy { get; set; }
         public float? rot { get; set; }
         public int index { get; set; }
+        public int at { get; set; }                        // split: the point where a line hitbox breaks
+        public float? x0 { get; set; }                     // carve / gate: the rectangle
+        public float? y0 { get; set; }
+        public float? x1 { get; set; }
+        public float? y1 { get; set; }
+        public string name { get; set; }                   // gate: its name (left2, right3, ...)
+        public string target { get; set; }                 // gate: the room it leads to
+        public string entry { get; set; }                  // gate: the gate it arrives at there
         public string shape { get; set; }                  // "polygon": a box hitbox becomes a polygon
         public float[][] points { get; set; }
 
@@ -134,7 +155,7 @@ namespace HallownestEditor
         [JsonIgnore] public int Batch { get; set; }        // ops made by one action (undone/redone together)
         [JsonIgnore] public string Kind { get; set; }      // the action: "move", "nudge", "delete", ...
         [JsonIgnore] public string Problem { get; set; }
-        [JsonIgnore] public string Target => path ?? from;
+        [JsonIgnore] public string Target => path ?? from ?? (op == "gate" ? $"{name} → {target}:{entry}" : op == "carve" ? $"[{x0}, {y0}] - [{x1}, {y1}]" : null);
         [JsonIgnore] public string Status => Problem != null ? "⚠ " + Problem : Saved ? "saved" : "unsaved";
     }
 

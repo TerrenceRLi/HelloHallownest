@@ -16,6 +16,11 @@
             <TextBlock Text="Room:" VerticalAlignment="Center" Margin="8,0,4,0"/>
             <ComboBox x:Name="SceneBox" Width="180" Margin="2" SelectionChanged="SceneBox_SelectionChanged"/>
             <Button Content="Fit room" Click="Fit_Click"/>
+            <Rectangle Width="1" Fill="#556" Margin="8,2"/>
+            <ToggleButton x:Name="SelectTool" Content="Select (Esc)" Margin="2" Padding="8,2" IsChecked="True" Click="Tool_Click"/>
+            <ToggleButton x:Name="CarveTool" Content="Carve tunnel (C)" Margin="2" Padding="8,2" Click="Tool_Click" ToolTip="Drag a rectangle: cuts the hitboxes and rock tiles there (snaps to whole tiles)"/>
+            <ToggleButton x:Name="GateTool" Content="Add transition (T)" Margin="2" Padding="8,2" Click="Tool_Click" ToolTip="Drag a rectangle where the Knight should leave the room"/>
+            <CheckBox x:Name="NeighborBox" Content="Connected rooms" IsChecked="True" Click="View_Click" VerticalAlignment="Center"/>
             <CheckBox x:Name="ImagesBox" Content="Art" IsChecked="True" Click="View_Click" VerticalAlignment="Center"/>
             <CheckBox x:Name="HitboxBox" Content="Hitboxes" IsChecked="True" Click="View_Click" VerticalAlignment="Center"/>
             <CheckBox x:Name="TriggerBox" Content="Trigger zones" Click="View_Click" VerticalAlignment="Center"/>
@@ -35,7 +40,7 @@
         <DockPanel DockPanel.Dock="Bottom" Background="#2A2E40">
             <TextBlock x:Name="CursorText" Margin="8,2" Width="220"/>
             <TextBlock x:Name="HintText" Margin="8,2" Foreground="#99A"
-                       Text="Wheel: zoom · Right/middle drag or Space+drag: pan · Click: select · Drag: move (Shift: snap) · Drag yellow points: edit hitbox · Double-click hitbox edge: add point · Alt+click / right-click point: remove it · Del: delete · Ctrl+D: clone · Arrows: nudge 0.1 (Shift 1) · H: hide · L: lock"/>
+                       Text="Wheel: zoom · Right/middle drag or Space+drag: pan · Click: select · Drag: move (Shift: snap) · Drag yellow points: edit hitbox · Double-click hitbox edge: add point · Alt+click / right-click point: remove it · S over a line point: split · C: carve · T: transition · Del: delete · Ctrl+D: clone · Arrows: nudge 0.1 (Shift 1) · H: hide · L: lock"/>
         </DockPanel>
         <Grid>
             <Grid.ColumnDefinitions>

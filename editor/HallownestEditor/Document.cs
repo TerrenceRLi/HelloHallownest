@@ -23,14 +23,22 @@ namespace HallownestEditor
 
         public event Action Changed;
 
+        // carving
+        public HashSet<(int, int)> Solid { get; } = new();                       // solid rock tiles (export)
+        public List<Rect> CarveRects { get; } = new();
+        public Dictionary<(Node, int), List<Point[]>> CutPieces { get; } = new(); // hitboxes cut by carves
+        public List<Point[]> CarveWalls { get; } = new();                       // new walls around carves
+
         public static Document Load(string scene)
         {
             var dir = Path.Combine(Paths.ExportRoot, scene);
             var file = JsonSerializer.Deserialize<SceneFile>(File.ReadAllText(Path.Combine(dir, "scene.json")), Json.Read);
             var doc = new Document { Scene = file, ExportDir = Paths.ExportRoot };
             int i = 0;
-            foreach (var n in file.objects) { n.Order = i++; n.ResetState(); }
+            foreach (var n in file.objects) { n.Order = i++; n.BaseColliders = n.colliders.ToList(); n.ResetState(); }
             doc.BaseNodes = file.objects;
+            foreach (var run in file.solid ?? new List<int[]>())
+                for (int x = run[1]; x <= run[2]; x++) doc.Solid.Add((x, run[0]));
             doc.LoadOps();
             doc.Rebuild();
             return doc;
@@ -64,6 +72,22 @@ namespace HallownestEditor
             File.WriteAllText(path, JsonSerializer.Serialize(f, Json.Write));
             foreach (var op in Ops) op.Saved = true;
             Changed?.Invoke();
+        }
+
+        // Adds a (saved) edit to another room's list - for the arrival gate of a new transition.
+        public static void AddOpToRoom(string scene, EditOp op)
+        {
+            var f = ReadEditsFile();
+            if (!f.rooms.TryGetValue(scene, out var room) || room == null) f.rooms[scene] = room = new RoomEdits();
+            int k = 1;
+            while (room.edits.Any(o => o.id == "g" + k)) k++;
+            op.id ??= "g" + k;
+            op.time = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            op.summary = Summary(op);
+            room.edits.Add(op);
+            string path = Paths.EditsFile;
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.WriteAllText(path, JsonSerializer.Serialize(f, Json.Write));
         }
 
         private static EditsFile ReadEditsFile()
@@ -163,6 +187,9 @@ namespace HallownestEditor
                     return "moved " + string.Join(", ", parts);
                 case "delete": return "deleted";
                 case "clone": return $"cloned as @{op.id} at ({F(op.x)}, {F(op.y)})";
+                case "split": return $"hitbox #{op.index} split at point {op.at}";
+                case "carve": return $"tunnel carved {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}";
+                case "gate": return $"transition '{op.name}' to {op.target} : {op.entry}";
                 case "collider": return op.shape == "polygon" ? $"hitbox #{op.index} converted to polygon" : $"hitbox #{op.index} edited ({op.points?.Length ?? 0} points)";
                 default: return op.op;
             }
@@ -183,12 +210,14 @@ namespace HallownestEditor
             Nodes = BaseNodes.ToList();
             foreach (var n in Nodes) { n.ResetState(); n.Children.Clear(); n.Parent = null; }
             Index();
+            CarveRects.Clear();
             foreach (var op in Ops)
             {
                 op.Problem = null;
                 try { ApplyOp(op); }
                 catch (Exception e) { op.Problem = e.Message; }
             }
+            ComputeCarves();
             Changed?.Invoke();
         }
 
@@ -264,9 +293,141 @@ namespace HallownestEditor
                     n.ColliderOverride[op.index] = op.points.Select(p => inv.Transform(new Point(p[0], p[1]))).ToArray();
                     break;
                 }
+                case "split":
+                {
+                    var n = Find(op.path) ?? throw new Exception("object not found");
+                    if (op.index < 0 || op.index >= n.colliders.Count) throw new Exception("no such hitbox");
+                    if (n.ColliderKind(op.index) != "EdgeCollider2D") throw new Exception("only line hitboxes can be split");
+                    var pts = n.ColliderPoints(op.index);
+                    if (op.at <= 0 || op.at >= pts.Length - 1) throw new Exception("can't split at an end");
+                    var inv = n.Delta; inv.Invert();
+                    var c = n.colliders[op.index];
+                    n.ColliderOverride[op.index] = pts.Take(op.at + 1).Select(inv.Transform).ToArray();
+                    n.colliders.Add(new Col
+                    {
+                        index = n.colliders.Count, kind = "EdgeCollider2D", layer = c.layer, trigger = c.trigger, enabled = c.enabled, closed = false,
+                        points = pts.Skip(op.at).Select(inv.Transform).Select(p => new[] { (float)p.X, (float)p.Y }).ToArray(),
+                    });
+                    break;
+                }
+                case "carve":
+                    CarveRects.Add(new Rect(new Point(op.x0 ?? 0, op.y0 ?? 0), new Point(op.x1 ?? 0, op.y1 ?? 0)));
+                    break;
+                case "gate":
+                {
+                    var r = new Rect(new Point(op.x0 ?? 0, op.y0 ?? 0), new Point(op.x1 ?? 0, op.y1 ?? 0));
+                    var g = new Node
+                    {
+                        path = "@" + op.id, name = op.name, layer = "TransitionGates", active = true, activeSelf = true,
+                        pos = new[] { (float)(r.X + r.Width / 2), (float)(r.Y + r.Height / 2), 0f }, scale = new[] { 1f, 1f }, localScale = new[] { 1f, 1f },
+                        components = new List<string> { "TransitionPoint", "BoxCollider2D" }, tags = new List<string> { "transition", "trigger", "modded" },
+                        gate = new GateInfo { targetScene = op.target, entryPoint = op.entry },
+                        colliders = new List<Col> { new() { kind = "BoxCollider2D", layer = "TransitionGates", trigger = true, enabled = true, closed = true,
+                            points = new[] { new[] { (float)r.Left, (float)r.Top }, new[] { (float)r.Right, (float)r.Top }, new[] { (float)r.Right, (float)r.Bottom }, new[] { (float)r.Left, (float)r.Bottom } } } },
+                        CloneId = op.id, Order = int.MaxValue,
+                    };
+                    g.BaseColliders = g.colliders.ToList();
+                    g.ResetState();
+                    Nodes.Add(g); ByPath[g.path] = g; Roots.Add(g);
+                    break;
+                }
                 default:
                     throw new Exception("unknown op " + op.op);
             }
+        }
+
+        // ---------- carving (same rules as the mod's EditorEdits.ApplyCarves) ----------
+
+        private void ComputeCarves()
+        {
+            CutPieces.Clear();
+            CarveWalls.Clear();
+            if (CarveRects.Count == 0) return;
+            bool In(Point p) => CarveRects.Any(r => p.X > r.Left && p.X < r.Right && p.Y > r.Top && p.Y < r.Bottom);
+
+            foreach (var n in Nodes)
+            {
+                if (n.Deleted || !n.IsVisibleInGame) continue;
+                for (int i = 0; i < n.colliders.Count; i++)
+                {
+                    var c = n.colliders[i];
+                    string kind = n.ColliderKind(i);
+                    if (c.trigger || !c.enabled || c.layer != "Terrain" || kind is not ("EdgeCollider2D" or "PolygonCollider2D")) continue;
+                    var pts = n.ColliderPoints(i);
+                    bool closed = n.ColliderClosed(i);
+                    var chains = new List<List<Point>>();
+                    bool touched = false;
+                    int segs = closed ? pts.Length : pts.Length - 1;
+                    for (int k = 0; k < segs; k++)
+                    {
+                        var pieces = new List<(Point, Point)> { (pts[k], pts[(k + 1) % pts.Length]) };
+                        foreach (var r in CarveRects) pieces = pieces.SelectMany(p => Cut(p.Item1, p.Item2, r)).ToList();
+                        if (pieces.Count != 1 || pieces[0].Item1 != pts[k] || pieces[0].Item2 != pts[(k + 1) % pts.Length]) touched = true;
+                        foreach (var (a, b) in pieces)
+                        {
+                            var last = chains.LastOrDefault();
+                            if (last != null && (last[^1] - a).LengthSquared < 1e-8) last.Add(b);
+                            else chains.Add(new List<Point> { a, b });
+                        }
+                    }
+                    if (touched) CutPieces[(n, i)] = chains.Where(ch => ch.Count >= 2).Select(ch => ch.ToArray()).ToList();
+                }
+            }
+
+            var carved = new HashSet<(int, int)>();
+            foreach (var r in CarveRects)
+                for (int x = (int)Math.Floor(r.Left); x < (int)Math.Ceiling(r.Right); x++)
+                    for (int y = (int)Math.Floor(r.Top); y < (int)Math.Ceiling(r.Bottom); y++)
+                        if (In(new Point(x + 0.5, y + 0.5))) carved.Add((x, y));
+            bool Rock((int, int) c) => Solid.Contains(c) && !carved.Contains(c);
+            var horiz = new HashSet<(int y, int x)>(); var vert = new HashSet<(int x, int y)>();
+            foreach (var (x, y) in carved)
+            {
+                if (Rock((x, y + 1))) horiz.Add((y + 1, x));
+                if (Rock((x, y - 1))) horiz.Add((y, x));
+                if (Rock((x - 1, y))) vert.Add((x, y));
+                if (Rock((x + 1, y))) vert.Add((x + 1, y));
+            }
+            foreach (var g in horiz.GroupBy(h => h.y))
+                foreach (var (a, b) in Runs(g.Select(h => h.x))) CarveWalls.Add(new[] { new Point(a, g.Key), new Point(b + 1, g.Key) });
+            foreach (var g in vert.GroupBy(v => v.x))
+                foreach (var (a, b) in Runs(g.Select(v => v.y))) CarveWalls.Add(new[] { new Point(g.Key, a), new Point(g.Key, b + 1) });
+        }
+
+        public bool IsCarved(Point p) => CarveRects.Any(r => p.X > r.Left && p.X < r.Right && p.Y > r.Top && p.Y < r.Bottom);
+
+        private static IEnumerable<(int, int)> Runs(IEnumerable<int> values)
+        {
+            var xs = values.Distinct().OrderBy(x => x).ToList();
+            if (xs.Count == 0) yield break;
+            int start = xs[0], prev = xs[0];
+            foreach (var x in xs.Skip(1))
+            {
+                if (x == prev + 1) { prev = x; continue; }
+                yield return (start, prev);
+                start = prev = x;
+            }
+            yield return (start, prev);
+        }
+
+        private static List<(Point, Point)> Cut(Point a, Point b, Rect r)
+        {
+            double lo = 0, hi = 1;
+            Vector d = b - a;
+            bool Clip(double p, double q)
+            {
+                if (Math.Abs(p) < 1e-9) return q >= -1e-5;
+                double t = q / p;
+                if (p < 0) { if (t > hi) return false; if (t > lo) lo = t; }
+                else { if (t < lo) return false; if (t < hi) hi = t; }
+                return true;
+            }
+            bool inside = Clip(-d.X, a.X - r.Left) && Clip(d.X, r.Right - a.X) && Clip(-d.Y, a.Y - r.Top) && Clip(d.Y, r.Bottom - a.Y);
+            if (!inside || hi - lo < 1e-5) return new List<(Point, Point)> { (a, b) };
+            var result = new List<(Point, Point)>();
+            if (lo > 1e-5) result.Add((a, a + d * lo));
+            if (hi < 1 - 1e-5) result.Add((a + d * hi, b));
+            return result;
         }
 
         public IEnumerable<Node> Subtree(Node n)

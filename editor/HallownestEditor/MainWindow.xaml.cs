@@ -24,6 +24,8 @@ namespace HallownestEditor
             Map.CursorMoved += p => CursorText.Text = $"x {p.X:0.00}   y {p.Y:0.00}   zoom {Map.Zoom:0.#} px/unit";
             Map.OpsRequested += AddOps;
             Map.Hint += h => StatusText.Text = h;
+            Map.RectDrawn += OnRectDrawn;
+            Map.NeighborOpened += s => { if (ConfirmLeave()) SceneBox.SelectedItem = s; };
             PreviewKeyDown += OnKeys;
             Loaded += (_, _) =>
             {
@@ -63,6 +65,7 @@ namespace HallownestEditor
                 BuildLayers();
                 BuildTags();
                 OnDocChanged();
+                LoadNeighbors();
                 Dispatcher.BeginInvoke(new Action(Map.FitRoom), System.Windows.Threading.DispatcherPriority.Loaded);
                 StatusText.Text = $"{scene}: {doc.Nodes.Count} objects, exported {doc.Scene.exportedAt}";
                 ShowProps(null);
@@ -310,6 +313,7 @@ namespace HallownestEditor
             Map.ShowHitboxes = HitboxBox.IsChecked == true;
             Map.ShowTriggers = TriggerBox.IsChecked == true;
             Map.ShowGrid = GridBox.IsChecked == true;
+            if (NeighborBox.IsChecked == true) LoadNeighbors(); else Map.NeighborRooms = new List<Neighbor>();
             Map.InvalidateVisual();
         }
 
@@ -563,13 +567,143 @@ namespace HallownestEditor
             else if (!ctrl && e.Key == Key.H && n != null) { ToggleSelected(hide: true); e.Handled = true; }
             else if (!ctrl && e.Key == Key.L && n != null) { ToggleSelected(hide: false); e.Handled = true; }
             else if (ctrl && e.Key == Key.A && doc != null) { Map.SetSelection(doc.Nodes.Where(x => Map.Shown(x) && !Map.IsLocked(x) && (x.renderer?.image != null || x.colliders.Count > 0))); e.Handled = true; }
-            else if (e.Key == Key.Escape) { Map.SetSelection(Array.Empty<Node>()); e.Handled = true; }
+            else if (e.Key == Key.Escape) { SetTool(MapView.Tool.Select); Map.SetSelection(Array.Empty<Node>()); e.Handled = true; }
+            else if (!ctrl && e.Key == Key.C) { SetTool(Map.Mode == MapView.Tool.Carve ? MapView.Tool.Select : MapView.Tool.Carve); e.Handled = true; }
+            else if (!ctrl && e.Key == Key.T) { SetTool(Map.Mode == MapView.Tool.Gate ? MapView.Tool.Select : MapView.Tool.Gate); e.Handled = true; }
+            else if (!ctrl && e.Key == Key.S && n != null) { SplitAtHover(); e.Handled = true; }
             else if (n != null && e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
             {
                 double s = shift ? 1 : 0.1;
                 MoveSelectedBy(e.Key switch { Key.Left => new Vector(-s, 0), Key.Right => new Vector(s, 0), Key.Up => new Vector(0, s), _ => new Vector(0, -s) }, "nudge");
                 e.Handled = true;
             }
+        }
+
+        // ---------- tools: carve, transition, split ----------
+
+        private void Tool_Click(object sender, RoutedEventArgs e) =>
+            SetTool(sender == CarveTool ? MapView.Tool.Carve : sender == GateTool ? MapView.Tool.Gate : MapView.Tool.Select);
+
+        private void SetTool(MapView.Tool t)
+        {
+            Map.Mode = t;
+            SelectTool.IsChecked = t == MapView.Tool.Select;
+            CarveTool.IsChecked = t == MapView.Tool.Carve;
+            GateTool.IsChecked = t == MapView.Tool.Gate;
+            Map.Cursor = t == MapView.Tool.Select ? null : Cursors.Cross;
+            StatusText.Text = t switch
+            {
+                MapView.Tool.Carve => "Carve: drag a rectangle through the rock (snaps to whole tiles). Esc to stop.",
+                MapView.Tool.Gate => "Transition: drag a rectangle where the Knight should leave the room. Esc to stop.",
+                _ => "",
+            };
+        }
+
+        private void OnRectDrawn(MapView.Tool tool, Rect r)
+        {
+            if (tool == MapView.Tool.Carve)
+                AddOp(new EditOp { op = "carve", x0 = (float)r.Left, y0 = (float)r.Top, x1 = (float)r.Right, y1 = (float)r.Bottom });
+            else if (tool == MapView.Tool.Gate)
+                ShowGateDialog(r);
+        }
+
+        private void SplitAtHover()
+        {
+            var n = Map.Selected;
+            if (n == null || Map.HoverVertex() is not (int i, int k)) { StatusText.Text = "Split: hold the mouse over a point of the selected object's line hitbox and press S."; return; }
+            if (n.ColliderKind(i) != "EdgeCollider2D") { StatusText.Text = "Only line hitboxes can be split (this one is a " + n.ColliderKind(i).Replace("Collider2D", "").ToLower() + ")."; return; }
+            if (k == 0 || k == n.ColliderPoints(i).Length - 1) { StatusText.Text = "That's an end point - pick a point in the middle of the line."; return; }
+            AddOp(new EditOp { op = "split", path = n.path, index = i, at = k });
+        }
+
+        // New transition: name, where it leads, and optionally the matching gate in that room.
+        private void ShowGateDialog(Rect r)
+        {
+            var size = doc.Scene.sceneSize ?? new float[] { 0, 0 };
+            double cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2;
+            var dist = new (string side, double d)[] { ("left", cx), ("right", size[0] - cx), ("bot", cy), ("top", size[1] - cy) };
+            string side = dist.OrderBy(d => d.d).First().side;
+            string NextName(IEnumerable<string> taken, string s) { int k = 1; while (taken.Contains(s + k)) k++; return s + k; }
+            var takenHere = doc.Nodes.Where(x => x.gate != null).Select(x => x.name).ToList();
+            var nb = Map.NeighborRooms.FirstOrDefault(x => x.Bounds.IntersectsWith(r) || x.Bounds.Contains(new Point(cx, cy)));
+            string opposite = side switch { "left" => "right", "right" => "left", "top" => "bot", _ => "top" };
+
+            var win = new Window { Title = "New transition", Width = 470, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = new SolidColorBrush(Color.FromRgb(35, 38, 58)), ResizeMode = ResizeMode.NoResize };
+            var panel = new StackPanel { Margin = new Thickness(12) };
+            TextBlock L(string t) => new() { Text = t, Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 8, 0, 2) };
+            var name = new TextBox { Text = NextName(takenHere, side) };
+            var target = new ComboBox { IsEditable = true, ItemsSource = Paths.ExportedScenes.Where(s => s != doc.SceneName).ToList(), Text = nb?.Scene ?? "" };
+            var entry = new ComboBox { IsEditable = true };
+            var pair = new CheckBox { Foreground = Brushes.Gainsboro, IsChecked = true, Margin = new Thickness(0, 10, 0, 0) };
+            void RefreshTarget()
+            {
+                var data = Neighbors.Load(target.Text);
+                var gates = data?.objects.Where(o => o.gate != null).Select(o => o.name).ToList() ?? new List<string>();
+                string fresh = NextName(gates, opposite);
+                entry.ItemsSource = new[] { fresh }.Concat(gates).ToList();
+                entry.Text = fresh;
+                var nbr = Map.NeighborRooms.FirstOrDefault(x => x.Scene == target.Text);
+                pair.IsEnabled = nbr != null;
+                pair.Content = nbr != null
+                    ? $"Also create '{fresh}' in {target.Text} at the matching spot, leading back here\n(placed using the room shown next to this one; you can move it there)"
+                    : "Also create the arrival gate (only for a room shown next to this one)";
+                if (nbr == null) pair.IsChecked = false;
+            }
+            target.SelectionChanged += (_, _) => Dispatcher.BeginInvoke(new Action(RefreshTarget));
+            target.LostFocus += (_, _) => RefreshTarget();
+            RefreshTarget();
+            panel.Children.Add(new TextBlock { Text = $"Rectangle {r.Left:0.#}, {r.Top:0.#}  to  {r.Right:0.#}, {r.Bottom:0.#}", Foreground = Brushes.Gray });
+            panel.Children.Add(L("Name in this room (its side - left / right / top / bot - sets how the Knight arrives here):")); panel.Children.Add(name);
+            panel.Children.Add(L("Leads to room:")); panel.Children.Add(target);
+            panel.Children.Add(L("Arrives at gate there:")); panel.Children.Add(entry);
+            panel.Children.Add(pair);
+            var ok = new Button { Content = "Create", IsDefault = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+            ok.Click += (_, _) => win.DialogResult = true;
+            panel.Children.Add(ok);
+            win.Content = panel;
+            if (win.ShowDialog() != true) return;
+
+            string id = "g1";
+            for (int k = 1; doc.Ops.Any(o => o.id == "g" + k); k++) id = "g" + (k + 1);
+            AddOp(new EditOp { op = "gate", id = id, name = name.Text.Trim(), x0 = (float)r.Left, y0 = (float)r.Top, x1 = (float)r.Right, y1 = (float)r.Bottom, target = target.Text.Trim(), entry = entry.Text.Trim() });
+
+            var there = Map.NeighborRooms.FirstOrDefault(x => x.Scene == target.Text.Trim());
+            if (pair.IsChecked == true && there != null)
+            {
+                var o = there.Offset;
+                var back = new EditOp
+                {
+                    op = "gate", name = entry.Text.Trim(), target = doc.SceneName, entry = name.Text.Trim(),
+                    x0 = (float)(r.Left - o.X), y0 = (float)(r.Top - o.Y), x1 = (float)(r.Right - o.X), y1 = (float)(r.Bottom - o.Y),
+                };
+                Document.AddOpToRoom(there.Scene, back);
+                StatusText.Text = $"Transition {name.Text} → {there.Scene}:{entry.Text} added (unsaved here); the arrival gate was saved into {there.Scene}'s edits - double-click {there.Scene} to adjust it.";
+            }
+        }
+
+        // ---------- connected rooms ----------
+
+        private async void LoadNeighbors()
+        {
+            if (doc == null || NeighborBox.IsChecked != true) { Map.NeighborRooms = new List<Neighbor>(); return; }
+            var list = Neighbors.Find(doc);
+            Map.NeighborRooms = list;
+            Map.InvalidateVisual();
+            foreach (var nb in list)
+            {
+                try { nb.Image = await Neighbors.FlatImage(nb.Scene); }
+                catch { }
+                Map.InvalidateVisual();
+            }
+        }
+
+        private bool ConfirmLeave()
+        {
+            if (doc == null || !doc.Ops.Any(o => !o.Saved)) return true;
+            var r = MessageBox.Show($"Save the edits of {doc.SceneName} before switching rooms?", "Switch room", MessageBoxButton.YesNoCancel);
+            if (r == MessageBoxResult.Cancel) return false;
+            if (r == MessageBoxResult.Yes) doc.Save();
+            return true;
         }
 
         private void Undo_Click(object sender, RoutedEventArgs e) => doc?.Undo();

@@ -25,6 +25,14 @@ namespace HallownestEditor
                 Shutdown(code);
                 return;
             }
+            if (a.Length >= 3 && a[0] == "--flat")
+            {
+                int code = 0;
+                try { Neighbors.RenderFlat(a[1], a[2]); }
+                catch (Exception ex) { File.WriteAllText(a[2] + ".error.txt", ex.ToString()); code = 1; }
+                Shutdown(code);
+                return;
+            }
             if (a.Length >= 3 && a[0] == "--selftest")
             {
                 SelfTestPng = a[2] + ".png";
@@ -36,6 +44,13 @@ namespace HallownestEditor
         }
 
         private static string SelfTestPng;
+        private static Point? CarveSpot;
+
+        private static void LoadNeighborsSync(MapView map, Document doc)
+        {
+            map.NeighborRooms = Neighbors.Find(doc);
+            foreach (var nb in map.NeighborRooms) nb.Image = Neighbors.FlatImage(nb.Scene).GetAwaiter().GetResult();
+        }
 
         // Undo/redo of grouped actions and hitbox point editing, without saving anything.
         private static string SelfTest(string scene)
@@ -90,6 +105,45 @@ namespace HallownestEditor
             doc.Undo(); doc.Undo(); doc.Undo();
             plat = doc.Find(plat.path);
             log.AppendLine($"undo x3 {plat.ColliderKind(0)}" + (plat.ColliderKind(0) == "BoxCollider2D" ? "   OK (back to the box)" : "   WRONG"));
+
+            // carve a tunnel into solid rock near the exit to Dirtmouth, add a transition at its end, split a line
+            (int, int)? spot = null;
+            for (int y = 60; y >= 40 && spot == null; y--)
+                for (int x = 185; x >= 160 && spot == null; x--)
+                    if (Enumerable.Range(0, 8).All(dx => Enumerable.Range(0, 3).All(dy => doc.Solid.Contains((x + dx, y + dy))))) spot = (x, y);
+            if (spot is (int sx, int sy))
+            {
+                int wallsBefore = doc.CarveWalls.Count;
+                doc.AddOp(new EditOp { op = "carve", x0 = sx, y0 = sy, x1 = sx + 8, y1 = sy + 3 });
+                log.AppendLine($"carve   at ({sx},{sy}) 8x3: {doc.CutPieces.Count} hitboxes cut, {doc.CarveWalls.Count} new wall pieces" + (doc.CarveWalls.Count > 0 ? "   OK" : "   WRONG (no walls)"));
+                doc.AddOp(new EditOp { op = "gate", id = "g1", name = "right2", x0 = sx + 7, y0 = sy, x1 = sx + 8, y1 = sy + 3, target = "Town", entry = "left2" });
+                var gate = doc.Find("@g1");
+                log.AppendLine($"gate    {gate?.name} -> {gate?.gate?.targetScene}:{gate?.gate?.entryPoint}" + (gate != null ? "   OK" : "   WRONG"));
+                CarveSpot = new Point(sx + 4, sy + 1.5);
+            }
+            else log.AppendLine("carve   no 8x3 solid block found near the exit - skipped");
+            var line = doc.Nodes.FirstOrDefault(n => n.colliders.Count > 0 && n.ColliderKind(0) == "EdgeCollider2D" && n.ColliderPoints(0).Length > 4 && n.colliders[0].layer == "Terrain");
+            if (line != null)
+            {
+                int before = line.colliders.Count, len = line.ColliderPoints(0).Length;
+                doc.AddOp(new EditOp { op = "split", path = line.path, index = 0, at = 2 });
+                line = doc.Find(line.path);
+                log.AppendLine($"split   {line.path} #0 ({len} points) -> {line.ColliderPoints(0).Length} + {line.ColliderPoints(line.colliders.Count - 1).Length} points" +
+                               (line.colliders.Count == before + 1 && line.ColliderPoints(0).Length == 3 ? "   OK" : "   WRONG"));
+                doc.Undo();
+            }
+
+            if (CarveSpot is Point cs)
+            {
+                var m2 = new MapView { Doc = doc, ShowHitboxes = true, ShowTriggers = true, Width = 1600, Height = 900 };
+                m2.Images.Synchronous = true;
+                m2.RenderTo(1600, 900); m2.Refresh();
+                LoadNeighborsSync(m2, doc);
+                m2.LookAt(new Point(cs.X + 6, cs.Y), 30); m2.RenderTo(1600, 900);
+                var enc2 = new PngBitmapEncoder(); enc2.Frames.Add(BitmapFrame.Create(m2.RenderTo(1600, 900)));
+                using var f2 = File.Create(SelfTestPng.Replace(".png", "_carve.png"));
+                enc2.Save(f2);
+            }
             return log.ToString();
         }
 
@@ -108,6 +162,7 @@ namespace HallownestEditor
             map.Width = w; map.Height = h;
             map.RenderTo(w, h);
             map.Refresh();
+            if (a.Contains("--neighbors")) LoadNeighborsSync(map, doc);
             int vi = Array.IndexOf(a, "--view");
             if (vi > 0) map.LookAt(new Point(F(a[vi + 1]), F(a[vi + 2])), F(a[vi + 3]));
             else map.FitRoom();

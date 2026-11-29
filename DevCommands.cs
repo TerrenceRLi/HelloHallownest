@@ -293,9 +293,12 @@ namespace HelloHallownest
                         });
                         return new { ok = true, going = a[1] };
 
-                    case "editortest":   // editortest FILE - apply a test edits file (not the user's), report, switch back
+                    case "editortest":   // editortest FILE [PATH] [keep] | editortest off - test edits file instead of the user's
                     {
+                        if (a[1] == "off") { EditorEdits.OverridePath = null; return new { ok = true, report = Layout.Apply(scene, Log) }; }
                         EditorEdits.OverridePath = a[1];
+                        if (a.Contains("keep"))
+                            return new { ok = true, kept = true, report = Layout.Apply(scene, Log) };   // stays on across rooms until "editortest off"
                         string report = Layout.Apply(scene, Log);
                         var probe = a.Count > 2 ? SceneQuery.Find(scene, a[2]) : null;
                         var cols = probe != null ? probe.GetComponents<Collider2D>().Select(c => new { kind = c.GetType().Name, c.enabled, points = SceneQuery.WorldPoints(c).Select(p => new[] { SceneQuery.R(p.x), SceneQuery.R(p.y) }) }).ToList() : null;
