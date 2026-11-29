@@ -3,6 +3,9 @@ name: hollow-knight-modding
 description: Build, debug and visually verify Hollow Knight mods (C# / Modding API / Lumafly) - project setup, hooks, settings and menus, preloading and cloning game objects, doors and room transitions, terrain and scenery edits, rendering fixes, and the in-game dev loop (bridge commands, photo tour, survey screenshots). Use this whenever the user wants to change Hollow Knight in any way - new features, enemies, platforms, rooms, secrets, chests, camera or visuals - or asks why the modded game crashes, looks wrong, or a mod doesn't load, even if they don't say "mod" or "skill".
 ---
 
+> **Working on the HelloHallownest project?** First read `C:\Users\ma\source\repos\HelloHallownest\HANDOFF.md` (state, the user's rules, how to test), and add your entry to its Work log when you finish.
+
+
 # Hollow Knight modding
 
 Knowledge from building the HelloHallownest mod (`C:\Users\ma\source\repos\HelloHallownest`, the

@@ -1,0 +1,131 @@
+# HelloHallownest: handoff for other agents
+
+You are picking up a Hollow Knight modding project, plus a room editor app, from another agent (Claude).
+Read this whole file before doing anything. **When you finish a piece of work, add an entry to the
+"Work log" at the bottom.** That's how the next agent, and Claude later, learns what you did.
+
+## 1. What's here
+
+- Repo: `C:\Users\ma\source\repos\HelloHallownest`
+  - In WSL it's `/mnt/c/Users/ma/source/repos/HelloHallownest`.
+  - It is local git only.
+- Game: Hollow Knight **1.5.78** (Steam beta branch `1.5.78.11833`), Modding API v77, installed via Lumafly.
+  - Do not switch the Steam branch: the default 1.5.12620 build crashes with this API.
+- Agent skill with all the know-how: `skill/hollow-knight-modding/SKILL.md` and its `references/`.
+  Read it, especially `references/dev-loop.md`.
+  - Codex and Antigravity read synced copies in the game folder (`.codex/skills/`, `.agents/skills/`).
+  - Only edit the repo copy, then run `tools/sync-skill.sh`.
+- `README.md` documents every feature, the dev bridge commands and the editor.
+
+### Mod features (C#, net472)
+| File | What it does |
+|---|---|
+| `HiddenCave.cs`, `CaveCamera.cs` | King's Pass: breakable wall → hidden cave with a chest |
+| `SecretTunnel.cs` | King's Pass: hidden dark tunnel to the Fury chest room (two hidden breakable walls, shades, Deepnest darkness, drips) |
+| `TownTunnel.cs` | Dirtmouth: the user's carved tunnel at the bottom left. Real breakable plank from King's Pass's "Break Floor 1", placed where the user's copied pieces are. Shade covers the tunnel unless the Knight is inside |
+| `EditorEdits.cs` | Applies `editor-edits.json` (made by the editor app): move/delete/clone (also from other rooms)/hitbox/split/carve/gate ops |
+| `Layout.cs` + `layout.json` | Older data-driven edits; `Layout.Apply` also applies the editor edits |
+| `DevBridge.cs`, `DevCommands.cs`, `DevExport.cs`, `DevPhotoTour.cs`, `DevSafety.cs` | Dev tools: commands from files, screenshots, room export for the editor, no saving during dev sessions |
+
+### Room editor app (WPF, .NET 9): `editor/HallownestEditor/`
+- Published exe: `editor/dist/HallownestEditor.exe`.
+- Reads exported rooms from `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\HelloHallownest_export\<Scene>\`.
+- Writes `editor-edits.json` at the repo root; the mod applies it.
+- Self-checks with no window:
+  - `HallownestEditor.exe --selftest Tutorial_01 OUT.txt` (all lines must say OK)
+  - `--snapshot SCENE OUT.png [--hitboxes --neighbors --view CX CY ZOOM --size W H]`
+- Exported so far:
+  - Tutorial_01 (King's Pass, exported "fresh", i.e. as in a new game)
+  - Town (Dirtmouth)
+  - 40 Crossroads rooms
+
+## 2. Rules (the user set these; don't break them)
+
+1. **Never push, and never create a git remote.** Commit locally only. Don't commit `editor-edits.json`:
+   it's the user's own work, stage with `git add -A -- . ':!editor-edits.json'`. End commit messages
+   with your own attribution line.
+2. **Never modify the user's `editor-edits.json`, and never use it for tests.** For tests, use the bridge
+   command `editortest FILE`, which applies another file, then `editortest off`.
+3. **Never leave the game running idle.** Start it, do the work, and stop it in the same command
+   (`tools/hk-start.sh … ; tools/hk.sh … ; tools/hk-stop.sh`). Twice the user found it "frozen" and had to quit it.
+4. **Never touch the save files** (`user1.dat` etc.). Dev sessions turn saving off (DevSafety). The
+   "export fresh" mode only changes in-memory state. You can check the save's sha256 is unchanged.
+5. **Check your visual work yourself**: run the game, take screenshots (`tools/hk.sh "shot NAME"`,
+   `tools/photo-tour.sh`, `tools/hk-survey.sh`), look at them, and iterate. Report to the user only when it's done.
+6. **Check Lumafly's mod catalog first** (`%APPDATA%\HKModInstaller\Modlinks.xml`) and install useful
+   mods without asking: `Lumafly.exe "scarab://download/<Mod>"`, Lumafly is on the user's Desktop.
+7. **Before publishing the editor exe**, make sure it isn't open (`tasklist.exe /FI "IMAGENAME eq HallownestEditor.exe"`).
+   If it is open, ask the user to close it.
+8. Edit `HelloHallownest.GlobalSettings.json` only while the game is closed (the hk-* scripts handle it).
+9. The user's ~75 other mods sit in `Mods\Disabled\` on purpose. Leave them there.
+
+## 3. How to work
+
+```bash
+cd /mnt/c/Users/ma/source/repos/HelloHallownest
+# build the mod (Windows dotnet; there's no dotnet in WSL). The build copies the DLL into the game's Mods folder
+"/mnt/c/Program Files/dotnet/dotnet.exe" build -nologo
+# start the game with the dev bridge, run commands, stop it (all in one go)
+HITBOXES=0 tools/hk-start.sh; tools/hk.sh "goto Town left2"; tools/hk.sh "shot test1"; tools/hk-stop.sh
+#   screenshots: %LOCALAPPDATA%Low\Team Cherry\Hollow Knight\HelloHallownest_bridge\*.png
+#   log:         ...\Hollow Knight\ModLog.txt
+#   commands:    tools/hk.sh help   (tp X Y, state, inspect PATH, box X0 Y0 X1 Y1, look X Y ZOOM,
+#                tunnel break left|right, townplank break|state, export [fresh], editortest FILE, ...)
+# editor: build, check, publish
+cd editor/HallownestEditor
+"/mnt/c/Program Files/dotnet/dotnet.exe" build -nologo -c Release
+./bin/Release/net9.0-windows/HallownestEditor.exe --selftest Tutorial_01 "$(wslpath -w ../snap)\\selftest.txt"
+"/mnt/c/Program Files/dotnet/dotnet.exe" publish -nologo -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o ../dist
+# export a whole area for the editor (game runs unattended for a while; FRESH=1 = as in a new game)
+tools/export-area.sh PREFIX START_SCENE GATE
+```
+
+Pitfalls that cost time before (more in the skill's references):
+- **Camera:** it's a perspective camera. Overlays go at z≈0, or they drift with parallax.
+  - Over everything: a `Sprites/Default` material with renderQueue 5000.
+  - Behind the foreground: a normal material at a chosen z (TownTunnel uses z −2).
+- **Preloaded objects** can come with children switched off. Activate the pieces you need
+  (TownTunnel had to do this for the plank).
+- **Stacked half-transparent black panels** show grid seams. Use one generated texture plus panels
+  that abut it, not overlap it.
+- **`SceneManager`:** the game has its own class by that name. Write `UnityEngine.SceneManagement.SceneManager` in full.
+
+## 4. Where things stand (2026-11-29)
+
+Latest commit: `c0bee73 Dirtmouth tunnel: breakable plank and shade`.
+
+**Done and checked in game:**
+- the King's Pass cave and secret tunnel;
+- the editor's ops (including carve + gate King's Pass `right2` ↔ Dirtmouth `left2`);
+- the Dirtmouth plank and shade.
+  - The plank break was tested with the `townplank break` dev command, **not with a real nail hit**.
+
+**Open items / ideas** (only work on these if the user asks for them):
+- Check that the Dirtmouth plank breaks from real nail hits and down-slashes, and that it's reachable.
+  Its hit area is the vanilla polygon, mostly under the plank.
+- One of the user's decorations in the Dirtmouth shaft (a big blue rock at z −1.2) hides the Knight at
+  the bottom. Reported to the user; it's their art, so don't change it unless asked.
+- Copying objects from another room ("cross-room clone") hasn't been tested in game with a test edits file.
+  - Preloads read only the user's file at startup.
+- The world map in the editor overlaps some Crossroads rooms; the user can drag rooms (pins in
+  `HelloHallownest_export\map-pins.json`).
+- Exports are ~1 GB of images. Make export smaller (sprite-level dedupe) before exporting more areas.
+- Only King's Pass was exported "fresh". The user said Dirtmouth and the Crossroads don't need it.
+
+## 5. Work log (newest at the bottom; every agent adds an entry)
+
+Use this format:
+
+```
+### YYYY-MM-DD: <agent name/model>
+- Asked: <what the user asked, short quote>
+- Did: <changes, files, commit hashes>
+- Verified: <how: screenshots looked at, selftest results, in-game checks>; say what was NOT verified
+- Left open / notes for the next agent: <...>
+```
+
+### 2026-11-29: Claude (Opus 5.5)
+- Asked: rooms around a room on the map; reset King's Pass to new-game state; undo bug; breakable plank and shade for the Dirtmouth tunnel.
+- Did: `360cb9f` nearby rooms in the editor; `e8d5ae5` `export fresh`; `995ec13` one undo history for all actions; `c0bee73` `TownTunnel.cs`.
+- Verified: editor selftest 15/15 OK; screenshots of the Dirtmouth tunnel from outside, on the plank, after breaking, and inside; save file sha256 unchanged.
+- Left open: see section 4.
