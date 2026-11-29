@@ -356,3 +356,12 @@ Use this format:
   - Packed art uses Sprites/Default instead of the original materials (looked the same in the test).
   - Rooms with lots of art will be large (uncompressed textures).
 
+### 2026-11-29: Claude (Opus 5.5)
+- Asked: why the new room isn't shown among the rooms around Dirtmouth, and what happens to the host room (host-room version vs real room).
+- Found: the user made `Crossroads_1a_custum` (40×80, host Crossroads_03, built as a real room with no copies packed). It *was* listed next to the well, but its flat picture was empty: flat pictures render with overlays off, and rock (`solid`) was only drawn as an overlay.
+- Did:
+  - Rock is now always drawn (it's part of the room's look); other items stay overlays.
+  - Real rooms copy the `_SceneManager` (music, ambience) of their own host (preloaded per custom room) instead of always Crossroads_07.
+- Verified: snapshot of Dirtmouth with neighbours shows the room's walls, shaft and ledges. In game, with a copy of the user's file, the room loads by its own name with "scene settings of Crossroads_03". User edits/save unchanged.
+- Answered (no code): the host room itself is never changed; host-room side effects; a real room no longer uses the host except as a fallback and for its scene settings.
+

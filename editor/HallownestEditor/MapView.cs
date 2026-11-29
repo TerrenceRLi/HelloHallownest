@@ -554,8 +554,8 @@ namespace HallownestEditor
                 }
             }
 
-            if (ShowOverlays)
-                foreach (var f in Doc.Features.OrderBy(x => x.op == "solid" ? 0 : 1)) DrawFeature(dc, f);
+            // rock is part of the room's look (also in the flat pictures of neighbouring rooms); other items are overlays
+            foreach (var f in Doc.Features.Where(x => x.op == "solid" || ShowOverlays).OrderBy(x => x.op == "solid" ? 0 : 1)) DrawFeature(dc, f);
 
             if (mode2From is Point rf)
             {

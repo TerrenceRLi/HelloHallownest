@@ -30,8 +30,18 @@ namespace HelloHallownest
         // real gate (EditorEdits.MakeGate uses GateTemplate).
         private const string SceneManagerScene = "Crossroads_07", SceneManagerPath = "_SceneManager";
         private const string GateScene = "Crossroads_01", GatePath = "_Transition Gates/top2";   // a plain gate (top1's trigger starts off, switched on by a "Delay Collider" FSM)
-        public static IEnumerable<(string, string)> PreloadNames => new[] { (SceneManagerScene, SceneManagerPath), (GateScene, GatePath) };
+        // each new room's host lends its _SceneManager (music, ambience, map area) to the room when it's a real room
+        public static IEnumerable<(string, string)> PreloadNames
+        {
+            get
+            {
+                Load();
+                return new[] { (SceneManagerScene, SceneManagerPath), (GateScene, GatePath) }
+                    .Concat(defs.Values.Where(d => !string.IsNullOrEmpty(d.host)).Select(d => (d.host, SceneManagerPath))).Distinct().ToList();
+            }
+        }
         private static GameObject sceneManagerTemplate;
+        private static readonly Dictionary<string, GameObject> hostSceneManagers = new();
         public static GameObject GateTemplate { get; private set; }
         private static readonly HashSet<string> bundleScenes = new();
         public static bool CurrentIsBundle { get; private set; }   // the loaded scene is the built room itself (not its host)
@@ -39,6 +49,8 @@ namespace HelloHallownest
         public static void SetPreloaded(Dictionary<string, Dictionary<string, GameObject>> preloaded)
         {
             if (preloaded.TryGetValue(SceneManagerScene, out var a) && a.TryGetValue(SceneManagerPath, out var sm)) sceneManagerTemplate = sm;
+            foreach (var kv in preloaded)
+                if (kv.Value.TryGetValue(SceneManagerPath, out var hsm) && hsm != null) hostSceneManagers[kv.Key] = hsm;
             if (preloaded.TryGetValue(GateScene, out var b) && b.TryGetValue(GatePath, out var g)) GateTemplate = g;
         }
 
@@ -142,9 +154,12 @@ namespace HelloHallownest
                     }
                 }
                 RenderSettings.skybox = null;
-                if (!to.GetRootGameObjects().Any(r => r.GetComponent<SceneManager>() != null) && sceneManagerTemplate != null)
+                Load();
+                var template = defs.TryGetValue(to.name, out var rd) && rd.host != null && hostSceneManagers.TryGetValue(rd.host, out var h) ? h : sceneManagerTemplate;
+                if (!to.GetRootGameObjects().Any(r => r.GetComponent<SceneManager>() != null) && template != null)
                 {
-                    var sm = Object.Instantiate(sceneManagerTemplate);
+                    log?.Log($"Real room: {to.name} uses the scene settings (music, ambience) of {(template == sceneManagerTemplate ? SceneManagerScene : rd.host)}");
+                    var sm = Object.Instantiate(template);
                     sm.name = "_SceneManager";
                     sm.SetActive(true);
                 }
