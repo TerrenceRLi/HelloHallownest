@@ -18,7 +18,7 @@ namespace HelloHallownest
             "state | find X Y [R] | box X0 Y0 X1 Y1 [colliders|sprites] | inspect PATH | tp X Y | " +
             "clone PATH X Y [scale] [flip] | move PATH X Y [Z] | hide PATH | show PATH | disable PATH | enable PATH | " +
             "delete PATH | order PATH N | z PATH Z | layout reload | shot [NAME] | hitboxes 0|1|2 | invincible on|off | " +
-            "debug DEBUGMOD_FUNCTION | pd FIELD [VALUE] | look X Y [ZOOM] | look off | zoom Z | hud on|off | cave break|chest|state | tunnel break left|right | tunnel state | survey NAME X0 Y0 X1 Y1 [STEP] [ZOOM] | pos | keep | quit  ('here' = the Knight's X Y)";
+            "debug DEBUGMOD_FUNCTION | pd FIELD [VALUE] | look X Y [ZOOM] | look off | zoom Z | hud on|off | cave break|chest|state | tunnel break left|right | tunnel state | export | goto SCENE GATE | survey NAME X0 Y0 X1 Y1 [STEP] [ZOOM] | pos | keep | quit  ('here' = the Knight's X Y)";
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private static float F(string s) => float.Parse(s, Inv);
@@ -279,6 +279,23 @@ namespace HelloHallownest
                         if (sub == "chest") return new { ok = cave.OpenChest(), state = cave.DebugState };
                         return new { ok = true, state = cave.DebugState, chamberCenter = cave.ChamberCenter };
                     }
+
+                    case "goto":   // goto SCENE GATE - a normal room transition, e.g. "goto Tutorial_01 right1"
+                        GameManager.instance.BeginSceneTransition(new GameManager.SceneLoadInfo
+                        {
+                            SceneName = a[1],
+                            EntryGateName = a.Count > 2 ? a[2] : "left1",
+                            HeroLeaveDirection = GlobalEnums.GatePosition.unknown,
+                            EntryDelay = 0f,
+                            WaitForSceneTransitionCameraFade = true,
+                            Visualization = GameManager.SceneLoadVisualizations.Default,
+                            AlwaysUnloadUnusedAssets = false,
+                        });
+                        return new { ok = true, going = a[1] };
+
+                    case "export":   // current room -> HelloHallownest_export (for the room editor app)
+                        deferred = DevExport.Run(scene, Log, deferredResult);
+                        return null;
 
                     case "tunnel":   // secret tunnel: "tunnel break left|right" | "tunnel state"
                     {

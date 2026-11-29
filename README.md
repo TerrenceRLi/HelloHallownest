@@ -66,3 +66,24 @@ Close the game before building. Then launch the game and check
 API patterns, recipes, rendering fixes, the dev loop). This repo holds the main version; after editing
 it, run `tools/sync-skill.sh` to copy it into the game folder for Claude Code (`.claude/skills/`),
 Codex (`.codex/skills/`) and Antigravity (`.agents/skills/`).
+
+## Hallownest Room Editor (editor/)
+
+A Windows app to view and edit rooms outside the game: `editor/dist/HallownestEditor.exe`.
+
+- **Rooms come from the game:** with the dev bridge on, `tools/hk.sh "export"` (or the app's
+  *Re-export from game* button) saves the current room to
+  `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\HelloHallownest_export\<Scene>\scene.json`
+  plus one PNG per drawn object, captured with the game's own textures and shaders. `tools/hk.sh "goto
+  Tutorial_01 right1"` travels to a room first. Exports capture the room without the editor's edits.
+- **View:** zoom with the wheel, pan with right/middle drag, depth layers (far background ... near
+  foreground, tile-map rock) and tags (terrain, breakable, interactive, enemy, hazard, transition,
+  camera, darkness, secret-mask, pickup, platform, modded, ...) can be hidden or locked; hitboxes and
+  trigger zones as overlays.
+- **Edit:** select by clicking the art or a hitbox, drag to move (Shift snaps), arrows nudge, Del deletes,
+  Ctrl+D clones, drag the yellow points to reshape a hitbox, or type values in the properties panel.
+  Every change is listed in the change log (undo, remove entries); *Save to game* writes
+  `editor-edits.json` next to `layout.json`, and the mod applies it on entering the room (live with
+  the dev bridge on). *Reset room to game* removes all edits of the room.
+- `HallownestEditor.exe --snapshot SCENE OUT.png [--hitboxes] [--view CX CY ZOOM]` renders a room to a PNG.
+

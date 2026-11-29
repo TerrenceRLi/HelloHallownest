@@ -63,3 +63,15 @@ fingerprint (`sha256sum user1.dat`) before/after; the dev scripts restore settin
 - No PIL/ImageMagick/pip in WSL - build images in-game (`survey`) or with plain Python.
 - `sleep` in the foreground may be blocked by the harness; use `python3 -c "import time; time.sleep(n)"`
   inside a command, or run long scripts in the background and wait for completion.
+
+## Room editor app (editor/HallownestEditor, WPF .NET 9)
+
+- Export a room: `tools/hk.sh "goto SCENE GATE"` then `tools/hk.sh "export"` (TIMEOUT=400 for big rooms).
+  Per renderer, a spare-layer orthographic camera renders just that object to a PNG (works for
+  SpriteRenderer, tk2d and tile-map meshes alike); scene.json has unique paths (`name#k`), transforms,
+  tags, colliders (world points), FSMs. King's Pass: 4167 objects, 2851 images, ~150 MB.
+- The app overlays `editor-edits.json` ops (transform / delete / clone / collider, world coordinates) on
+  the export; the mod's `EditorEdits` applies the same ops in game (with layout.json, undone on re-apply).
+- Check rendering without clicking: `HallownestEditor.exe --snapshot SCENE OUT.png --hitboxes --view CX CY ZOOM`.
+- Decoded art is several GB per room: the app loads 256/1024/full levels on demand with a memory budget.
+

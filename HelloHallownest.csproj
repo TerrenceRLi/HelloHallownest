@@ -46,4 +46,9 @@
     <Copy SourceFiles="$(TargetPath);$(TargetDir)$(TargetName).pdb;layout.json" DestinationFolder="$(ModInstallDir)" />
     <Message Importance="high" Text="Installed $(TargetName) to $(ModInstallDir)" />
   </Target>
+  <ItemGroup>
+    <!-- The room editor app has its own project -->
+    <Compile Remove="editor/**" />
+    <None Remove="editor/**" />
+  </ItemGroup>
 </Project>

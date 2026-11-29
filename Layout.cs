@@ -91,12 +91,18 @@ namespace HelloHallownest
         public static GameObject GetSpawned(string id) => id != null && ById.TryGetValue(id, out var go) && go ? go : null;
 
         public static bool FileChanged =>
-            System.IO.File.Exists(FilePath) && System.IO.File.GetLastWriteTimeUtc(FilePath) != LastLoadedWrite;
+            (System.IO.File.Exists(FilePath) && System.IO.File.GetLastWriteTimeUtc(FilePath) != LastLoadedWrite) || EditorEdits.FileChanged;
 
         // Undo the previous apply, then apply the current room's entries. Returns a short report.
         public static string Apply(UScene scene, Modding.Loggable log)
         {
             Revert();
+            string report = ApplyLayout(scene, log);
+            return report + " | " + EditorEdits.Apply(scene, log);   // the room editor's edits, after layout.json
+        }
+
+        private static string ApplyLayout(UScene scene, Modding.Loggable log)
+        {
             if (!System.IO.File.Exists(FilePath)) return $"no layout file at {FilePath}";
 
             File data;
@@ -151,6 +157,7 @@ namespace HelloHallownest
 
         public static void Revert()
         {
+            EditorEdits.Revert();
             foreach (var go in Spawned) if (go) UnityEngine.Object.Destroy(go);
             foreach (var r in Hidden) if (r) r.enabled = true;
             foreach (var go in Disabled) if (go) go.SetActive(true);

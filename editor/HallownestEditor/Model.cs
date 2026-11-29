@@ -1,0 +1,177 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Windows;
+using System.Windows.Media;
+
+namespace HallownestEditor
+{
+    // ---------- Exported room (scene.json, written by the HelloHallownest mod's "export" command) ----------
+
+    public class SceneFile
+    {
+        public string scene, exportedAt, modVersion;
+        public float[] heroPos, sceneSize;
+        public float ppu;
+        public List<Node> objects = new();
+    }
+
+    public class Node
+    {
+        public string path, name, parent, layer;
+        public bool active, activeSelf;
+        public int sibling;
+        public float[] pos, scale, localScale;
+        public float rot;
+        public List<string> components = new(), tags = new(), fsms = new();
+        public Rend renderer;
+        public List<Col> colliders = new();
+
+        // ---- editor state (rebuilt from the edit ops) ----
+        [JsonIgnore] public Node Parent;
+        [JsonIgnore] public List<Node> Children = new();
+        [JsonIgnore] public int Order;                 // export order (hierarchy order)
+        [JsonIgnore] public string CloneId;            // set on clones made by an op
+        [JsonIgnore] public Matrix Delta = Matrix.Identity;   // base world -> current world
+        [JsonIgnore] public bool Deleted;
+        [JsonIgnore] public Point EffPos;
+        [JsonIgnore] public double EffZ, EffRot, EffSx, EffSy;
+        [JsonIgnore] public Dictionary<int, Point[]> ColliderOverride = new();   // in the base frame
+
+        [JsonIgnore] public bool IsVisibleInGame
+        {
+            get
+            {
+                for (var n = this; n != null; n = n.Parent) if (n.Deleted || !n.activeSelf) return false;
+                return true;
+            }
+        }
+
+        public bool HasTag(string t) => tags.Contains(t);
+
+        public void ResetState()
+        {
+            Delta = Matrix.Identity;
+            Deleted = false;
+            ColliderOverride.Clear();
+            EffPos = new Point(pos[0], pos[1]);
+            EffZ = pos[2];
+            EffRot = rot;
+            EffSx = scale[0];
+            EffSy = scale[1];
+        }
+
+        // Current world points of a collider (base export points moved by this node's edits).
+        public Point[] ColliderPoints(int i)
+        {
+            var c = colliders[i];
+            Point[] basePts = ColliderOverride.TryGetValue(i, out var o) ? o : c.points.Select(p => new Point(p[0], p[1])).ToArray();
+            return basePts.Select(p => Delta.Transform(p)).ToArray();
+        }
+
+        public Node CloneAs(string newPath, string cloneId)
+        {
+            var n = (Node)MemberwiseClone();
+            n.path = newPath;
+            n.CloneId = cloneId;
+            n.Children = new List<Node>();
+            n.ColliderOverride = new Dictionary<int, Point[]>(ColliderOverride);
+            n.tags = tags.Concat(new[] { "modded" }).Distinct().ToList();
+            return n;
+        }
+
+        public override string ToString() => name;
+    }
+
+    public class Rend
+    {
+        public string kind, image, material, sortingLayer, sprite;
+        public int sortingOrder, queue;
+        public bool enabled;
+        public float z;
+        public float[] rect, color;
+    }
+
+    public class Col
+    {
+        public int index;
+        public string kind, layer;
+        public bool trigger, enabled, closed;
+        public float radius;
+        public float[][] points;
+    }
+
+    // ---------- Edits (editor-edits.json, read by the mod) ----------
+
+    public class EditOp
+    {
+        public string op { get; set; }
+        public string path { get; set; }
+        public string from { get; set; }
+        public string id { get; set; }
+        public string time { get; set; }
+        public string summary { get; set; }
+        public float? x { get; set; }
+        public float? y { get; set; }
+        public float? z { get; set; }
+        public float? sx { get; set; }
+        public float? sy { get; set; }
+        public float? rot { get; set; }
+        public int index { get; set; }
+        public float[][] points { get; set; }
+
+        [JsonIgnore] public bool Saved { get; set; }
+        [JsonIgnore] public string Problem { get; set; }
+        [JsonIgnore] public string Target => path ?? from;
+        [JsonIgnore] public string Status => Problem != null ? "⚠ " + Problem : Saved ? "saved" : "unsaved";
+    }
+
+    public class RoomEdits { public List<EditOp> edits { get; set; } = new(); }
+    public class EditsFile { public Dictionary<string, RoomEdits> rooms { get; set; } = new(); }
+
+    public static class Json
+    {
+        public static readonly JsonSerializerOptions Read = new() { IncludeFields = true, PropertyNameCaseInsensitive = true };
+        public static readonly JsonSerializerOptions Write = new()
+        {
+            IncludeFields = true,
+            WriteIndented = true,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        };
+    }
+
+    // ---------- Where things are ----------
+
+    public static class Paths
+    {
+        public static string LocalLow => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "LocalLow", "Team Cherry", "Hollow Knight");
+        public static string ExportRoot => Path.Combine(LocalLow, "HelloHallownest_export");
+        public static string Bridge => Path.Combine(LocalLow, "HelloHallownest_bridge");
+        public static string ModSettings => Path.Combine(LocalLow, "HelloHallownest.GlobalSettings.json");
+        public const string GameModDir = @"C:\Program Files (x86)\Steam\steamapps\common\Hollow Knight\hollow_knight_Data\Managed\Mods\HelloHallownest";
+
+        // Next to the layout.json the mod reads (its LayoutPath setting, or the mod folder).
+        public static string EditsFile
+        {
+            get
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(File.ReadAllText(ModSettings));
+                    if (doc.RootElement.TryGetProperty("LayoutPath", out var lp) && lp.GetString() is string p && p.Length > 0)
+                        return Path.Combine(Path.GetDirectoryName(p), "editor-edits.json");
+                }
+                catch { }
+                return Path.Combine(GameModDir, "editor-edits.json");
+            }
+        }
+
+        public static IEnumerable<string> ExportedScenes =>
+            Directory.Exists(ExportRoot)
+                ? Directory.GetDirectories(ExportRoot).Where(d => File.Exists(Path.Combine(d, "scene.json"))).Select(Path.GetFileName).OrderBy(s => s)
+                : Enumerable.Empty<string>();
+    }
+}
