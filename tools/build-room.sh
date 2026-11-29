@@ -21,9 +21,15 @@ json.dump({'name': name, 'width': room['width'], 'height': room['height'], 'rock
 print(f"{name}: {room['width']} x {room['height']}, {len(rocks)} rocks")
 PY
 if tasklist.exe 2>/dev/null | grep -qi hollow_knight; then echo "Hollow Knight is running - close it first (it keeps the room bundle open)." >&2; exit 1; fi
-WIN() { wslpath -w "$1"; }
-(cd /mnt/c && "$UNITY" -batchmode -nographics -quit -projectPath "$(WIN unity/HHRooms)" -executeMethod RoomBuilder.Build \
-   -spec "$(WIN "$OUT/$NAME.spec.json")" -out "$(WIN "$OUT")" -logFile "$(WIN tools/build-room.log)") || { echo "Unity failed - see tools/build-room.log" >&2; grep -iE "error|exception|licen" tools/build-room.log | head -15 >&2; exit 1; }
+# Windows paths, worked out here (not after the cd below, where relative paths would point elsewhere)
+PROJECT=$(wslpath -w "$PWD/unity/HHRooms"); SPEC=$(wslpath -w "$PWD/$OUT/$NAME.spec.json"); OUTW=$(wslpath -w "$PWD/$OUT"); LOG=$(wslpath -w "$PWD/tools")\\build-room.log
+# Unity 2020.2's own licensing helper is too old for today's licences, and the Microsoft Store Hub's helper is
+# rejected (signature check fails in WindowsApps). A copy of Hub's helper in a normal folder, listening on the
+# channel Unity 2020.2 looks for, works (tools/unity-licensing.sh).
+"$(dirname "$0")/unity-licensing.sh" start
+trap '"$(dirname "$0")/unity-licensing.sh" stop' EXIT
+(cd /mnt/c && "$UNITY" -batchmode -nographics -quit -projectPath "$PROJECT" -executeMethod RoomBuilder.Build \
+   -spec "$SPEC" -out "$OUTW" -logFile "$LOG") || { echo "Unity failed - see tools/build-room.log" >&2; grep -iE "error|exception|licen" tools/build-room.log | head -15 >&2; exit 1; }
 BUNDLE="$OUT/$(echo "$NAME" | tr 'A-Z' 'a-z').room"
 mkdir -p "$MODDIR"; cp "$BUNDLE" "$MODDIR/"
 echo "built $(ls -l "$BUNDLE" | awk '{print $5}') bytes -> Mods/HelloHallownest/Rooms/"
