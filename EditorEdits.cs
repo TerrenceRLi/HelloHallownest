@@ -33,6 +33,8 @@ namespace HelloHallownest
     // gate: a new transition (a copy of one of the room's own gates) covering the rectangle, leading to
     // gate "entry" in room "target"; the name's side (left/right/top/bot) sets how the Knight enters.
     // Collider indexes count the object's original hitboxes plus pieces added by splits, in order.
+    // clone with "fromScene": copies an object from another room. Those objects are preloaded when the
+    // game starts (read from this file then), so a newly copied one needs a game restart.
     // Applied with layout.json (on entering a room, and live when the file changes with the dev bridge
     // on); every apply first undoes the previous one.
     public static class EditorEdits
@@ -42,7 +44,7 @@ namespace HelloHallownest
 
         public class Op
         {
-            public string op, path, from, id, time, summary, shape;
+            public string op, path, from, fromScene, id, time, summary, shape;
             public float? x, y, z, sx, sy, rot;
             public int index, at;
             public float? x0, y0, x1, y1;
@@ -82,6 +84,52 @@ namespace HelloHallownest
             File.Exists(FilePath) ? File.GetLastWriteTimeUtc(FilePath) != LastLoadedWrite : LastLoadedWrite != default;
 
         public static GameObject GetSpawned(string id) => id != null && ById.TryGetValue(id, out var go) && go ? go : null;
+
+        // ---------- objects from other rooms ----------
+
+        private static readonly Dictionary<(string scene, string path), GameObject> Preloaded = new();
+
+        // The preload path for an editor path: the API finds objects by plain hierarchy path, so for
+        // "a/b#1/c" it loads "a" and the rest is found inside the copy.
+        private static (string preload, string rest) Split(string path)
+        {
+            var segs = path.Split('/');
+            int k = Array.FindIndex(segs, s => System.Text.RegularExpressions.Regex.IsMatch(s, "#\\d+$"));
+            if (k < 0) return (path, null);
+            if (k == 0) return (null, null);   // duplicated root names can't be preloaded
+            return (string.Join("/", segs.Take(k)), string.Join("/", segs.Skip(k)));
+        }
+
+        public static List<(string, string)> PreloadNames()
+        {
+            var names = new List<(string, string)>();
+            try
+            {
+                if (!File.Exists(FilePath)) return names;
+                var data = JsonConvert.DeserializeObject<FileData>(File.ReadAllText(FilePath));
+                foreach (var room in data?.rooms ?? new Dictionary<string, RoomEdits>())
+                    foreach (var e in room.Value?.edits ?? new List<Op>())
+                        if (e.op == "clone" && !string.IsNullOrEmpty(e.fromScene) && e.fromScene != room.Key && Split(e.from).preload is string p)
+                            names.Add((e.fromScene, p));
+            }
+            catch { }
+            return names.Distinct().ToList();
+        }
+
+        public static void SetPreloaded(Dictionary<string, Dictionary<string, GameObject>> preloaded)
+        {
+            foreach (var scene in preloaded)
+                foreach (var obj in scene.Value)
+                    if (obj.Value != null) Preloaded[(scene.Key, obj.Key)] = obj.Value;
+        }
+
+        private static GameObject FromOtherRoom(string scene, string path)
+        {
+            var (preload, rest) = Split(path);
+            if (preload == null || !Preloaded.TryGetValue((scene, preload), out var go) || go == null) return null;
+            if (rest == null) return go;
+            return SceneQuery.FindIn(go.transform, rest)?.gameObject;
+        }
 
         public static string Apply(UScene scene, Modding.Loggable log)
         {
@@ -124,9 +172,15 @@ namespace HelloHallownest
                         }
                         case "clone":
                         {
-                            var src = SceneQuery.Find(scene, e.from);
-                            if (src == null) { problems.Add($"clone: '{e.from}' not found"); break; }
-                            var go = UnityEngine.Object.Instantiate(src, src.transform.parent);
+                            bool other = !string.IsNullOrEmpty(e.fromScene) && e.fromScene != scene.name;
+                            var src = other ? FromOtherRoom(e.fromScene, e.from) : SceneQuery.Find(scene, e.from);
+                            if (src == null)
+                            {
+                                problems.Add(other ? $"clone: '{e.from}' from {e.fromScene} isn't loaded - restart the game (objects from other rooms load at startup)"
+                                                   : $"clone: '{e.from}' not found");
+                                break;
+                            }
+                            var go = other ? UnityEngine.Object.Instantiate(src) : UnityEngine.Object.Instantiate(src, src.transform.parent);
                             go.name = "HHEdit " + e.id;
                             // A copy must not share the original's saved state (broken / opened / collected).
                             foreach (var pbi in go.GetComponentsInChildren<PersistentBoolItem>(true))

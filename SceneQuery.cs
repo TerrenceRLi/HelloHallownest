@@ -62,6 +62,9 @@ namespace HelloHallownest
             return null;
         }
 
+        // A unique-path lookup inside an object (for objects outside the room, e.g. preloaded copies).
+        public static Transform FindIn(Transform start, string path) => Walk(new[] { start }, path.Split('/'), 0);
+
         // Like PathOf, but unambiguous: the k-th same-named sibling gets "#k" (k > 0).
         public static string UniquePath(Transform t)
         {

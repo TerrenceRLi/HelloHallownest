@@ -40,7 +40,7 @@
         <DockPanel DockPanel.Dock="Bottom" Background="#2A2E40">
             <TextBlock x:Name="CursorText" Margin="8,2" Width="220"/>
             <TextBlock x:Name="HintText" Margin="8,2" Foreground="#99A"
-                       Text="Wheel: zoom · Right/middle drag or Space+drag: pan · Click: select · Drag: move (Shift: snap) · Drag yellow points: edit hitbox · Double-click hitbox edge: add point · Alt+click / right-click point: remove it · S over a line point: split · C: carve · T: transition · Del: delete · Ctrl+D: clone · Arrows: nudge 0.1 (Shift 1) · H: hide · L: lock"/>
+                       Text="Wheel: zoom · Right/middle drag or Space+drag: pan · Click: select · Drag: move (Shift: snap) · Drag yellow points: edit hitbox · Double-click hitbox edge: add point · Alt+click / right-click point: remove it · S over a line point: split · C: carve · T: transition · Del: delete · Ctrl+D: clone · Ctrl+C / Ctrl+V: copy / paste (also into other rooms) · Arrows: nudge 0.1 (Shift 1) · H: hide · L: lock"/>
         </DockPanel>
         <Grid>
             <Grid.ColumnDefinitions>

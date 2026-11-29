@@ -186,7 +186,7 @@ namespace HallownestEditor
                     if (op.rot != null) parts.Add($"rotation {F(op.rot)}°");
                     return "moved " + string.Join(", ", parts);
                 case "delete": return "deleted";
-                case "clone": return $"cloned as @{op.id} at ({F(op.x)}, {F(op.y)})";
+                case "clone": return string.IsNullOrEmpty(op.fromScene) ? $"cloned as @{op.id} at ({F(op.x)}, {F(op.y)})" : $"copied from {op.fromScene} as @{op.id} at ({F(op.x)}, {F(op.y)})";
                 case "split": return $"hitbox #{op.index} split at point {op.at}";
                 case "carve": return $"tunnel carved {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}";
                 case "gate": return $"transition '{op.name}' to {op.target} : {op.entry}";
@@ -258,17 +258,20 @@ namespace HallownestEditor
                 }
                 case "clone":
                 {
-                    var src = Find(op.from) ?? throw new Exception("source not found");
+                    bool other = !string.IsNullOrEmpty(op.fromScene) && op.fromScene != SceneName;
+                    var src = (other ? OtherRoom(op.fromScene)?.GetValueOrDefault(op.from) : Find(op.from))
+                              ?? throw new Exception(other ? $"not found in {op.fromScene} (exported?)" : "source not found");
                     string rootPath = "@" + op.id;
                     var copies = new List<Node>();
                     foreach (var s in Subtree(src))
                     {
                         var c = s.CloneAs(rootPath + s.path.Substring(src.path.Length), op.id);
-                        c.parent = s == src ? src.parent : rootPath + s.parent.Substring(src.path.Length);
+                        c.parent = s == src ? (other ? null : src.parent) : rootPath + s.parent.Substring(src.path.Length);
+                        if (other) { c.ResetState(); c.Order = int.MaxValue - 1; }
                         if (s == src) { c.name = "HHEdit " + op.id; c.activeSelf = true; }
                         copies.Add(c);
                     }
-                    int at = Nodes.IndexOf(Subtree(src).Last()) + 1;
+                    int at = other ? Nodes.Count : Nodes.IndexOf(Subtree(src).Last()) + 1;
                     Nodes.InsertRange(at, copies);
                     foreach (var c in copies) { ByPath[c.path] = c; c.Children = new List<Node>(); }
                     foreach (var c in copies)
@@ -428,6 +431,22 @@ namespace HallownestEditor
             if (lo > 1e-5) result.Add((a, a + d * lo));
             if (hi < 1 - 1e-5) result.Add((a + d * hi, b));
             return result;
+        }
+
+        // Other rooms' objects (for copies), loaded once per app run.
+        private static readonly Dictionary<string, Dictionary<string, Node>> OtherRooms = new();
+
+        public static Dictionary<string, Node> OtherRoom(string scene)
+        {
+            if (OtherRooms.TryGetValue(scene, out var map)) return map;
+            var data = Neighbors.Load(scene);
+            if (data == null) return null;
+            map = new Dictionary<string, Node>();
+            int i = 0;
+            foreach (var n in data.objects) { n.Order = i++; n.BaseColliders = n.colliders.ToList(); n.ResetState(); map[n.path] = n; }
+            foreach (var n in data.objects)
+                if (n.parent != null && map.TryGetValue(n.parent, out var p)) { n.Parent = p; p.Children.Add(n); }
+            return OtherRooms[scene] = map;
         }
 
         public IEnumerable<Node> Subtree(Node n)

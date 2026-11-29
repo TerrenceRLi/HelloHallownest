@@ -532,6 +532,41 @@ namespace HallownestEditor
             Map.SetSelection(ids.Select(id => doc.Find("@" + id)));
         }
 
+        // ---------- copy / paste (also between rooms) ----------
+
+        private static readonly List<(string scene, string path, Point pos)> clipboard = new();
+        private static Point clipboardCenter;
+
+        private void CopySelected()
+        {
+            var targets = Targets();
+            if (targets.Count == 0) return;
+            clipboard.Clear();
+            foreach (var n in targets) clipboard.Add((doc.SceneName, n.path, n.EffPos));
+            clipboardCenter = new Point(targets.Average(n => n.EffPos.X), targets.Average(n => n.EffPos.Y));
+            StatusText.Text = $"Copied {targets.Count} object(s) from {doc.SceneName} - Ctrl+V pastes at the mouse (in any room).";
+        }
+
+        private void Paste()
+        {
+            if (clipboard.Count == 0 || doc == null) return;
+            var at = Map.MouseWorld ?? Map.ViewCenter;
+            var ids = new List<string>();
+            var ops = new List<EditOp>();
+            foreach (var (scene, path, pos) in clipboard)
+            {
+                if (scene != doc.SceneName && path.StartsWith("@")) { StatusText.Text = "Copies made by edits can only be pasted in their own room."; continue; }
+                string id = doc.NewCloneId(ids);
+                ids.Add(id);
+                var p = pos + (at - clipboardCenter);
+                ops.Add(new EditOp { op = "clone", from = path, fromScene = scene == doc.SceneName ? null : scene, id = id, x = MapView.R(p.X), y = MapView.R(p.Y) });
+            }
+            AddOps(ops, "paste");
+            Map.SetSelection(ids.Select(id => doc.Find("@" + id)));
+            if (ops.Any(o => o.fromScene != null))
+                StatusText.Text = $"Pasted {ops.Count} object(s) from {ops.First(o => o.fromScene != null).fromScene}. After saving, restart the game once: objects from other rooms are loaded when it starts.";
+        }
+
         private void MoveSelectedBy(Vector d, string kind = "move")
         {
             AddOps(Targets().Select(n =>
@@ -563,6 +598,8 @@ namespace HallownestEditor
             else if (ctrl && e.Key == Key.Z) { doc?.Undo(); e.Handled = true; }
             else if (ctrl && e.Key == Key.S) { Save_Click(null, null); e.Handled = true; }
             else if (ctrl && e.Key == Key.D) { CloneSelected(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.C) { CopySelected(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.V) { Paste(); e.Handled = true; }
             else if (e.Key == Key.Delete) { DeleteSelected(); e.Handled = true; }
             else if (!ctrl && e.Key == Key.H && n != null) { ToggleSelected(hide: true); e.Handled = true; }
             else if (!ctrl && e.Key == Key.L && n != null) { ToggleSelected(hide: false); e.Handled = true; }

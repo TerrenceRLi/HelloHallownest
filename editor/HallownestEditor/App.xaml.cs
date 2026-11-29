@@ -133,6 +133,23 @@ namespace HallownestEditor
                 doc.Undo();
             }
 
+            // copy an object from King's Pass into Dirtmouth
+            var town = Document.Load("Town");
+            int before2 = town.Nodes.Count;
+            town.AddOp(new EditOp { op = "clone", from = "_Scenery/cd_FG_rock_20 (155)", fromScene = "Tutorial_01", id = "t1", x = 30, y = 14 });
+            var pasted = town.Find("@t1");
+            log.AppendLine($"paste   KP rock into Town: {(pasted == null ? "missing" : $"{pasted.name} at ({pasted.EffPos.X:0.##},{pasted.EffPos.Y:0.##}), image {(pasted.renderer?.image != null ? "yes" : "no")}")}" +
+                           (pasted?.renderer?.image != null && Math.Abs(pasted.EffPos.X - 30) < 0.01 ? "   OK" : "   WRONG"));
+            {
+                var m3 = new MapView { Doc = town, ShowHitboxes = false, Width = 1200, Height = 600 };
+                m3.Images.Synchronous = true;
+                m3.RenderTo(1200, 600); m3.Refresh(); m3.Selected = pasted; m3.Selection = new List<Node> { pasted };
+                m3.LookAt(new Point(30, 15), 30); m3.RenderTo(1200, 600);
+                var enc3 = new PngBitmapEncoder(); enc3.Frames.Add(BitmapFrame.Create(m3.RenderTo(1200, 600)));
+                using var f3 = File.Create(SelfTestPng.Replace(".png", "_paste.png"));
+                enc3.Save(f3);
+            }
+
             if (CarveSpot is Point cs)
             {
                 var m2 = new MapView { Doc = doc, ShowHitboxes = true, ShowTriggers = true, Width = 1600, Height = 900 };

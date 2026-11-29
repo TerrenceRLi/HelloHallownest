@@ -56,6 +56,8 @@ namespace HallownestEditor
         private Point lastMouse;
 
         public (int, int)? HoverVertex() => VertexAt(lastMouse);
+        public Point? MouseWorld => IsMouseOver ? ToWorld(lastMouse) : null;
+        public Point ViewCenter => cam;
 
         public Node Selected;                                  // the primary selection (properties, hitbox points)
         public List<Node> Selection = new();                   // everything selected (area select, Ctrl+click)

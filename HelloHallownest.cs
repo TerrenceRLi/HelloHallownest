@@ -49,6 +49,7 @@ namespace HelloHallownest
             names.AddRange(PlatformPlacer.PreloadNames);
             names.AddRange(SecretRoom.PreloadNames);
             names.AddRange(HiddenCave.PreloadNames);
+            names.AddRange(EditorEdits.PreloadNames());   // objects the room editor copies from other rooms
             return names;
         }
 
@@ -66,6 +67,7 @@ namespace HelloHallownest
                 platformPlacer = new PlatformPlacer(preloadedObjects, this);
                 secretRoom = new SecretRoom(preloadedObjects, this);
                 hiddenCave = new HiddenCave(preloadedObjects, this);
+                EditorEdits.SetPreloaded(preloadedObjects);
                 secretTunnel = new SecretTunnel(preloadedObjects, this);
             }
             Initialize();

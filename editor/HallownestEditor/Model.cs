@@ -130,6 +130,7 @@ namespace HallownestEditor
         public string op { get; set; }
         public string path { get; set; }
         public string from { get; set; }
+        public string fromScene { get; set; }              // clone from another room (null = this room)
         public string id { get; set; }
         public string time { get; set; }
         public string summary { get; set; }
