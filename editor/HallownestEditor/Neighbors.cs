@@ -25,8 +25,10 @@ namespace HallownestEditor
     public static class Neighbors
     {
         public const double FlatPpu = 6;   // pixels per unit of the flat pictures
+        public const double NearbyMargin = 120;   // other rooms within this distance on the map are shown too
 
-        // The rooms this room's transitions lead to, placed as on the world map.
+        // The rooms this room's transitions lead to, plus every other room near it on the world map
+        // (e.g. Crossroads_07, right below Dirtmouth but only reachable through Crossroads_01).
         public static List<Neighbor> Find(Document doc)
         {
             var result = new List<Neighbor>();
@@ -46,6 +48,22 @@ namespace HallownestEditor
                     Scene = g.gate.targetScene, ViaGate = g.name, ToGate = g.gate.entryPoint, Offset = offset, Data = data,
                     Bounds = new Rect(offset.X, offset.Y, Math.Max(1, size[0]), Math.Max(1, size[1])),
                 });
+            }
+            var positions = MapLayout.Positions;
+            if (positions.TryGetValue(doc.SceneName, out var me))
+            {
+                var size = doc.Scene.sceneSize ?? new float[] { 0, 0 };
+                var area = new Rect(-NearbyMargin, -NearbyMargin, size[0] + 2 * NearbyMargin, size[1] + 2 * NearbyMargin);
+                foreach (var kv in positions.OrderBy(kv => kv.Key))
+                {
+                    if (kv.Key == doc.SceneName || result.Any(r => r.Scene == kv.Key)) continue;
+                    var info = MapLayout.Room(kv.Key);
+                    if (info == null) continue;
+                    var offset = kv.Value - me;
+                    var bounds = new Rect(offset.X, offset.Y, Math.Max(1, info.w), Math.Max(1, info.h));
+                    if (!bounds.IntersectsWith(area)) continue;
+                    result.Add(new Neighbor { Scene = kv.Key, Offset = offset, Bounds = bounds });
+                }
             }
             return result;
         }

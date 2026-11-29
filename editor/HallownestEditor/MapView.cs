@@ -283,8 +283,9 @@ namespace HallownestEditor
                 }
                 dc.DrawRectangle(nb.Image == null ? new SolidColorBrush(Color.FromArgb(40, 120, 140, 200)) : null,
                                  new Pen(new SolidColorBrush(Color.FromArgb(160, 140, 170, 255)), 1.5) { DashStyle = DashStyles.Dash }, sr);
-                dc.DrawText(Text($"{nb.Scene}  (via {nb.ViaGate} → {nb.ToGate}) - double-click to edit" + (nb.Image == null ? "  · drawing..." : ""), 13,
-                                 new SolidColorBrush(Color.FromRgb(170, 190, 255))), new Point(sr.X + 8, sr.Y + 6));
+                string label = nb.ViaGate != null ? $"{nb.Scene}  ← {nb.ViaGate}" : nb.Scene;
+                if (nb.Image == null) label += "  (drawing...)";
+                dc.DrawText(Text(label, 12, new SolidColorBrush(Color.FromRgb(170, 190, 255))), new Point(sr.X + 6, sr.Y + 4));
             }
             if (outside != null) dc.Pop();
 
