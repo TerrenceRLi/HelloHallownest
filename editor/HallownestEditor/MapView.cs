@@ -40,6 +40,11 @@ namespace HallownestEditor
         public ImageCache Images = new();
         public List<DepthLayer> Layers = DepthLayer.Create();
         public HashSet<string> HiddenTags = new() { "secret-mask" };
+        public HashSet<string> HiddenPaths = new();   // objects hidden in the view (with everything under them)
+        public HashSet<string> LockedPaths = new();   // objects that clicks ignore (with everything under them)
+
+        public bool IsHidden(Node n) { for (var x = n; x != null; x = x.Parent) if (HiddenPaths.Contains(x.path)) return true; return false; }
+        public bool IsLocked(Node n) { for (var x = n; x != null; x = x.Parent) if (LockedPaths.Contains(x.path)) return true; return false; }
         public bool ShowHitboxes = true, ShowTriggers, ShowImages = true, ShowGrid = true;
 
         public Node Selected;
@@ -147,13 +152,13 @@ namespace HallownestEditor
 
         public bool Shown(Node n)
         {
-            if (!n.IsVisibleInGame) return false;
+            if (!n.IsVisibleInGame || IsHidden(n)) return false;
             if (n.tags.Any(HiddenTags.Contains)) return false;
             var l = Layer(n);
             return l == null || l.Visible;
         }
 
-        private bool Pickable(Node n) => Shown(n) && !(Layer(n)?.Locked ?? false);
+        private bool Pickable(Node n) => Shown(n) && !(Layer(n)?.Locked ?? false) && !IsLocked(n);
 
         public Rect WorldBounds(Node n)
         {

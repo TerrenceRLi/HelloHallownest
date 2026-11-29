@@ -57,6 +57,7 @@ namespace HallownestEditor
                 doc.Changed += OnDocChanged;
                 Map.Doc = doc;
                 Map.Selected = null;
+                LoadViewState();
                 BuildTree();
                 BuildLayers();
                 BuildTags();
@@ -95,7 +96,7 @@ namespace HallownestEditor
 
         private TreeViewItem MakeItem(Node n)
         {
-            var item = new TreeViewItem { Header = Label(n), Tag = n, Foreground = n.IsVisibleInGame ? Brushes.Gainsboro : Brushes.Gray };
+            var item = new TreeViewItem { Header = Header(n), Tag = n, Foreground = n.IsVisibleInGame ? Brushes.Gainsboro : Brushes.Gray };
             if (n.Children.Count > 0)
             {
                 item.Items.Add("…");
@@ -109,6 +110,95 @@ namespace HallownestEditor
                 };
             }
             return item;
+        }
+
+        // Tree row: [eye] [lock] name [tags]
+        private object Header(Node n)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            row.Children.Add(Toggle(n, hide: true));
+            row.Children.Add(Toggle(n, hide: false));
+            row.Children.Add(new TextBlock { Text = Label(n), Foreground = n.IsVisibleInGame ? Brushes.Gainsboro : Brushes.Gray, Margin = new Thickness(4, 0, 0, 0) });
+            return row;
+        }
+
+        private TextBlock Toggle(Node n, bool hide)
+        {
+            var set = hide ? Map.HiddenPaths : Map.LockedPaths;
+            var t = new TextBlock { Width = 18, TextAlignment = TextAlignment.Center, Cursor = Cursors.Hand, ToolTip = hide ? "Hide / show in the view (H)" : "Lock / unlock against clicks (L)" };
+            void Paint()
+            {
+                bool on = set.Contains(n.path);
+                t.Text = hide ? (on ? "◌" : "👁") : (on ? "🔒" : "·");
+                t.Foreground = on ? Brushes.Orange : new SolidColorBrush(Color.FromRgb(110, 115, 140));
+            }
+            Paint();
+            t.MouseLeftButtonDown += (_, e) => { ToggleFlag(n, hide); Paint(); e.Handled = true; };
+            return t;
+        }
+
+        private void ToggleFlag(Node n, bool hide)
+        {
+            if (n == null) return;
+            var set = hide ? Map.HiddenPaths : Map.LockedPaths;
+            if (!set.Remove(n.path)) set.Add(n.path);
+            SaveViewState();
+            UpdateViewButtons();
+            if (n == Map.Selected) ShowProps(n);
+            Map.InvalidateVisual();
+        }
+
+        private void ShowAll_Click(object sender, RoutedEventArgs e)
+        {
+            Map.HiddenPaths.Clear();
+            SaveViewState(); UpdateViewButtons(); BuildTree(); ShowProps(Map.Selected); Map.InvalidateVisual();
+        }
+
+        private void UnlockAll_Click(object sender, RoutedEventArgs e)
+        {
+            Map.LockedPaths.Clear();
+            SaveViewState(); UpdateViewButtons(); BuildTree(); ShowProps(Map.Selected); Map.InvalidateVisual();
+        }
+
+        private void UpdateViewButtons()
+        {
+            ShowAllButton.Content = $"Show all hidden ({Map.HiddenPaths.Count})";
+            UnlockAllButton.Content = $"Unlock all ({Map.LockedPaths.Count})";
+        }
+
+        // Hidden/locked objects are a view setting of this app (not a game edit), remembered per room.
+        private static string ViewStateFile(string scene) =>
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HallownestEditor", $"view-{scene}.json");
+
+        private class ViewState { public List<string> hidden { get; set; } = new(); public List<string> locked { get; set; } = new(); }
+
+        private void LoadViewState()
+        {
+            Map.HiddenPaths.Clear(); Map.LockedPaths.Clear();
+            try
+            {
+                var f = ViewStateFile(doc.SceneName);
+                if (File.Exists(f))
+                {
+                    var v = System.Text.Json.JsonSerializer.Deserialize<ViewState>(File.ReadAllText(f));
+                    foreach (var p in v.hidden) Map.HiddenPaths.Add(p);
+                    foreach (var p in v.locked) Map.LockedPaths.Add(p);
+                }
+            }
+            catch { }
+            UpdateViewButtons();
+        }
+
+        private void SaveViewState()
+        {
+            if (doc == null) return;
+            try
+            {
+                var f = ViewStateFile(doc.SceneName);
+                Directory.CreateDirectory(Path.GetDirectoryName(f));
+                File.WriteAllText(f, System.Text.Json.JsonSerializer.Serialize(new ViewState { hidden = Map.HiddenPaths.ToList(), locked = Map.LockedPaths.ToList() }));
+            }
+            catch { }
         }
 
         private static string Label(Node n)
@@ -239,6 +329,8 @@ namespace HallownestEditor
             if (n.Deleted) Line("DELETED (by an edit)", Brushes.OrangeRed);
             else if (!n.IsVisibleInGame) Line("inactive in the game", Brushes.Gray);
             if (n.CloneId != null) Line($"clone @{n.CloneId}", Brushes.LightGreen);
+            if (Map.IsHidden(n)) Line("hidden in the view" + (Map.HiddenPaths.Contains(n.path) ? "" : " (a parent is hidden)"), Brushes.Orange);
+            if (Map.IsLocked(n)) Line("locked against clicks" + (Map.LockedPaths.Contains(n.path) ? "" : " (a parent is locked)"), Brushes.Orange);
 
             Head("Tags");
             Line(string.Join(", ", n.tags));
@@ -272,7 +364,10 @@ namespace HallownestEditor
             var clone = new Button { Content = "Clone (Ctrl+D)" }; clone.Click += (_, _) => CloneSelected();
             var del = new Button { Content = n.Deleted ? "Restore" : "Delete (Del)" }; del.Click += (_, _) => DeleteSelected();
             var revert = new Button { Content = "Undo all edits of this object" }; revert.Click += (_, _) => doc.RemoveOps(doc.Ops.Where(o => o.path == n.path || o.from == n.path || (n.CloneId != null && o.op == "clone" && o.id == n.CloneId)));
-            buttons.Children.Add(apply); buttons.Children.Add(flip); buttons.Children.Add(clone); buttons.Children.Add(del); buttons.Children.Add(revert);
+            var hideBtn = new Button { Content = Map.HiddenPaths.Contains(n.path) ? "Show in view (H)" : "Hide in view (H)" }; hideBtn.Click += (_, _) => { ToggleFlag(n, true); BuildTree(); SelectInTree(n); };
+            var lockBtn = new Button { Content = Map.LockedPaths.Contains(n.path) ? "Unlock (L)" : "Lock (L)" }; lockBtn.Click += (_, _) => { ToggleFlag(n, false); BuildTree(); SelectInTree(n); };
+            buttons.Children.Add(apply); buttons.Children.Add(flip); buttons.Children.Add(clone); buttons.Children.Add(del);
+            buttons.Children.Add(hideBtn); buttons.Children.Add(lockBtn); buttons.Children.Add(revert);
             Props.Children.Add(buttons);
 
             if (n.colliders.Count > 0)
@@ -372,6 +467,8 @@ namespace HallownestEditor
             else if (ctrl && e.Key == Key.S) { Save_Click(null, null); e.Handled = true; }
             else if (ctrl && e.Key == Key.D) { CloneSelected(); e.Handled = true; }
             else if (e.Key == Key.Delete) { DeleteSelected(); e.Handled = true; }
+            else if (!ctrl && e.Key == Key.H && n != null) { ToggleFlag(n, true); Map.Selected = null; ShowProps(null); BuildTree(); e.Handled = true; }
+            else if (!ctrl && e.Key == Key.L && n != null) { ToggleFlag(n, false); BuildTree(); SelectInTree(n); e.Handled = true; }
             else if (n != null && e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
             {
                 double s = shift ? 1 : 0.1;
