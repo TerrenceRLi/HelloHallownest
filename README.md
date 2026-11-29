@@ -16,6 +16,12 @@ Minimal Hollow Knight mod (Modding API v77, game 1.5.78).
 - `DevPhotoTour.cs`: "Dev: photo tour" menu option - on entering King's Pass, auto-tours the hidden cave and saves screenshots + tour.txt to `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\HelloHallownest_tour\`
 - Settings page under Options > Mods > Hello Hallownest (`ModMenu.cs`, `GlobalSettings.cs`)
 
+
+- **Dirtmouth tunnel** (`TownTunnel.cs`): the plank pieces copied from King's Pass's breakable floor
+  (`_Scenery/Break Floor 1/...`) are replaced by the real breakable floor, lined up with them. A shade
+  covers the room's carved tunnel unless the Knight is inside; decorations in front of the shade that
+  sit mostly in the tunnel fade with it. Dev: `townplank break|state`.
+
 ## Settings
 
 In-game: mod on/off, room message on/off, show room name, message duration (1-8s),

@@ -83,6 +83,13 @@ namespace HelloHallownest
         public static bool FileChanged =>
             File.Exists(FilePath) ? File.GetLastWriteTimeUtc(FilePath) != LastLoadedWrite : LastLoadedWrite != default;
 
+        // Copies made by clone ops in the current room: where each came from.
+        private static readonly Dictionary<string, (string from, string fromScene)> Sources = new();
+        public static IEnumerable<(string from, string fromScene, GameObject go)> Clones =>
+            Sources.Where(kv => GetSpawned(kv.Key) != null).Select(kv => (kv.Value.from, kv.Value.fromScene, GetSpawned(kv.Key)));
+        public static List<Rect> Carves { get; private set; } = new();   // the current room's carved tunnels
+        public static int Version { get; private set; }                   // +1 every time edits are applied
+
         public static GameObject GetSpawned(string id) => id != null && ById.TryGetValue(id, out var go) && go ? go : null;
 
         // ---------- objects from other rooms ----------
@@ -133,6 +140,7 @@ namespace HelloHallownest
 
         public static string Apply(UScene scene, Modding.Loggable log)
         {
+            Version++;
             if (!File.Exists(FilePath)) { LastLoadedWrite = default; return "editor: no edits file"; }
             FileData data;
             try
@@ -190,7 +198,7 @@ namespace HelloHallownest
                             }
                             go.SetActive(true);
                             Spawned.Add(go);
-                            if (!string.IsNullOrEmpty(e.id)) ById[e.id] = go;
+                            if (!string.IsNullOrEmpty(e.id)) { ById[e.id] = go; Sources[e.id] = (e.from, other ? e.fromScene : scene.name); }
                             SetTransform(go.transform, e, remember: false);
                             break;
                         }
@@ -257,6 +265,7 @@ namespace HelloHallownest
             }
             if (carves.Count > 0)
             {
+                Carves = carves.ToList();
                 try { ApplyCarves(scene, carves); }
                 catch (Exception ex) { problems.Add("carve: " + ex.Message); }
             }
@@ -277,7 +286,8 @@ namespace HelloHallownest
             foreach (var go in Deactivated) if (go) go.SetActive(true);
             foreach (var go in Spawned) if (go) UnityEngine.Object.Destroy(go);
             Added.Clear(); Logical.Clear(); MeshUndo.Clear();
-            ColliderUndo.Clear(); Converted.Clear(); Moved.Clear(); Deactivated.Clear(); Spawned.Clear(); ById.Clear();
+            ColliderUndo.Clear(); Converted.Clear(); Moved.Clear(); Deactivated.Clear(); Spawned.Clear(); ById.Clear(); Sources.Clear();
+            Carves = new List<Rect>();
         }
 
         // ---------- gates (transitions) ----------

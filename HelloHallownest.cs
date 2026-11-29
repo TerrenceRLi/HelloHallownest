@@ -23,6 +23,7 @@ namespace HelloHallownest
         private SecretRoom secretRoom;
         private HiddenCave hiddenCave;
         private SecretTunnel secretTunnel;
+        private TownTunnel townTunnel;
         private DevPhotoTour photoTour;
 
         public HelloHallownest() : base("Hello Hallownest") { }
@@ -49,6 +50,7 @@ namespace HelloHallownest
             names.AddRange(PlatformPlacer.PreloadNames);
             names.AddRange(SecretRoom.PreloadNames);
             names.AddRange(HiddenCave.PreloadNames);
+            names.AddRange(TownTunnel.PreloadNames);
             names.AddRange(EditorEdits.PreloadNames());   // objects the room editor copies from other rooms
             return names;
         }
@@ -69,6 +71,7 @@ namespace HelloHallownest
                 hiddenCave = new HiddenCave(preloadedObjects, this);
                 EditorEdits.SetPreloaded(preloadedObjects);
                 secretTunnel = new SecretTunnel(preloadedObjects, this);
+                townTunnel = new TownTunnel(preloadedObjects, this);
             }
             Initialize();
         }
@@ -169,6 +172,7 @@ namespace HelloHallownest
                 hiddenCave?.Update(HeroController.instance);
             if (Settings.AddSecretTunnel)
                 secretTunnel?.Update(HeroController.instance);
+            townTunnel?.Update(HeroController.instance);
 
             if (!UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.P))
                 return;
@@ -249,6 +253,7 @@ namespace HelloHallownest
                 CaveCamera.Active = false;
             if (Settings.AddSecretTunnel)
                 secretTunnel?.OnSceneChanged(to, Settings.ResetHiddenCave || Settings.PhotoTour);
+            townTunnel?.OnSceneChanged(to, Settings.ResetHiddenCave || Settings.PhotoTour);
 
             if (!Settings.ShowRoomMessage || !inGameplay)
                 return;
