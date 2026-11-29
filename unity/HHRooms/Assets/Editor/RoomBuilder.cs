@@ -4,15 +4,19 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Run headless by tools/build-room.sh:
+// Run headless by the room editor (Room > Build as real room) or tools/build-room.sh:
 //   Unity.exe -batchmode -nographics -quit -projectPath unity/HHRooms -executeMethod RoomBuilder.Build -spec SPEC.json -out DIR
-// SPEC.json (written from editor-edits.json): { "name": "HH_Real1", "width": 40, "height": 30, "rocks": [ {x0,y0,x1,y1}, ... ] }
-// Builds the scene Assets/Rooms/NAME.unity (rock = black sprite + terrain hitbox on layer 8) and packs it into
-// DIR/<name>.room, an asset bundle the HelloHallownest mod loads at startup (Unity 2020.2.2f1, like the game).
+// SPEC.json: { name, width, height, rocks: [{x0,y0,x1,y1}], sprites: [{png, p0:[x,y], px:[x,y], py:[x,y], z, layer, order}] }
+//   rocks  -> black sprite + terrain hitbox (layer 8)
+//   sprites-> the export's PNG of an object, placed so its bottom-left / bottom-right / top-left corners land on
+//             p0 / px / py at depth z. Named "art|LAYER|ORDER" - the mod sets the sorting layer and order (the
+//             game's sorting layer ids aren't known here).
+// Builds Assets/Rooms/NAME.unity and DIR/<name>.room (uncompressed; the editor rewrites it for the game's Unity 2020.2).
 public static class RoomBuilder
 {
     [Serializable] public class Rock { public float x0, y0, x1, y1; }
-    [Serializable] public class Spec { public string name; public float width, height; public Rock[] rocks = new Rock[0]; }
+    [Serializable] public class Art { public string png; public float[] p0, px, py; public float z; public string layer; public int order; }
+    [Serializable] public class Spec { public string name; public float width, height; public Rock[] rocks = new Rock[0]; public Art[] sprites = new Art[0]; }
 
     public static void Build()
     {
@@ -20,16 +24,18 @@ public static class RoomBuilder
         string Arg(string key) { int i = Array.IndexOf(args, key); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
         var spec = JsonUtility.FromJson<Spec>(File.ReadAllText(Arg("-spec")));
         string outDir = Arg("-out");
-        Debug.Log($"RoomBuilder: {spec.name} {spec.width} x {spec.height}, {spec.rocks.Length} rocks -> {outDir}");
+        Debug.Log($"RoomBuilder: {spec.name} {spec.width} x {spec.height}, {spec.rocks.Length} rocks, {spec.sprites.Length} sprites -> {outDir}");
 
         Directory.CreateDirectory("Assets/Rooms");
         var black = BlackSprite();
+        var sprites = ImportArt(spec);
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         // no sky or lighting assets: their shaders are compiled by this Unity version and the game's 2020.2
         // can't create them (everything turns magenta)
         RenderSettings.skybox = null;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.fog = false;
+
         var rocks = new GameObject("_Rock");
         int k = 0;
         foreach (var r in spec.rocks)
@@ -46,14 +52,85 @@ public static class RoomBuilder
             hit.transform.SetParent(go.transform, false);
             hit.AddComponent<BoxCollider2D>().size = new Vector2(x1 - x0, y1 - y0);
         }
+
+        var artRoot = new GameObject("_Art");
+        int placed = 0;
+        for (int i = 0; i < spec.sprites.Length; i++)
+        {
+            var a = spec.sprites[i];
+            if (sprites[i] == null) continue;
+            var go = new GameObject($"art|{a.layer}|{a.order}");
+            go.transform.SetParent(artRoot.transform, false);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprites[i];
+            // the sprite is w x h units with its pivot bottom-left; map its edges onto the given corners
+            float w = sr.sprite.rect.width / sr.sprite.pixelsPerUnit, h = sr.sprite.rect.height / sr.sprite.pixelsPerUnit;
+            var p0 = new Vector2(a.p0[0], a.p0[1]);
+            var right = new Vector2(a.px[0], a.px[1]) - p0;
+            var up = new Vector2(a.py[0], a.py[1]) - p0;
+            float angle = Mathf.Atan2(right.y, right.x) * Mathf.Rad2Deg;
+            float sy = up.magnitude / h * Mathf.Sign(right.x * up.y - right.y * up.x);
+            go.transform.position = new Vector3(p0.x, p0.y, a.z);
+            go.transform.rotation = Quaternion.Euler(0, 0, angle);
+            go.transform.localScale = new Vector3(right.magnitude / w, sy, 1f);
+            placed++;
+        }
+
         string path = $"Assets/Rooms/{spec.name}.unity";
         if (!EditorSceneManager.SaveScene(scene, path)) throw new Exception("could not save " + path);
-
         Directory.CreateDirectory(outDir);
         var bundle = new AssetBundleBuild { assetBundleName = spec.name.ToLowerInvariant() + ".room", assetNames = new[] { path } };
         var manifest = BuildPipeline.BuildAssetBundles(outDir, new[] { bundle }, BuildAssetBundleOptions.UncompressedAssetBundle, BuildTarget.StandaloneWindows64);
         if (manifest == null) throw new Exception("bundle build failed");
-        Debug.Log("RoomBuilder: done " + Path.Combine(outDir, bundle.assetBundleName));
+        Debug.Log($"RoomBuilder: done {Path.Combine(outDir, bundle.assetBundleName)} ({placed} sprites placed)");
+    }
+
+    // Copies each PNG into Assets/Rooms/NAME/Art (by file name: the export names them by content hash) and
+    // imports it as a sprite with its pivot at the bottom-left.
+    private static Sprite[] ImportArt(Spec spec)
+    {
+        string dir = $"Assets/Rooms/{spec.name}/Art";
+        Directory.CreateDirectory(dir);
+        var paths = new string[spec.sprites.Length];
+        AssetDatabase.StartAssetEditing();
+        try
+        {
+            for (int i = 0; i < spec.sprites.Length; i++)
+            {
+                var src = spec.sprites[i].png;
+                if (string.IsNullOrEmpty(src) || !File.Exists(src)) { Debug.LogWarning("RoomBuilder: missing " + src); continue; }
+                paths[i] = $"{dir}/{Path.GetFileName(src)}";
+                if (!File.Exists(paths[i])) File.Copy(src, paths[i]);
+            }
+        }
+        finally { AssetDatabase.StopAssetEditing(); }
+        AssetDatabase.Refresh();
+        var result = new Sprite[spec.sprites.Length];
+        for (int i = 0; i < paths.Length; i++)
+        {
+            if (paths[i] == null) continue;
+            var imp = (TextureImporter)AssetImporter.GetAtPath(paths[i]);
+            if (imp == null) continue;
+            var st = new TextureImporterSettings();
+            imp.ReadTextureSettings(st);
+            if (imp.textureType != TextureImporterType.Sprite || st.spriteAlignment != (int)SpriteAlignment.BottomLeft || imp.mipmapEnabled || imp.maxTextureSize != 8192)
+            {
+                imp.textureType = TextureImporterType.Sprite;
+                imp.spriteImportMode = SpriteImportMode.Single;
+                imp.ReadTextureSettings(st);
+                st.spriteAlignment = (int)SpriteAlignment.BottomLeft;
+                st.spriteMeshType = SpriteMeshType.FullRect;
+                imp.SetTextureSettings(st);
+                imp.spritePixelsPerUnit = 100;
+                imp.mipmapEnabled = false;
+                imp.alphaIsTransparency = true;
+                imp.maxTextureSize = 8192;
+                imp.textureCompression = TextureImporterCompression.Uncompressed;   // the game's Unity reads these as-is
+                imp.SaveAndReimport();
+            }
+            result[i] = AssetDatabase.LoadAssetAtPath<Sprite>(paths[i]);
+        }
+        return result;
     }
 
     // A 4x4 black texture as a 1x1-unit sprite (pivot centre), stretched per rock.

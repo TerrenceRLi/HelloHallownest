@@ -55,6 +55,15 @@ namespace HallownestEditor
                 Shutdown(0);
                 return;
             }
+            if (a.Length >= 3 && a[0] == "--buildroom")   // --buildroom NAME OUT.txt: what Room > Build as real room does (use with --edits)
+            {
+                string result;
+                try { result = RealRoomBuilder.Build(Document.Load(a[1]), s => { }).GetAwaiter().GetResult(); }
+                catch (Exception ex) { result = "FAILED: " + ex.Message; }
+                File.WriteAllText(a[2], result);
+                Shutdown(0);
+                return;
+            }
             if (a.Length >= 3 && a[0] == "--uishot")   // --uishot SCENE OUT.png: the whole window (and OUT_view.png: the View menu)
             {
                 var w = new MainWindow(a[1]) { Width = 1680, Height = 980 };

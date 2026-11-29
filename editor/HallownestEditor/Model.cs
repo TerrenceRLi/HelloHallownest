@@ -179,7 +179,14 @@ namespace HallownestEditor
 
     public class RoomEdits { public List<EditOp> edits { get; set; } = new(); }
     // A new room made in the editor: the mod loads `host` and builds the room inside it (CustomRooms.cs).
-    public class CustomRoomDef { public string host { get; set; } public float width { get; set; } public float height { get; set; } }
+    public class CustomRoomDef
+    {
+        public string host { get; set; }
+        public float width { get; set; }
+        public float height { get; set; }
+        public bool bundle { get; set; }                   // built as a real Unity scene (Rooms/NAME.room)
+        public List<string> baked { get; set; }            // clone ids whose art is packed into it (the mod skips them)
+    }
     public class EditsFile
     {
         public Dictionary<string, RoomEdits> rooms { get; set; } = new();

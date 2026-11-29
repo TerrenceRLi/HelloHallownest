@@ -196,6 +196,9 @@ namespace HelloHallownest
             var features = new List<Op>();
             foreach (var e in room.edits)
             {
+                // a real room has these copies' pictures packed in (Room > Build as real room)
+                if (e.op == "clone" && CustomRooms.IsBaked(e.id)) continue;
+                if (e.path != null && e.path.StartsWith("@") && CustomRooms.IsBaked(e.path.Substring(1).Split('/')[0])) continue;
                 try
                 {
                     switch (e.op)

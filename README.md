@@ -28,7 +28,20 @@ Minimal Hollow Knight mod (Modding API v77, game 1.5.78).
   breakable items (ids `cave-wall`, `tunnel-left`, `tunnel-right`, keeping their save ids) and their shade/camera settings into
   items in the groups `hidden cave` / `secret tunnel` (rectangle = where it opens, dark outside on/off, darkness level, camera
   follow on/off, camera left edge); their art stays built in. Dev: `features`, `attack left|right|up|down [X Y]`. Editor tests: `--edits FILE`.
-- **Real new rooms (Unity scenes, proof of concept).**
+- **Real new rooms (Unity scenes).** In the editor, **Room ▾ → Build as real room (Unity)** (new rooms only; close
+  the game first):
+  - The editor saves the room and collects its rock plus the art of copies that are pictures only (no hitboxes,
+    scripts or animation).
+  - It runs Unity 2020.3.48f1 in the background (`RealRoomBuilder.cs` → `RoomBuilder.Build`, about 10 s once the
+    project exists), rewrites the bundle for the game (`BundleDowngrade`, the C# twin of `tools/bundle-downgrade.py`)
+    and installs `Mods/HelloHallownest/Rooms/NAME.room`.
+  - It then sets `customRooms[NAME].bundle = true` and `baked = [clone ids]`. The mod skips building those copies
+    (and their edits) in the real room. Other copies (with hitboxes etc.) and all items are still built by the mod.
+  - Packed sprites are named `art|LAYER|ORDER`; the mod sets the sorting layer and order and the game's
+    Sprites/Default material.
+  - Pictures are stored uncompressed (the game's Unity reads them as-is): expect a few MB per room.
+  - The room is used only while `bundle` is true. With a host set, a missing file falls back to the host room.
+- **Real new rooms: the details.**
   - **Build:** `tools/build-room.sh NAME [EDITS]` builds `customRooms[NAME]` with `"bundle": true` (its size and
     `solid` ops) in Unity 2020.3.48f1 in the background (`unity/HHRooms`, `RoomBuilder.Build`).
     `tools/bundle-downgrade.py` then rewrites the bundle so the game's Unity 2020.2.2 can read it: format 6,

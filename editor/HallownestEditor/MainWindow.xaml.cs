@@ -976,6 +976,22 @@ namespace HallownestEditor
 
         // ---------- new rooms ----------
 
+        private async void BuildRoom_Click(object sender, RoutedEventArgs e)
+        {
+            RoomMenuButton.IsChecked = false;
+            if (doc == null) return;
+            if (!Document.IsCustomRoom(doc.SceneName)) { StatusText.Text = "Only new rooms (Room > New room) can be built as real rooms."; return; }
+            if (doc.Ops.Any(o => !o.Saved))
+            {
+                if (MessageBox.Show(this, "Save the room first?", "Build as real room", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+                Save_Click(null, null);
+            }
+            BuildRoomButton.IsEnabled = false;
+            try { StatusText.Text = await RealRoomBuilder.Build(doc, s => Dispatcher.Invoke(() => StatusText.Text = s)); }
+            catch (Exception ex) { StatusText.Text = "Build failed: " + ex.Message; }
+            finally { BuildRoomButton.IsEnabled = true; }
+        }
+
         private void NewRoom_Click(object sender, RoutedEventArgs e)
         {
             RoomMenuButton.IsChecked = false;

@@ -337,3 +337,22 @@ Use this format:
   - Only rock is baked so far: art copied from other rooms isn't packed into the bundle yet (the export PNGs could be).
   - The game logs "Failed to find tilemap" (harmless; size comes from the editor).
 
+### 2026-11-29: Claude (Opus 5.5)
+- Asked: add the build button and art packing for real rooms.
+- Did:
+  - Editor: **Room ▾ → Build as real room (Unity)** (`RealRoomBuilder.cs`: collects rock and the art of picture-only copies, runs Unity 2020.3.48f1, `BundleDowngrade` in C#, installs `Rooms/NAME.room`, sets `bundle`/`baked` in the edits file); CLI `--buildroom NAME OUT.txt` (with `--edits`).
+  - Unity `RoomBuilder`: imports the export PNGs as bottom-left-pivot sprites (uncompressed, max 8192) and places them by three corners (`p0`/`px`/`py` = the node's `Delta` applied to its renderer rect), at depth z, named `art|LAYER|ORDER`.
+  - Mod: skips `baked` clones (and ops on `@id`) in the real room; sorting from names; the built room is used only while `bundle` is true; with a host, a missing file falls back to the host.
+- Bugs found while testing (all fixed):
+  - The CLI build deadlocked: the UI thread blocked on `WaitForExitAsync` (fix: `ConfigureAwait(false)`).
+  - The log was read before Unity's hand-off process had finished (fix: wait for "Exiting batchmode", read with FileShare).
+  - `CurrentIsBundle` was true for the host version too, so the host room lost its rock (fix: set from the loaded scene).
+- Verified:
+  - Fixture `editor/snap/art-room` (`HH_ArtTest`: 4 picture copies + 1 copy with a hitbox) built in ~10 s (6.8 MB).
+  - In game, the real room and the host room show the same art in the same places (`art_real.png` / `art_host.png`). The copy with a hitbox (`a5`) is built at runtime in both.
+  - Selftest 26 OK + the known `maproom`. User edits/save unchanged. The test room files were removed afterwards.
+- Left open:
+  - The button itself was only exercised through `--buildroom` (same code), not clicked.
+  - Packed art uses Sprites/Default instead of the original materials (looked the same in the test).
+  - Rooms with lots of art will be large (uncompressed textures).
+

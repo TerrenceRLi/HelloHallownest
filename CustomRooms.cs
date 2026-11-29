@@ -19,7 +19,10 @@ namespace HelloHallownest
     // after dying there appears in the host room).
     public static class CustomRooms
     {
-        public class Def { public string host; public float width = 40, height = 30; public bool bundle; }
+        public class Def { public string host; public float width = 40, height = 30; public bool bundle; public List<string> baked = new(); }
+
+        // copies (clone op ids) whose pictures are packed into the current real room: not built again
+        public static bool IsBaked(string cloneId) => CurrentIsBundle && cloneId != null && defs.TryGetValue(Current, out var d) && d.baked != null && d.baked.Contains(cloneId);
 
         // ---- real rooms: Unity scenes built by tools/build-room.sh, loaded from Mods/HelloHallownest/Rooms/*.room ----
         // The game loads them by name like its own rooms. What a game room needs and a bundle can't hold (the game's
@@ -31,7 +34,7 @@ namespace HelloHallownest
         private static GameObject sceneManagerTemplate;
         public static GameObject GateTemplate { get; private set; }
         private static readonly HashSet<string> bundleScenes = new();
-        public static bool CurrentIsBundle => Current != null && bundleScenes.Contains(Current);
+        public static bool CurrentIsBundle { get; private set; }   // the loaded scene is the built room itself (not its host)
 
         public static void SetPreloaded(Dictionary<string, Dictionary<string, GameObject>> preloaded)
         {
@@ -89,12 +92,13 @@ namespace HelloHallownest
         public static void Redirect(GameManager.SceneLoadInfo info)
         {
             Load();
-            if (info.SceneName != null && bundleScenes.Contains(info.SceneName))
+            // a built room is used only while the edits file says so (Room > Build as real room sets "bundle")
+            if (info.SceneName != null && bundleScenes.Contains(info.SceneName) && (!defs.TryGetValue(info.SceneName, out var real) || real.bundle))
             {
                 Pending = info.SceneName;   // a real scene: loads by its own name
                 return;
             }
-            if (info.SceneName != null && defs.TryGetValue(info.SceneName, out var missing) && missing.bundle)
+            if (info.SceneName != null && defs.TryGetValue(info.SceneName, out var missing) && missing.bundle && string.IsNullOrEmpty(missing.host))
             {
                 // a real room whose bundle isn't loaded: the game would hang loading a scene it doesn't have.
                 // Send the Knight back out of the transition he walked into instead.
@@ -119,13 +123,24 @@ namespace HelloHallownest
         public static void OnSceneChanged(UScene to)
         {
             Current = null;
+            CurrentIsBundle = false;
             if (bundleScenes.Contains(to.name))
             {
                 Current = to.name;
+                CurrentIsBundle = true;
                 // the bundle's materials were built by a newer Unity: use the game's own sprite material
                 var spriteMat = new Material(Shader.Find("Sprites/Default"));
                 foreach (var r in to.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<SpriteRenderer>(true)))
+                {
                     r.sharedMaterial = spriteMat;
+                    // packed pictures are named "art|LAYER|ORDER" (the game's sorting layer ids aren't known when building)
+                    var parts = r.gameObject.name.Split('|');
+                    if (parts.Length >= 3 && parts[0] == "art")
+                    {
+                        r.sortingLayerName = parts[1];
+                        if (int.TryParse(parts[2], out var order)) r.sortingOrder = order;
+                    }
+                }
                 RenderSettings.skybox = null;
                 if (!to.GetRootGameObjects().Any(r => r.GetComponent<SceneManager>() != null) && sceneManagerTemplate != null)
                 {

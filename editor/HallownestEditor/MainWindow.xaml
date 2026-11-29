@@ -47,6 +47,7 @@
                 <Popup IsOpen="{Binding IsChecked, ElementName=RoomMenuButton, Mode=TwoWay}" PlacementTarget="{Binding ElementName=RoomMenuButton}" StaysOpen="False" AllowsTransparency="True">
                     <Border Background="#2A2E40" BorderBrush="#556" BorderThickness="1" Padding="8">
                         <StackPanel MinWidth="250">
+                            <Button x:Name="BuildRoomButton" Content="Build as real room (Unity)" Click="BuildRoom_Click" HorizontalAlignment="Stretch" ToolTip="New rooms only: build it as a real Unity scene in the background (Unity 2020.3), with its rock and the pictures you copied packed in. The game then loads it by its own name. Close the game first."/>
                             <Button Content="New room…" Click="NewRoom_Click" HorizontalAlignment="Stretch" FontWeight="SemiBold" ToolTip="Make a new room (the game loads it inside an existing 'host' room) and optionally put it between Dirtmouth's well and Crossroads_01"/>
                             <Button x:Name="BuiltinButton" Content="Built-ins → editable" Click="Builtin_Click" HorizontalAlignment="Stretch" ToolTip="Dirtmouth: the tunnel's shade, darkness and camera limit. King's Pass: the hidden cave's and secret tunnel's walls, shade settings and camera. They become items you can edit."/>
                             <Button Content="Re-export from game" Click="Reexport_Click" HorizontalAlignment="Stretch" ToolTip="Ask the running game (dev bridge on) to export this room again"/>

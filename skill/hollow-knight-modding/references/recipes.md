@@ -182,4 +182,18 @@ Ops in `editor-edits.json` (rectangle `x0..y1`), built at the end of `EditorEdit
   current scene through the gate the Knight walked into.
 - **Unity background run:** `Unity.exe -batchmode -nographics -quit -projectPath P -executeMethod Class.Method -logFile L`.
   Work out Windows paths *before* `cd /mnt/c` (relative paths otherwise land on C:\).
+- **Packing art into a Unity room:**
+  - Use the export's per-object PNG (it already includes the object's colour, so leave the sprite white).
+  - Import it as a sprite with its pivot at the bottom-left and *uncompressed*.
+  - Place it from three world corners (bottom-left, bottom-right, top-left of the renderer rect after the
+    object's edits): position = p0, angle = atan2(px − p0), scale = |px − p0| / width and ±|py − p0| / height
+    (negative when mirrored), z = the object's depth.
+  - Sorting layer ids differ between projects: carry the layer name and order in the GameObject name and set
+    them in the mod.
+- **Only pack copies that are pictures only.** Anything with colliders, FSMs or animators stays a copy the mod
+  builds, so its behaviour survives.
+- **Driving Unity from a WPF app:**
+  - `await process.WaitForExitAsync().ConfigureAwait(false)`, or a CLI path that blocks on the task deadlocks the UI thread.
+  - Unity hands over to another process that keeps the `-logFile` open: wait for "Exiting batchmode" and read
+    the log with `FileShare.ReadWrite`.
 

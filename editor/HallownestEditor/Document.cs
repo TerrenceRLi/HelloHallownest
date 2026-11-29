@@ -121,6 +121,16 @@ namespace HallownestEditor
         }
 
         public static EditsFile ReadEdits() => ReadEditsFile();
+
+        // After Room > Build as real room: the room loads from its Unity file; `baked` copies are packed in it.
+        public static void SetRoomBuilt(string name, List<string> baked)
+        {
+            var f = ReadEditsFile();
+            if (!f.customRooms.TryGetValue(name, out var def)) return;
+            def.bundle = true;
+            def.baked = baked;
+            File.WriteAllText(Paths.EditsFile, JsonSerializer.Serialize(f, Json.Write));
+        }
         public static bool IsCustomRoom(string scene) => scene != null && ReadEditsFile().customRooms.ContainsKey(scene);
 
         // A new room: its definition and starting edits (ops per room, including other rooms' transitions
