@@ -18,7 +18,7 @@ namespace HelloHallownest
             "state | find X Y [R] | box X0 Y0 X1 Y1 [colliders|sprites] | inspect PATH | tp X Y | " +
             "clone PATH X Y [scale] [flip] | move PATH X Y [Z] | hide PATH | show PATH | disable PATH | enable PATH | " +
             "delete PATH | order PATH N | z PATH Z | layout reload | shot [NAME] | hitboxes 0|1|2 | invincible on|off | " +
-            "debug DEBUGMOD_FUNCTION | pd FIELD [VALUE] | look X Y [ZOOM] | look off | zoom Z | hud on|off | cave break|chest|state | tunnel break left|right | tunnel state | townplank break|state | attack left|right|up|down [X Y] | features | export | goto SCENE GATE | survey NAME X0 Y0 X1 Y1 [STEP] [ZOOM] | pos | keep | quit  ('here' = the Knight's X Y)";
+            "debug DEBUGMOD_FUNCTION | pd FIELD [VALUE] | look X Y [ZOOM] | look off | zoom Z | hud on|off | cave break|chest|state | tunnel break left|right | tunnel state | townplank break|state | attack left|right|up|down [X Y] | features | camtrace SECONDS [X Y] | export | goto SCENE GATE | survey NAME X0 Y0 X1 Y1 [STEP] [ZOOM] | pos | keep | quit  ('here' = the Knight's X Y)";
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private static float F(string s) => float.Parse(s, Inv);
@@ -220,6 +220,14 @@ namespace HelloHallownest
 
                     case "layout":
                         return new { ok = true, report = Layout.Apply(scene, Log) };
+
+                    case "camtrace":   // "camtrace SECONDS [X Y]": optionally teleport, then record the view every 0.1 s
+                    {
+                        float secs = a.Count > 1 ? F(a[1]) : 2f;
+                        Vector3? to = a.Count > 3 ? new Vector3(F(a[2]), F(a[3])) : (Vector3?)null;
+                        deferred = CamTrace(secs, to, deferredResult);
+                        return null;
+                    }
 
                     case "shot":
                     {
@@ -438,6 +446,32 @@ namespace HelloHallownest
             DevCamera.Release();
             hud.SetActive(hudWas);
             done?.Invoke(new { ok = true, path, columnsX = xs, rowsY = ys, zoom });
+        }
+
+        private static IEnumerator CamTrace(float secs, Vector3? to, Action<object> done)
+        {
+            var hero = HeroController.instance;
+            if (to is Vector3 t)
+            {
+                hero.transform.position = new Vector3(t.x, t.y, hero.transform.position.z);
+                var rb = hero.GetComponent<Rigidbody2D>(); if (rb) rb.velocity = Vector2.zero;
+            }
+            var samples = new List<string>();
+            float start = Time.time, next = 0f;
+            while (Time.time - start <= secs)
+            {
+                float e = Time.time - start;
+                if (e >= next)
+                {
+                    next += 0.1f;
+                    var cam = GameCameras.instance?.cameraController;
+                    var lo = cam != null ? CaveCamera.ViewportBottomLeft(cam.cam) : null;
+                    var p = hero.transform.position;
+                    samples.Add($"{e:F1}s knight ({p.x:F1},{p.y:F1}) view-left {lo?.x:F2} view-bottom {lo?.y:F2}");
+                }
+                yield return null;
+            }
+            done(new { ok = true, samples });
         }
 
         private static IEnumerator Capture(string path, Action<object> done)

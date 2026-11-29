@@ -50,7 +50,7 @@ namespace HallownestEditor
 
         public bool ShowPerspective;
 
-        public enum Tool { Select, Carve, Gate, Shade, Camera, Breakable }
+        public enum Tool { Select, Carve, Gate, Shade, Camera, Breakable, Darkness }
         public event Action<EditOp> FeatureOpened;          // double-click on a shade / camera limit / breakable
         public Tool Mode = Tool.Select;
         public event Action<Tool, Rect> RectDrawn;          // a carve / transition rectangle (world)
@@ -277,16 +277,19 @@ namespace HallownestEditor
             Tool.Gate => Color.FromRgb(255, 235, 60),
             Tool.Shade => Color.FromRgb(190, 130, 255),
             Tool.Camera => Color.FromRgb(80, 220, 255),
+            Tool.Darkness => Color.FromRgb(150, 160, 185),
             _ => Color.FromRgb(255, 120, 70),
         };
 
-        private static Tool FeatureTool(EditOp f) => f.op == "shade" ? Tool.Shade : f.op == "camera" ? Tool.Camera : Tool.Breakable;
+        private static Tool FeatureTool(EditOp f) => f.op switch { "shade" => Tool.Shade, "camera" => Tool.Camera, "darkness" => Tool.Darkness, _ => Tool.Breakable };
 
         public static string FeatureLabel(EditOp f) => f.op switch
         {
             "shade" => (Document.IsBuiltinGroup(f.group) ? $"built-in shade '{f.group}' opens here" : $"shade '{f.group}'") + (f.level != null ? $"  darkness {f.level}" : "")
                        + (Document.IsBuiltinGroup(f.group) && f.outside == false ? "  (no dark outside)" : ""),
+            "darkness" => $"darkness {f.level ?? 1}",
             "camera" => (Document.IsBuiltinGroup(f.group) ? $"built-in camera '{f.group}'" : "camera limit") + (f.follow == true ? "  follows the Knight" : "")
+                        + (f.lockX == false ? "  (up/down only)" : f.lockY == false ? "  (sideways only)" : "")
                         + (string.IsNullOrEmpty(f.group) || Document.IsBuiltinGroup(f.group) ? "" : $"  (while '{f.group}' is open)"),
             _ => f.kind == "floor" ? "breakable floor (breaks from below)"
                  : $"breakable wall {((f.facing ?? "right") == "left" ? "◀" : "▶")} {f.sides ?? "single"}-sided" + (string.IsNullOrEmpty(f.group) ? "" : $"  (seen inside '{f.group}')"),
@@ -302,8 +305,8 @@ namespace HallownestEditor
         {
             var col = ToolColor(FeatureTool(f));
             var sr = FeatureScreenRect(f);
-            byte fill = f.op == "shade" ? (byte)60 : f.op == "breakable" ? (byte)55 : (byte)0;
-            var fillBrush = f.op == "shade" ? new SolidColorBrush(Color.FromArgb(fill, 0, 0, 0)) : new SolidColorBrush(Color.FromArgb(fill, col.R, col.G, col.B));
+            byte fill = f.op == "shade" ? (byte)60 : f.op == "breakable" ? (byte)55 : f.op == "darkness" ? (byte)(25 + 25 * Math.Clamp((f.level ?? 1) + 1, 0, 3)) : (byte)0;
+            var fillBrush = f.op is "shade" or "darkness" ? new SolidColorBrush(Color.FromArgb(fill, 0, 0, 0)) : new SolidColorBrush(Color.FromArgb(fill, col.R, col.G, col.B));
             var pen = new Pen(new SolidColorBrush(col), f.op == "camera" ? 2 : 1.5);
             if (f.op != "breakable") pen.DashStyle = DashStyles.Dash;
             dc.DrawRectangle(fillBrush, pen, sr);
@@ -453,7 +456,7 @@ namespace HallownestEditor
                 var col = ToolColor(Mode);
                 dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(50, col.R, col.G, col.B)), new Pen(new SolidColorBrush(col), 1.5), rr);
                 var wr = new Rect(SnapTool(ToWorld(rf)), SnapTool(ToWorld(lastMouse)));
-                string what = Mode switch { Tool.Carve => "carve", Tool.Gate => "transition", Tool.Shade => "shade", Tool.Camera => "camera limit", _ => "breakable" };
+                string what = Mode switch { Tool.Carve => "carve", Tool.Gate => "transition", Tool.Shade => "shade", Tool.Camera => "camera limit", Tool.Darkness => "darkness area", _ => "breakable" };
                 dc.DrawText(Text($"{what} {wr.Width:0.#} x {wr.Height:0.#}", 12, new SolidColorBrush(col)), new Point(rr.X + 4, rr.Y - 16));
             }
 

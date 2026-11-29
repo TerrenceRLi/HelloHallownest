@@ -11,42 +11,56 @@
         <Style x:Key="Head" TargetType="TextBlock"><Setter Property="Foreground" Value="#9AB"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,8,0,2"/></Style>
     </Window.Resources>
     <DockPanel>
-        <!-- toolbar -->
-        <WrapPanel DockPanel.Dock="Top" Background="#2A2E40">
-            <TextBlock Text="Room:" VerticalAlignment="Center" Margin="8,0,4,0"/>
-            <ComboBox x:Name="SceneBox" Width="180" Margin="2" SelectionChanged="SceneBox_SelectionChanged"/>
-            <Button Content="Fit room" Click="Fit_Click"/>
-            <Rectangle Width="1" Fill="#556" Margin="8,2"/>
-            <ToggleButton x:Name="SelectTool" Content="Select (Esc)" Margin="2" Padding="8,2" IsChecked="True" Click="Tool_Click"/>
-            <ToggleButton x:Name="CarveTool" Content="Carve tunnel (C)" Margin="2" Padding="8,2" Click="Tool_Click" ToolTip="Drag a rectangle: cuts the hitboxes and rock tiles there (snaps to whole tiles)"/>
-            <ToggleButton x:Name="GateTool" Content="Add transition (T)" Margin="2" Padding="8,2" Click="Tool_Click" ToolTip="Drag a rectangle where the Knight should leave the room"/>
-            <ToggleButton x:Name="ShadeTool" Content="Shade" Margin="2" Padding="8,2" Click="Tool_Click" ToolTip="Drag a rectangle to cover with a soft shade until the Knight goes inside (rectangles with the same name make one shade). Double-click an outline or label to edit it."/>
-            <ToggleButton x:Name="CameraTool" Content="Camera limit" Margin="2" Padding="8,2" Click="Tool_Click" ToolTip="Drag a rectangle: while the Knight is inside it, the view stays within it"/>
-            <ToggleButton x:Name="BreakableTool" Content="Breakable" Margin="2" Padding="8,2" Click="Tool_Click" ToolTip="Drag a rectangle for a breakable wall or floor (the game's own, sized to it)"/>
-            <Button x:Name="BuiltinButton" Content="Built-ins → editable" Click="Builtin_Click" ToolTip="Dirtmouth: the tunnel's shade, darkness and camera limit. King's Pass: the hidden cave's and secret tunnel's walls, shade settings and camera. They become items you can edit."/>
-            <CheckBox x:Name="NeighborBox" Content="Rooms around" IsChecked="True" ToolTip="Show the rooms connected by transitions and every other room nearby on the map" Click="View_Click" VerticalAlignment="Center"/>
-            <Button x:Name="ResetMapButton" Content="Reset map positions" Click="ResetMap_Click" ToolTip="Forget rooms you dragged on the map - back to the automatic layout"/>
-            <CheckBox x:Name="ImagesBox" Content="Art" IsChecked="True" Click="View_Click" VerticalAlignment="Center"/>
-            <CheckBox x:Name="PerspectiveBox" Content="Game perspective" ToolTip="Preview how depth shifts artwork as the game camera moves" Click="View_Click" VerticalAlignment="Center"/>
-            <CheckBox x:Name="HitboxBox" Content="Hitboxes" IsChecked="True" Click="View_Click" VerticalAlignment="Center"/>
-            <CheckBox x:Name="TriggerBox" Content="Trigger zones" Click="View_Click" VerticalAlignment="Center"/>
-            <CheckBox x:Name="GridBox" Content="Grid" IsChecked="True" Click="View_Click" VerticalAlignment="Center"/>
-            <Button x:Name="ShowAllButton" Content="Show all hidden" Click="ShowAll_Click" ToolTip="Show every object you hid (H)"/>
-            <Button x:Name="UnlockAllButton" Content="Unlock all" Click="UnlockAll_Click" ToolTip="Unlock every object you locked (L)"/>
-            <Rectangle Width="1" Fill="#556" Margin="8,2"/>
-            <Button Content="Undo (Ctrl+Z)" Click="Undo_Click" ToolTip="Takes back the last action - a whole group move counts as one"/>
-            <Button Content="Redo (Ctrl+Y)" Click="Redo_Click"/>
-            <Button Content="Save to game" Click="Save_Click" FontWeight="SemiBold"/>
-            <Button Content="Discard unsaved" Click="Discard_Click"/>
-            <Button Content="Reset room to game" Click="Reset_Click"/>
-            <Button Content="Re-export from game" Click="Reexport_Click"/>
-            <TextBlock x:Name="StatusText" VerticalAlignment="Center" Margin="12,0" Foreground="#FC6"/>
-        </WrapPanel>
+        <!-- top bar: room, history, saving, menus -->
+        <DockPanel DockPanel.Dock="Top" Background="#2A2E40" LastChildFill="True">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                <TextBlock Text="Room" VerticalAlignment="Center" Margin="10,0,6,0" Foreground="#9AB"/>
+                <ComboBox x:Name="SceneBox" Width="190" Margin="2,4" SelectionChanged="SceneBox_SelectionChanged"/>
+                <Button Content="Fit" Click="Fit_Click" ToolTip="Zoom to show the whole room"/>
+                <Rectangle Width="1" Fill="#556" Margin="8,6"/>
+                <Button Content="↶ Undo" Click="Undo_Click" ToolTip="Ctrl+Z - takes back the last action (a whole group move counts as one)"/>
+                <Button Content="↷ Redo" Click="Redo_Click" ToolTip="Ctrl+Y"/>
+                <Rectangle Width="1" Fill="#556" Margin="8,6"/>
+                <Button Content="Save to game" Click="Save_Click" FontWeight="SemiBold" ToolTip="Ctrl+S - writes the edits; the game applies them on the next room entry"/>
+                <Button Content="Discard unsaved" Click="Discard_Click"/>
+                <Rectangle Width="1" Fill="#556" Margin="8,6"/>
+                <ToggleButton x:Name="ViewMenuButton" Content="View ▾" Margin="2,4" Padding="10,2"/>
+                <Popup IsOpen="{Binding IsChecked, ElementName=ViewMenuButton, Mode=TwoWay}" PlacementTarget="{Binding ElementName=ViewMenuButton}" StaysOpen="False" AllowsTransparency="True">
+                    <Border Background="#2A2E40" BorderBrush="#556" BorderThickness="1" Padding="8">
+                        <StackPanel MinWidth="230">
+                            <TextBlock Text="Show" Style="{StaticResource Head}" Margin="0,0,0,2"/>
+                            <CheckBox x:Name="ImagesBox" Content="Art" IsChecked="True" Click="View_Click"/>
+                            <CheckBox x:Name="HitboxBox" Content="Hitboxes" IsChecked="True" Click="View_Click"/>
+                            <CheckBox x:Name="TriggerBox" Content="Trigger zones" Click="View_Click"/>
+                            <CheckBox x:Name="GridBox" Content="Grid" IsChecked="True" Click="View_Click"/>
+                            <CheckBox x:Name="PerspectiveBox" Content="Game perspective" ToolTip="Preview how depth shifts artwork as the game camera moves" Click="View_Click"/>
+                            <CheckBox x:Name="NeighborBox" Content="Rooms around" IsChecked="True" ToolTip="Show the rooms connected by transitions and every other room nearby on the map" Click="View_Click"/>
+                            <TextBlock Text="Objects" Style="{StaticResource Head}"/>
+                            <Button x:Name="ShowAllButton" Content="Show all hidden" Click="ShowAll_Click" HorizontalAlignment="Stretch" ToolTip="Show every object you hid (H)"/>
+                            <Button x:Name="UnlockAllButton" Content="Unlock all" Click="UnlockAll_Click" HorizontalAlignment="Stretch" ToolTip="Unlock every object you locked (L)"/>
+                            <TextBlock Text="Map" Style="{StaticResource Head}"/>
+                            <Button x:Name="ResetMapButton" Content="Reset map positions" Click="ResetMap_Click" HorizontalAlignment="Stretch" ToolTip="Forget rooms you dragged on the map - back to the automatic layout"/>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+                <ToggleButton x:Name="RoomMenuButton" Content="Room ▾" Margin="2,4" Padding="10,2"/>
+                <Popup IsOpen="{Binding IsChecked, ElementName=RoomMenuButton, Mode=TwoWay}" PlacementTarget="{Binding ElementName=RoomMenuButton}" StaysOpen="False" AllowsTransparency="True">
+                    <Border Background="#2A2E40" BorderBrush="#556" BorderThickness="1" Padding="8">
+                        <StackPanel MinWidth="250">
+                            <Button x:Name="BuiltinButton" Content="Built-ins → editable" Click="Builtin_Click" HorizontalAlignment="Stretch" ToolTip="Dirtmouth: the tunnel's shade, darkness and camera limit. King's Pass: the hidden cave's and secret tunnel's walls, shade settings and camera. They become items you can edit."/>
+                            <Button Content="Re-export from game" Click="Reexport_Click" HorizontalAlignment="Stretch" ToolTip="Ask the running game (dev bridge on) to export this room again"/>
+                            <Button Content="Reset room to game" Click="Reset_Click" HorizontalAlignment="Stretch" ToolTip="Remove all of this room's edits"/>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </StackPanel>
+            <TextBlock x:Name="StatusText" VerticalAlignment="Center" Margin="14,0" Foreground="#FC6" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
         <!-- status bar -->
         <DockPanel DockPanel.Dock="Bottom" Background="#2A2E40">
             <TextBlock x:Name="CursorText" Margin="8,2" Width="220"/>
             <TextBlock x:Name="HintText" Margin="8,2" Foreground="#99A"
-                       Text="Wheel: zoom · Right/middle drag or Space+drag: pan · Click: select · Drag: move (Shift: snap) · Drag yellow points: edit hitbox · Double-click hitbox edge: add point · Alt+click / right-click point: remove it · S over a line point: split · Rooms around: drag to move on the map, double-click to edit · C: carve · T: transition · Del: delete · Ctrl+D: clone · Ctrl+C / Ctrl+V: copy / paste (also into other rooms) · Arrows: nudge 0.1 (Shift 1) · H: hide · L: lock"/>
+                       Text="Wheel: zoom · Right/middle drag or Space+drag: pan · Click: select · Drag: move (Shift: snap) · Drag yellow points: edit hitbox · Double-click hitbox edge: add point · Alt+click / right-click point: remove it · S over a line point: split · Rooms around: drag to move on the map, double-click to edit · Del: delete · Ctrl+D: clone · Ctrl+C / Ctrl+V: copy / paste (also into other rooms) · Arrows: nudge 0.1 (Shift 1) · H: hide · L: lock"/>
         </DockPanel>
         <Grid>
             <Grid.ColumnDefinitions>
@@ -85,9 +99,30 @@
             <GridSplitter Grid.Column="1" Grid.RowSpan="3" HorizontalAlignment="Stretch" Background="#111"/>
 
             <!-- centre: the room -->
-            <Border Grid.Column="2" Grid.Row="0" BorderBrush="#111" BorderThickness="1">
-                <local:MapView x:Name="Map"/>
-            </Border>
+            <DockPanel Grid.Column="2" Grid.Row="0">
+                <!-- tools, grouped -->
+                <Border DockPanel.Dock="Left" Background="#23263A" BorderBrush="#111" BorderThickness="0,0,1,0">
+                    <StackPanel Width="128" Margin="6,4">
+                        <StackPanel.Resources>
+                            <Style TargetType="ToggleButton"><Setter Property="Margin" Value="0,2"/><Setter Property="Padding" Value="8,4"/><Setter Property="HorizontalContentAlignment" Value="Left"/></Style>
+                        </StackPanel.Resources>
+                        <TextBlock Text="EDIT" Style="{StaticResource Head}" FontSize="10"/>
+                        <ToggleButton x:Name="SelectTool" Content="Select     Esc" IsChecked="True" Click="Tool_Click" ToolTip="Click: select · drag: move · drag yellow points: edit hitboxes"/>
+                        <TextBlock Text="TERRAIN" Style="{StaticResource Head}" FontSize="10"/>
+                        <ToggleButton x:Name="CarveTool" Content="Carve        C" Click="Tool_Click" ToolTip="Drag a rectangle: cuts the hitboxes and rock tiles there (snaps to whole tiles)"/>
+                        <ToggleButton x:Name="GateTool" Content="Transition  T" Click="Tool_Click" ToolTip="Drag a rectangle where the Knight should leave the room"/>
+                        <ToggleButton x:Name="BreakableTool" Content="Breakable" Click="Tool_Click" ToolTip="Drag a rectangle for a breakable wall or floor (the game's own, sized to it)"/>
+                        <TextBlock Text="AREAS" Style="{StaticResource Head}" FontSize="10"/>
+                        <ToggleButton x:Name="ShadeTool" Content="Shade" Click="Tool_Click" ToolTip="Drag a rectangle to cover with a soft shade until the Knight goes inside (same name = one shade)"/>
+                        <ToggleButton x:Name="DarknessTool" Content="Darkness" Click="Tool_Click" ToolTip="Drag an area where the lantern darkness changes (level -1 to 2)"/>
+                        <ToggleButton x:Name="CameraTool" Content="Camera limit" Click="Tool_Click" ToolTip="Drag a rectangle: while the Knight is inside it, the view stays within it"/>
+                        <TextBlock Text="Double-click an item's outline or label to edit it." TextWrapping="Wrap" Foreground="#889" FontSize="11" Margin="0,12,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border BorderBrush="#111" BorderThickness="1">
+                    <local:MapView x:Name="Map"/>
+                </Border>
+            </DockPanel>
             <GridSplitter Grid.Column="2" Grid.ColumnSpan="3" Grid.Row="1" HorizontalAlignment="Stretch" Background="#111"/>
 
             <!-- bottom: change log -->

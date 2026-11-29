@@ -162,6 +162,8 @@ namespace HallownestEditor
         public int? level { get; set; }                    // shade: darkness level inside (null = unchanged)
         public bool? outside { get; set; }                 // built-in shade (cave / secret tunnel): dark outside while inside
         public bool? follow { get; set; }                  // camera: centre on the Knight while active
+        public bool? lockX { get; set; }                   // camera: limit the view sideways (null = yes)
+        public bool? lockY { get; set; }                   // camera: limit the view up and down (null = yes)
         public float[][] points { get; set; }
 
         [JsonIgnore] public bool Saved { get; set; }

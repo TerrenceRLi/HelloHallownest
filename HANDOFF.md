@@ -24,7 +24,7 @@ Read this whole file before doing anything. **When you finish a piece of work, a
 |---|---|
 | `HiddenCave.cs`, `CaveCamera.cs` | King's Pass breakable wall and cave chest, plus the camera hook (CaveCamera also calls TownTunnel's and EditorFeatures' camera clamps) |
 | `SecretTunnel.cs` | King's Pass: hidden dark tunnel to the Fury chest room (two hidden breakable walls, shades, Deepnest darkness, drips) |
-| `TownTunnel.cs` | Bottom-left Dirtmouth tunnel. The King's Pass breakable plank (only breaks from below, like the original) covers the opening. The built-in shade conceals it from the surface; inside, darkness is level 1 and the camera stops at the live `left2` gate and the tunnel floor. **Shade, darkness and camera step aside when Town has editor shade/camera items** |
+| `TownTunnel.cs` | Bottom-left Dirtmouth tunnel. The King's Pass breakable plank (only breaks from below, like the original) covers the opening. The built-in shade conceals it from the surface; inside, darkness is level 1 and the camera stops at the live `left2` gate, **sideways only** (the user didn't want the height fixed), eased in and out. **Shade, darkness and camera step aside when Town has editor shade/camera items** |
 | `EditorFeatures.cs` | Editor items `shade` / `camera` / `breakable` in any room (see section 4). For King's Pass it also holds the settings items of HiddenCave/SecretTunnel (groups `hidden cave`, `secret tunnel`) and builds their walls (ids `cave-wall`, `tunnel-left`, `tunnel-right`, which keep the old save ids) |
 | `EditorEdits.cs` | Applies `editor-edits.json` (made by the editor app): move/delete/clone (also from other rooms)/hitbox/split/carve/gate ops, then calls `EditorFeatures.Build` for the shade/camera/breakable ops |
 | `Layout.cs` + `layout.json` | Applies layout and editor edits. `hideAfterEdits` hides specific Dirtmouth rocks by original clone identity or, for a native rock, by a point in the shaft carve |
@@ -38,9 +38,11 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   - `HallownestEditor.exe --selftest Tutorial_01 OUT.txt` (22 OK + 1 known `maproom` WRONG: the user pinned King's
     Pass on the map, so the test's "King's Pass follows Town" assumption is false. Not a regression)
   - `--snapshot SCENE OUT.png [--hitboxes --neighbors --perspective --view CX CY ZOOM --size W H]`
+  - `--uishot SCENE OUT.png`: a picture of the whole window (and `OUT_view.png`, the View menu), to check layout changes.
   - **`--edits FILE`** (anywhere on the command line) makes it use a test edits file instead of the user's.
     Always pass it for self-tests and snapshots of test fixtures.
-- Editor tools: Select, Carve (C), Transition (T), **Shade**, **Camera limit**, **Breakable**, and
+- Editor layout: a top bar (room, undo/redo, save, **View ▾** and **Room ▾** menus) and a tool panel left of the map:
+  Edit: Select; Terrain: Carve (C), Transition (T), Breakable; Areas: Shade, Darkness, Camera limit. **Room ▾** holds
   **Built-ins → editable** (Dirtmouth: tunnel shade/darkness/camera; King's Pass: cave and tunnel walls, shade
   and camera settings). Double-click an item's outline, label or change-log line to edit or delete it.
 - Exported so far:
@@ -87,7 +89,8 @@ cd /mnt/c/Users/ma/source/repos/HelloHallownest
 #   log:         ...\Hollow Knight\ModLog.txt
 #   commands:    tools/hk.sh help   (tp X Y, state, inspect PATH, box X0 Y0 X1 Y1, look X Y ZOOM,
 #                tunnel break left|right|state, cave break|state, townplank break|state, features,
-#                attack left|right|up|down [X Y], export [fresh], editortest FILE [keep] | off, ...)
+#                attack left|right|up|down [X Y], camtrace SECONDS [X Y], export [fresh], editortest FILE [keep] | off, ...)
+#   camtrace = records the view's edges every 0.1 s inside the game (bridge calls are too slow to see camera motion).
 #   attack = a real nail swing. With X Y it teleports and swings in the same frame (the bridge is too
 #   slow to swing mid-air otherwise). tp Y: the Knight's centre is 1.41 above the ground; lower = falls into the rock.
 # editor: build, check with the isolated LayoutPath, publish
@@ -127,7 +130,8 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
 | op | fields | in the game |
 |---|---|---|
 | `shade` | `group` (same name = one shade), `soft`, `softTop`, `z` (default −2), `level` | Generated soft black texture at depth z; fades out while the Knight is inside any rectangle of the group. Sprites nearer the camera that sit ≥40 % inside fade with it. `level` = lantern darkness while inside |
-| `camera` | `group` (optional), `follow` | While the Knight is in the rectangle (or the group's shade is open), the view stays inside it. `follow` centres on the Knight first |
+| `camera` | `group` (optional), `follow`, `lockX`/`lockY` (null = limit that axis) | While the Knight is in the rectangle (or the group's shade is open), the view stays inside it on the locked axes. `follow` centres on the Knight first. The limit's edges are eased (close in on entering, recede ~7 units/s on leaving), because the game's camera starts each frame from where we left it, so an eased offset would accumulate |
+| `darkness` | `level` (−1..2) | While the Knight is inside, lantern darkness = level (via the Vignette FSM); leaving restores the room's. A shade with its own level wins |
 | `breakable` | `kind` wall/floor, `facing` left/right, `sides` single/double, `group` | Wall = Cliffs_01 breakable wall stretched to the rectangle; `double` mirrors the art onto the back; `group` = art only while that shade is open. Floor = King's Pass's Break Floor 1 (breaks from below only) |
 
 **Built-in groups** `hidden cave` and `secret tunnel` (King's Pass only):
@@ -230,4 +234,20 @@ Use this format:
   - C: cave camera no longer follows (14.6 instead of 2.1); the tunnel shows the room around it at darkness 1, with square rock-cut edges visible as expected (noted in the dialog).
   - Editor selftest 22 OK plus the known `maproom` pin case. User edits and save sha256 unchanged.
 - Left open: moving a tunnel wall far from the tunnel won't move the tunnel's terrain cut or art (those stay built in).
+
+### 2026-11-29: Claude (Opus 5.5)
+- Asked: how to edit a camera area; the Dirtmouth tunnel camera shouldn't fix the height; a smoother camera when entering/leaving; a tool for darkness 0/1/2 areas; a tidier editor.
+- Did:
+  - Camera items get `lockX`/`lockY` (dialog checkboxes). The Dirtmouth conversion now makes the camera sideways-only, and TownTunnel's built-in camera dropped its floor clamp.
+  - Eased camera limits in both EditorFeatures and TownTunnel: the limit edges move, not an offset (see the section 4 table).
+  - New `darkness` op and editor tool.
+  - Editor window reorganized (top bar + View/Room menus + grouped tool panel); `--uishot` for layout checks.
+  - Dev command `camtrace`.
+- Verified in game (user's file for the built-in, `features-test` fixture for items):
+  - Dropping into the tunnel, the view's left edge glides 0.2 → 9.25 over ~1.5 s; leaving, 9.25 → 0.2 over ~1.3 s.
+  - The view's bottom follows the Knight (0.2 in the tunnel, 6.9 on the surface).
+  - The darkness 2 area darkens and restores (screenshots).
+  - Editor selftest 22 OK plus the known `maproom` case; window screenshot checked.
+  - User edits sha256 unchanged. The save changed once at 05:04 between my sessions, most likely the user playing; every session of mine had matching before/after hashes.
+- Left open: the user still needs to click Room ▾ → Built-ins → editable (and save) to edit the Dirtmouth camera as an item; until then the built-in (now sideways-only, eased) camera runs.
 

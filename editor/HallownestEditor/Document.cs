@@ -264,6 +264,7 @@ namespace HallownestEditor
                 case "split": return $"hitbox #{op.index} split at point {op.at}";
                 case "carve": return $"tunnel carved {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}";
                 case "shade": return $"shade '{op.group}' {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}" + (op.level != null ? $", darkness {op.level}" : "");
+                case "darkness": return $"darkness {op.level ?? 1} area {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}";
                 case "camera": return $"camera limit {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}" + (string.IsNullOrEmpty(op.group) ? "" : $" while shade '{op.group}' is open");
                 case "breakable": return $"breakable {op.kind ?? "wall"} {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}" + (op.kind == "floor" ? "" : $", faces {op.facing ?? "right"}, {op.sides ?? "single"}-sided") + (string.IsNullOrEmpty(op.group) ? "" : $", art only inside '{op.group}'");
                 case "gate": return $"transition '{op.name}' to {op.target} : {op.entry}";
@@ -413,6 +414,7 @@ namespace HallownestEditor
                 case "shade":
                 case "camera":
                 case "breakable":
+                case "darkness":
                     if (OpRect(op).Width <= 0 || OpRect(op).Height <= 0) throw new Exception("empty rectangle");
                     Features.Add(op);
                     break;

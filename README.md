@@ -18,7 +18,7 @@ Minimal Hollow Knight mod (Modding API v77, game 1.5.78).
 
 
 - **Shades, camera limits, breakables from the editor** (`EditorFeatures.cs`, ops `shade` / `camera` /
-  `breakable` in `editor-edits.json`; editor toolbar buttons **Shade**, **Camera limit**, **Breakable**; double-click
+  `breakable` in `editor-edits.json`; editor tool panel **Shade**, **Darkness**, **Camera limit**, **Breakable**; a `darkness` area sets the lantern darkness (−1..2) while the Knight is inside; camera limits can lock either axis and glide in/out; double-click
   an outline or its label to edit or delete). Shade rectangles with the same name are one shade (soft edge,
   separate top edge, depth z, darkness level inside). A camera limit keeps the view inside its rectangle while the
   Knight is in it (or its shade is open). Breakable = the game's wall (facing, single/double-sided art, optionally

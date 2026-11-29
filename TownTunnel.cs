@@ -211,19 +211,30 @@ namespace HelloHallownest
 
         // Run after the native camera has followed the Knight. Read the exit's live bounds
         // because the game's GateSnap can move it after the editor creates the transition.
+        // Sideways only (the user didn't want the height fixed). The limit's edge is eased: on entering it
+        // moves in from the view's current left edge, on leaving it slides away, so the view glides.
+        private float? limitX;
         internal void ClampCamera(CameraController controller)
         {
-            if (!active || !inside || EditorFeatures.HasCameras || !tunnelExit || !tunnelExit.isActiveAndEnabled ||
-                CaveCamera.ViewportBottomLeft(controller.cam) is not Vector3 viewMin) return;
-
+            if (!active || EditorFeatures.HasCameras || CaveCamera.ViewportBottomLeft(controller.cam) is not Vector3 viewMin) { limitX = null; return; }
+            float k = sinceBuilt < 0.6f ? 1f : 1f - Mathf.Exp(-Time.deltaTime * 2.5f);
+            bool on = inside && tunnelExit && tunnelExit.isActiveAndEnabled;
+            if (on)
+            {
+                float target = tunnelExit.bounds.max.x;
+                limitX ??= Mathf.Min(viewMin.x, target);
+                limitX = Mathf.Lerp(limitX.Value, target, k);
+            }
+            else if (limitX != null)
+            {
+                limitX = Mathf.Lerp(limitX.Value, limitX.Value - 3f, k);   // recedes ~7 units/s; the game's camera follows it
+                if (limitX < viewMin.x - 2f) { limitX = null; return; }
+            }
+            else return;
+            float shift = Mathf.Max(0f, limitX.Value - viewMin.x);
+            if (shift <= 0f) return;
             var position = controller.transform.position;
-            position.x += Mathf.Max(0f, tunnelExit.bounds.max.x - viewMin.x);
-
-            // A tighter zoom raises the native viewport edge. Lower it when needed to keep
-            // the Knight visible near the floor, without showing the area underneath.
-            var hero = HeroController.SilentInstance;
-            float maxBottom = hero ? Mathf.Max(tunnelFloor, hero.transform.position.y - KnightViewClearance) : tunnelFloor;
-            position.y += Mathf.Clamp(viewMin.y, tunnelFloor, maxBottom) - viewMin.y;
+            position.x += shift;
             controller.transform.position = position;
         }
 

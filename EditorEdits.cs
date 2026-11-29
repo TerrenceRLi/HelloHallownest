@@ -51,7 +51,8 @@ namespace HelloHallownest
             public string name, target, entry;
             public string group, kind, sides, facing;   // shade / camera / breakable (EditorFeatures)
             public float? soft, softTop;
-            public bool? outside, follow;               // built-in shade: dark outside while inside; camera: follow the Knight
+            public bool? outside, follow;
+            public bool? lockX, lockY;                   // camera: limit the view sideways / up and down (default both)               // built-in shade: dark outside while inside; camera: follow the Knight
             public int? level;
             public float[][] points;
         }
@@ -280,6 +281,7 @@ namespace HelloHallownest
                         case "shade":
                         case "camera":
                         case "breakable":
+                        case "darkness":
                             features.Add(e);   // built after the loop
                             break;
                         case "gate":

@@ -48,6 +48,36 @@ namespace HallownestEditor
                 Shutdown(0);
                 return;
             }
+            if (a.Length >= 3 && a[0] == "--uishot")   // --uishot SCENE OUT.png: the whole window (and OUT_view.png: the View menu)
+            {
+                var w = new MainWindow(a[1]) { Width = 1680, Height = 980 };
+                w.Show();
+                var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
+                timer.Tick += (_, _) =>
+                {
+                    timer.Stop();
+                    try
+                    {
+                        void Save(FrameworkElement el, string path)
+                        {
+                            el.UpdateLayout();
+                            var bmp = new RenderTargetBitmap((int)el.ActualWidth, (int)el.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                            bmp.Render(el);
+                            var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(bmp));
+                            using var f = File.Create(path); enc.Save(f);
+                        }
+                        Save((FrameworkElement)w.Content, a[2]);
+                        w.ViewMenuButton.IsChecked = true;
+                        w.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Render);
+                        var popup = LogicalTreeHelper.GetChildren((DependencyObject)LogicalTreeHelper.GetParent(w.ViewMenuButton)).OfType<System.Windows.Controls.Primitives.Popup>().First();
+                        Save((FrameworkElement)popup.Child, Path.ChangeExtension(a[2], null) + "_view.png");
+                    }
+                    catch (Exception ex) { File.WriteAllText(a[2] + ".error.txt", ex.ToString()); }
+                    Shutdown(0);
+                };
+                timer.Start();
+                return;
+            }
             new MainWindow(a.Length > 0 ? a[0] : null).Show();
         }
 

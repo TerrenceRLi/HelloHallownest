@@ -72,9 +72,21 @@ namespace HelloHallownest
         public static GameObject GetBreakable(string id) => id != null && breakableById.TryGetValue(id, out var go) && go ? go : null;
 
         private static readonly List<Shade> shades = new();
-        private static readonly List<(Rect rect, string group, bool follow)> cameras = new();
-        private static bool following;
+        private class CameraLimit { public Rect Rect; public string Group; public bool Follow, LockX = true, LockY = true; }
+        private static readonly List<CameraLimit> cameras = new();
+        private const float CameraEase = 2.5f;   // per second: ~0.4 s to cover most of the way, ~1.2 s to settle
+        // The game's camera starts each frame from where we left it, so the limit itself is eased: on
+        // entering, its edges close in from around the current view; on leaving, they widen until they
+        // no longer touch the view.
+        private static CameraLimit activeCamera;
+        private static Rect easedLimit;
         private static float followX;
+        private static bool releasing;
+
+        // Darkness areas: while the Knight is inside, the lantern darkness is set to the area's level.
+        private static readonly List<(Rect rect, int level)> darkAreas = new();
+        private static int currentArea = -1;
+        private static int? appliedLevel;
         private static readonly List<Breakable> breakables = new();
         private static readonly List<GameObject> spawned = new();
         private static int? outsideDarkness;
@@ -83,7 +95,7 @@ namespace HelloHallownest
         public static bool HasShades => shades.Count > 0;
         public static bool HasCameras => cameras.Count > 0;
         public static string DebugState => string.Join(" | ", shades.Select(s => $"shade {s.Name}: inside={s.Inside} cover={s.Phase:F2}"))
-            + $" | cameras={cameras.Count} breakables={string.Join(",", breakables.Select(b => b.Go ? b.Go.name + (Broken(b.Go) ? " broken" : " intact") : "?"))}";
+            + $" | cameras={cameras.Count} darkness areas={darkAreas.Count} (in #{currentArea}, level {appliedLevel?.ToString() ?? "-"}) breakables={string.Join(",", breakables.Select(b => b.Go ? b.Go.name + (Broken(b.Go) ? " broken" : " intact") : "?"))}";
 
         public static IEnumerable<(string, string)> PreloadNames => new[] { (WallScene, WallPath), (FloorScene, FloorPath) };
 
@@ -116,8 +128,10 @@ namespace HelloHallownest
             foreach (var o in ops.Where(o => o.op == "camera"))
             {
                 if (o.group != null && BuiltinGroups.Contains(o.group)) builtinCameras[o.group] = new BuiltinCameraSettings { Rect = R(o), Follow = o.follow ?? true };
-                else cameras.Add((R(o), string.IsNullOrEmpty(o.group) ? null : o.group, o.follow ?? false));
+                else cameras.Add(new CameraLimit { Rect = R(o), Group = string.IsNullOrEmpty(o.group) ? null : o.group, Follow = o.follow ?? false, LockX = o.lockX ?? true, LockY = o.lockY ?? true });
             }
+            foreach (var o in ops.Where(o => o.op == "darkness"))
+                darkAreas.Add((R(o), o.level ?? 1));
             foreach (var o in ops.Where(o => o.op == "breakable"))
             {
                 try
@@ -141,7 +155,8 @@ namespace HelloHallownest
             foreach (var go in spawned) if (go) Object.Destroy(go);
             spawned.Clear(); shades.Clear(); cameras.Clear(); breakables.Clear();
             builtinShades.Clear(); builtinCameras.Clear(); breakableById.Clear(); BuiltinOpen.Clear();
-            following = false;
+            darkAreas.Clear(); currentArea = -1;
+            activeCamera = null; releasing = false;
         }
 
         private static Rect R(EditorEdits.Op o) => Rect.MinMaxRect(Mathf.Min(o.x0 ?? 0, o.x1 ?? 0), Mathf.Min(o.y0 ?? 0, o.y1 ?? 0), Mathf.Max(o.x0 ?? 0, o.x1 ?? 0), Mathf.Max(o.y0 ?? 0, o.y1 ?? 0));
@@ -314,7 +329,7 @@ namespace HelloHallownest
 
         public static void Update(HeroController hero)
         {
-            if (shades.Count + breakables.Count == 0 || hero == null) return;
+            if (shades.Count + breakables.Count + darkAreas.Count == 0 || hero == null) return;
             sinceBuilt += Time.deltaTime;
             Vector3 p = hero.transform.position;
             foreach (var s in shades)
@@ -328,12 +343,24 @@ namespace HelloHallownest
                 foreach (var (r, c) in s.FrontArt) if (r) r.color = new Color(c.r, c.g, c.b, c.a * (1f - k));
             }
 
-            // darkness of the shade the Knight is in
-            var current = shades.FirstOrDefault(s => s.Inside && s.Level != null);
-            if (hero.isHeroInPosition)
+            // darkness: the shade the Knight is in, else the darkness area (stays until 0.4 units outside it)
+            int? want = shades.FirstOrDefault(s => s.Inside && s.Level != null)?.Level;
+            if (want == null)
             {
-                if (current != null && outsideDarkness == null) outsideDarkness = TownTunnel.ApplyDarkness(hero, current.Level.Value);
-                else if (current == null && outsideDarkness != null) RestoreLighting(hero);
+                bool In(Rect r, float m) => p.x > r.xMin - m && p.x < r.xMax + m && p.y > r.yMin - m && p.y < r.yMax + m;
+                if (currentArea < 0 || currentArea >= darkAreas.Count || !In(darkAreas[currentArea].rect, 0.4f))
+                    currentArea = darkAreas.FindIndex(d => In(d.rect, 0f));
+                if (currentArea >= 0) want = darkAreas[currentArea].level;
+            }
+            if (hero.isHeroInPosition && want != appliedLevel)
+            {
+                if (want == null) RestoreLighting(hero);
+                else
+                {
+                    int? before = TownTunnel.ApplyDarkness(hero, want.Value);
+                    if (outsideDarkness == null) outsideDarkness = before;   // the room's own level, restored on leaving
+                    appliedLevel = want;
+                }
             }
 
             foreach (var b in breakables)
@@ -358,6 +385,7 @@ namespace HelloHallownest
 
         private static void RestoreLighting(HeroController hero)
         {
+            appliedLevel = null;
             if (outsideDarkness is not int level) return;
             outsideDarkness = null;
             if (hero) TownTunnel.ApplyDarkness(hero, level);
@@ -369,27 +397,46 @@ namespace HelloHallownest
         {
             var hero = HeroController.SilentInstance;
             if (cameras.Count == 0 || !hero || !controller.cam) return;
+            if (CaveCamera.ViewportBottomLeft(controller.cam) is not Vector3 lo || CaveCamera.ViewportTopRight(controller.cam) is not Vector3 hi) return;
             Vector3 p = hero.transform.position;
-            foreach (var (rect, group, follow) in cameras)
+            var game = controller.transform.position;
+            var view = Rect.MinMaxRect(lo.x, lo.y, hi.x, hi.y);
+            float k = sinceBuilt < 0.6f ? 1f : 1f - Mathf.Exp(-Time.deltaTime * CameraEase);   // arriving in a room: at once
+            Rect Lerp(Rect a, Rect b) => Rect.MinMaxRect(Mathf.Lerp(a.xMin, b.xMin, k), Mathf.Lerp(a.yMin, b.yMin, k), Mathf.Lerp(a.xMax, b.xMax, k), Mathf.Lerp(a.yMax, b.yMax, k));
+
+            var c = cameras.FirstOrDefault(x => x.Group != null ? shades.Any(s => s.Name == x.Group && s.Inside) : x.Rect.Contains(p));
+            if (c != null)
             {
-                bool on = group != null ? shades.Any(s => s.Name == group && s.Inside) : rect.Contains(p);
-                if (!on) continue;
-                var pos = controller.transform.position;
-                if (follow)   // centre on the Knight (eased), ignoring the room's own camera zones
+                if (activeCamera != c || releasing)
                 {
-                    if (!following) { following = true; followX = pos.x; }
-                    followX = Mathf.Lerp(followX, p.x, 1f - Mathf.Exp(-Time.deltaTime * 6f));
-                    pos.x = followX;
-                    controller.transform.position = pos;
+                    if (activeCamera != c) { easedLimit = Union(view, c.Rect); followX = game.x; }
+                    activeCamera = c; releasing = false;
                 }
-                if (CaveCamera.ViewportBottomLeft(controller.cam) is not Vector3 lo || CaveCamera.ViewportTopRight(controller.cam) is not Vector3 hi) return;
-                pos.x += Shift(lo.x, hi.x, rect.xMin, rect.xMax);
-                pos.y += Shift(lo.y, hi.y, rect.yMin, rect.yMax);
-                controller.transform.position = pos;
-                return;
+                easedLimit = Lerp(easedLimit, c.Rect);
+                if (c.Follow) followX = Mathf.Lerp(followX, p.x, k);
             }
-            following = false;
+            else if (activeCamera != null)
+            {
+                releasing = true;
+                var wide = easedLimit; wide.xMin -= 3f; wide.yMin -= 3f; wide.xMax += 3f; wide.yMax += 3f;   // recedes ~7 units/s
+                easedLimit = Lerp(easedLimit, wide);
+                followX = Mathf.Lerp(followX, game.x, k);
+            }
+            else return;
+
+            var cam = activeCamera;
+            float dx = cam.Follow ? followX - game.x : 0f;
+            if (cam.LockX) dx += Shift(lo.x + dx, hi.x + dx, easedLimit.xMin, easedLimit.xMax);
+            float dy = cam.LockY ? Shift(lo.y, hi.y, easedLimit.yMin, easedLimit.yMax) : 0f;
+            controller.transform.position = game + new Vector3(dx, dy, 0f);
+
+            // released once the widened limit and the follow no longer move the view
+            if (releasing && Mathf.Abs(dx) < 0.01f && Mathf.Abs(dy) < 0.01f &&
+                easedLimit.xMin < view.xMin - 2f && easedLimit.xMax > view.xMax + 2f && easedLimit.yMin < view.yMin - 2f && easedLimit.yMax > view.yMax + 2f)
+            { activeCamera = null; releasing = false; }
         }
+
+        private static Rect Union(Rect a, Rect b) => Rect.MinMaxRect(Mathf.Min(a.xMin, b.xMin), Mathf.Min(a.yMin, b.yMin), Mathf.Max(a.xMax, b.xMax), Mathf.Max(a.yMax, b.yMax));
 
         // How far to move a view [lo, hi] so it fits in [min, max] (centred if it's larger).
         private static float Shift(float lo, float hi, float min, float max)
