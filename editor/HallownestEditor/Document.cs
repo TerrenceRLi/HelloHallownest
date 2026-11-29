@@ -40,12 +40,18 @@ namespace HallownestEditor
 
         // ---------- ops ----------
 
+        private int nextBatch = 1;
+        private readonly Stack<List<EditOp>> redo = new();
+        public bool CanUndo => Ops.Count > 0;
+        public bool CanRedo => redo.Count > 0;
+
         public void LoadOps()
         {
             Ops.Clear();
+            redo.Clear();
             var f = ReadEditsFile();
             if (f.rooms.TryGetValue(Scene.scene, out var room) && room?.edits != null)
-                foreach (var op in room.edits) { op.Saved = true; Ops.Add(op); }
+                foreach (var op in room.edits) { op.Saved = true; op.Batch = nextBatch++; Ops.Add(op); }
         }
 
         public void Save()
@@ -71,54 +77,75 @@ namespace HallownestEditor
             return new EditsFile();
         }
 
-        public void AddOp(EditOp op)
+        public void AddOp(EditOp op, string kind = null) => AddOps(new List<EditOp> { op }, kind ?? op.op);
+
+        // One user action (a drag of a group, a nudge, deleting several objects, ...): its ops are undone
+        // and redone together. Consecutive arrow-key nudges of the same objects merge into one action.
+        public void AddOps(List<EditOp> ops, string kind)
         {
-            op.time = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-            // Consecutive moves of the same object while unsaved collapse into one entry.
+            if (ops.Count == 0) return;
+            string now = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
             var last = Ops.LastOrDefault();
-            if (op.op == "transform")
+            if (kind == "nudge" && last != null && !last.Saved && last.Kind == "nudge")
             {
-                // the latest unsaved move of this object, if only other objects' moves came after it
-                for (int i = Ops.Count - 1; i >= 0 && !Ops[i].Saved && Ops[i].op == "transform"; i--)
-                    if (Ops[i].path == op.path) { last = Ops[i]; break; }
+                var prev = Ops.Where(o => o.Batch == last.Batch).ToList();
+                if (prev.Select(o => o.path).OrderBy(x => x).SequenceEqual(ops.Select(o => o.path).OrderBy(x => x)))
+                {
+                    foreach (var op in ops)
+                    {
+                        var p = prev.First(o => o.path == op.path);
+                        p.x = op.x ?? p.x; p.y = op.y ?? p.y;
+                        p.time = now;
+                        p.summary = Summary(p) + Group(prev.Count);
+                    }
+                    redo.Clear();
+                    Rebuild();
+                    return;
+                }
             }
-            if (op.op == "transform" && last != null && !last.Saved && last.op == "transform" && last.path == op.path)
+            int batch = nextBatch++;
+            foreach (var op in ops)
             {
-                last.x = op.x ?? last.x; last.y = op.y ?? last.y; last.z = op.z ?? last.z;
-                last.sx = op.sx ?? last.sx; last.sy = op.sy ?? last.sy; last.rot = op.rot ?? last.rot;
-                last.time = op.time;
-                last.summary = Summary(last);
-            }
-            else if (op.op == "collider" && last != null && !last.Saved && last.op == "collider" && last.path == op.path && last.index == op.index)
-            {
-                last.points = op.points;
-                last.time = op.time;
-                last.summary = Summary(last);
-            }
-            else
-            {
-                op.summary = Summary(op);
+                op.time = now;
+                op.Batch = batch;
+                op.Kind = kind;
+                op.summary = Summary(op) + Group(ops.Count);
                 Ops.Add(op);
             }
+            redo.Clear();
             Rebuild();
         }
+
+        private static string Group(int n) => n > 1 ? $"  · group of {n}" : "";
 
         public void Undo()
         {
             if (Ops.Count == 0) return;
-            Ops.RemoveAt(Ops.Count - 1);
+            int b = Ops[Ops.Count - 1].Batch;
+            var removed = Ops.Where(o => o.Batch == b).ToList();
+            Ops.RemoveAll(o => o.Batch == b);
+            redo.Push(removed);
+            Rebuild();
+        }
+
+        public void Redo()
+        {
+            if (redo.Count == 0) return;
+            Ops.AddRange(redo.Pop());
             Rebuild();
         }
 
         public void RemoveOps(IEnumerable<EditOp> ops)
         {
             foreach (var op in ops.ToList()) Ops.Remove(op);
+            redo.Clear();
             Rebuild();
         }
 
         public void ClearOps()
         {
             Ops.Clear();
+            redo.Clear();
             Rebuild();
         }
 
@@ -141,10 +168,11 @@ namespace HallownestEditor
             }
         }
 
-        public string NewCloneId()
+        public string NewCloneId(IEnumerable<string> alsoTaken = null)
         {
+            var taken = new HashSet<string>(Ops.Where(o => o.op == "clone").Select(o => o.id).Concat(alsoTaken ?? Enumerable.Empty<string>()));
             int k = 1;
-            while (Ops.Any(o => o.op == "clone" && o.id == "e" + k)) k++;
+            while (taken.Contains("e" + k)) k++;
             return "e" + k;
         }
 

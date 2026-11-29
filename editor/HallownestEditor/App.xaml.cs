@@ -24,7 +24,42 @@ namespace HallownestEditor
                 Shutdown(code);
                 return;
             }
+            if (a.Length >= 3 && a[0] == "--selftest")
+            {
+                File.WriteAllText(a[2], SelfTest(a[1]));
+                Shutdown(0);
+                return;
+            }
             new MainWindow(a.Length > 0 ? a[0] : null).Show();
+        }
+
+        // Undo/redo of grouped actions, without saving anything.
+        private static string SelfTest(string scene)
+        {
+            var doc = Document.Load(scene);
+            var log = new System.Text.StringBuilder();
+            var nodes = new[] { "_Scenery/plat_float_05", "_Scenery/plat_float_09", "_Scenery/plat_float_18" }.Select(doc.Find).ToList();
+            string Pos() => string.Join(" ", nodes.Select(n => $"({n.EffPos.X:0.##},{n.EffPos.Y:0.##})"));
+            var start = Pos();
+            int baseOps = doc.Ops.Count;
+            log.AppendLine("start   " + start);
+            doc.AddOps(nodes.Select(n => new EditOp { op = "transform", path = n.path, x = (float)n.EffPos.X + 2, y = (float)n.EffPos.Y }).ToList(), "move");
+            nodes = nodes.Select(n => doc.Find(n.path)).ToList();
+            var moved = Pos();
+            log.AppendLine("moved   " + moved + $"   ops {doc.Ops.Count - baseOps}");
+            for (int i = 0; i < 2; i++)
+            {
+                doc.AddOps(nodes.Select(n => new EditOp { op = "transform", path = n.path, x = (float)n.EffPos.X + 0.1f, y = (float)n.EffPos.Y }).ToList(), "nudge");
+                nodes = nodes.Select(n => doc.Find(n.path)).ToList();
+            }
+            log.AppendLine("nudged  " + Pos() + $"   ops {doc.Ops.Count - baseOps}");
+            doc.Undo(); nodes = nodes.Select(n => doc.Find(n.path)).ToList();
+            log.AppendLine("undo 1  " + Pos() + (Pos() == moved ? "   OK (both nudges undone together)" : "   WRONG"));
+            doc.Undo(); nodes = nodes.Select(n => doc.Find(n.path)).ToList();
+            log.AppendLine("undo 2  " + Pos() + (Pos() == start ? "   OK (whole group move undone)" : "   WRONG"));
+            doc.Redo(); nodes = nodes.Select(n => doc.Find(n.path)).ToList();
+            log.AppendLine("redo    " + Pos() + (Pos() == moved ? "   OK (group move back)" : "   WRONG"));
+            return log.ToString();
         }
 
         private static void Snapshot(string[] a)

@@ -22,7 +22,7 @@ namespace HallownestEditor
             InitializeComponent();
             Map.SelectionChanged += n => { ShowProps(n); SelectInTree(n); };
             Map.CursorMoved += p => CursorText.Text = $"x {p.X:0.00}   y {p.Y:0.00}   zoom {Map.Zoom:0.#} px/unit";
-            Map.OpRequested += AddOp;
+            Map.OpsRequested += AddOps;
             PreviewKeyDown += OnKeys;
             Loaded += (_, _) =>
             {
@@ -474,11 +474,13 @@ namespace HallownestEditor
 
         // ---------- edits ----------
 
-        private void AddOp(EditOp op)
+        private void AddOp(EditOp op) => AddOps(new List<EditOp> { op }, op.op);
+
+        private void AddOps(List<EditOp> ops, string kind)
         {
-            if (doc == null) return;
-            doc.AddOp(op);
-            StatusText.Text = $"{op.op}: {op.Target}  (not saved yet)";
+            if (doc == null || ops.Count == 0) return;
+            doc.AddOps(ops, kind);
+            StatusText.Text = ops.Count == 1 ? $"{ops[0].op}: {ops[0].Target}  (not saved yet)" : $"{kind}: {ops.Count} objects  (not saved yet)";
         }
 
         private void DeleteSelected()
@@ -486,13 +488,15 @@ namespace HallownestEditor
             var targets = Targets();
             if (targets.Count == 0) return;
             bool restore = targets.All(n => n.Deleted);
+            var deletes = new List<EditOp>();
             foreach (var n in targets.Select(t => t.path).ToList().Select(p => doc.Find(p)).Where(n => n != null))
             {
                 if (restore) doc.RemoveOps(doc.Ops.Where(o => o.op == "delete" && o.path == n.path));
                 else if (n.Deleted) continue;
                 else if (n.CloneId != null && n.path == "@" + n.CloneId) doc.RemoveOps(doc.Ops.Where(o => (o.op == "clone" && o.id == n.CloneId) || (o.path ?? "").StartsWith("@" + n.CloneId)));
-                else AddOp(new EditOp { op = "delete", path = n.path });
+                else deletes.Add(new EditOp { op = "delete", path = n.path });
             }
+            AddOps(deletes, "delete");
         }
 
         private void CloneSelected()
@@ -500,22 +504,24 @@ namespace HallownestEditor
             var targets = Targets();
             if (targets.Count == 0) return;
             var ids = new List<string>();
-            foreach (var n in targets.Select(t => t.path).ToList().Select(p => doc.Find(p)).Where(n => n != null))
+            var ops = new List<EditOp>();
+            foreach (var n in targets)
             {
-                string id = doc.NewCloneId();
-                AddOp(new EditOp { op = "clone", from = n.path, id = id, x = MapView.R(n.EffPos.X + 1), y = MapView.R(n.EffPos.Y + 1) });
+                string id = doc.NewCloneId(ids);
+                ops.Add(new EditOp { op = "clone", from = n.path, id = id, x = MapView.R(n.EffPos.X + 1), y = MapView.R(n.EffPos.Y + 1) });
                 ids.Add(id);
             }
+            AddOps(ops, "clone");
             Map.SetSelection(ids.Select(id => doc.Find("@" + id)));
         }
 
-        private void MoveSelectedBy(Vector d)
+        private void MoveSelectedBy(Vector d, string kind = "move")
         {
-            foreach (var n in Targets().Select(t => t.path).ToList().Select(p => doc.Find(p)).Where(n => n != null))
+            AddOps(Targets().Select(n =>
             {
                 var p = n.EffPos + d;
-                AddOp(new EditOp { op = "transform", path = n.path, x = MapView.R(p.X), y = MapView.R(p.Y) });
-            }
+                return new EditOp { op = "transform", path = n.path, x = MapView.R(p.X), y = MapView.R(p.Y) };
+            }).ToList(), kind);
         }
 
         private void ToggleSelected(bool hide)
@@ -536,7 +542,8 @@ namespace HallownestEditor
             if (e.OriginalSource is TextBox) return;
             bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control), shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
             var n = Map.Selected;
-            if (ctrl && e.Key == Key.Z) { doc?.Undo(); e.Handled = true; }
+            if (ctrl && (e.Key == Key.Y || (shift && e.Key == Key.Z))) { doc?.Redo(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.Z) { doc?.Undo(); e.Handled = true; }
             else if (ctrl && e.Key == Key.S) { Save_Click(null, null); e.Handled = true; }
             else if (ctrl && e.Key == Key.D) { CloneSelected(); e.Handled = true; }
             else if (e.Key == Key.Delete) { DeleteSelected(); e.Handled = true; }
@@ -547,12 +554,13 @@ namespace HallownestEditor
             else if (n != null && e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
             {
                 double s = shift ? 1 : 0.1;
-                MoveSelectedBy(e.Key switch { Key.Left => new Vector(-s, 0), Key.Right => new Vector(s, 0), Key.Up => new Vector(0, s), _ => new Vector(0, -s) });
+                MoveSelectedBy(e.Key switch { Key.Left => new Vector(-s, 0), Key.Right => new Vector(s, 0), Key.Up => new Vector(0, s), _ => new Vector(0, -s) }, "nudge");
                 e.Handled = true;
             }
         }
 
         private void Undo_Click(object sender, RoutedEventArgs e) => doc?.Undo();
+        private void Redo_Click(object sender, RoutedEventArgs e) => doc?.Redo();
 
         private void Save_Click(object sender, RoutedEventArgs e)
         {

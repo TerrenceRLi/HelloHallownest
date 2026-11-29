@@ -23,7 +23,8 @@
             <Button x:Name="ShowAllButton" Content="Show all hidden" Click="ShowAll_Click" ToolTip="Show every object you hid (H)"/>
             <Button x:Name="UnlockAllButton" Content="Unlock all" Click="UnlockAll_Click" ToolTip="Unlock every object you locked (L)"/>
             <Rectangle Width="1" Fill="#556" Margin="8,2"/>
-            <Button Content="Undo (Ctrl+Z)" Click="Undo_Click"/>
+            <Button Content="Undo (Ctrl+Z)" Click="Undo_Click" ToolTip="Takes back the last action - a whole group move counts as one"/>
+            <Button Content="Redo (Ctrl+Y)" Click="Redo_Click"/>
             <Button Content="Save to game" Click="Save_Click" FontWeight="SemiBold"/>
             <Button Content="Discard unsaved" Click="Discard_Click"/>
             <Button Content="Reset room to game" Click="Reset_Click"/>

@@ -124,6 +124,8 @@ namespace HallownestEditor
         public float[][] points { get; set; }
 
         [JsonIgnore] public bool Saved { get; set; }
+        [JsonIgnore] public int Batch { get; set; }        // ops made by one action (undone/redone together)
+        [JsonIgnore] public string Kind { get; set; }      // the action: "move", "nudge", "delete", ...
         [JsonIgnore] public string Problem { get; set; }
         [JsonIgnore] public string Target => path ?? from;
         [JsonIgnore] public string Status => Problem != null ? "⚠ " + Problem : Saved ? "saved" : "unsaved";

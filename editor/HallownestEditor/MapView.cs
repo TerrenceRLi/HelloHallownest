@@ -65,7 +65,7 @@ namespace HallownestEditor
         private bool IsUnderSelection(Node n) => Selection.Any(s => IsUnder(n, s));
         public event Action<Node> SelectionChanged;
         public event Action<Point> CursorMoved;
-        public event Action<EditOp> OpRequested;
+        public event Action<List<EditOp>, string> OpsRequested;   // one action: (ops, kind)
 
         private Point cam = new(100, 40);      // world point at the view centre
         private double zoom = 8;               // pixels per world unit
@@ -550,18 +550,18 @@ namespace HallownestEditor
             {
                 var op = new EditOp { op = "collider", path = Selected.path, index = dragCollider, points = dragPoints.Select(p => new[] { R(p.X), R(p.Y) }).ToArray() };
                 dragPoints = null; dragCollider = dragVertex = -1;
-                OpRequested?.Invoke(op);
+                OpsRequested?.Invoke(new List<EditOp> { op }, "hitbox");
                 return;
             }
             if (draggingObject && Selected != null)
             {
                 draggingObject = false;
                 if (dragOffset.Length > 0.005)
-                    foreach (var n in SelectionRoots())
+                    OpsRequested?.Invoke(SelectionRoots().Select(n =>
                     {
                         var p = n.EffPos + dragOffset;
-                        OpRequested?.Invoke(new EditOp { op = "transform", path = n.path, x = R(p.X), y = R(p.Y) });
-                    }
+                        return new EditOp { op = "transform", path = n.path, x = R(p.X), y = R(p.Y) };
+                    }).ToList(), "move");
                 dragOffset = new Vector();
                 InvalidateVisual();
             }
