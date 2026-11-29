@@ -419,27 +419,8 @@ namespace HallownestEditor
                 if (n.Deleted || !n.IsVisibleInGame) continue;
                 for (int i = 0; i < n.colliders.Count; i++)
                 {
-                    var c = n.colliders[i];
-                    string kind = n.ColliderKind(i);
-                    if (c.trigger || !c.enabled || c.layer != "Terrain" || kind is not ("EdgeCollider2D" or "PolygonCollider2D")) continue;
-                    var pts = n.ColliderPoints(i);
-                    bool closed = n.ColliderClosed(i);
-                    var chains = new List<List<Point>>();
-                    bool touched = false;
-                    int segs = closed ? pts.Length : pts.Length - 1;
-                    for (int k = 0; k < segs; k++)
-                    {
-                        var pieces = new List<(Point, Point)> { (pts[k], pts[(k + 1) % pts.Length]) };
-                        foreach (var r in CarveRects) pieces = pieces.SelectMany(p => Cut(p.Item1, p.Item2, r)).ToList();
-                        if (pieces.Count != 1 || pieces[0].Item1 != pts[k] || pieces[0].Item2 != pts[(k + 1) % pts.Length]) touched = true;
-                        foreach (var (a, b) in pieces)
-                        {
-                            var last = chains.LastOrDefault();
-                            if (last != null && (last[^1] - a).LengthSquared < 1e-8) last.Add(b);
-                            else chains.Add(new List<Point> { a, b });
-                        }
-                    }
-                    if (touched) CutPieces[(n, i)] = chains.Where(ch => ch.Count >= 2).Select(ch => ch.ToArray()).ToList();
+                    var pieces = ClipCollider(n, i);
+                    if (pieces != null) CutPieces[(n, i)] = pieces;
                 }
             }
 
@@ -461,6 +442,34 @@ namespace HallownestEditor
                 foreach (var (a, b) in Runs(g.Select(h => h.x))) CarveWalls.Add(new[] { new Point(a, g.Key), new Point(b + 1, g.Key) });
             foreach (var g in vert.GroupBy(v => v.x))
                 foreach (var (a, b) in Runs(g.Select(v => v.y))) CarveWalls.Add(new[] { new Point(g.Key, a), new Point(g.Key, b + 1) });
+        }
+
+        // The same cut is used during a rotation preview and when the edit is committed.
+        internal List<Point[]> ClipCollider(Node n, int i, Point[] points = null)
+        {
+            var c = n.colliders[i];
+            if (CarveRects.Count == 0 || c.trigger || !c.enabled || c.layer != "Terrain" ||
+                n.ColliderKind(i) is not ("EdgeCollider2D" or "PolygonCollider2D")) return null;
+
+            points ??= n.ColliderPoints(i);
+            var chains = new List<List<Point>>();
+            bool touched = false;
+            int segments = n.ColliderClosed(i) ? points.Length : points.Length - 1;
+            for (int k = 0; k < segments; k++)
+            {
+                var start = points[k];
+                var end = points[(k + 1) % points.Length];
+                var pieces = new List<(Point, Point)> { (start, end) };
+                foreach (var r in CarveRects) pieces = pieces.SelectMany(p => Cut(p.Item1, p.Item2, r)).ToList();
+                if (pieces.Count != 1 || pieces[0].Item1 != start || pieces[0].Item2 != end) touched = true;
+                foreach (var (a, b) in pieces)
+                {
+                    var last = chains.LastOrDefault();
+                    if (last != null && (last[^1] - a).LengthSquared < 1e-8) last.Add(b);
+                    else chains.Add(new List<Point> { a, b });
+                }
+            }
+            return touched ? chains.Where(ch => ch.Count >= 2).Select(ch => ch.ToArray()).ToList() : null;
         }
 
         public bool IsCarved(Point p) => CarveRects.Any(r => p.X > r.Left && p.X < r.Right && p.Y > r.Top && p.Y < r.Bottom);

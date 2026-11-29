@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace HallownestEditor
@@ -210,6 +211,81 @@ namespace HallownestEditor
                 using var f2 = File.Create(SelfTestPng.Replace(".png", "_carve.png"));
                 enc2.Save(f2);
             }
+            log.Append(RotationSelfTest(doc));
+            return log.ToString();
+        }
+
+        private static string RotationSelfTest(Document doc)
+        {
+            var a = doc.Find("_Scenery/plat_float_05");
+            var b = doc.Find("_Scenery/plat_float_18");
+            doc.AddOps(new List<EditOp>
+            {
+                new() { op = "transform", path = a.path, x = 148.013f, y = 17, rot = 0 },
+                new() { op = "transform", path = b.path, x = 154, y = 17, rot = 0 },
+            }, "move");
+            int before = doc.Ops.Count;
+            var map = new MapView { Doc = doc, Width = 900, Height = 500, ShowGrid = false };
+            map.Images.Synchronous = true;
+            map.LookAt(new Point(151, 17), 50);
+            map.SetSelection(new[] { a, b }, a);
+            map.OpsRequested += doc.AddOps;
+            map.Refresh();
+            map.RenderTo(900, 500);
+            var log = new System.Text.StringBuilder();
+            void Check(string description, bool ok) => log.AppendLine(description + (ok ? "   OK" : "   WRONG"));
+            bool At(Node n, double x, double y, double angle) =>
+                (n.EffPos - new Point(x, y)).Length < 0.0001 && Math.Abs(n.EffRot - angle) < 0.02;
+            Point Sweep((Point WorldPivot, Point ScreenPivot, Point Handle, List<Node> Targets) control, double clockwise)
+            {
+                var m = Matrix.Identity;
+                m.RotateAt(clockwise, control.ScreenPivot.X, control.ScreenPivot.Y);
+                return m.Transform(control.Handle);
+            }
+
+            if (map.GetRotationControl() is not { } group || !map.BeginRotation(group.Handle))
+                return "rotation handle   WRONG (group handle unavailable)";
+            map.UpdateRotation(Sweep(group, -87), snap: true);
+            Check("rotation preview leaves the document alone", doc.Ops.Count == before && At(a, 148.013, 17, 0) && At(b, 154, 17, 0));
+            var enc = new PngBitmapEncoder();
+            enc.Frames.Add(BitmapFrame.Create(map.RenderTo(900, 500)));
+            using (var f = File.Create(SelfTestPng.Replace(".png", "_rotate.png"))) enc.Save(f);
+            map.FinishRotation();
+            Check("rotation group snaps to 90 degrees around its center",
+                doc.Ops.Count == before + 2 && At(a, 151.0065, 14.0065, 90) && At(b, 151.0065, 19.9935, 90));
+            doc.Undo();
+            Check("rotation group is undone in one step", doc.Ops.Count == before && At(a, 148.013, 17, 0) && At(b, 154, 17, 0));
+            doc.Redo();
+            Check("rotation group is redone in one step", doc.Ops.Count == before + 2 && At(a, 151.0065, 14.0065, 90) && At(b, 151.0065, 19.9935, 90));
+
+            var precisePosition = b.EffPos;
+            map.SetSelection(new[] { b });
+            if (map.GetRotationControl() is not { } single || !map.BeginRotation(single.Handle))
+                return log.AppendLine("rotation single handle   WRONG").ToString();
+            map.UpdateRotation(Sweep(single, 23.5), snap: false);
+            map.FinishRotation();
+            Check("rotation single follows the pointer without snapping", b.EffPos == precisePosition && Math.Abs(b.EffRot - 66.5) < 0.02);
+
+            if (map.GetRotationControl() is not { } cancel || !map.BeginRotation(cancel.Handle))
+                return log.AppendLine("rotation cancel handle   WRONG").ToString();
+            map.UpdateRotation(Sweep(cancel, 45), snap: false);
+            map.CancelRotation();
+            Check("rotation cancel discards the drag", !map.IsRotating && doc.Ops.Count == before + 3 && b.EffPos == precisePosition && Math.Abs(b.EffRot - 66.5) < 0.02);
+            map.LockedPaths.Add(b.path);
+            Check("rotation handle respects locks", map.GetRotationControl() == null);
+
+            var mirrored = doc.Find("_Props/Cave Spikes (6)#1/Enemy Msg");
+            map.LookAt(mirrored.EffPos, 50);
+            map.SetSelection(new[] { mirrored });
+            if (map.GetRotationControl() is not { } mirror || !map.BeginRotation(mirror.Handle))
+                return log.AppendLine("rotation mirrored handle   WRONG").ToString();
+            var relative = mirrored.ColliderPoints(0)[0] - mirrored.EffPos;
+            var expected = mirrored.EffPos + new Vector(relative.Y, -relative.X);
+            map.UpdateRotation(Sweep(mirror, 90), snap: true);
+            map.FinishRotation();
+            Check("rotation under a mirrored parent matches the visual direction",
+                Math.Abs(mirrored.EffRot - 270) < 0.02 &&
+                (mirrored.ColliderPoints(0)[0] - expected).Length < 0.0001);
             return log.ToString();
         }
 

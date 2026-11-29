@@ -284,7 +284,7 @@ namespace HallownestEditor
             {
                 var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
                 var lockBox = new CheckBox { Content = "lock", IsChecked = l.Locked };
-                lockBox.Click += (_, _) => { l.Locked = lockBox.IsChecked == true; };
+                lockBox.Click += (_, _) => { l.Locked = lockBox.IsChecked == true; Map.InvalidateVisual(); };
                 DockPanel.SetDock(lockBox, Dock.Right);
                 row.Children.Add(lockBox);
                 l.Count = doc.Nodes.Count(n => Map.Layer(n) == l);
@@ -600,6 +600,12 @@ namespace HallownestEditor
         private void OnKeys(object sender, KeyEventArgs e)
         {
             if (e.OriginalSource is TextBox) return;
+            if (Map.IsRotating)
+            {
+                if (e.Key == Key.Escape) Map.CancelRotation();
+                e.Handled = true;
+                return;
+            }
             bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control), shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
             var n = Map.Selected;
             if (ctrl && (e.Key == Key.Y || (shift && e.Key == Key.Z))) { doc?.Redo(); e.Handled = true; }
@@ -631,11 +637,14 @@ namespace HallownestEditor
 
         private void SetTool(MapView.Tool t)
         {
+            Map.CancelRotation();
             Map.Mode = t;
             SelectTool.IsChecked = t == MapView.Tool.Select;
             CarveTool.IsChecked = t == MapView.Tool.Carve;
             GateTool.IsChecked = t == MapView.Tool.Gate;
             Map.Cursor = t == MapView.Tool.Select ? null : Cursors.Cross;
+            Map.ToolTip = null;
+            Map.InvalidateVisual();
             StatusText.Text = t switch
             {
                 MapView.Tool.Carve => "Carve: drag a rectangle through the rock (snaps to whole tiles). Esc to stop.",

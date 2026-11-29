@@ -35,7 +35,7 @@ namespace HallownestEditor
         public static double Z(Node n) => n.renderer != null ? n.renderer.z + (n.EffZ - n.pos[2]) : n.EffZ;
     }
 
-    public class MapView : FrameworkElement
+    public partial class MapView : FrameworkElement
     {
         public Document Doc;
         public ImageCache Images = new();
@@ -70,6 +70,7 @@ namespace HallownestEditor
 
         public void SetSelection(IEnumerable<Node> nodes, Node primary = null)
         {
+            CancelRotation();
             Selection = nodes.Where(n => n != null).Distinct().ToList();
             Selected = primary != null && Selection.Contains(primary) ? primary : Selection.LastOrDefault();
             SelectionChanged?.Invoke(Selected);
@@ -77,7 +78,16 @@ namespace HallownestEditor
         }
 
         // The selected objects that aren't under another selected object (they move their children along).
-        public List<Node> SelectionRoots() => Selection.Where(n => !Selection.Any(o => o != n && IsUnder(n, o))).ToList();
+        public List<Node> SelectionRoots()
+        {
+            var selected = Selection.ToHashSet();
+            return Selection.Where(n =>
+            {
+                for (var parent = n.Parent; parent != null; parent = parent.Parent)
+                    if (selected.Contains(parent)) return false;
+                return true;
+            }).ToList();
+        }
 
         private bool IsUnderSelection(Node n) => Selection.Any(s => IsUnder(n, s));
         public event Action<Node> SelectionChanged;
@@ -193,7 +203,7 @@ namespace HallownestEditor
         private Matrix ImageToScreen(Node n, bool withDrag)
         {
             var m = Placement(n) * n.Delta;
-            if (withDrag && draggingObject && IsUnderSelection(n)) m.Translate(dragOffset.X, dragOffset.Y);
+            if (withDrag) m *= DragTransform(n);
             double projection = ArtProjection(n);
             m.ScaleAt(projection, projection, cam.X, cam.Y);
             return m * WorldToScreen();
@@ -385,6 +395,7 @@ namespace HallownestEditor
 
             foreach (var s in Selection) if (s != Selected) DrawOutline(dc, s);
             if (Selected != null) DrawSelection(dc, Selected, Selection.Count <= 1);
+            DrawRotationHandle(dc);
 
             if (marqueeFrom is Point mf)
             {
@@ -433,20 +444,25 @@ namespace HallownestEditor
         {
             if (dragPoints != null && n == Selected && i == dragCollider) return dragPoints;
             var pts = n.ColliderPoints(i);
-            if (draggingObject && IsUnderSelection(n)) pts = pts.Select(p => p + dragOffset).ToArray();
+            var transform = DragTransform(n);
+            if (!transform.IsIdentity) transform.Transform(pts);
             return pts;
         }
 
         private void DrawCollider(DrawingContext dc, Node n, int i, Color color, double width)
         {
             var pen = new Pen(new SolidColorBrush(color), width);
-            if (Doc.CutPieces.TryGetValue((n, i), out var pieces))
+            Point[] pts = null;
+            var pieces = Rotating(n) && !rotation.Transform.IsIdentity
+                ? Doc.ClipCollider(n, i, pts = LivePoints(n, i))
+                : Doc.CutPieces.GetValueOrDefault((n, i));
+            if (pieces != null)
             {
                 foreach (var piece in pieces)
                     for (int k = 0; k + 1 < piece.Length; k++) dc.DrawLine(pen, ToScreen(piece[k]), ToScreen(piece[k + 1]));
                 return;
             }
-            var pts = LivePoints(n, i);
+            pts ??= LivePoints(n, i);
             if (pts.Length == 0) return;
             if (n.ColliderKind(i) == "CircleCollider2D" && pts.Length > 1)
             {
@@ -481,9 +497,7 @@ namespace HallownestEditor
                 var g = new RectangleGeometry(new Rect(0, 0, r[2] - r[0], r[3] - r[1]), 0, 0, new MatrixTransform(m));
                 dc.DrawGeometry(null, hl, g);
             }
-            var pos = n.EffPos + (draggingObject ? dragOffset : new Vector());
-            double projection = HasVisibleArt(n) ? ArtProjection(n) : 1;
-            var pivot = ToScreen(cam + (pos - cam) * projection);
+            var pivot = SelectionPivot(n, DragTransform(n).Transform(n.EffPos));
             dc.DrawLine(new Pen(Brushes.Yellow, 1.5), pivot - new Vector(6, 0), pivot + new Vector(6, 0));
             dc.DrawLine(new Pen(Brushes.Yellow, 1.5), pivot - new Vector(0, 6), pivot + new Vector(0, 6));
 
@@ -573,6 +587,7 @@ namespace HallownestEditor
 
         protected override void OnMouseWheel(MouseWheelEventArgs e)
         {
+            if (IsRotating) { e.Handled = true; return; }
             var mouse = e.GetPosition(this);
             var before = ToWorld(mouse);
             zoom = Math.Clamp(zoom * (e.Delta > 0 ? 1.15 : 1 / 1.15), 0.5, 400);
@@ -583,6 +598,8 @@ namespace HallownestEditor
 
         protected override void OnMouseDown(MouseButtonEventArgs e)
         {
+            if (Doc == null) return;
+            if (IsRotating) { e.Handled = true; return; }
             Focus();
             var pos = e.GetPosition(this);
             bool alt = Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
@@ -604,6 +621,13 @@ namespace HallownestEditor
             {
                 mode2From = pos;
                 CaptureMouse();
+                return;
+            }
+            if (e.ChangedButton == MouseButton.Left && !alt && !Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && BeginRotation(pos))
+            {
+                if (CaptureMouse()) Cursor = Cursors.Hand;
+                else CancelRotation();
+                e.Handled = true;
                 return;
             }
             if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2 && Selected != null && Selection.Count <= 1 && InsertVertexAt(pos)) return;
@@ -674,6 +698,11 @@ namespace HallownestEditor
             var pos = e.GetPosition(this);
             lastMouse = pos;
             CursorMoved?.Invoke(ToWorld(pos));
+            if (IsRotating)
+            {
+                UpdateRotation(pos, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+                return;
+            }
             if (mode2From != null) { InvalidateVisual(); return; }
             if (draggingRoom != null)
             {
@@ -718,7 +747,21 @@ namespace HallownestEditor
                 dragOffset = (w - dragStartWorld) / dragProjection;
                 if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) dragOffset = new Vector(Math.Round(dragOffset.X), Math.Round(dragOffset.Y));
                 InvalidateVisual();
+                return;
             }
+            SetRotationCursor(pos);
+        }
+
+        protected override void OnMouseLeave(MouseEventArgs e)
+        {
+            base.OnMouseLeave(e);
+            if (Mode == Tool.Select && !IsRotating) { Cursor = null; ToolTip = null; }
+        }
+
+        protected override void OnLostMouseCapture(MouseEventArgs e)
+        {
+            base.OnLostMouseCapture(e);
+            CancelRotation();
         }
 
         private static Point Snap(Point p) =>
@@ -726,6 +769,17 @@ namespace HallownestEditor
 
         protected override void OnMouseUp(MouseButtonEventArgs e)
         {
+            if (IsRotating)
+            {
+                if (e.ChangedButton == MouseButton.Left)
+                {
+                    UpdateRotation(e.GetPosition(this), Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+                    FinishRotation();
+                    ReleaseMouseCapture();
+                }
+                e.Handled = true;
+                return;
+            }
             ReleaseMouseCapture();
             if (draggingRoom != null)
             {

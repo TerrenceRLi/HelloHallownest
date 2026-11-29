@@ -93,6 +93,8 @@ A Windows app to view and edit rooms outside the game: `editor/dist/HallownestEd
   gameplay plane.
 - **Edit:** select by clicking the art or a hitbox, drag to move (Shift snaps), arrows nudge, Del deletes,
   Ctrl+D clones, drag the yellow points to reshape a hitbox, or type values in the properties panel.
+  Drag the yellow ↻ handle to rotate the selection. Hold Shift to snap in 15° steps or press Esc
+  to cancel the drag. A group rotates around its center as one undoable action.
   Area selection: drag on empty space or Ctrl+drag (left→right: fully inside, right→left: touching,
   Shift adds), Ctrl+click adds/removes one, Ctrl+A all shown, Esc clears; moves, nudges, delete, clone,
   hide and lock apply to the whole selection. The two background layers start locked.
