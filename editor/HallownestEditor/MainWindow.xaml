@@ -116,7 +116,7 @@
                         <ToggleButton x:Name="ShadeTool" Content="Shade" Click="Tool_Click" ToolTip="Drag a rectangle to cover with a soft shade until the Knight goes inside (same name = one shade)"/>
                         <ToggleButton x:Name="DarknessTool" Content="Darkness" Click="Tool_Click" ToolTip="Drag an area where the lantern darkness changes (level -1 to 2)"/>
                         <ToggleButton x:Name="CameraTool" Content="Camera limit" Click="Tool_Click" ToolTip="Drag a rectangle: while the Knight is inside it, the view stays within it"/>
-                        <TextBlock Text="Double-click an item's outline or label to edit it." TextWrapping="Wrap" Foreground="#889" FontSize="11" Margin="0,12,0,0"/>
+                        <TextBlock Text="Items: click an outline or label to select · drag the white handles to resize, the outline to move (Shift: half units) · arrows nudge · Del removes · double-click for settings." TextWrapping="Wrap" Foreground="#889" FontSize="11" Margin="0,12,0,0"/>
                     </StackPanel>
                 </Border>
                 <Border BorderBrush="#111" BorderThickness="1">

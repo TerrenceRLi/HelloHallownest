@@ -35,9 +35,10 @@ Read this whole file before doing anything. **When you finish a piece of work, a
 - Reads exported rooms from `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\HelloHallownest_export\<Scene>\`.
 - Writes `editor-edits.json` at the repo root; the mod applies it.
 - Self-checks with no window:
-  - `HallownestEditor.exe --selftest Tutorial_01 OUT.txt` (22 OK + 1 known `maproom` WRONG: the user pinned King's
+  - `HallownestEditor.exe --selftest Tutorial_01 OUT.txt` (26 OK + 1 known `maproom` WRONG: the user pinned King's
     Pass on the map, so the test's "King's Pass follows Town" assumption is false. Not a regression)
   - `--snapshot SCENE OUT.png [--hitboxes --neighbors --perspective --view CX CY ZOOM --size W H]`
+  - `--snapshot ... --select-item ID` draws that item selected, with its handles.
   - `--uishot SCENE OUT.png`: a picture of the whole window (and `OUT_view.png`, the View menu), to check layout changes.
   - **`--edits FILE`** (anywhere on the command line) makes it use a test edits file instead of the user's.
     Always pass it for self-tests and snapshots of test fixtures.
@@ -158,7 +159,6 @@ give identical results (checked in game). Don't do this conversion for them: it 
 - The plank in Dirtmouth only breaks from below (vanilla Hero Range check). The user said not to change that.
 - The secret-wall option (`breakable` with `group`) hasn't been checked from outside with a generic shade.
   A `floor` breakable placed with the new tool is untested.
-- Items can only be resized by typing numbers in their dialog; there are no drag handles.
 - Camera easing speed (2.5/s in, ~7 units/s out) and the darkness switch (instant, the game's own vignette change)
   are fixed in code; make them settings only if the user asks.
 - Some Crossroads rooms overlap on the editor map; the user can drag them (map pins).
@@ -260,4 +260,17 @@ Use this format:
   - Editor selftest 22 OK plus the known `maproom` case; window screenshot checked.
   - User edits sha256 unchanged. The save changed once at 05:04 between my sessions, most likely the user playing; every session of mine had matching before/after hashes.
 - Left open: the user still needs to click Room ▾ → Built-ins → editable (and save) to edit the Dirtmouth camera as an item; until then the built-in (now sideways-only, eased) camera runs.
+
+### 2026-11-29: Claude (Opus 5.5)
+- Asked: drag handles to resize items; make moving less sensitive, so a click doesn't move what it lands on.
+- Did (editor `MapView.cs`, `MainWindow.xaml.cs`):
+  - Click an item's outline or label to select it (white outline + 8 handles).
+  - Drag a handle to resize, or the outline to move. Snap is 0.1 unit (Shift 0.5); the live size shows under the item.
+  - Arrows nudge 0.1 (Shift 1), Del removes, Esc deselects. Each change is one `ReplaceOp` (one undo step).
+  - New 6-pixel drag threshold: object moves, hitbox-point drags and item drags only start after the mouse moves 6 px. A shorter press is a click and changes nothing.
+  - Self-test hooks `TestDragBegins` / `TestFeatureDrag` call the same code as the mouse; `ItemDragSelfTest` added. `--select-item` added to snapshots.
+- Verified:
+  - Selftest 26 OK plus the known `maproom` case: a 3 px move = click, 8 px = drag; a click on a handle changes nothing; the right handle +2; the top edge +1; move (−1, −1); undo ×3 restores.
+  - Snapshot of a selected shade checked.
+  - Real mouse use wasn't tried (no way to drive the window's mouse from here).
 

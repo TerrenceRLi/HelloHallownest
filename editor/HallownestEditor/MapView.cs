@@ -52,6 +52,7 @@ namespace HallownestEditor
 
         public enum Tool { Select, Carve, Gate, Shade, Camera, Breakable, Darkness }
         public event Action<EditOp> FeatureOpened;          // double-click on a shade / camera limit / breakable
+        public event Action<EditOp> FeatureSelected;        // click on an item's outline or label
         public Tool Mode = Tool.Select;
         public event Action<Tool, Rect> RectDrawn;          // a carve / transition rectangle (world)
         public event Action<string> NeighborOpened;         // double-click on a neighbouring room
@@ -111,6 +112,19 @@ namespace HallownestEditor
         private Point? marqueeFrom;            // area selection box (screen)
         private Point marqueeTo;
         private Node pendingCtrlClick;         // Ctrl+click toggles this object unless it turns into a drag
+        // A press only turns into a drag after the mouse moves this far (screen pixels), so a click
+        // never nudges what it lands on.
+        private const double DragThreshold = 6;
+        private Point pressScreen;
+        private bool dragStarted;
+        private bool DragBegun(Point pos) => dragStarted || (dragStarted = (pos - pressScreen).Length >= DragThreshold);
+
+        // ---- selected item (shade / camera / breakable / darkness): handles to resize, outline to move ----
+        public EditOp SelectedFeature { get; set; }
+        public event Action<EditOp, Rect> FeatureChanged;   // the item and its new rectangle (world)
+        private int featureDrag = -1;          // 0..7 = handle, 8 = move the whole item
+        private Rect featureStart, featurePreview;
+        private Point featureGrab;
         private Point panStart;
         private Point? mode2From;              // carve / transition rectangle being drawn (screen)
 
@@ -297,7 +311,7 @@ namespace HallownestEditor
 
         private Rect FeatureScreenRect(EditOp f)
         {
-            var r = Document.OpRect(f);
+            var r = f == SelectedFeature && featureDrag >= 0 ? featurePreview : Document.OpRect(f);
             return new Rect(ToScreen(r.TopLeft), ToScreen(r.BottomRight));
         }
 
@@ -310,6 +324,14 @@ namespace HallownestEditor
             var pen = new Pen(new SolidColorBrush(col), f.op == "camera" ? 2 : 1.5);
             if (f.op != "breakable") pen.DashStyle = DashStyles.Dash;
             dc.DrawRectangle(fillBrush, pen, sr);
+            if (f == SelectedFeature)
+            {
+                dc.DrawRectangle(null, new Pen(Brushes.White, 1.5), sr);
+                foreach (var h in HandlePoints(sr))
+                    dc.DrawRectangle(Brushes.White, new Pen(new SolidColorBrush(col), 1.5), new Rect(h.X - 4, h.Y - 4, 8, 8));
+                if (featureDrag >= 0 && dragStarted)
+                    dc.DrawText(Text($"{featurePreview.Left:0.##}, {featurePreview.Top:0.##}  →  {featurePreview.Right:0.##}, {featurePreview.Bottom:0.##}   ({featurePreview.Width:0.##} x {featurePreview.Height:0.##})", 11, Brushes.White), new Point(sr.X, sr.Bottom + 4));
+            }
             if (f.op == "shade" && !Document.IsBuiltinGroup(f.group) && (f.soft ?? 1.2f) > 0)
             {
                 // where its soft edge ends
@@ -321,6 +343,61 @@ namespace HallownestEditor
             if (f.op == "shade" && Doc.Features.Where(x => x.op == "shade" && x.group == f.group).OrderByDescending(x => Document.OpRect(x).Width * Document.OpRect(x).Height).First() != f) return;
             var at = f.op == "breakable" ? new Point(sr.X, sr.Y - 15) : new Point(sr.X + 3, sr.Y + 2);
             dc.DrawText(Text(FeatureLabel(f), 11, new SolidColorBrush(col)), at);
+        }
+
+        // Corners and edge middles, clockwise from the top-left (screen).
+        private static Point[] HandlePoints(Rect sr) => new[]
+        {
+            sr.TopLeft, new Point(sr.X + sr.Width / 2, sr.Top), sr.TopRight, new Point(sr.Right, sr.Y + sr.Height / 2),
+            sr.BottomRight, new Point(sr.X + sr.Width / 2, sr.Bottom), sr.BottomLeft, new Point(sr.Left, sr.Y + sr.Height / 2),
+        };
+
+        private int HandleAt(Point screen)
+        {
+            if (SelectedFeature == null || Doc == null || !Doc.Features.Contains(SelectedFeature)) return -1;
+            var hs = HandlePoints(FeatureScreenRect(SelectedFeature));
+            for (int i = 0; i < hs.Length; i++) if ((hs[i] - screen).Length <= 7) return i;
+            return -1;
+        }
+
+        private static Cursor HandleCursor(int h) => h switch { 0 or 4 => Cursors.SizeNWSE, 2 or 6 => Cursors.SizeNESW, 1 or 5 => Cursors.SizeNS, 3 or 7 => Cursors.SizeWE, _ => Cursors.SizeAll };
+
+        // The item's rectangle while a handle (or the whole item) is dragged; snapped to 0.1 units (Shift: 0.5).
+        private Rect DraggedFeatureRect(Point world)
+        {
+            double step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 0.5 : 0.1;
+            double S(double v) => Math.Round(v / step) * step;
+            double x0 = featureStart.Left, y0 = featureStart.Top, x1 = featureStart.Right, y1 = featureStart.Bottom;   // y0 = bottom (world)
+            if (featureDrag == 8)
+            {
+                double dx = S(world.X - featureGrab.X), dy = S(world.Y - featureGrab.Y);
+                return new Rect(new Point(x0 + dx, y0 + dy), new Point(x1 + dx, y1 + dy));
+            }
+            // screen top = world y1 (higher y), screen bottom = world y0
+            if (featureDrag is 0 or 6 or 7) x0 = S(world.X);
+            if (featureDrag is 2 or 3 or 4) x1 = S(world.X);
+            if (featureDrag is 0 or 1 or 2) y1 = S(world.Y);
+            if (featureDrag is 4 or 5 or 6) y0 = S(world.Y);
+            const double min = 0.2;
+            if (x1 - x0 < min) { if (featureDrag is 0 or 6 or 7) x0 = x1 - min; else x1 = x0 + min; }
+            if (y1 - y0 < min) { if (featureDrag is 4 or 5 or 6) y0 = y1 - min; else y1 = y0 + min; }
+            return new Rect(new Point(x0, y0), new Point(x1, y1));
+        }
+
+        // ---- self-test hooks: the same code paths as the mouse handlers ----
+        internal bool TestDragBegins(Point press, Point to) { pressScreen = press; dragStarted = false; return DragBegun(to); }
+        internal Point[] TestHandles(EditOp f) => HandlePoints(FeatureScreenRect(f));
+        internal int TestHandleAt(Point screen) => HandleAt(screen);
+        internal EditOp TestFeatureAt(Point screen) => FeatureAt(screen);
+        internal void TestFeatureDrag(EditOp f, int handle, Point from, Point to)
+        {
+            SelectedFeature = f; featureDrag = handle;
+            featureStart = featurePreview = Document.OpRect(f);
+            featureGrab = ToWorld(from); pressScreen = from; dragStarted = false;
+            if (DragBegun(to)) featurePreview = DraggedFeatureRect(ToWorld(to));
+            bool moved = dragStarted && featurePreview != featureStart;
+            var r = featurePreview; featureDrag = -1; dragStarted = false;
+            if (moved) FeatureChanged?.Invoke(f, r);
         }
 
         // A feature under the mouse: on its label or within a few pixels of its outline.
@@ -706,6 +783,24 @@ namespace HallownestEditor
                 return;
             }
             if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2 && Selected != null && Selection.Count <= 1 && InsertVertexAt(pos)) return;
+            pressScreen = pos; dragStarted = false;
+            // the selected item's handles, then an item's outline or label: select it (and drag to move)
+            if (e.ChangedButton == MouseButton.Left && e.ClickCount == 1 && ShowOverlays && !Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+            {
+                int h = HandleAt(pos);
+                var f = h >= 0 ? SelectedFeature : FeatureAt(pos);
+                if (f != null)
+                {
+                    if (f != SelectedFeature) { SelectedFeature = f; FeatureSelected?.Invoke(f); }
+                    featureDrag = h >= 0 ? h : 8;
+                    featureStart = featurePreview = Document.OpRect(f);
+                    featureGrab = ToWorld(pos);
+                    CaptureMouse();
+                    InvalidateVisual();
+                    return;
+                }
+            }
+            if (e.ChangedButton == MouseButton.Left && e.ClickCount == 1 && SelectedFeature != null) { SelectedFeature = null; InvalidateVisual(); }
             // drag a neighbouring room (outside this room) to move it on the map
             if (e.ChangedButton == MouseButton.Left && e.ClickCount == 1 && !Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
             {
@@ -784,6 +879,13 @@ namespace HallownestEditor
                 return;
             }
             if (mode2From != null) { InvalidateVisual(); return; }
+            if (featureDrag >= 0)
+            {
+                if (e.LeftButton != MouseButtonState.Pressed || !DragBegun(pos)) return;
+                featurePreview = DraggedFeatureRect(ToWorld(pos));
+                InvalidateVisual();
+                return;
+            }
             if (draggingRoom != null)
             {
                 roomDragOffset = ToWorld(pos) - roomDragStart;
@@ -807,6 +909,7 @@ namespace HallownestEditor
             }
             if (dragPoints != null)
             {
+                if (!DragBegun(pos)) return;
                 var w = Snap(ToWorld(pos));
                 if (Selected.ColliderKind(dragCollider) == "BoxCollider2D")
                 {
@@ -823,11 +926,19 @@ namespace HallownestEditor
             }
             if (draggingObject && e.LeftButton == MouseButtonState.Pressed)
             {
+                if (!DragBegun(pos)) return;   // a click doesn't move the object
                 var w = ToWorld(pos);
                 dragOffset = (w - dragStartWorld) / dragProjection;
                 if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) dragOffset = new Vector(Math.Round(dragOffset.X), Math.Round(dragOffset.Y));
                 InvalidateVisual();
                 return;
+            }
+            if (Mode == Tool.Select && !IsRotating && ShowOverlays)
+            {
+                int h = HandleAt(pos);
+                if (h >= 0) { Cursor = HandleCursor(h); return; }
+                if (FeatureAt(pos) != null) { Cursor = Cursors.SizeAll; return; }
+                if (Cursor == Cursors.SizeAll || Cursor == Cursors.SizeNS || Cursor == Cursors.SizeWE || Cursor == Cursors.SizeNWSE || Cursor == Cursors.SizeNESW) Cursor = null;
             }
             SetRotationCursor(pos);
         }
@@ -861,6 +972,15 @@ namespace HallownestEditor
                 return;
             }
             ReleaseMouseCapture();
+            if (featureDrag >= 0)
+            {
+                bool moved = dragStarted && featurePreview != featureStart;
+                var f = SelectedFeature; var r = featurePreview;
+                featureDrag = -1; dragStarted = false;
+                InvalidateVisual();
+                if (moved && f != null) FeatureChanged?.Invoke(f, r);
+                return;
+            }
             if (draggingRoom != null)
             {
                 var nb = draggingRoom; var by = roomDragOffset;
@@ -905,6 +1025,12 @@ namespace HallownestEditor
                                add: add || Keyboard.Modifiers.HasFlag(ModifierKeys.Control));
                 }
                 pendingCtrlClick = null;
+                InvalidateVisual();
+                return;
+            }
+            if (dragPoints != null && Selected != null && !dragStarted)
+            {
+                dragPoints = null; dragCollider = dragVertex = -1;   // just a click on the point
                 InvalidateVisual();
                 return;
             }

@@ -81,6 +81,48 @@ namespace HallownestEditor
             new MainWindow(a.Length > 0 ? a[0] : null).Show();
         }
 
+        // Item handles: a click doesn't move anything; the right handle resizes; the outline moves; undo restores.
+        private static string ItemDragSelfTest(Document doc)
+        {
+            var log = new System.Text.StringBuilder();
+            var map = new MapView { Doc = doc, Width = 900, Height = 500 };
+            map.RenderTo(900, 500); map.Refresh();
+            map.LookAt(new Point(100, 30), 40); map.RenderTo(900, 500);
+            doc.AddOps(new List<EditOp> { new() { op = "darkness", id = "dtest", level = 2, x0 = 96, y0 = 27, x1 = 104, y1 = 33 } }, "darkness");
+            var item = doc.Ops.Last();
+            map.FeatureChanged += (f, r) =>
+            {
+                var c = new EditOp { op = f.op, id = f.id, level = f.level, x0 = MapView.R(r.Left), y0 = MapView.R(r.Top), x1 = MapView.R(r.Right), y1 = MapView.R(r.Bottom) };
+                doc.ReplaceOp(f, c); item = c;
+            };
+            bool small = !map.TestDragBegins(new Point(300, 200), new Point(303, 202)), big = map.TestDragBegins(new Point(300, 200), new Point(308, 200));
+            log.AppendLine($"drag threshold: 3 px is a click={small}, 8 px is a drag={big}" + (small && big ? "   OK" : "   WRONG"));
+
+            bool noHandlesUnselected = map.TestHandleAt(map.TestHandles(item)[3]) == -1;
+            map.SelectedFeature = item;
+            var h = map.TestHandles(item);
+            bool found = noHandlesUnselected && map.TestHandleAt(h[3]) == 3 && map.TestFeatureAt(new Point((h[0].X + h[2].X) / 2, h[0].Y + 2)) == item;
+            map.TestFeatureDrag(item, 3, h[3], h[3] + new Vector(3, 0));   // a click on the handle
+            bool clickKept = item.x1 == 104;
+            map.TestFeatureDrag(item, 3, h[3], h[3] + new Vector(80, 0));   // 80 px at 40 px/unit = 2 units
+            bool resized = Math.Abs((item.x1 ?? 0) - 106) < 0.01 && item.x0 == 96 && item.y0 == 27 && item.y1 == 33;
+            log.AppendLine($"item handle: found={found}, click keeps it={clickKept}, right handle +2 -> x1 {item.x1}" + (found && clickKept && resized ? "   OK" : "   WRONG"));
+
+            var top = map.TestHandles(item)[1];
+            map.TestFeatureDrag(item, 1, top, top + new Vector(0, -40));   // top edge up 1 unit
+            bool taller = Math.Abs((item.y1 ?? 0) - 34) < 0.01 && item.y0 == 27;
+            var mid = map.TestHandles(item)[1] + new Vector(30, 0);
+            map.TestFeatureDrag(item, 8, mid, mid + new Vector(-40, 40));   // move: 1 left, 1 down
+            bool moved = Math.Abs((item.x0 ?? 0) - 95) < 0.01 && Math.Abs((item.y0 ?? 0) - 26) < 0.01 && Math.Abs((item.x1 ?? 0) - 105) < 0.01;
+            log.AppendLine($"item top edge up -> y1 {item.y1}; moved -> ({item.x0}, {item.y0})..({item.x1}, {item.y1})" + (taller && moved ? "   OK" : "   WRONG"));
+            doc.Undo(); doc.Undo(); doc.Undo();
+            var back = doc.Ops.LastOrDefault(o => o.id == "dtest");
+            bool undone = back != null && back.x0 == 96 && back.x1 == 104 && back.y1 == 33;
+            log.AppendLine($"item undo x3 -> ({back?.x0}, {back?.y0})..({back?.x1}, {back?.y1})" + (undone ? "   OK" : "   WRONG"));
+            doc.ClearOps();
+            return log.ToString();
+        }
+
         private static string SelfTestPng;
         private static Point? CarveSpot;
 
@@ -249,6 +291,7 @@ namespace HallownestEditor
                 enc2.Save(f2);
             }
             log.Append(RotationSelfTest(doc));
+            log.Append(ItemDragSelfTest(doc));
             return log.ToString();
         }
 
@@ -353,6 +396,8 @@ namespace HallownestEditor
                                touching: a.Length > ai + 5 && a[ai + 5] == "touching", add: false);
                 File.WriteAllLines(a[2] + ".selection.txt", map.Selection.Select(n => n.path));
             }
+            int ii = Array.IndexOf(a, "--select-item");   // --select-item ID: an item drawn selected, with its handles
+            if (ii > 0) map.SelectedFeature = doc.Features.FirstOrDefault(x => x.id == a[ii + 1]);
             map.RenderTo(w, h);                       // first pass requests the images
             var bmp = map.RenderTo(w, h);             // second pass draws them
             var enc = new PngBitmapEncoder();

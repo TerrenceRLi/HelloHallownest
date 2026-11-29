@@ -26,6 +26,16 @@ namespace HallownestEditor
             Map.Hint += h => StatusText.Text = h;
             Map.RectDrawn += OnRectDrawn;
             Map.FeatureOpened += EditFeature;
+            Map.FeatureChanged += (f, r) =>
+            {
+                if (doc == null || !doc.Ops.Contains(f)) return;
+                var moved = CopyOp(f);
+                moved.x0 = MapView.R(r.Left); moved.y0 = MapView.R(r.Top); moved.x1 = MapView.R(r.Right); moved.y1 = MapView.R(r.Bottom);
+                doc.ReplaceOp(f, moved);
+                Map.SelectedFeature = moved;
+                StatusText.Text = Document.Summary(moved) + "  (not saved yet · Ctrl+Z to undo)";
+            };
+            Map.FeatureSelected += f => StatusText.Text = $"{MapView.FeatureLabel(f)} selected · drag the white handles to resize, the outline to move (Shift: half units) · arrows nudge · Del removes · double-click for settings";
             Map.NeighborOpened += s => { if (ConfirmLeave()) SceneBox.SelectedItem = s; };
             Map.RoomMoved += (scene, by) =>
             {
@@ -609,6 +619,19 @@ namespace HallownestEditor
             }
             bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control), shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
             var n = Map.Selected;
+            var item = Map.SelectedFeature != null && doc != null && doc.Ops.Contains(Map.SelectedFeature) ? Map.SelectedFeature : null;
+            if (item != null && e.Key == Key.Delete) { doc.RemoveOps(new[] { item }); Map.SelectedFeature = null; StatusText.Text = "Item removed (Ctrl+Z to undo)."; e.Handled = true; return; }
+            if (item != null && e.Key is Key.Left or Key.Right or Key.Up or Key.Down && !ctrl)
+            {
+                float s = shift ? 1f : 0.1f;
+                float dx = e.Key == Key.Left ? -s : e.Key == Key.Right ? s : 0, dy = e.Key == Key.Down ? -s : e.Key == Key.Up ? s : 0;
+                var moved = CopyOp(item);
+                moved.x0 = MapView.R((item.x0 ?? 0) + dx); moved.x1 = MapView.R((item.x1 ?? 0) + dx); moved.y0 = MapView.R((item.y0 ?? 0) + dy); moved.y1 = MapView.R((item.y1 ?? 0) + dy);
+                doc.ReplaceOp(item, moved);
+                Map.SelectedFeature = moved;
+                e.Handled = true; return;
+            }
+            if (item != null && e.Key == Key.Escape) { Map.SelectedFeature = null; Map.InvalidateVisual(); }
             if (ctrl && (e.Key == Key.Y || (shift && e.Key == Key.Z))) { doc?.Redo(); e.Handled = true; }
             else if (ctrl && e.Key == Key.Z) { doc?.Undo(); e.Handled = true; }
             else if (ctrl && e.Key == Key.S) { Save_Click(null, null); e.Handled = true; }
@@ -689,15 +712,22 @@ namespace HallownestEditor
 
         // ---------- shades, camera limits, breakables ----------
 
+        private static EditOp CopyOp(EditOp f)
+        {
+            var copy = new EditOp();
+            foreach (var p in typeof(EditOp).GetProperties().Where(p => p.CanWrite)) p.SetValue(copy, p.GetValue(f));
+            return copy;
+        }
+
         private void EditFeature(EditOp f)
         {
             if (doc == null || !doc.Ops.Contains(f)) return;
-            var copy = (EditOp)Activator.CreateInstance(typeof(EditOp));
-            foreach (var p in typeof(EditOp).GetProperties().Where(p => p.CanWrite)) p.SetValue(copy, p.GetValue(f));
+            var copy = CopyOp(f);
             var result = FeatureDialog(copy, isNew: false);
             if (result == null) return;
             if (result.op == "delete-feature") { doc.RemoveOps(new[] { f }); StatusText.Text = "Removed (Ctrl+Z to undo)."; return; }
             doc.ReplaceOp(f, result);
+            Map.SelectedFeature = result;
             StatusText.Text = Document.Summary(result) + "  (not saved yet)";
         }
 
