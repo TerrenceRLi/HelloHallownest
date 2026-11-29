@@ -17,7 +17,7 @@ namespace HallownestEditor
     public class ImageCache
     {
         public static readonly int[] Levels = { 256, 1024, 4096 };
-        private const long BigBudgetBytes = 900L * 1024 * 1024;
+        private const long BigBudgetBytes = 450L * 1024 * 1024;   // the 256 px level for every image comes on top
 
         private class Entry
         {
