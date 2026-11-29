@@ -25,7 +25,33 @@ renderers with material/queue/order, collider points, FSM states, children), `tp
 `z PATH Z`, `keep` (save last clone/move to layout.json), `layout reload`, `shot [NAME]`,
 `look X Y [ZOOM]` / `look off` / `zoom Z` / `hud on|off`, `survey NAME X0 Y0 X1 Y1 [STEP] [ZOOM]`,
 `hitboxes 0|1|2`, `invincible on|off`, `debug <DebugMod BindableFunctions method>`, `pd FIELD [VALUE]`,
-`cave break|chest|state`, `text <cmd>` (what the in-game terminal would print), `quit`.
+`cave break|chest|state`, `tunnel break left|right|state`, `townplank break|state`, `features`,
+`goto SCENE GATE`, `export [fresh]`, `editortest FILE [keep]` / `editortest off`,
+`attack left|right|up|down [X Y]`, `camtrace SECONDS [X Y]`, `text <cmd>` (what the in-game terminal would print), `quit`.
+
+- **Bridge latency** is a few hundred ms per call, so anything faster must happen inside the game:
+  - `attack ... X Y` teleports and swings in the same frame. A separate `tp` lets the Knight land
+    before the swing, which ruins a down-slash test.
+  - `camtrace` records the view's edges every 0.1 s, for checking camera motion.
+- **Real nail swings:** call `HeroController.Attack(AttackDirection)` (non-public, via reflection), after
+  `FaceLeft()` / `FaceRight()`. Use these instead of forcing an FSM state when you test whether
+  something really breaks.
+- **Teleport height:** the Knight's position is his centre, 1.41 above the ground. Teleporting lower puts
+  him inside the ground and he falls through into the rock.
+
+## Testing with the user's data (fixtures)
+- Copy their `editor-edits.json` into `editor/snap/<name>/` (git-ignored) with Python and add your test ops.
+- Start the game normally, run `editortest "<windows path>" keep`, **then** `goto` the room. Built-in
+  features build on room entry.
+- Cross-room clone preloads come from the user's file at startup. A fixture that needs new sources must
+  point GlobalSettings `LayoutPath` at a fixture `layout.json` before launch, and restore it afterwards.
+- One script per session:
+  1. hash the user's edits file and save;
+  2. `hk-start`, then your steps;
+  3. stop the game in an `EXIT` trap;
+  4. hash again.
+- To prove a refactor changed nothing, run the same steps twice (built-in vs data-driven) and diff the
+  states, camera numbers and screenshots.
 Paths are hierarchy paths in the active room (quote ones with spaces); `@id` = a layout clone.
 
 ## layout.json (data-driven edits, hot-reloaded while the bridge is on)
@@ -74,4 +100,14 @@ fingerprint (`sha256sum user1.dat`) before/after; the dev scripts restore settin
   the export; the mod's `EditorEdits` applies the same ops in game (with layout.json, undone on re-apply).
 - Check rendering without clicking: `HallownestEditor.exe --snapshot SCENE OUT.png --hitboxes --view CX CY ZOOM`.
 - Decoded art is several GB per room: the app loads 256/1024/full levels on demand with a memory budget.
+- CLI checks (no clicking):
+  - `--snapshot SCENE OUT.png [--hitboxes --neighbors --perspective --view CX CY ZOOM --size W H --select-item ID]`
+  - `--selftest Tutorial_01 OUT.txt` (all lines OK; `maproom` fails when the user has pinned King's Pass on the map, which is expected)
+  - `--uishot SCENE OUT.png`: the whole window and its View menu, for layout changes
+  - `--edits FILE` (with any of them): use a fixture instead of the user's file. **Always pass it in tests.**
+- Mouse interaction can't be driven from scripts. Give `MapView` small `Test…` hooks that call the same
+  code as the mouse handlers (drag threshold, handle drags) and check them in the self-test.
+- WPF pitfall: a nested class named `Action` hides `System.Action` and breaks `event Action` declarations.
+- Before publishing (`dotnet publish ... -o ../dist`), check the exe isn't running. If it is, ask the user to close it.
+- Preload lists from several features can repeat a (scene, path): return `names.Distinct()`.
 

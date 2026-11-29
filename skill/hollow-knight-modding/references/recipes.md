@@ -80,3 +80,58 @@ readability, hide outside gameplay scenes (`Menu_`, `Cinematic_`, `Quit_To_Menu`
 
 ## Settings page - `ModMenu.cs`, `GlobalSettings.cs`
 Bool/choice helpers mapping values to option indexes; call an "apply settings" callback from each saver.
+
+## Breakable floor / plank - `TownTunnel.cs`, `EditorFeatures.cs` (kind `floor`)
+- Template: preload `Tutorial_01` / `_Scenery/Break Floor 1` (FSM `break_floor`, PersistentBoolItem on the root).
+- Its pieces `floor 1`, `floor 2`, `wood small`, `wood large`, `Solid` come **switched off** in the preload:
+  activate them, or the floor exists but is invisible with no solid hitbox.
+- It only accepts hits while the Knight is inside its `Hero Range` box, which lies under the plank.
+  So it breaks from **below only**: three up-slashes break it, down-slashes from above never do. This is
+  the original King's Pass shortcut behaviour.
+- To place it where loose copies of its pieces were put: move the root by (copy of Solid − template's
+  Solid), then put each piece at its copy's transform and hide the copies.
+
+## Data-driven shades, camera limits, darkness, breakables - `EditorFeatures.cs`
+Ops in `editor-edits.json` (rectangle `x0..y1`), built at the end of `EditorEdits.Apply` in any room.
+
+- **Shade:**
+  - Rectangles with the same `group` make one generated texture: alpha = max over the rectangles of
+    `1 - smoothstep(d / soft)`, with a separate `softTop` above each rectangle. Cap the texture at ~2048 px.
+  - Draw it at z −2 with a *normal* `Sprites/Default` material, not queue 5000. The room's foreground
+    rocks (z < −2) then stay over it, so it reads as rock rather than a black slab.
+  - Sprites nearer than the shade that sit ≥ 40 % inside it are the area's own decorations: fade them
+    with the shade.
+  - Enter/exit with hysteresis (in at margin 0.2, out at 0.6). Snap the state for the first 0.6 s after
+    arriving, so the Knight doesn't appear inside a covered area.
+- **Darkness level:**
+  - Use `hero.transform.Find("Vignette")`, FSM `Darkness Control`, int `Darkness Level`.
+  - Call `hero.SetDarkness(level)`, set the int, then `SendEvent("SCENE RESET")`.
+  - Keep the previous level and restore it when the Knight leaves. Levels run −1..2.
+- **Camera limit:**
+  - View edges: cast `camera.ViewportPointToRay((0,0))` and `((1,1))` onto the z = 0 plane. This
+    includes zoom and letterboxing.
+  - Because the CameraController damps from the current transform position, **ease the limit, not an
+    offset**:
+    - entering: start the limit at union(view, rect) and lerp its edges to the rect (rate 2.5/s, about 1.5 s);
+    - leaving: move each edge outward by `lerp(edge, edge ± 3, k)`, about 7 units/s, and drop the limit
+      once it is 2 units clear of the view.
+  - Lock each axis separately (`lockX` / `lockY`). With `follow`, centre on the Knight first.
+- **Breakable wall:**
+  - The Cliffs_01 wall faces left. For `facing: right` use a negative x scale, then re-align the
+    collider bounds to the rectangle.
+  - `sides: double` adds mirrored copies of its sprites under a root at the collider centre with
+    scale (−1, 1, 1). Sync sprite, colour and enabled state from the originals each frame; hide them when broken.
+  - `group` = a secret wall: its art is shown only while that shade is open.
+- **Built-in features as settings items:** the cave and secret tunnel keep their art in code but read
+  items in reserved groups (rectangle = where it opens, `outside`, `level`, camera `follow`). Their wall
+  items keep the old save ids. Compare converted vs built-in in the game with identical steps; the
+  states, camera positions and screenshots should match.
+
+## Export a room as in a new game (`export fresh`, `DevExport.RunFresh`)
+1. Remove the room's entries from `sceneData.persistentBoolItems`, `persistentIntItems` and `geoRocks`.
+2. **First destroy the room's PersistentBoolItem, PersistentIntItem and GeoRock components.** They write
+   their state back when the room unloads, so without this the reload reads "broken" again.
+3. Reload the room and export it.
+4. Put the entries back, destroying the fresh room's components again first, then reload. The save file
+   is never written (DevSafety).
+

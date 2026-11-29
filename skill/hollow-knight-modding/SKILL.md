@@ -19,7 +19,11 @@ reference implementation - read its code when a recipe below needs details). Gam
    branch `1.5.78.11833`. See `references/setup.md`.
 2. **Search Lumafly's catalog for mods that already do it** (libraries, dev tools, existing features) and
    install useful ones: `Lumafly.exe "scarab://download/<Mod1>/<Mod2>"`. See `references/data-sources.md`.
-3. **Measure, don't guess.** Room coordinates, object paths, collider shapes and sorting all come from the
+3. **Never test with the user's own data.** Their `editor-edits.json` and saves are their work: copy the
+   edits file into a git-ignored fixture and apply it with `editortest FILE keep`. Take sha256 hashes of
+   their edits file and save before and after every session. The save can also change because the
+   user played in between, so compare per session.
+4. **Measure, don't guess.** Room coordinates, object paths, collider shapes and sorting all come from the
    running game: use the dev bridge (`find`, `box`, `inspect`, `pos`) or a startup scene scan. Guessed
    positions put platforms inside walls and caves outside the map.
 
@@ -55,7 +59,14 @@ reference implementation - read its code when a recipe below needs details). Gam
 - `SpriteRenderer.flipX` mirrors around the sprite's pivot, not its bounds. Generated textures must be
   sized in world units with square pixels (`Sprite.Create(tex, rect, pivot, ppu)` - w/ppu by h/ppu units).
 - Copied objects keep their `PersistentBoolItem` id: give them your own id (or remove it), or they share
-  the original's saved state.
+  the original's saved state. When replacing a built-in object with a data-driven one, reuse the old save
+  id so the player's broken walls stay broken.
+- **Preloaded objects can arrive with children switched off** (King's Pass's breakable floor): activate
+  the pieces you need. An inactive collider reports empty `bounds`, so compute size from its Box/Polygon shape.
+- **The game camera damps from its current position each frame.** Adding an eased offset on top
+  accumulates. To make a camera limit glide, ease the limit's edges (see `references/recipes.md`).
+- **Hit areas can depend on where the Knight is.** King's Pass's breakable floor only takes hits while
+  the Knight is in its `Hero Range` box under it, so it breaks from below only. Check the FSM before promising "breakable from above".
 
 ## Protect the player's save
 
@@ -71,7 +82,7 @@ bridge/photo tour enable it: no `SaveGame`, no damage, no extra enemies). Saves 
 |---|---|
 | `references/setup.md` | New machine/project, game crashes on launch, API install, csproj, logs, saves |
 | `references/api-patterns.md` | Writing mod code: Mod class, settings, menus, hooks, preloads, ModTerminal, DebugMod |
-| `references/recipes.md` | Spawning enemies, platforms, doors/transitions, breakable walls, chests, carving terrain, copying scenery, camera, shades |
+| `references/recipes.md` | Spawning enemies, platforms, doors/transitions, breakable walls/floors, chests, carving terrain, copying scenery, camera limits, shades, darkness, data-driven items |
 | `references/rendering.md` | Something looks wrong: depth, draw order, masks, borders, parallax, textures |
-| `references/dev-loop.md` | Testing: bridge commands, layout.json, photo tour, survey, DebugMod helpers, safety |
+| `references/dev-loop.md` | Testing: bridge commands, fixtures, real nail swings, camera traces, layout.json, photo tour, survey, room editor CLI, safety |
 | `references/data-sources.md` | Finding object paths, gate names, enemy locations, existing mods to reuse |
