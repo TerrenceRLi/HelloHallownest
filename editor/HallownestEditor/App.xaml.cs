@@ -80,6 +80,39 @@ namespace HallownestEditor
             log.AppendLine("redo    " + Pos() + (Pos() == moved ? "   OK (group move back)" : "   WRONG"));
             doc.ClearOps();
 
+            // move a group, delete one, undo: the delete is taken back first, the move stays
+            {
+                var a = doc.Find("_Scenery/plat_float_05"); var b = doc.Find("_Scenery/plat_float_09");
+                var a0 = a.EffPos; var b0 = b.EffPos;
+                doc.AddOps(new List<EditOp> {
+                    new() { op = "transform", path = a.path, x = (float)a0.X + 3, y = (float)a0.Y },
+                    new() { op = "transform", path = b.path, x = (float)b0.X + 3, y = (float)b0.Y } }, "move");
+                doc.AddOps(new List<EditOp> { new() { op = "delete", path = b.path } }, "delete");
+                doc.Undo();
+                a = doc.Find(a.path); b = doc.Find(b.path);
+                bool ok1 = !b.Deleted && Math.Abs(b.EffPos.X - (b0.X + 3)) < 0.01 && Math.Abs(a.EffPos.X - (a0.X + 3)) < 0.01;
+                log.AppendLine($"del+undo normal: deleted={b.Deleted}, both still moved={ok1}" + (ok1 ? "   OK" : "   WRONG"));
+                doc.ClearOps();
+
+                // the same with copies made by edits (deleting one removes its edits - now undoable)
+                doc.AddOps(new List<EditOp> {
+                    new() { op = "clone", from = a.path, id = "c1", x = 120, y = 30 },
+                    new() { op = "clone", from = b.path, id = "c2", x = 124, y = 30 } }, "clone");
+                doc.AddOps(new List<EditOp> {
+                    new() { op = "transform", path = "@c1", x = 121, y = 31 },
+                    new() { op = "transform", path = "@c2", x = 125, y = 31 } }, "move");
+                doc.RemoveOps(doc.Ops.Where(o => (o.op == "clone" && o.id == "c2") || (o.path ?? "").StartsWith("@c2")).ToList());
+                bool gone = doc.Find("@c2") == null;
+                doc.Undo();
+                var c1 = doc.Find("@c1"); var c2 = doc.Find("@c2");
+                bool ok2 = gone && c2 != null && Math.Abs(c2.EffPos.X - 125) < 0.01 && Math.Abs(c1.EffPos.X - 121) < 0.01;
+                log.AppendLine($"del+undo clone: removed={gone}, back after undo at ({c2?.EffPos.X:0.##}), other still moved={Math.Abs(c1.EffPos.X - 121) < 0.01}" + (ok2 ? "   OK" : "   WRONG"));
+                doc.Redo();
+                bool ok3 = doc.Find("@c2") == null && Math.Abs(doc.Find("@c1").EffPos.X - 121) < 0.01;
+                log.AppendLine($"redo clone delete: removed again={doc.Find("@c2") == null}" + (ok3 ? "   OK" : "   WRONG"));
+                doc.ClearOps();
+            }
+
             // hitbox: box -> polygon, add a point, remove one, undo
             var plat = doc.Find("_Scenery/plat_float_18");
             float[][] P(IEnumerable<Point> pts) => pts.Select(p => new[] { (float)p.X, (float)p.Y }).ToArray();

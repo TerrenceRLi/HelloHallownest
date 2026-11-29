@@ -49,8 +49,16 @@ namespace HallownestEditor
         // ---------- ops ----------
 
         private int nextBatch = 1;
-        private readonly Stack<List<EditOp>> redo = new();
-        public bool CanUndo => Ops.Count > 0;
+        // One entry per user action: ops it added, or ops it removed (with where they were), so undo and
+        // redo work the same for adding edits, deleting a clone, "Restore", "Remove selected", ...
+        private class HistoryStep
+        {
+            public List<EditOp> Added = new();
+            public List<(int index, EditOp op)> Removed = new();
+        }
+        private readonly Stack<HistoryStep> undo = new();
+        private readonly Stack<HistoryStep> redo = new();
+        public bool CanUndo => undo.Count > 0 || Ops.Count > 0;
         public bool CanRedo => redo.Count > 0;
 
         public void LoadOps()
@@ -60,6 +68,7 @@ namespace HallownestEditor
             var f = ReadEditsFile();
             if (f.rooms.TryGetValue(Scene.scene, out var room) && room?.edits != null)
                 foreach (var op in room.edits) { op.Saved = true; op.Batch = nextBatch++; Ops.Add(op); }
+            undo.Clear();
         }
 
         public void Save()
@@ -136,6 +145,7 @@ namespace HallownestEditor
                 op.summary = Summary(op) + Group(ops.Count);
                 Ops.Add(op);
             }
+            undo.Push(new HistoryStep { Added = ops.ToList() });
             redo.Clear();
             Rebuild();
         }
@@ -144,34 +154,53 @@ namespace HallownestEditor
 
         public void Undo()
         {
-            if (Ops.Count == 0) return;
-            int b = Ops[Ops.Count - 1].Batch;
-            var removed = Ops.Where(o => o.Batch == b).ToList();
-            Ops.RemoveAll(o => o.Batch == b);
-            redo.Push(removed);
+            HistoryStep act;
+            if (undo.Count > 0) act = undo.Pop();
+            else
+            {
+                // edits loaded from the file (an earlier session): take them back one action at a time
+                if (Ops.Count == 0) return;
+                int b = Ops[Ops.Count - 1].Batch;
+                act = new HistoryStep { Added = Ops.Where(o => o.Batch == b).ToList() };
+            }
+            Revert(act);
+            redo.Push(act);
             Rebuild();
         }
 
         public void Redo()
         {
             if (redo.Count == 0) return;
-            Ops.AddRange(redo.Pop());
+            var act = redo.Pop();
+            Apply(act);
+            undo.Push(act);
             Rebuild();
+        }
+
+        // Undo an action: remove what it added, put back what it removed (at the same places).
+        private void Revert(HistoryStep act)
+        {
+            foreach (var op in act.Added) Ops.Remove(op);
+            foreach (var (index, op) in act.Removed.OrderBy(r => r.index)) Ops.Insert(Math.Min(index, Ops.Count), op);
+        }
+
+        private void Apply(HistoryStep act)
+        {
+            foreach (var (_, op) in act.Removed) Ops.Remove(op);
+            Ops.AddRange(act.Added.Where(o => !Ops.Contains(o)));
         }
 
         public void RemoveOps(IEnumerable<EditOp> ops)
         {
-            foreach (var op in ops.ToList()) Ops.Remove(op);
+            var act = new HistoryStep { Removed = ops.Distinct().Select(op => (Ops.IndexOf(op), op)).Where(x => x.Item1 >= 0).OrderBy(x => x.Item1).ToList() };
+            if (act.Removed.Count == 0) return;
+            foreach (var (_, op) in act.Removed) Ops.Remove(op);
+            undo.Push(act);
             redo.Clear();
             Rebuild();
         }
 
-        public void ClearOps()
-        {
-            Ops.Clear();
-            redo.Clear();
-            Rebuild();
-        }
+        public void ClearOps() => RemoveOps(Ops.ToList());
 
         public static string Summary(EditOp op)
         {
