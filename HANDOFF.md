@@ -129,3 +129,9 @@ Use this format:
 - Did: `360cb9f` nearby rooms in the editor; `e8d5ae5` `export fresh`; `995ec13` one undo history for all actions; `c0bee73` `TownTunnel.cs`.
 - Verified: editor selftest 15/15 OK; screenshots of the Dirtmouth tunnel from outside, on the plank, after breaking, and inside; save file sha256 unchanged.
 - Left open: see section 4.
+
+### 2026-11-29: Codex (GPT-6)
+- Asked: Publish the closed editor and update its screens.
+- Did: Published the current Windows x64 Release build to `editor/dist` and refreshed the King's Pass, Dirtmouth, and Crossroads entrance previews in `editor/snap/publish-r84vA3/`. The Dirtmouth preview also refreshed the nearby-room image cache as needed.
+- Verified: Windows reported the editor closed before publishing. The published executable rendered all three 1600×900 PNGs, which I opened and inspected.
+- Left open / notes for the next agent: The build reported CS0162 in MapLayout.cs and CA2022 in ImageCache.cs. Verification covered the room preview workflow. The editor self-test and the game were outside this check.
