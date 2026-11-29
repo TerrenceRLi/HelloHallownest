@@ -45,7 +45,12 @@ Read this whole file before doing anything. **When you finish a piece of work, a
 - Editor layout: a top bar (room, undo/redo, save, **View ▾** and **Room ▾** menus) and a tool panel left of the map:
   Edit: Select; Terrain: Carve (C), Transition (T), Breakable; Areas: Shade, Darkness, Camera limit. **Room ▾** holds
   **Built-ins → editable** (Dirtmouth: tunnel shade/darkness/camera; King's Pass: cave and tunnel walls, shade
-  and camera settings). Double-click an item's outline, label or change-log line to edit or delete it.
+  and camera settings).
+- Working with items:
+  - Click an item's outline or label to select it: a white outline with 8 handles.
+  - Drag a handle to resize it, or the outline to move it (snap 0.1 unit, Shift 0.5).
+  - Arrows nudge it, Del removes it, Esc deselects. Double-click (or double-click its change-log line) opens its settings dialog.
+- A press only becomes a drag after the mouse moves **6 px** (`MapView.DragThreshold`). This applies to objects, hitbox points and items.
 - Exported so far:
   - Tutorial_01 (King's Pass, exported "fresh", i.e. as in a new game)
   - Town (Dirtmouth)
@@ -121,7 +126,7 @@ Pitfalls that cost time before (more in the skill's references):
   that abut it, not overlap it.
 - **`SceneManager`:** the game has its own class by that name. Write `UnityEngine.SceneManagement.SceneManager` in full.
 
-## 4. Where things stand (2026-11-29, latest commit `7f0711f`)
+## 4. Where things stand (2026-11-29, latest commit `fb4d781`)
 
 The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor is published in
 `editor/dist`. The game and the editor were closed at handoff.
@@ -144,7 +149,7 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
 - Their art, terrain cut, drips and chest stay in code.
 - If the user moves a tunnel wall far away, the cut and the art won't follow.
 
-**State of the user's own file** (checked read-only, last saved 04:02): Town 391 edits and King's Pass 72 edits,
+**State of the user's own file** (re-checked read-only after `fb4d781`: unchanged, last saved 04:02, sha256 `9921b193a647…`): Town 391 edits and King's Pass 72 edits,
 and **no** shade / camera / breakable / darkness items yet. So the built-in behaviour runs everywhere:
 - Dirtmouth tunnel: the camera is limited sideways only and eases in and out.
 - King's Pass: the cave and secret tunnel run as before.
