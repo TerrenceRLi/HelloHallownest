@@ -153,3 +153,9 @@ Use this format:
 - Did: Used the tunnel's existing entrance detection to apply level 1 through the game's vignette. Restored the previous lighting when the Knight leaves the tunnel within Dirtmouth. Built and installed the mod.
 - Verified: Used a separate edits fixture. The game reported level 1 in both legs of the tunnel and when arriving through its King's Pass gate, and level 0 on the surface and after leaving for King's Pass. Inspected before and after screenshots and confirmed the save and user edits checksums matched.
 - Left open / notes: The visual checks used the existing save without the Lumafly Lantern. The after screenshot is in `editor/snap/town-darkness-check/dirtmouth-level-1.png`.
+
+### 2026-11-29: Codex (GPT-6)
+- Asked: Hide the area left of the King's Pass transition while the Knight is in the Dirtmouth tunnel and raise the shade over the tunnel entrance.
+- Did: Constrained the viewport to the live left2 gate's tunnel-side edge and the tunnel floor, as shown by the shaded areas in the sketch. The clamp uses the current camera projection. Raised the shade's upper edge by about 0.4 units. Built and installed the mod.
+- Verified: In a separate edits fixture, the viewport started at x 9.25 and y 1 in the tunnel at zoom 0.8, 1 and 1.25 and when arriving from King's Pass. The Knight stayed visible near the exit at the tighter zoom. Surface framing returned on leaving. The shade's top moved from y 9.55 to y 9.92, and the surface screenshot showed the broken entrance stayed covered. Save and user edits checksums matched.
+- Left open / notes: Screenshots are in `editor/snap/town-camera-check/`.

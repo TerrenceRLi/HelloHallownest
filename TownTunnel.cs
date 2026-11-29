@@ -20,11 +20,13 @@ namespace HelloHallownest
         public const string Scene = "Town";
         private const string PlankScene = "Tutorial_01", PlankPath = "_Scenery/Break Floor 1";
         private const string PlankId = "HelloHallownest Town Plank";
+        private const string ExitName = "left2";
         public static readonly List<(string, string)> PreloadNames = new() { (PlankScene, PlankPath) };
 
         private const int TunnelDarkness = 1;
         private const float Soft = 1.2f;        // the shade fades out over this distance around the tunnel
         private const float FadeSpeed = 3f;     // ~0.35 s
+        private const float KnightViewClearance = 1.5f;
         // The shade sits at this depth, not over everything: the room's foreground rocks (further in
         // front) still show over it, as they do over the rock. Tunnel decorations in front of it that
         // are mostly inside the tunnel fade with it instead.
@@ -36,6 +38,8 @@ namespace HelloHallownest
 
         private GameObject plank, shade;
         private SpriteRenderer shadeRenderer;
+        private BoxCollider2D tunnelExit;
+        private float tunnelFloor;
         private List<Rect> tunnel = new();
         private readonly List<GameObject> hiddenCopies = new();
         private int editsVersion;
@@ -67,6 +71,7 @@ namespace HelloHallownest
         public void OnSceneChanged(UScene to, bool resetEachVisit)
         {
             active = false;
+            tunnelExit = null;
             // Scene entry applies the destination's lighting through the game's own reset.
             outsideDarkness = null;
             Current = this;
@@ -77,6 +82,8 @@ namespace HelloHallownest
             if (resetEachVisit)
                 GameManager.instance.sceneData.SaveMyState(new PersistentBoolData { id = PlankId, sceneName = Scene, activated = false, semiPersistent = false });
             BuildPlank();
+            tunnelFloor = tunnel.Min(r => r.yMin);
+            FindTunnelExit(to);
             BuildShade();
             FindFrontArt(to);
             inside = false;
@@ -135,13 +142,13 @@ namespace HelloHallownest
         // ---------- Shade ----------
 
         // One generated texture: opaque over the carved tunnel, fading out over `Soft` units around it.
-        // It stops just under the plank so the plank (and Dirtmouth's ground) stay visible from above.
+        // Its upper fade reaches into the plank's thickness, covering the opening up to the surface.
         private void BuildShade()
         {
             var bounds = tunnel.Aggregate((a, b) => Rect.MinMaxRect(Mathf.Min(a.xMin, b.xMin), Mathf.Min(a.yMin, b.yMin), Mathf.Max(a.xMax, b.xMax), Mathf.Max(a.yMax, b.yMax)));
             float cap = bounds.yMax;   // top of the shade
             var solid = plank?.transform.Find("Solid")?.GetComponent<Collider2D>();
-            if (solid != null) cap = Mathf.Min(cap, solid.bounds.min.y + 0.1f);
+            if (solid != null) cap = Mathf.Min(cap, solid.bounds.min.y + 0.5f);
             var R = Rect.MinMaxRect(bounds.xMin - Soft, bounds.yMin - Soft, bounds.xMax + Soft, cap + 0.3f);
 
             const int ppu = 16;
@@ -191,6 +198,31 @@ namespace HelloHallownest
             return Mathf.Sqrt(dx * dx + dy * dy);
         }
 
+        private void FindTunnelExit(UScene scene)
+        {
+            var exit = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<TransitionPoint>())
+                            .FirstOrDefault(g => g.name == ExitName && g.targetScene == PlankScene);
+            tunnelExit = exit != null ? exit.GetComponent<BoxCollider2D>() : null;
+        }
+
+        // Run after the native camera has followed the Knight. Read the exit's live bounds
+        // because the game's GateSnap can move it after the editor creates the transition.
+        internal void ClampCamera(CameraController controller)
+        {
+            if (!active || !inside || !tunnelExit || !tunnelExit.isActiveAndEnabled ||
+                CaveCamera.ViewportBottomLeft(controller.cam) is not Vector3 viewMin) return;
+
+            var position = controller.transform.position;
+            position.x += Mathf.Max(0f, tunnelExit.bounds.max.x - viewMin.x);
+
+            // A tighter zoom raises the native viewport edge. Lower it when needed to keep
+            // the Knight visible near the floor, without showing the area underneath.
+            var hero = HeroController.SilentInstance;
+            float maxBottom = hero ? Mathf.Max(tunnelFloor, hero.transform.position.y - KnightViewClearance) : tunnelFloor;
+            position.y += Mathf.Clamp(viewMin.y, tunnelFloor, maxBottom) - viewMin.y;
+            controller.transform.position = position;
+        }
+
         // Match the shade's inside test so crossing between the tunnel's carve rectangles
         // does not fire a false exit or reset the game's vignette.
         private static int? ApplyDarkness(HeroController hero, int level)
@@ -208,11 +240,17 @@ namespace HelloHallownest
             return previous;
         }
 
-        public void RestoreLighting(HeroController hero)
+        private void RestoreLighting(HeroController hero)
         {
             if (outsideDarkness is not int level) return;
             outsideDarkness = null;
             ApplyDarkness(hero, level);
+        }
+
+        internal void Deactivate()
+        {
+            active = false;
+            RestoreLighting(HeroController.SilentInstance);
         }
 
         // ---------- Every frame ----------
@@ -221,10 +259,11 @@ namespace HelloHallownest
         {
             if (!active) return;
             // the editor edits were applied again (edited while playing): hide the new copies too
-            if (plank != null && EditorEdits.Version != editsVersion)
+            if (EditorEdits.Version != editsVersion)
             {
                 editsVersion = EditorEdits.Version;
-                HideCopies(PlankCopies());
+                if (plank != null) HideCopies(PlankCopies());
+                FindTunnelExit(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
             }
 
             Vector3 p = hero.transform.position;   // ~0.4 above the Knight's feet

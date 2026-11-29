@@ -20,7 +20,8 @@ Minimal Hollow Knight mod (Modding API v77, game 1.5.78).
 - **Dirtmouth tunnel** (`TownTunnel.cs`): the plank pieces copied from King's Pass's breakable floor
   (`_Scenery/Break Floor 1/...`) are replaced by the real breakable floor, lined up with them. A shade
   covers the room's carved tunnel unless the Knight is inside; decorations in front of the shade that
-  sit mostly in the tunnel fade with it. Inside, the Knight uses darkness level 1.
+  sit mostly in the tunnel fade with it. Inside, the Knight uses darkness level 1, and the camera
+  stops at the King's Pass exit and the tunnel floor.
   Dev: `townplank break|state`.
 
 ## Settings

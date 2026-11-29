@@ -122,7 +122,6 @@ namespace HelloHallownest
             softShadeLeftSprite = MakeSoftEdgeSprite(fadeOnLeft: true);   // (flipX mirrors around the pivot, not the bounds)
             fadeUpSprite = MakeVerticalFadeSprite(blackAtTop: true);
             fadeDownSprite = MakeVerticalFadeSprite(blackAtTop: false);
-            CaveCamera.Install();
             ModHooks.DrawBlackBordersHook += OnDrawBlackBorders;
         }
 

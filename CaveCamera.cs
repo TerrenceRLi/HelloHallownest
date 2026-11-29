@@ -53,6 +53,18 @@ namespace HelloHallownest
 
             if (overriding)
                 t.position = new Vector3(camX, t.position.y, t.position.z);
+
+            TownTunnel.Current?.ClampCamera(self);
+        }
+
+        // Measure at z = 0, the gameplay plane. The viewport projection includes the live
+        // zoom and letterboxing, so a fixed half-width would miss at different zoom levels.
+        internal static Vector3? ViewportBottomLeft(Camera camera)
+        {
+            if (!camera) return null;
+            var ray = camera.ViewportPointToRay(Vector3.zero);
+            var plane = new Plane(Vector3.forward, Vector3.zero);
+            return plane.Raycast(ray, out float distance) ? ray.GetPoint(distance) : (Vector3?)null;
         }
 
         public static void Reset()

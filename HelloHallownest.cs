@@ -97,6 +97,7 @@ namespace HelloHallownest
             USceneManager.activeSceneChanged += OnSceneChanged;
             On.HeroController.FinishedEnteringScene += OnFinishedEnteringScene;
 
+            CaveCamera.Install();
             DevSafety.Install(this);   // no saves / no damage while a developer mode is on
             if (Settings.DevBridge)
                 DevBridge.Start(this);
@@ -124,7 +125,7 @@ namespace HelloHallownest
             screenMessage = null;
             swingCounter?.Destroy();
             swingCounter = null;
-            townTunnel?.RestoreLighting(HeroController.SilentInstance);
+            townTunnel?.Deactivate();
             Instance = null;
         }
 

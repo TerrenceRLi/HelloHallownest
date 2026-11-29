@@ -109,7 +109,9 @@ namespace HelloHallownest
                     case "state":
                     {
                         var hero = HeroController.instance;
-                        var cam = GameCameras.instance != null ? GameCameras.instance.cameraController.transform.position : Vector3.zero;
+                        var cameras = GameCameras.instance;
+                        var cam = cameras != null ? cameras.cameraController.transform.position : Vector3.zero;
+                        var viewMin = CaveCamera.ViewportBottomLeft(cameras?.mainCamera);
                         return new
                         {
                             ok = true,
@@ -118,6 +120,7 @@ namespace HelloHallownest
                             knightState = hero ? hero.hero_state.ToString() : null,
                             camera = new[] { SceneQuery.R(cam.x), SceneQuery.R(cam.y) },
                             cameraZ = SceneQuery.R(cam.z),
+                            viewportBottomLeft = viewMin is Vector3 p ? new[] { SceneQuery.R(p.x), SceneQuery.R(p.y) } : null,
                             layout = Layout.FilePath,
                         };
                     }
