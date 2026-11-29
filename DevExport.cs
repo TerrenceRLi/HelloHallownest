@@ -74,6 +74,74 @@ namespace HelloHallownest
             public float[][] points;
         }
 
+        // The room as in a new game: its remembered state (broken walls/planks, opened chests, mined geo
+        // rocks, killed one-time enemies...) is taken out of the in-memory save data, the room is
+        // reloaded and exported, then the data is put back and the room reloaded again. Saving is off
+        // in dev sessions (DevSafety), so the save file never sees the difference.
+        public static IEnumerator RunFresh(Loggable log, Action<object> done)
+        {
+            var gm = GameManager.instance;
+            string sceneName = gm.sceneName;
+            var sd = gm.sceneData;
+            var bools = sd.persistentBoolItems.Where(p => p.sceneName == sceneName).ToList();
+            var ints = sd.persistentIntItems.Where(p => p.sceneName == sceneName).ToList();
+            var rocks = sd.geoRocks.Where(p => p.sceneName == sceneName).ToList();
+            // Leaving a room makes its objects write their state back into this data - stop them first,
+            // or the reload would read "broken" again.
+            StopSavingState(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+            sd.persistentBoolItems.RemoveAll(p => p.sceneName == sceneName);
+            sd.persistentIntItems.RemoveAll(p => p.sceneName == sceneName);
+            sd.geoRocks.RemoveAll(p => p.sceneName == sceneName);
+            log.Log($"Export fresh: {sceneName} without {bools.Count} saved flags, {ints.Count} counters, {rocks.Count} geo rocks");
+
+            object result = null;
+            try
+            {
+                yield return Reload(sceneName);
+                yield return Run(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), log, r => result = r);
+            }
+            finally
+            {
+                StopSavingState(UnityEngine.SceneManagement.SceneManager.GetActiveScene());   // the fresh room must not write either
+                sd.persistentBoolItems.RemoveAll(p => p.sceneName == sceneName);
+                sd.persistentIntItems.RemoveAll(p => p.sceneName == sceneName);
+                sd.geoRocks.RemoveAll(p => p.sceneName == sceneName);
+                sd.persistentBoolItems.AddRange(bools);
+                sd.persistentIntItems.AddRange(ints);
+                sd.geoRocks.AddRange(rocks);
+            }
+            yield return Reload(sceneName);   // back to the room as the save has it
+            done(new { ok = true, fresh = true, reset = new { flags = bools.Count, counters = ints.Count, geoRocks = rocks.Count }, export = result });
+        }
+
+        private static void StopSavingState(UScene scene)
+        {
+            var kinds = new HashSet<string> { "PersistentBoolItem", "PersistentIntItem", "GeoRock" };
+            foreach (var c in scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Component>(true)).Where(c => c != null && kinds.Contains(c.GetType().Name)).ToList())
+                UnityEngine.Object.DestroyImmediate(c);
+        }
+
+        private static IEnumerator Reload(string sceneName)
+        {
+            var gm = GameManager.instance;
+            string gate = gm.entryGateName;
+            if (string.IsNullOrEmpty(gate))
+                gate = UnityEngine.Object.FindObjectsOfType<TransitionPoint>().Select(t => t.name).FirstOrDefault() ?? "left1";
+            bool loaded = false;
+            void OnLoaded(UScene a, UScene b) { if (b.name == sceneName) loaded = true; }
+            UnityEngine.SceneManagement.SceneManager.activeSceneChanged += OnLoaded;
+            gm.BeginSceneTransition(new GameManager.SceneLoadInfo
+            {
+                SceneName = sceneName, EntryGateName = gate, HeroLeaveDirection = GlobalEnums.GatePosition.unknown,
+                EntryDelay = 0f, WaitForSceneTransitionCameraFade = true,
+                Visualization = GameManager.SceneLoadVisualizations.Default, AlwaysUnloadUnusedAssets = false,
+            });
+            float t = 0;
+            while (!loaded && t < 30f) { t += Time.unscaledDeltaTime; yield return null; }
+            UnityEngine.SceneManagement.SceneManager.activeSceneChanged -= OnLoaded;
+            yield return new WaitForSeconds(4f);   // the room's objects settle, the Knight is placed
+        }
+
         public static IEnumerator Run(UScene scene, Loggable log, Action<object> done)
         {
             string dir = Path.Combine(Root, scene.name), imgDir = Path.Combine(Root, "img");

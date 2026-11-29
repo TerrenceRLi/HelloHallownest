@@ -76,6 +76,9 @@ A Windows app to view and edit rooms outside the game: `editor/dist/HallownestEd
   `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\HelloHallownest_export\<Scene>\scene.json`
   plus one PNG per drawn object, captured with the game's own textures and shaders. `tools/hk.sh "goto
   Tutorial_01 right1"` travels to a room first. Exports capture the room without the editor's edits.
+  `tools/hk.sh "export fresh"` exports the room as in a new game (broken planks/walls, opened chests and
+  mined geo rocks are reset in memory only - the save file is never touched); `FRESH=1
+  tools/export-area.sh ...` does that for a whole area.
 - **View:** zoom with the wheel, pan with right/middle drag, depth layers (far background ... near
   foreground, tile-map rock) and tags (terrain, breakable, interactive, enemy, hazard, transition,
   camera, darkness, secret-mask, pickup, platform, modded, ...) can be hidden or locked; hitboxes and

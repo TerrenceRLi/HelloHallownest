@@ -3,7 +3,8 @@
 # Usage: tools/export-area.sh PREFIX START_SCENE START_GATE      e.g. Crossroads_ Crossroads_01 top1
 # Starts the game (dev bridge, safety on), goes to START_SCENE through START_GATE, exports it, then
 # follows each exported room's transitions to rooms whose name starts with PREFIX. Already exported
-# rooms are skipped (FORCE=1 re-exports). Progress: tools/export-area.log. Quits the game at the end.
+# rooms are skipped (FORCE=1 re-exports). FRESH=1 exports each room as in a new game (nothing
+# broken/opened/collected yet). Progress: tools/export-area.log. Quits the game at the end.
 set -uo pipefail
 source "$(dirname "$0")/hk-common.sh"
 PREFIX="$1"; START="$2"; GATE="$3"
@@ -29,7 +30,7 @@ while ((${#queue[@]})); do
         for _ in $(seq 1 40); do nap 1; [[ "$(scene_now)" == "$room" ]] && { ok=1; break; }; done
         if [[ -z "$ok" ]]; then say "FAILED to reach $room via $gate"; continue; fi
         nap 4
-        res=$(TIMEOUT=600 "$(dirname "$0")/hk.sh" "export" 2>&1 | head -c 300)
+        res=$(TIMEOUT=600 "$(dirname "$0")/hk.sh" "export${FRESH:+ fresh}" 2>&1 | head -c 300)
         say "exported $room: $res"
     fi
     done_rooms[$room]=1

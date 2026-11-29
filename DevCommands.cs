@@ -307,8 +307,8 @@ namespace HelloHallownest
                         return new { ok = true, report, probe = a.Count > 2 ? a[2] : null, colliders = cols };
                     }
 
-                    case "export":   // current room -> HelloHallownest_export (for the room editor app)
-                        deferred = DevExport.Run(scene, Log, deferredResult);
+                    case "export":   // current room -> HelloHallownest_export (for the room editor app); "export fresh" = as in a new game
+                        deferred = a.Count > 1 && a[1] == "fresh" ? DevExport.RunFresh(Log, deferredResult) : DevExport.Run(scene, Log, deferredResult);
                         return null;
 
                     case "tunnel":   // secret tunnel: "tunnel break left|right" | "tunnel state"
