@@ -1,0 +1,122 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Windows;
+
+namespace HallownestEditor
+{
+    // One world map for all exported rooms: each room gets a position (where its (0,0) lies), worked out
+    // outwards from Dirtmouth through the transitions. A transition's outer edge touches the outer edge
+    // the room it leads to touch edge to edge (the room below starts right under a bottom exit), and
+    // across the other axis the two gates' centres line up. The first path that reaches a room decides.
+    public static class MapLayout
+    {
+        public class GateRect
+        {
+            public string name, target, entry;
+            public double x0, y0, x1, y1;
+            public string Side => new[] { "left", "right", "top", "bot" }.FirstOrDefault(s => name.StartsWith(s));
+        }
+
+        public class RoomInfo { public string scene; public double w, h; public List<GateRect> gates = new(); }
+
+        private static Dictionary<string, Point> positions;
+        private static Dictionary<string, RoomInfo> rooms;
+        private static string fingerprint;
+
+        public static Dictionary<string, Point> Positions
+        {
+            get { Ensure(); return positions; }
+        }
+
+        public static RoomInfo Room(string scene) { Ensure(); return rooms.GetValueOrDefault(scene); }
+
+        private static string Fingerprint() => string.Join("|", Paths.ExportedScenes.Select(s =>
+            s + ":" + File.GetLastWriteTimeUtc(Path.Combine(Paths.ExportRoot, s, "scene.json")).Ticks));
+
+        private static string CacheFile => Path.Combine(Paths.ExportRoot, "map-rooms.json");
+
+        private static void Ensure()
+        {
+            string fp = Fingerprint();
+            if (positions != null && fp == fingerprint) return;
+            rooms = LoadRooms(fp);
+            positions = Compute(rooms);
+            fingerprint = fp;
+        }
+
+        // Room sizes and gates, cached so the big scene files are only read again when they change.
+        private static Dictionary<string, RoomInfo> LoadRooms(string fp)
+        {
+            try
+            {
+                if (File.Exists(CacheFile))
+                {
+                    using var doc = JsonDocument.Parse(File.ReadAllText(CacheFile));
+                    if (doc.RootElement.GetProperty("fingerprint").GetString() == fp)
+                        return JsonSerializer.Deserialize<List<RoomInfo>>(doc.RootElement.GetProperty("rooms").GetRawText(), Json.Read).ToDictionary(r => r.scene);
+                }
+            }
+            catch { }
+            var result = new Dictionary<string, RoomInfo>();
+            foreach (var scene in Paths.ExportedScenes)
+            {
+                var data = Neighbors.Load(scene);
+                if (data == null) continue;
+                var info = new RoomInfo { scene = scene, w = data.sceneSize?[0] ?? 0, h = data.sceneSize?[1] ?? 0 };
+                foreach (var o in data.objects.Where(o => o.gate != null && !o.gate.door && o.colliders.Count > 0 && !string.IsNullOrEmpty(o.gate.targetScene)))
+                {
+                    var pts = o.colliders[0].points;
+                    info.gates.Add(new GateRect
+                    {
+                        name = o.name, target = o.gate.targetScene, entry = o.gate.entryPoint,
+                        x0 = pts.Min(p => p[0]), y0 = pts.Min(p => p[1]), x1 = pts.Max(p => p[0]), y1 = pts.Max(p => p[1]),
+                    });
+                }
+                result[scene] = info;
+            }
+            try { File.WriteAllText(CacheFile, JsonSerializer.Serialize(new { fingerprint = fp, rooms = result.Values.ToList() }, Json.Write)); } catch { }
+            return result;
+        }
+
+        private static Dictionary<string, Point> Compute(Dictionary<string, RoomInfo> rooms)
+        {
+            var pos = new Dictionary<string, Point>();
+            var order = rooms.Keys.OrderBy(k => k == "Town" ? 0 : k == "Tutorial_01" ? 1 : 2).ThenBy(k => k).ToList();
+            foreach (var start in order)
+            {
+                if (pos.ContainsKey(start)) continue;   // another group of rooms not linked to the first: own origin
+                pos[start] = new Point(pos.Count == 0 ? 0 : pos.Values.Max(p => p.X) + 400, 0);
+                var queue = new Queue<string>();
+                queue.Enqueue(start);
+                while (queue.Count > 0)
+                {
+                    var s = queue.Dequeue();
+                    foreach (var g in rooms[s].gates)
+                    {
+                        if (pos.ContainsKey(g.target) || !rooms.TryGetValue(g.target, out var dst)) continue;
+                        var d = dst.gates.FirstOrDefault(x => x.name == g.entry);
+                        if (d == null || g.Side == null) continue;
+                        double cxs = (g.x0 + g.x1) / 2, cys = (g.y0 + g.y1) / 2, cxd = (d.x0 + d.x1) / 2, cyd = (d.y0 + d.y1) / 2;
+                        // the next room starts where this room (or its exit, if that sticks out) ends; gates can
+                        // sit inside a room (Crossroads_01's top1 is half way down its shaft), so room edges
+                        // decide the stacking and only the other axis follows the gates
+                        var src = rooms[s];
+                        var off = g.Side switch
+                        {
+                            "right" => new Vector(Math.Max(src.w, g.x1), cys - cyd),
+                            "left" => new Vector(Math.Min(0, g.x0) - dst.w, cys - cyd),
+                            "bot" => new Vector(cxs - cxd, Math.Min(0, g.y0) - dst.h),
+                            _ => new Vector(cxs - cxd, Math.Max(src.h, g.y1)),   // top
+                        };
+                        pos[g.target] = pos[s] + off;
+                        queue.Enqueue(g.target);
+                    }
+                }
+            }
+            return pos;
+        }
+    }
+}

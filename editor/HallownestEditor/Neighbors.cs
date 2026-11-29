@@ -26,6 +26,7 @@ namespace HallownestEditor
     {
         public const double FlatPpu = 6;   // pixels per unit of the flat pictures
 
+        // The rooms this room's transitions lead to, placed as on the world map.
         public static List<Neighbor> Find(Document doc)
         {
             var result = new List<Neighbor>();
@@ -33,12 +34,13 @@ namespace HallownestEditor
             foreach (var g in doc.Nodes.Where(n => n.gate?.targetScene is string t && t.Length > 0 && exported.Contains(t) && n.colliders.Count > 0 && !n.Deleted))
             {
                 if (g.gate.targetScene == doc.SceneName || result.Any(r => r.Scene == g.gate.targetScene)) continue;
-                var data = Load(g.gate.targetScene);
-                if (data == null) continue;
-                var dst = data.objects.FirstOrDefault(o => o.name == g.gate.entryPoint && o.gate != null && o.colliders.Count > 0);
-                if (dst == null) continue;
-                var offset = Center(g.ColliderPoints(0)) - Center(dst.colliders[0].points.Select(p => new Point(p[0], p[1])).ToArray());
-                var size = data.sceneSize ?? new float[] { 0, 0 };
+                // positions from the shared world map (see MapLayout); both rooms must be on it
+                var map = MapLayout.Positions;
+                if (!map.TryGetValue(doc.SceneName, out var here) || !map.TryGetValue(g.gate.targetScene, out var there)) continue;
+                var info = MapLayout.Room(g.gate.targetScene);
+                var offset = there - here;
+                var size = new float[] { (float)info.w, (float)info.h };
+                SceneFile data = null;
                 result.Add(new Neighbor
                 {
                     Scene = g.gate.targetScene, ViaGate = g.name, ToGate = g.gate.entryPoint, Offset = offset, Data = data,
