@@ -97,12 +97,15 @@ namespace HelloHallownest
         public static string DebugState => string.Join(" | ", shades.Select(s => $"shade {s.Name}: inside={s.Inside} cover={s.Phase:F2}"))
             + $" | cameras={cameras.Count} darkness areas={darkAreas.Count} (in #{currentArea}, level {appliedLevel?.ToString() ?? "-"}) breakables={string.Join(",", breakables.Select(b => b.Go ? b.Go.name + (Broken(b.Go) ? " broken" : " intact") : "?"))}";
 
-        public static IEnumerable<(string, string)> PreloadNames => new[] { (WallScene, WallPath), (FloorScene, FloorPath) };
+        private const string RockScene = "Town", RockPath = "black_solid 413";   // the game's own black filler sprite
+        private static GameObject rockTemplate;
+        public static IEnumerable<(string, string)> PreloadNames => new[] { (WallScene, WallPath), (FloorScene, FloorPath), (RockScene, RockPath) };
 
         public static void SetTemplates(Dictionary<string, Dictionary<string, GameObject>> preloaded)
         {
             if (preloaded.TryGetValue(WallScene, out var a) && a.TryGetValue(WallPath, out var w)) wallTemplate = w;
             if (preloaded.TryGetValue(FloorScene, out var b) && b.TryGetValue(FloorPath, out var f)) floorTemplate = f;
+            if (preloaded.TryGetValue(RockScene, out var c) && c.TryGetValue(RockPath, out var r)) rockTemplate = r;
         }
 
         // ---------- building ----------
@@ -129,6 +132,11 @@ namespace HelloHallownest
             {
                 if (o.group != null && BuiltinGroups.Contains(o.group)) builtinCameras[o.group] = new BuiltinCameraSettings { Rect = R(o), Follow = o.follow ?? true };
                 else cameras.Add(new CameraLimit { Rect = R(o), Group = string.IsNullOrEmpty(o.group) ? null : o.group, Follow = o.follow ?? false, LockX = o.lockX ?? true, LockY = o.lockY ?? true });
+            }
+            foreach (var o in ops.Where(o => o.op == "solid"))
+            {
+                try { BuildRock(o); }
+                catch (System.Exception e) { problems.Add($"rock {o.id}: {e.Message}"); }
             }
             foreach (var o in ops.Where(o => o.op == "darkness"))
                 darkAreas.Add((R(o), o.level ?? 1));
@@ -215,6 +223,36 @@ namespace HelloHallownest
                                                 Mathf.Max(0f, Mathf.Min(b0.max.y, t.yMax) - Mathf.Max(b0.min.y, t.yMin)));
                 if (inside / area >= 0.4f) s.FrontArt.Add((r, r.color));
             }
+        }
+
+        // Solid rock: a terrain hitbox filling the rectangle, drawn with the game's black filler sprite
+        // (its own material, so it sorts against room art like the real rock).
+        private static void BuildRock(EditorEdits.Op o)
+        {
+            var rect = R(o);
+            var root = new GameObject("HHEdit rock " + (o.id ?? ""));
+            var hit = new GameObject("Hitbox") { layer = 8 };   // Terrain
+            hit.transform.SetParent(root.transform, false);
+            var box = hit.AddComponent<BoxCollider2D>();
+            box.offset = rect.center; box.size = rect.size;
+            if (rockTemplate != null)
+            {
+                var art = Object.Instantiate(rockTemplate);
+                art.name = "Art";
+                foreach (var col in art.GetComponentsInChildren<Collider2D>(true)) Object.DestroyImmediate(col);
+                art.transform.SetParent(root.transform, true);
+                art.SetActive(true);
+                var sr = art.GetComponentInChildren<SpriteRenderer>(true);
+                if (sr != null && sr.sprite != null)
+                {
+                    art.transform.rotation = Quaternion.identity;
+                    var size = sr.sprite.bounds.size;
+                    art.transform.localScale = new Vector3(rect.width / size.x, rect.height / size.y, 1f);
+                    var b = sr.bounds;
+                    art.transform.position += new Vector3(rect.xMin - b.min.x, rect.yMin - b.min.y, -art.transform.position.z);   // z 0 like the room's own rock (further back it goes behind the Knight's light glow)
+                }
+            }
+            spawned.Add(root);
         }
 
         private static Breakable BuildBreakable(UScene scene, EditorEdits.Op o)

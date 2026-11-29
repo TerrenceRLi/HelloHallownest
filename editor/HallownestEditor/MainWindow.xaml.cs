@@ -26,6 +26,7 @@ namespace HallownestEditor
             Map.Hint += h => StatusText.Text = h;
             Map.RectDrawn += OnRectDrawn;
             Map.FeatureOpened += EditFeature;
+            Map.GateOpened += EditGateTarget;
             Map.FeatureChanged += (f, r) =>
             {
                 if (doc == null || !doc.Ops.Contains(f)) return;
@@ -644,6 +645,7 @@ namespace HallownestEditor
             else if (ctrl && e.Key == Key.A && doc != null) { Map.SetSelection(doc.Nodes.Where(x => Map.Shown(x) && !Map.IsLocked(x) && (x.renderer?.image != null || x.colliders.Count > 0))); e.Handled = true; }
             else if (e.Key == Key.Escape) { SetTool(MapView.Tool.Select); Map.SetSelection(Array.Empty<Node>()); e.Handled = true; }
             else if (!ctrl && e.Key == Key.C) { SetTool(Map.Mode == MapView.Tool.Carve ? MapView.Tool.Select : MapView.Tool.Carve); e.Handled = true; }
+            else if (!ctrl && e.Key == Key.R) { SetTool(Map.Mode == MapView.Tool.Rock ? MapView.Tool.Select : MapView.Tool.Rock); e.Handled = true; }
             else if (!ctrl && e.Key == Key.T) { SetTool(Map.Mode == MapView.Tool.Gate ? MapView.Tool.Select : MapView.Tool.Gate); e.Handled = true; }
             else if (!ctrl && e.Key == Key.S && n != null) { SplitAtHover(); e.Handled = true; }
             else if (n != null && e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
@@ -659,7 +661,7 @@ namespace HallownestEditor
         private void Tool_Click(object sender, RoutedEventArgs e) =>
             SetTool(sender == CarveTool ? MapView.Tool.Carve : sender == GateTool ? MapView.Tool.Gate : sender == ShadeTool ? MapView.Tool.Shade
                   : sender == CameraTool ? MapView.Tool.Camera : sender == BreakableTool ? MapView.Tool.Breakable
-                  : sender == DarknessTool ? MapView.Tool.Darkness : MapView.Tool.Select);
+                  : sender == DarknessTool ? MapView.Tool.Darkness : sender == RockTool ? MapView.Tool.Rock : MapView.Tool.Select);
 
         private void SetTool(MapView.Tool t)
         {
@@ -672,6 +674,7 @@ namespace HallownestEditor
             CameraTool.IsChecked = t == MapView.Tool.Camera;
             BreakableTool.IsChecked = t == MapView.Tool.Breakable;
             DarknessTool.IsChecked = t == MapView.Tool.Darkness;
+            RockTool.IsChecked = t == MapView.Tool.Rock;
             Map.Cursor = t == MapView.Tool.Select ? null : Cursors.Cross;
             Map.ToolTip = null;
             Map.InvalidateVisual();
@@ -681,6 +684,7 @@ namespace HallownestEditor
                 MapView.Tool.Gate => "Transition: drag a rectangle where the Knight should leave the room. Esc to stop.",
                 MapView.Tool.Shade => "Shade: drag a rectangle to hide until the Knight is inside. Same name = one shade. Esc to stop.",
                 MapView.Tool.Camera => "Camera limit: drag the area the view must stay inside while the Knight is in it. Esc to stop.",
+                MapView.Tool.Rock => "Rock: drag a rectangle of solid rock (snaps to half units). Click its edge later to resize or move it. Esc to stop.",
                 MapView.Tool.Darkness => "Darkness: drag the area where the lantern darkness changes (level -1 to 2). Esc to stop.",
                 MapView.Tool.Breakable => "Breakable: drag the rectangle the wall's or floor's hitbox should fill. Esc to stop.",
                 _ => "",
@@ -693,6 +697,8 @@ namespace HallownestEditor
                 AddOp(new EditOp { op = "carve", x0 = (float)r.Left, y0 = (float)r.Top, x1 = (float)r.Right, y1 = (float)r.Bottom });
             else if (tool == MapView.Tool.Gate)
                 ShowGateDialog(r);
+            else if (tool == MapView.Tool.Rock)
+                AddOp(new EditOp { op = "solid", id = doc.NewFeatureId("r"), x0 = (float)r.Left, y0 = (float)r.Top, x1 = (float)r.Right, y1 = (float)r.Bottom });
             else if (tool is MapView.Tool.Shade or MapView.Tool.Camera or MapView.Tool.Breakable or MapView.Tool.Darkness)
             {
                 string op = tool switch { MapView.Tool.Shade => "shade", MapView.Tool.Camera => "camera", MapView.Tool.Darkness => "darkness", _ => "breakable" };
@@ -735,7 +741,7 @@ namespace HallownestEditor
         // named "delete-feature" for Delete.
         private EditOp FeatureDialog(EditOp f, bool isNew)
         {
-            string title = f.op switch { "shade" => "Shade", "camera" => "Camera limit", "darkness" => "Darkness area", _ => "Breakable wall / floor" };
+            string title = f.op switch { "shade" => "Shade", "camera" => "Camera limit", "darkness" => "Darkness area", "solid" => "Rock", _ => "Breakable wall / floor" };
             var win = new Window { Title = (isNew ? "New " : "Edit ") + title.ToLower(), Width = 480, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = new SolidColorBrush(Color.FromRgb(35, 38, 58)), ResizeMode = ResizeMode.NoResize };
             var panel = new StackPanel { Margin = new Thickness(12) };
             TextBlock L(string t) => new() { Text = t, Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 8, 0, 2), TextWrapping = TextWrapping.Wrap };
@@ -798,6 +804,8 @@ namespace HallownestEditor
                     panel.Children.Add(Note("The view glides into and out of the limit over about a second."));
                 }
             }
+            else if (f.op == "solid")
+                panel.Children.Add(Note("Solid rock: a terrain hitbox drawn with the game's black filler. Draw art over its edges by copying rocks from other rooms."));
             else if (f.op == "darkness")
             {
                 panel.Children.Add(L("Lantern darkness while the Knight is inside this area:"));
@@ -919,6 +927,102 @@ namespace HallownestEditor
             };
             AddOps(ops, "built-in cave and tunnel");
             StatusText.Text = "Added the cave's and tunnel's walls, shade settings and camera as items - double-click an outline to edit. Not saved yet.";
+        }
+
+        // ---------- transitions: where they lead ----------
+
+        private void EditGateTarget(Node g)
+        {
+            if (doc == null || g.gate == null) return;
+            var win = new Window { Title = $"Transition {g.name}", Width = 440, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = new SolidColorBrush(Color.FromRgb(35, 38, 58)), ResizeMode = ResizeMode.NoResize };
+            var panel = new StackPanel { Margin = new Thickness(12) };
+            TextBlock L(string t) => new() { Text = t, Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 8, 0, 2), TextWrapping = TextWrapping.Wrap };
+            var rooms = Paths.ExportedScenes.Where(s => s != doc.SceneName).ToList();
+            var target = new ComboBox { IsEditable = true, ItemsSource = rooms, Text = g.gate.targetScene ?? "" };
+            var entry = new ComboBox { IsEditable = true, Text = g.gate.entryPoint ?? "" };
+            void Gates()
+            {
+                var names = Neighbors.Load(target.Text)?.objects.Where(o => o.gate != null).Select(o => o.name).ToList() ?? new List<string>();
+                if (Document.ReadEdits().rooms.TryGetValue(target.Text, out var re) && re?.edits != null)
+                    names.AddRange(re.edits.Where(o => o.op == "gate").Select(o => o.name));
+                entry.ItemsSource = names.Distinct().OrderBy(x => x).ToList();
+            }
+            target.SelectionChanged += (_, _) => Dispatcher.BeginInvoke(new Action(Gates));
+            target.LostFocus += (_, _) => Gates();
+            Gates();
+            panel.Children.Add(new TextBlock { Text = $"{g.name} in {doc.SceneName} now leads to {g.gate.targetScene} : {g.gate.entryPoint}", Foreground = Brushes.Gray });
+            panel.Children.Add(L("Leads to room (new rooms are listed too):")); panel.Children.Add(target);
+            panel.Children.Add(L("Arrives at gate there:")); panel.Children.Add(entry);
+            var ok = new Button { Content = "Apply", IsDefault = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
+            ok.Click += (_, _) => win.DialogResult = true;
+            panel.Children.Add(ok);
+            win.Content = panel;
+            if (win.ShowDialog() != true || string.IsNullOrWhiteSpace(target.Text)) return;
+            string t = target.Text.Trim(), en = entry.Text.Trim();
+            var made = g.CloneId != null ? doc.Ops.FirstOrDefault(o => o.op == "gate" && o.id == g.CloneId) : null;
+            if (made != null)
+            {
+                var c = CopyOp(made); c.target = t; c.entry = en;
+                doc.ReplaceOp(made, c);
+            }
+            else if (doc.Ops.FirstOrDefault(o => o.op == "retarget" && o.path == g.path) is EditOp old)
+            {
+                var c = CopyOp(old); c.target = t; c.entry = en;
+                doc.ReplaceOp(old, c);
+            }
+            else AddOp(new EditOp { op = "retarget", path = g.path, target = t, entry = en });
+            StatusText.Text = $"{g.name} now leads to {t} : {en}  (not saved yet)";
+        }
+
+        // ---------- new rooms ----------
+
+        private void NewRoom_Click(object sender, RoutedEventArgs e)
+        {
+            RoomMenuButton.IsChecked = false;
+            if (!ConfirmLeave()) return;
+            var existing = Paths.ExportedScenes.ToList();
+            var win = new Window { Title = "New room", Width = 470, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = new SolidColorBrush(Color.FromRgb(35, 38, 58)), ResizeMode = ResizeMode.NoResize };
+            var panel = new StackPanel { Margin = new Thickness(12) };
+            TextBlock L(string t) => new() { Text = t, Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 8, 0, 2), TextWrapping = TextWrapping.Wrap };
+            TextBlock Note(string t) => new() { Text = t, Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
+            int n = 1; while (existing.Contains("HH_Room" + n)) n++;
+            var name = new TextBox { Text = "HH_Room" + n };
+            var w = new TextBox { Text = "40", Width = 70, Margin = new Thickness(0, 0, 6, 0) };
+            var h = new TextBox { Text = "30", Width = 70 };
+            var host = new ComboBox { ItemsSource = existing.Where(s => !Document.IsCustomRoom(s)).ToList(), SelectedItem = existing.Contains("Crossroads_07") ? "Crossroads_07" : existing.FirstOrDefault() };
+            var between = new CheckBox { Content = "Put it between Dirtmouth's well and Crossroads_01:\nDirtmouth bot1 leads into its top, its bottom leads into Crossroads_01 (top1, top2),\nand a 6-wide shaft runs between them.", IsChecked = existing.Contains("Town") && existing.Contains("Crossroads_01"), Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 12, 0, 0) };
+            panel.Children.Add(L("Name (must not be a room of the game):")); panel.Children.Add(name);
+            panel.Children.Add(L("Size in units (width, height; at least 30 x 17, one screen):"));
+            var row = new StackPanel { Orientation = Orientation.Horizontal }; row.Children.Add(w); row.Children.Add(h); panel.Children.Add(row);
+            panel.Children.Add(L("Host room (the game loads it and the mod empties it):")); panel.Children.Add(host);
+            panel.Children.Add(Note("The room plays the host's music, counts as the host on the map, and a shade from dying there appears in the host. Pick a room from the same area."));
+            panel.Children.Add(between);
+            var ok = new Button { Content = "Create", IsDefault = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
+            ok.Click += (_, _) =>
+            {
+                string nm = name.Text.Trim();
+                if (!System.Text.RegularExpressions.Regex.IsMatch(nm, "^[A-Za-z0-9_]+$")) { MessageBox.Show(win, "Use letters, digits and _ only."); return; }
+                if (existing.Contains(nm)) { MessageBox.Show(win, "That name is already a room."); return; }
+                if (!float.TryParse(w.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var ww) || !float.TryParse(h.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var hh) || ww < 30 || hh < 17)
+                { MessageBox.Show(win, "The size must be at least 30 x 17."); return; }
+                win.DialogResult = true;
+            };
+            panel.Children.Add(ok);
+            win.Content = panel;
+            if (win.ShowDialog() != true) return;
+
+            string room = name.Text.Trim();
+            float W = float.Parse(w.Text, CultureInfo.InvariantCulture), H = float.Parse(h.Text, CultureInfo.InvariantCulture);
+            var ops = Document.NewRoomOps(room, W, H, between.IsChecked == true);
+            Document.CreateCustomRoom(room, new CustomRoomDef { host = (string)host.SelectedItem, width = W, height = H }, ops);
+            MapLayout.ResetCache();
+            // on the map, Crossroads_01 (if placed by hand) moves down by the new room's height to make room for it
+            if (between.IsChecked == true && MapLayout.IsPinned("Crossroads_01")) MapLayout.MoveRoom("Crossroads_01", null, new Vector(0, -H));
+            var scenes = Paths.ExportedScenes.ToList();
+            SceneBox.ItemsSource = scenes;
+            SceneBox.SelectedItem = room;
+            StatusText.Text = $"Created {room} ({W} x {H}, inside {host.SelectedItem})" + (between.IsChecked == true ? " between Dirtmouth's well and Crossroads_01" : "") +
+                              ". Saved. Draw rock with R, copy art from other rooms (Ctrl+C / Ctrl+V), drag rooms on the map to line them up.";
         }
 
         private void SplitAtHover()
@@ -1081,7 +1185,7 @@ namespace HallownestEditor
 
         private void LogList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
-            if (LogList.SelectedItem is EditOp fop && fop.op is "shade" or "camera" or "breakable" or "darkness") { EditFeature(fop); return; }
+            if (LogList.SelectedItem is EditOp fop && fop.op is "shade" or "camera" or "breakable" or "darkness" or "solid") { EditFeature(fop); return; }
             if (LogList.SelectedItem is EditOp op)
             {
                 var n = doc.Find(op.op == "clone" ? "@" + op.id : op.path);
@@ -1093,6 +1197,7 @@ namespace HallownestEditor
         private async void Reexport_Click(object sender, RoutedEventArgs e)
         {
             if (doc == null) return;
+            if (Document.IsCustomRoom(doc.SceneName)) { StatusText.Text = $"{doc.SceneName} is a new room made here - there's nothing to export from the game."; return; }
             string ready = Path.Combine(Paths.Bridge, "ready.json");
             if (!File.Exists(ready) || Process.GetProcessesByName("hollow_knight").Length == 0)
             {

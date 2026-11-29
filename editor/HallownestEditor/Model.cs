@@ -46,6 +46,7 @@ namespace HallownestEditor
         [JsonIgnore] public double EffZ, EffRot, EffSx, EffSy;
         [JsonIgnore] public Dictionary<int, Point[]> ColliderOverride = new();   // in the base frame
         [JsonIgnore] public Dictionary<int, string> ColliderShape = new();       // box hitboxes turned into polygons
+        [JsonIgnore] public GateInfo BaseGate;                                    // as exported (a "retarget" op changes `gate`)
 
         public string ColliderKind(int i) => ColliderShape.TryGetValue(i, out var k) ? k : colliders[i].kind;
         public bool ColliderClosed(int i) => ColliderKind(i) is "PolygonCollider2D" or "BoxCollider2D" || colliders[i].closed;
@@ -63,6 +64,8 @@ namespace HallownestEditor
 
         public void ResetState()
         {
+            BaseGate ??= gate;
+            gate = BaseGate;
             Delta = Matrix.Identity;
             Deleted = false;
             ArtHiddenByLayout = false;
@@ -175,7 +178,13 @@ namespace HallownestEditor
     }
 
     public class RoomEdits { public List<EditOp> edits { get; set; } = new(); }
-    public class EditsFile { public Dictionary<string, RoomEdits> rooms { get; set; } = new(); }
+    // A new room made in the editor: the mod loads `host` and builds the room inside it (CustomRooms.cs).
+    public class CustomRoomDef { public string host { get; set; } public float width { get; set; } public float height { get; set; } }
+    public class EditsFile
+    {
+        public Dictionary<string, RoomEdits> rooms { get; set; } = new();
+        public Dictionary<string, CustomRoomDef> customRooms { get; set; } = new();
+    }
 
     public static class Json
     {

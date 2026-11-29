@@ -26,6 +26,7 @@ Read this whole file before doing anything. **When you finish a piece of work, a
 | `SecretTunnel.cs` | King's Pass: hidden dark tunnel to the Fury chest room (two hidden breakable walls, shades, Deepnest darkness, drips) |
 | `TownTunnel.cs` | Bottom-left Dirtmouth tunnel. The King's Pass breakable plank (only breaks from below, like the original) covers the opening. The built-in shade conceals it from the surface; inside, darkness is level 1 and the camera stops at the live `left2` gate, **sideways only** (the user didn't want the height fixed), eased in and out. **Shade, darkness and camera step aside when Town has editor shade/camera items** |
 | `EditorFeatures.cs` | Editor items `shade` / `camera` / `breakable` in any room (see section 4). For King's Pass it also holds the settings items of HiddenCave/SecretTunnel (groups `hidden cave`, `secret tunnel`) and builds their walls (ids `cave-wall`, `tunnel-left`, `tunnel-right`, which keep the old save ids) |
+| `CustomRooms.cs` | New rooms made in the editor: a transition to a custom room's name loads its host room, which is emptied (except `_SceneManager` and the `TileMap` object) and resized (`RefreshTilemapInfo`, `CameraController.SceneInit` hooks), then built from the edits under the new name. Save ids get the room's name so they don't clash with the host's |
 | `EditorEdits.cs` | Applies `editor-edits.json` (made by the editor app): move/delete/clone (also from other rooms)/hitbox/split/carve/gate ops, then calls `EditorFeatures.Build` for the shade/camera/breakable ops |
 | `Layout.cs` + `layout.json` | Applies layout and editor edits. `hideAfterEdits` hides specific Dirtmouth rocks by original clone identity or, for a native rock, by a point in the shaft carve |
 | `DevBridge.cs`, `DevCommands.cs`, `DevExport.cs`, `DevPhotoTour.cs`, `DevSafety.cs` | Dev tools: commands from files, screenshots, room export for the editor, no saving during dev sessions |
@@ -126,7 +127,7 @@ Pitfalls that cost time before (more in the skill's references):
   that abut it, not overlap it.
 - **`SceneManager`:** the game has its own class by that name. Write `UnityEngine.SceneManagement.SceneManager` in full.
 
-## 4. Where things stand (2026-11-29, latest commit `fb4d781`)
+## 4. Where things stand (2026-11-29, see `git log` for the latest commit)
 
 The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor is published in
 `editor/dist`. The game and the editor were closed at handoff.
@@ -278,4 +279,25 @@ Use this format:
   - Selftest 26 OK plus the known `maproom` case: a 3 px move = click, 8 px = drag; a click on a handle changes nothing; the right handle +2; the top edge +1; move (−1, −1); undo ×3 restores.
   - Snapshot of a selected shade checked.
   - Real mouse use wasn't tried (no way to drive the window's mouse from here).
+
+### 2026-11-29: Claude (Opus 5.5)
+- Asked: a feature to add a new room, e.g. between Dirtmouth and Crossroads_01. The user chose "reuse a host room" (not a Unity asset bundle) and "reroute the well".
+- Did:
+  - `CustomRooms.cs` and new ops `solid` (rock) and `retarget`.
+  - Editor: **Room ▾ → New room…** (name, size ≥ 30 × 17, host, "between Dirtmouth's well and Crossroads_01"), the **Rock** tool (R), and double-click on a transition to change where it leads.
+  - `EditsFile.customRooms` now round-trips: before this, saving from the editor would have dropped it.
+  - The map reads saved gate/retarget ops (the fingerprint includes the edits file). Creating a room "between" moves a pinned Crossroads_01 down by the room's height.
+  - `--newroom NAME W H HOST [between]` (with `--edits`) does what the dialog does.
+  - Architect (Lumafly) was checked: it only edits existing rooms.
+- Verified in game with fixture `editor/snap/custom-room/editor-edits.json` (the user's file + `--newroom HH_TestWell 40 30 Crossroads_07 between`):
+  - Dirtmouth well → new room → drops through the middle → Crossroads_01.
+  - Crossroads_01 top2 → new room; the Knight hops out onto the right-hand ledge at y 1.5.
+  - The room renders: black rock, the host emptied.
+  - Editor snapshot: the room sits under Dirtmouth's well on the map.
+  - Selftest 26 OK + the known `maproom` case. User edits/save hashes unchanged in every session; the test room's export folder was removed afterwards.
+- Notes / left open:
+  - Rock is drawn at z 0 like the game's rock (behind the lantern glow otherwise), so the Knight's sprite tucks slightly behind walls he touches. Vanilla has the same.
+  - Climbing the whole starter shaft wasn't tested (no jump input from the bridge); only the arrival hop was.
+  - There's no "delete room" button yet: remove `customRooms[NAME]`, `rooms[NAME]`, the reroutes, and `HelloHallownest_export/NAME`.
+  - The user hasn't created a room in their own file yet.
 

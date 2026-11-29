@@ -68,6 +68,7 @@ namespace HallownestEditor
         }
 
         public static int PinCount => Pins.Count;
+        public static bool IsPinned(string scene) => Pins.ContainsKey(scene);
 
         public static void ResetCache() { pins = null; positions = null; }
         private static Dictionary<string, RoomInfo> rooms;
@@ -81,7 +82,8 @@ namespace HallownestEditor
         public static RoomInfo Room(string scene) { Ensure(); return rooms.GetValueOrDefault(scene); }
 
         private static string Fingerprint() => string.Join("|", Paths.ExportedScenes.Select(s =>
-            s + ":" + File.GetLastWriteTimeUtc(Path.Combine(Paths.ExportRoot, s, "scene.json")).Ticks));
+            s + ":" + File.GetLastWriteTimeUtc(Path.Combine(Paths.ExportRoot, s, "scene.json")).Ticks))
+            + "|edits:" + (File.Exists(Paths.EditsFile) ? File.GetLastWriteTimeUtc(Paths.EditsFile).Ticks : 0);
 
         private static string CacheFile => Path.Combine(Paths.ExportRoot, "map-rooms.json");
 
@@ -127,6 +129,20 @@ namespace HallownestEditor
                     });
                 }
                 result[scene] = info;
+            }
+            // saved transitions made or rerouted in the editor (new rooms have only these)
+            var edits = Document.ReadEdits();
+            foreach (var (scene, room) in edits.rooms)
+            {
+                if (room?.edits == null || !result.TryGetValue(scene, out var info)) continue;
+                foreach (var op in room.edits)
+                {
+                    if (op.op == "gate" && !string.IsNullOrEmpty(op.target))
+                        info.gates.Add(new GateRect { name = op.name, target = op.target, entry = op.entry,
+                            x0 = Math.Min(op.x0 ?? 0, op.x1 ?? 0), y0 = Math.Min(op.y0 ?? 0, op.y1 ?? 0), x1 = Math.Max(op.x0 ?? 0, op.x1 ?? 0), y1 = Math.Max(op.y0 ?? 0, op.y1 ?? 0) });
+                    else if (op.op == "retarget" && info.gates.FirstOrDefault(g => g.name == op.path?.Split('/').Last()) is GateRect g)
+                    { g.target = op.target; g.entry = op.entry; }
+                }
             }
             try { File.WriteAllText(CacheFile, JsonSerializer.Serialize(new { fingerprint = fp, rooms = result.Values.ToList() }, Json.Write)); } catch { }
             return result;

@@ -28,6 +28,22 @@ Minimal Hollow Knight mod (Modding API v77, game 1.5.78).
   breakable items (ids `cave-wall`, `tunnel-left`, `tunnel-right`, keeping their save ids) and their shade/camera settings into
   items in the groups `hidden cave` / `secret tunnel` (rectangle = where it opens, dark outside on/off, darkness level, camera
   follow on/off, camera left edge); their art stays built in. Dev: `features`, `attack left|right|up|down [X Y]`. Editor tests: `--edits FILE`.
+- **New rooms** (`CustomRooms.cs`; editor **Room ▾ → New room…**).
+  - **How it works:** the game can only load its own scenes, so a new room borrows a *host* room.
+    - A transition to the new room's name loads the host instead.
+    - The mod switches off everything in the host (except its scene manager and tile-map object) and sets the room's
+      own size (camera limits and black borders, via `RefreshTilemapInfo` and `CameraController.SceneInit`).
+    - It then applies the edits stored under the new room's name.
+  - **Data:** `editor-edits.json` gets `"customRooms": { NAME: { host, width, height } }`. The editor writes an empty
+    `HelloHallownest_export/NAME/scene.json` so it can open the room.
+  - **New ops:** `solid` (rock: a Terrain box hitbox plus Dirtmouth's `black_solid 413` sprite stretched over it; editor
+    **Rock** tool, R) and `retarget` (an existing transition leads elsewhere; double-click a transition in the editor).
+  - **"Between Dirtmouth's well and Crossroads_01":**
+    - Town `bot1` → NEW:`top1`, and Crossroads_01 `top1`/`top2` → NEW:`bot1`.
+    - The starting shaft is 6 wide, with ledges on both sides at y 1 (where the Knight hops out coming up) and
+      zig-zag ledges every 4 units, leaving a 1-unit gap to drop through.
+  - **Side effects of borrowing:** to the game it's the host room (its music, its map entry, and a shade from dying
+    there appears in the host).
 - **Dirtmouth tunnel** (`TownTunnel.cs`): the plank pieces copied from King's Pass's breakable floor
   (`_Scenery/Break Floor 1/...`) are replaced by the real breakable floor, lined up with them. A shade
   covers the room's carved tunnel unless the Knight is inside; decorations in front of the shade that

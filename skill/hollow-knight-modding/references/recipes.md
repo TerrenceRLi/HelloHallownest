@@ -135,3 +135,20 @@ Ops in `editor-edits.json` (rectangle `x0..y1`), built at the end of `EditorEdit
 4. Put the entries back, destroying the fresh room's components again first, then reload. The save file
    is never written (DevSafety).
 
+## A brand-new room - `CustomRooms.cs`
+- The game only loads its built-in scenes. Without a Unity 2020.2.2 asset bundle (the Pale Court way), **borrow a host scene**:
+  1. In `On.GameManager.BeginSceneTransition`, if `info.SceneName` is a custom room, remember it and set
+     `info.SceneName` to the host. The dev `goto` goes through this too.
+  2. On `activeSceneChanged`, switch off every root except the `SceneManager` one and `TileMap` (its colliders off).
+     Keep the roots holding TransitionPoints active, with the gates themselves off: `MakeGate` copies one as a template.
+  3. Set the size: after `GameManager.RefreshTilemapInfo`, set `sceneWidth`/`sceneHeight`. After
+     `CameraController.SceneInit`, set `xLimit = w − 14.6` and `yLimit = h − 8.3` (floats, set via reflection).
+  4. Apply the edits stored under the custom name. Prefix save ids with the room name.
+- Arrival works with gates made in `activeSceneChanged` (created before the game looks up the entry gate).
+- **Coming up through a bottom gate**, the Knight only hops about 2 units and drifts sideways: put ledges on both
+  sides about 1 unit above the gate, or he falls straight back out.
+- Rock: a BoxCollider2D on layer 8, plus Dirtmouth's `black_solid 413` sprite (Crossroads_Material) scaled to the
+  rectangle at z 0. At z 0.05 it disappears behind the Knight's light glow.
+- Rerouting an existing transition: set `TransitionPoint.targetScene` / `entryPoint`, and restore them when the edits are re-applied.
+- Side effects: the game thinks it's the host (music, map visit, and the shade after a death appears in the host).
+

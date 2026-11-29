@@ -1,0 +1,134 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Modding;
+using Newtonsoft.Json;
+using UnityEngine;
+using UScene = UnityEngine.SceneManagement.Scene;
+
+namespace HelloHallownest
+{
+    // New rooms made in the room editor. Hollow Knight can only load the scenes it ships with, so a
+    // new room borrows an existing one as a "host": a transition to the new room's name loads the
+    // host instead, everything the host contains is switched off, the room gets its own size (camera
+    // limits, black borders), and the editor edits stored under the new room's name build it
+    // (rock blocks, copied art, transitions, shades...).
+    //
+    // editor-edits.json: "customRooms": { "NAME": { "host": "Crossroads_07", "width": 40, "height": 30 } }
+    // Side effects of borrowing: to the game it *is* the host room (music, map visit, and a shade left
+    // after dying there appears in the host room).
+    public static class CustomRooms
+    {
+        public class Def { public string host; public float width = 40, height = 30; }
+        private class FileDefs { public Dictionary<string, Def> customRooms = new(); }
+
+        public static string Pending { get; private set; }   // the next scene load is this custom room
+        public static string Current { get; private set; }   // the active scene is this custom room (null = a normal room)
+        public static Def CurrentDef => Current != null && defs.TryGetValue(Current, out var d) ? d : null;
+        private static Dictionary<string, Def> defs = new();
+        private static Loggable log;
+
+        private static bool installed;
+        public static void Install(Loggable l)
+        {
+            log = l;
+            if (installed) return;
+            installed = true;
+            On.GameManager.RefreshTilemapInfo += OnRefreshTilemapInfo;
+            On.CameraController.SceneInit += OnCameraSceneInit;
+        }
+
+        private static void Load()
+        {
+            try
+            {
+                defs = File.Exists(EditorEdits.FilePath)
+                    ? JsonConvert.DeserializeObject<FileDefs>(File.ReadAllText(EditorEdits.FilePath))?.customRooms ?? new Dictionary<string, Def>()
+                    : new Dictionary<string, Def>();
+            }
+            catch { defs = new Dictionary<string, Def>(); }
+        }
+
+        public static bool IsCustom(string name) { Load(); return name != null && defs.ContainsKey(name); }
+
+        // On.GameManager.BeginSceneTransition: a transition to a custom room loads its host.
+        public static void Redirect(GameManager.SceneLoadInfo info)
+        {
+            Load();
+            if (info.SceneName != null && defs.TryGetValue(info.SceneName, out var d) && !string.IsNullOrEmpty(d.host))
+            {
+                log?.Log($"Custom room: {info.SceneName}[{info.EntryGateName}] -> host {d.host}");
+                Pending = info.SceneName;
+                info.SceneName = d.host;
+            }
+            else Pending = null;
+        }
+
+        // activeSceneChanged, before the editor edits are applied.
+        public static void OnSceneChanged(UScene to)
+        {
+            Current = null;
+            if (Pending != null && defs.TryGetValue(Pending, out var d) && d.host == to.name)
+            {
+                Current = Pending;
+                Blank(to);
+                log?.Log($"Custom room: {Current} built in {to.name} ({d.width} x {d.height})");
+            }
+            Pending = null;
+        }
+
+        // Switch off everything the host contains, except its scene manager (music, environment) and the
+        // tile map object the game reads the room's data from. Its transitions stay as inactive templates
+        // for the new room's own (EditorEdits.MakeGate copies one).
+        private static void Blank(UScene scene)
+        {
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                if (root.GetComponent<SceneManager>() != null || root.name == "_SceneManager") continue;
+                if (root.name == "TileMap") { foreach (var c in root.GetComponentsInChildren<Collider2D>(true)) c.enabled = false; continue; }
+                if (root.GetComponentsInChildren<TransitionPoint>(true).Any())
+                {
+                    // keep the parent active, switch off each gate (templates for new ones)
+                    foreach (var tp in root.GetComponentsInChildren<TransitionPoint>(true)) tp.gameObject.SetActive(false);
+                    foreach (Transform child in root.transform) if (!child.GetComponentsInChildren<TransitionPoint>(true).Any()) child.gameObject.SetActive(false);
+                    foreach (var c in root.GetComponents<Component>()) if (c is Renderer r) r.enabled = false;
+                    continue;
+                }
+                root.SetActive(false);
+            }
+        }
+
+        // The room's size: the game takes it from the host's tile map; use the custom room's instead.
+        private static void OnRefreshTilemapInfo(On.GameManager.orig_RefreshTilemapInfo orig, GameManager self, string targetScene)
+        {
+            orig(self, targetScene);
+            var d = SizeFor(targetScene);
+            if (d == null) return;
+            Set(self, "sceneWidth", d.width);
+            Set(self, "sceneHeight", d.height);
+        }
+
+        private static void OnCameraSceneInit(On.CameraController.orig_SceneInit orig, CameraController self)
+        {
+            orig(self);
+            var d = SizeFor(GameManager.instance?.sceneName);
+            if (d == null) return;
+            // the camera centre's upper limits (the lower ones are fixed at 14.6 / 8.3 by the game)
+            Set(self, "xLimit", Mathf.Max(CaveCamera.VanillaMinX, d.width - CaveCamera.VanillaMinX));
+            Set(self, "yLimit", Mathf.Max(8.3f, d.height - 8.3f));
+        }
+
+        private static Def SizeFor(string scene)
+        {
+            string name = Pending ?? Current;
+            return name != null && defs.TryGetValue(name, out var d) && d.host == scene ? d : null;
+        }
+
+        private static void Set(object target, string field, float value)
+        {
+            var f = target.GetType().GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+            if (f != null && f.FieldType == typeof(float)) f.SetValue(target, value);
+            else log?.LogWarn($"Custom room: no float field {field} on {target.GetType().Name}");
+        }
+    }
+}

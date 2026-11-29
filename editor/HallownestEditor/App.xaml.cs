@@ -48,6 +48,13 @@ namespace HallownestEditor
                 Shutdown(0);
                 return;
             }
+            if (a.Length >= 5 && a[0] == "--newroom")   // --newroom NAME W H HOST [between]: what Room > New room does (use with --edits)
+            {
+                float W = float.Parse(a[2], CultureInfo.InvariantCulture), H = float.Parse(a[3], CultureInfo.InvariantCulture);
+                Document.CreateCustomRoom(a[1], new CustomRoomDef { host = a[4], width = W, height = H }, Document.NewRoomOps(a[1], W, H, a.Contains("between")));
+                Shutdown(0);
+                return;
+            }
             if (a.Length >= 3 && a[0] == "--uishot")   // --uishot SCENE OUT.png: the whole window (and OUT_view.png: the View menu)
             {
                 var w = new MainWindow(a[1]) { Width = 1680, Height = 980 };

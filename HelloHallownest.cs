@@ -101,6 +101,7 @@ namespace HelloHallownest
             On.HeroController.FinishedEnteringScene += OnFinishedEnteringScene;
 
             CaveCamera.Install();
+            CustomRooms.Install(this);
             DevSafety.Install(this);   // no saves / no damage while a developer mode is on
             if (Settings.DevBridge)
                 DevBridge.Start(this);
@@ -193,6 +194,7 @@ namespace HelloHallownest
         private void OnBeginSceneTransition(On.GameManager.orig_BeginSceneTransition orig, GameManager self,
                                             GameManager.SceneLoadInfo info)
         {
+            CustomRooms.Redirect(info);   // a new room made in the editor loads its host room
             if (Settings.AddSecretRoom)
                 secretRoom?.RedirectTransition(self.sceneName, info);
             orig(self, info);
@@ -250,6 +252,7 @@ namespace HelloHallownest
             {
                 TerminalCommands.TryRegister(this);   // after all mods have loaded
                 EditorFeatures.ResetEachVisit = Settings.ResetHiddenCave || Settings.PhotoTour;
+                CustomRooms.OnSceneChanged(to);   // before the edits: a custom room's host is emptied first
                 Layout.Apply(to, this);
                 DevBridge.OnRoomEntered();
             }

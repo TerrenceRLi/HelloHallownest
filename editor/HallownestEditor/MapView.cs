@@ -50,7 +50,8 @@ namespace HallownestEditor
 
         public bool ShowPerspective;
 
-        public enum Tool { Select, Carve, Gate, Shade, Camera, Breakable, Darkness }
+        public enum Tool { Select, Carve, Gate, Shade, Camera, Breakable, Darkness, Rock }
+        public event Action<Node> GateOpened;               // double-click on a transition
         public event Action<EditOp> FeatureOpened;          // double-click on a shade / camera limit / breakable
         public event Action<EditOp> FeatureSelected;        // click on an item's outline or label
         public Tool Mode = Tool.Select;
@@ -292,16 +293,18 @@ namespace HallownestEditor
             Tool.Shade => Color.FromRgb(190, 130, 255),
             Tool.Camera => Color.FromRgb(80, 220, 255),
             Tool.Darkness => Color.FromRgb(150, 160, 185),
+            Tool.Rock => Color.FromRgb(90, 200, 110),
             _ => Color.FromRgb(255, 120, 70),
         };
 
-        private static Tool FeatureTool(EditOp f) => f.op switch { "shade" => Tool.Shade, "camera" => Tool.Camera, "darkness" => Tool.Darkness, _ => Tool.Breakable };
+        private static Tool FeatureTool(EditOp f) => f.op switch { "shade" => Tool.Shade, "camera" => Tool.Camera, "darkness" => Tool.Darkness, "solid" => Tool.Rock, _ => Tool.Breakable };
 
         public static string FeatureLabel(EditOp f) => f.op switch
         {
             "shade" => (Document.IsBuiltinGroup(f.group) ? $"built-in shade '{f.group}' opens here" : $"shade '{f.group}'") + (f.level != null ? $"  darkness {f.level}" : "")
                        + (Document.IsBuiltinGroup(f.group) && f.outside == false ? "  (no dark outside)" : ""),
             "darkness" => $"darkness {f.level ?? 1}",
+            "solid" => "rock",
             "camera" => (Document.IsBuiltinGroup(f.group) ? $"built-in camera '{f.group}'" : "camera limit") + (f.follow == true ? "  follows the Knight" : "")
                         + (f.lockX == false ? "  (up/down only)" : f.lockY == false ? "  (sideways only)" : "")
                         + (string.IsNullOrEmpty(f.group) || Document.IsBuiltinGroup(f.group) ? "" : $"  (while '{f.group}' is open)"),
@@ -319,6 +322,18 @@ namespace HallownestEditor
         {
             var col = ToolColor(FeatureTool(f));
             var sr = FeatureScreenRect(f);
+            if (f.op == "solid")
+            {
+                // solid rock: black like the game's rock, its hitbox outlined
+                dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(235, 6, 6, 9)), ShowHitboxes ? new Pen(new SolidColorBrush(col), 1.5) : null, sr);
+                if (f == SelectedFeature)
+                {
+                    dc.DrawRectangle(null, new Pen(Brushes.White, 1.5), sr);
+                    foreach (var hp in HandlePoints(sr)) dc.DrawRectangle(Brushes.White, new Pen(new SolidColorBrush(col), 1.5), new Rect(hp.X - 4, hp.Y - 4, 8, 8));
+                    dc.DrawText(Text($"rock {Document.OpRect(f).Width:0.##} x {Document.OpRect(f).Height:0.##}", 11, Brushes.White), new Point(sr.X + 3, sr.Y + 2));
+                }
+                return;
+            }
             byte fill = f.op == "shade" ? (byte)60 : f.op == "breakable" ? (byte)55 : f.op == "darkness" ? (byte)(25 + 25 * Math.Clamp((f.level ?? 1) + 1, 0, 3)) : (byte)0;
             var fillBrush = f.op is "shade" or "darkness" ? new SolidColorBrush(Color.FromArgb(fill, 0, 0, 0)) : new SolidColorBrush(Color.FromArgb(fill, col.R, col.G, col.B));
             var pen = new Pen(new SolidColorBrush(col), f.op == "camera" ? 2 : 1.5);
@@ -400,6 +415,21 @@ namespace HallownestEditor
             if (moved) FeatureChanged?.Invoke(f, r);
         }
 
+        // A transition under the mouse: its rectangle or the label under it.
+        public Node GateAt(Point screen)
+        {
+            if (Doc == null) return null;
+            foreach (var g in Doc.Nodes.Where(x => x.gate != null && x.colliders.Count > 0 && x.IsVisibleInGame && !x.gate.door))
+            {
+                var b = WorldBounds(g);
+                var sr = new Rect(ToScreen(b.TopLeft), ToScreen(b.BottomRight));
+                var label = new Rect(sr.X, sr.Bottom, 260, 18);
+                sr.Inflate(3, 3);
+                if (sr.Contains(screen) || label.Contains(screen)) return g;
+            }
+            return null;
+        }
+
         // A feature under the mouse: on its label or within a few pixels of its outline.
         public EditOp FeatureAt(Point screen)
         {
@@ -407,7 +437,7 @@ namespace HallownestEditor
             foreach (var f in Doc.Features.AsEnumerable().Reverse())
             {
                 var sr = FeatureScreenRect(f);
-                var label = f.op == "breakable" ? new Rect(sr.X, sr.Y - 15, 260, 15) : new Rect(sr.X, sr.Y, Math.Min(Math.Max(sr.Width, 120), 300), 16);
+                var label = f.op == "solid" ? Rect.Empty : f.op == "breakable" ? new Rect(sr.X, sr.Y - 15, 260, 15) : new Rect(sr.X, sr.Y, Math.Min(Math.Max(sr.Width, 120), 300), 16);
                 var outer = sr; outer.Inflate(5, 5);
                 var inner = sr; inner.Inflate(-5, -5);
                 bool onEdge = outer.Contains(screen) && (inner.Width <= 0 || inner.Height <= 0 || !inner.Contains(screen));
@@ -525,7 +555,7 @@ namespace HallownestEditor
             }
 
             if (ShowOverlays)
-                foreach (var f in Doc.Features) DrawFeature(dc, f);
+                foreach (var f in Doc.Features.OrderBy(x => x.op == "solid" ? 0 : 1)) DrawFeature(dc, f);
 
             if (mode2From is Point rf)
             {
@@ -533,7 +563,7 @@ namespace HallownestEditor
                 var col = ToolColor(Mode);
                 dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(50, col.R, col.G, col.B)), new Pen(new SolidColorBrush(col), 1.5), rr);
                 var wr = new Rect(SnapTool(ToWorld(rf)), SnapTool(ToWorld(lastMouse)));
-                string what = Mode switch { Tool.Carve => "carve", Tool.Gate => "transition", Tool.Shade => "shade", Tool.Camera => "camera limit", Tool.Darkness => "darkness area", _ => "breakable" };
+                string what = Mode switch { Tool.Carve => "carve", Tool.Gate => "transition", Tool.Shade => "shade", Tool.Camera => "camera limit", Tool.Darkness => "darkness area", Tool.Rock => "rock", _ => "breakable" };
                 dc.DrawText(Text($"{what} {wr.Width:0.#} x {wr.Height:0.#}", 12, new SolidColorBrush(col)), new Point(rr.X + 4, rr.Y - 16));
             }
 
@@ -815,6 +845,11 @@ namespace HallownestEditor
                     Hint?.Invoke($"Moving {nb.Scene} on the map (Shift: whole units). Double-click it to edit it.");
                     return;
                 }
+            }
+            if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2 && ShowOverlays && GateAt(pos) is Node gateNode)
+            {
+                GateOpened?.Invoke(gateNode);
+                return;
             }
             if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2 && ShowOverlays && FeatureAt(pos) is EditOp feature)
             {

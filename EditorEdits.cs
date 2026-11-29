@@ -59,6 +59,7 @@ namespace HelloHallownest
 
         // ---- undo state ----
         private static readonly List<GameObject> Spawned = new();
+        private static readonly List<(TransitionPoint tp, string target, string entry)> Retargeted = new();   // undone on re-apply
         private static readonly Dictionary<string, GameObject> ById = new();
         private static readonly Dictionary<Transform, (Vector3 pos, Quaternion rot, Vector3 scale)> Moved = new();
         private static readonly List<GameObject> Deactivated = new();
@@ -185,8 +186,10 @@ namespace HelloHallownest
                 log.LogWarn("editor-edits.json error: " + e.Message);
                 return "editor: file error " + e.Message;
             }
-            if (!data.rooms.TryGetValue(scene.name, out var room) || room?.edits == null || room.edits.Count == 0)
-                return "editor: no edits for " + scene.name;
+            string roomName = CustomRooms.Current ?? scene.name;   // a custom room keeps its edits under its own name
+            string idPrefix = CustomRooms.Current != null ? $"HHEdit {CustomRooms.Current} " : "HHEdit ";   // save ids don't clash with the host's
+            if (!data.rooms.TryGetValue(roomName, out var room) || room?.edits == null || room.edits.Count == 0)
+                return "editor: no edits for " + roomName;
 
             var problems = new List<string>();
             var carves = new List<Rect>();
@@ -213,7 +216,7 @@ namespace HelloHallownest
                         }
                         case "clone":
                         {
-                            bool other = !string.IsNullOrEmpty(e.fromScene) && e.fromScene != scene.name;
+                            bool other = !string.IsNullOrEmpty(e.fromScene) && e.fromScene != roomName;
                             var src = other ? FromOtherRoom(e.fromScene, e.from) : SceneQuery.Find(scene, e.from);
                             if (src == null)
                             {
@@ -226,11 +229,11 @@ namespace HelloHallownest
                             // A copy must not share the original's saved state (broken / opened / collected).
                             foreach (var pbi in go.GetComponentsInChildren<PersistentBoolItem>(true))
                             {
-                                pbi.persistentBoolData.id = "HHEdit " + e.id + " " + pbi.name;
+                                pbi.persistentBoolData.id = idPrefix + e.id + " " + pbi.name;
                                 pbi.persistentBoolData.sceneName = scene.name;
                             }
                             Spawned.Add(go);
-                            if (!string.IsNullOrEmpty(e.id)) { ById[e.id] = go; Sources[e.id] = (e.from, other ? e.fromScene : scene.name, e.time); }
+                            if (!string.IsNullOrEmpty(e.id)) { ById[e.id] = go; Sources[e.id] = (e.from, other ? e.fromScene : roomName, e.time); }
                             SetTransform(go.transform, e, remember: false);
                             go.SetActive(true);
                             break;
@@ -282,8 +285,19 @@ namespace HelloHallownest
                         case "camera":
                         case "breakable":
                         case "darkness":
+                        case "solid":
                             features.Add(e);   // built after the loop
                             break;
+                        case "retarget":   // an existing transition leads somewhere else
+                        {
+                            var go = SceneQuery.Find(scene, e.path);
+                            var tp = go != null ? go.GetComponent<TransitionPoint>() : null;
+                            if (tp == null) { problems.Add($"retarget: '{e.path}' is not a transition"); break; }
+                            if (!Retargeted.Any(r => r.tp == tp)) Retargeted.Add((tp, tp.targetScene, tp.entryPoint));
+                            tp.targetScene = e.target;
+                            tp.entryPoint = e.entry;
+                            break;
+                        }
                         case "gate":
                         {
                             var gate = MakeGate(scene, e);
@@ -319,6 +333,8 @@ namespace HelloHallownest
         public static void Revert()
         {
             EditorFeatures.Clear();
+            foreach (var (tp, target, entry) in Retargeted) if (tp) { tp.targetScene = target; tp.entryPoint = entry; }
+            Retargeted.Clear();
             foreach (var c in Added) if (c) UnityEngine.Object.DestroyImmediate(c);
             foreach (var undo in ColliderUndo.Values) undo();
             foreach (var kv in MeshUndo)

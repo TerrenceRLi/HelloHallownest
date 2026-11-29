@@ -120,6 +120,72 @@ namespace HallownestEditor
             File.WriteAllText(path, JsonSerializer.Serialize(f, Json.Write));
         }
 
+        public static EditsFile ReadEdits() => ReadEditsFile();
+        public static bool IsCustomRoom(string scene) => scene != null && ReadEditsFile().customRooms.ContainsKey(scene);
+
+        // A new room: its definition and starting edits (ops per room, including other rooms' transitions
+        // rerouted to it) go into the edits file in one write, and an empty "export" is made for it so the
+        // editor can open it. A reroute replaces an earlier reroute of the same transition.
+        public static void CreateCustomRoom(string name, CustomRoomDef def, List<(string room, EditOp op)> ops)
+        {
+            var f = ReadEditsFile();
+            f.customRooms[name] = def;
+            string now = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            foreach (var (room, op) in ops)
+            {
+                if (!f.rooms.TryGetValue(room, out var r) || r == null) f.rooms[room] = r = new RoomEdits();
+                if (op.op == "retarget") r.edits.RemoveAll(o => o.op == "retarget" && o.path == op.path);
+                if (op.id == null)
+                {
+                    string prefix = op.op == "gate" ? "g" : op.op == "solid" ? "r" : "t";
+                    int k = 1;
+                    while (r.edits.Any(o => o.id == prefix + k)) k++;
+                    op.id = prefix + k;
+                }
+                op.time = now;
+                op.summary = Summary(op);
+                r.edits.Add(op);
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(Paths.EditsFile));
+            File.WriteAllText(Paths.EditsFile, JsonSerializer.Serialize(f, Json.Write));
+            string dir = Path.Combine(Paths.ExportRoot, name);
+            Directory.CreateDirectory(dir);
+            var scene = new SceneFile { scene = name, exportedAt = now, modVersion = "new room (editor)", sceneSize = new[] { def.width, def.height }, ppu = 64 };
+            File.WriteAllText(Path.Combine(dir, "scene.json"), JsonSerializer.Serialize(scene, Json.Write));
+        }
+
+        // A new room's starting edits: rock on both sides of a 6-wide shaft. "between": transitions at the
+        // shaft's top (to Dirtmouth's well) and bottom (to Crossroads_01), and those rooms' transitions
+        // rerouted into it. Otherwise a floor at the bottom of the shaft.
+        public static List<(string room, EditOp op)> NewRoomOps(string room, float W, float H, bool between)
+        {
+            float cx = (float)Math.Round(W / 2);
+            var ops = new List<(string, EditOp)>
+            {
+                (room, new EditOp { op = "solid", x0 = 0, y0 = 0, x1 = cx - 3, y1 = H }),
+                (room, new EditOp { op = "solid", x0 = cx + 3, y0 = 0, x1 = W, y1 = H }),
+            };
+            if (between)
+            {
+                ops.Add((room, new EditOp { op = "gate", name = "top1", target = "Town", entry = "bot1", x0 = cx - 3, y0 = H - 0.5f, x1 = cx + 3, y1 = H }));
+                ops.Add((room, new EditOp { op = "gate", name = "bot1", target = "Crossroads_01", entry = "top1", x0 = cx - 3, y0 = 0, x1 = cx + 3, y1 = 0.5f }));
+                ops.Add(("Town", new EditOp { op = "retarget", path = "_Transition Gates/bot1", target = room, entry = "top1" }));
+                ops.Add(("Crossroads_01", new EditOp { op = "retarget", path = "_Transition Gates/top1", target = room, entry = "bot1" }));
+                ops.Add(("Crossroads_01", new EditOp { op = "retarget", path = "_Transition Gates/top2", target = room, entry = "bot1" }));
+                // zig-zag ledges every 4 units, a 1-unit gap in the middle: drop straight through from the top,
+                // climb up from Crossroads_01 below
+                // the first level on both sides: arriving from below, the Knight hops out to one side
+                ops.Add((room, new EditOp { op = "solid", x0 = cx - 3, y0 = 1, x1 = cx - 0.5f, y1 = 1.5f }));
+                ops.Add((room, new EditOp { op = "solid", x0 = cx + 0.5f, y0 = 1, x1 = cx + 3, y1 = 1.5f }));
+                bool left = true;
+                for (float y = 5; y <= H - 4; y += 4, left = !left)
+                    ops.Add((room, left ? new EditOp { op = "solid", x0 = cx - 3, y0 = y, x1 = cx - 0.5f, y1 = y + 0.5f }
+                                        : new EditOp { op = "solid", x0 = cx + 0.5f, y0 = y, x1 = cx + 3, y1 = y + 0.5f }));
+            }
+            else ops.Add((room, new EditOp { op = "solid", x0 = cx - 3, y0 = 0, x1 = cx + 3, y1 = 2 }));
+            return ops;
+        }
+
         private static EditsFile ReadEditsFile()
         {
             try
@@ -264,6 +330,8 @@ namespace HallownestEditor
                 case "split": return $"hitbox #{op.index} split at point {op.at}";
                 case "carve": return $"tunnel carved {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}";
                 case "shade": return $"shade '{op.group}' {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}" + (op.level != null ? $", darkness {op.level}" : "");
+                case "retarget": return $"now leads to {op.target} : {op.entry}";
+                case "solid": return $"rock {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}";
                 case "darkness": return $"darkness {op.level ?? 1} area {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}";
                 case "camera": return $"camera limit {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}" + (string.IsNullOrEmpty(op.group) ? "" : $" while shade '{op.group}' is open");
                 case "breakable": return $"breakable {op.kind ?? "wall"} {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}" + (op.kind == "floor" ? "" : $", faces {op.facing ?? "right"}, {op.sides ?? "single"}-sided") + (string.IsNullOrEmpty(op.group) ? "" : $", art only inside '{op.group}'");
@@ -411,10 +479,18 @@ namespace HallownestEditor
                     });
                     break;
                 }
+                case "retarget":
+                {
+                    var g = Find(op.path) ?? throw new Exception("transition not found");
+                    if (g.gate == null) throw new Exception("not a transition");
+                    g.gate = new GateInfo { targetScene = op.target, entryPoint = op.entry, door = g.gate.door };
+                    break;
+                }
                 case "shade":
                 case "camera":
                 case "breakable":
                 case "darkness":
+                case "solid":
                     if (OpRect(op).Width <= 0 || OpRect(op).Height <= 0) throw new Exception("empty rectangle");
                     Features.Add(op);
                     break;
