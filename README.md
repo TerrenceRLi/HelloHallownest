@@ -24,7 +24,10 @@ Minimal Hollow Knight mod (Modding API v77, game 1.5.78).
   Knight is in it (or its shade is open). Breakable = the game's wall (facing, single/double-sided art, optionally
   only visible while a shade is open) or King's Pass's floor (breaks from below). In Dirtmouth, **Built-in tunnel →
   editable** turns the built-in shade/darkness/camera into these items; once a room has shade (camera) items, the
-  built-in ones step aside. Dev: `features`, `attack left|right|up|down [X Y]`. Editor tests: `--edits FILE`.
+  built-in ones step aside. In King's Pass the same button turns the hidden cave's and secret tunnel's three walls into
+  breakable items (ids `cave-wall`, `tunnel-left`, `tunnel-right`, keeping their save ids) and their shade/camera settings into
+  items in the groups `hidden cave` / `secret tunnel` (rectangle = where it opens, dark outside on/off, darkness level, camera
+  follow on/off, camera left edge); their art stays built in. Dev: `features`, `attack left|right|up|down [X Y]`. Editor tests: `--edits FILE`.
 - **Dirtmouth tunnel** (`TownTunnel.cs`): the plank pieces copied from King's Pass's breakable floor
   (`_Scenery/Break Floor 1/...`) are replaced by the real breakable floor, lined up with them. A shade
   covers the room's carved tunnel unless the Knight is inside; decorations in front of the shade that

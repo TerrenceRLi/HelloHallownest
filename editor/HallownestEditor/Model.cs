@@ -160,6 +160,8 @@ namespace HallownestEditor
         public float? soft { get; set; }                   // shade: soft edge width
         public float? softTop { get; set; }                // shade: soft edge width at the top (default = soft)
         public int? level { get; set; }                    // shade: darkness level inside (null = unchanged)
+        public bool? outside { get; set; }                 // built-in shade (cave / secret tunnel): dark outside while inside
+        public bool? follow { get; set; }                  // camera: centre on the Knight while active
         public float[][] points { get; set; }
 
         [JsonIgnore] public bool Saved { get; set; }

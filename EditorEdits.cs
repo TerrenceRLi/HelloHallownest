@@ -51,6 +51,7 @@ namespace HelloHallownest
             public string name, target, entry;
             public string group, kind, sides, facing;   // shade / camera / breakable (EditorFeatures)
             public float? soft, softTop;
+            public bool? outside, follow;               // built-in shade: dark outside while inside; camera: follow the Knight
             public int? level;
             public float[][] points;
         }

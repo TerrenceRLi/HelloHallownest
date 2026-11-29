@@ -65,6 +65,10 @@ namespace HelloHallownest
         private const float FadeSpeed = 1.1f;   // ~0.9 s for the whole cross-fade
         private const int ArtOrderShift = -20;  // copied tunnel art sorts below the inner shade (-19), the Knight stays above
         private int artLayer;
+        // Settings from the room editor's items (null = the built-in behaviour)
+        private EditorFeatures.BuiltinShadeSettings shadeItem;
+        private EditorFeatures.BuiltinCameraSettings cameraItem;
+        private const string Group = "secret tunnel";
 
         public static SecretTunnel Current { get; private set; }
         public bool IsBuilt => active;
@@ -117,13 +121,18 @@ namespace HelloHallownest
             phase = 0;
 
             FindRockMeshes();
-            leftWall = SpawnWall(LeftId, alignLeft: Mouth, faceRight: true);
-            rightWall = SpawnWall(RightId, alignRight: NotchFace, faceRight: false);
+            shadeItem = EditorFeatures.BuiltinShade(Group);
+            cameraItem = EditorFeatures.BuiltinCamera(Group);
+            // the editor's wall items, if any (built by EditorFeatures with the same save ids)
+            leftWall = EditorFeatures.GetBreakable("tunnel-left") ?? SpawnWall(LeftId, alignLeft: Mouth, faceRight: true);
+            rightWall = EditorFeatures.GetBreakable("tunnel-right") ?? SpawnWall(RightId, alignRight: NotchFace, faceRight: false);
+            if (EditorFeatures.GetBreakable("tunnel-left") is GameObject lw && lw.GetComponent<Collider2D>() is Collider2D lc) { Physics2D.SyncTransforms(); wallWidth = lc.bounds.size.x; }
             RebuildTerrain();
             art = BuildArt();
             art.SetActive(false);
             BuildShades();
-            BuildDarknessRegion();
+            if (shadeItem == null || shadeItem.Level != null) BuildDarknessRegion();   // the editor's shade item can turn it off
+            else { darkness = null; darknessFsm = null; }
             active = true;
             log.Log("Secret tunnel: built");
         }
@@ -456,7 +465,7 @@ namespace HelloHallownest
             boxes[0].offset = area.center;
             boxes[0].size = area.size;
             darknessFsm = darkness.LocateMyFSM("Darkness Region");
-            darknessFsm.FsmVariables.GetFsmInt("Darkness").Value = DarknessLevel;
+            darknessFsm.FsmVariables.GetFsmInt("Darkness").Value = shadeItem?.Level ?? DarknessLevel;
             log.Log($"Secret tunnel: darkness region {DarknessLevel} (platform room {leftRoomDarkness}, chest room {chestRoomDarkness})");
         }
 
@@ -663,13 +672,21 @@ namespace HelloHallownest
                 Rect v = Visible;
                 bool inside = p.x > v.xMin + 0.05f && p.x < v.xMax + 0.1f && p.y > Floor + 0.6f && p.y < Ceiling + 1f;
                 bool outsideNow = p.x < v.xMin - 0.4f || p.x > v.xMax + 0.5f || p.y < Floor + 0.2f || p.y > Ceiling + 1.5f;
+                if (shadeItem != null && shadeItem.Rects.Count > 0)
+                {
+                    // the editor's shade rectangles (still only up to an intact wall); closed again 0.45 units outside
+                    bool In(float m) => shadeItem.Rects.Any(r => p.x > r.xMin - m && p.x < r.xMax + m && p.y > r.yMin - m && p.y < r.yMax + m);
+                    inside = In(0f) && p.x > v.xMin + 0.05f && p.x < v.xMax + 0.1f;
+                    outsideNow = !In(0.45f);
+                }
                 if (!revealed && inside) revealed = true;
                 else if (revealed && outsideNow) revealed = false;
             }
 
             // The chest room's camera zone starts at x 162.3 and would pin the camera 9 units right of
             // the Knight in the tunnel's last stretch: follow the Knight while inside instead.
-            CaveCamera.FollowHero = revealed;
+            CaveCamera.FollowHero = revealed && (cameraItem?.Follow ?? true);
+            EditorFeatures.BuiltinOpen[Group] = swapped;
 
             // On leaving the darkness region, return to the darkness of the side the Knight leaves to.
             if (darknessFsm != null)
@@ -696,7 +713,8 @@ namespace HelloHallownest
             if (rightWall != null) ShowArt(rightWall, swapped && !rightBroken);
 
             float k = Mathf.SmoothStep(0f, 1f, phase);
-            foreach (var panel in outsidePanels) panel.color = new Color(0, 0, 0, k);
+            float outsideK = shadeItem != null && !shadeItem.Outside ? 0f : k;   // the editor's "dark outside while inside"
+            foreach (var panel in outsidePanels) panel.color = new Color(0, 0, 0, outsideK);
             FadeRoomArt(k);
             // The tunnel's own art fades with it too, so its black drips and rocks don't sit over the
             // returning room art when you leave.
@@ -708,7 +726,7 @@ namespace HelloHallownest
             {
                 dimmer.transform.position = new Vector3(p.x, p.y, OverlayZ);
                 dimmer.transform.localScale = new Vector3(40f, 40f, 1f);
-                dimmer.color = new Color(0, 0, 0, k);
+                dimmer.color = new Color(0, 0, 0, outsideK);
             }
             innerRenderer.color = new Color(0, 0, 0, 1f - k);
         }

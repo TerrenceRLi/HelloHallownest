@@ -32,6 +32,7 @@ namespace HallownestEditor
         public HashSet<(int, int)> Solid { get; } = new();                       // solid rock tiles (export)
         public List<Rect> CarveRects { get; } = new();
         public List<EditOp> Features { get; } = new();                           // shades, camera limits, breakables
+        public static bool IsBuiltinGroup(string g) => g is "hidden cave" or "secret tunnel";   // King's Pass built-ins (mod: EditorFeatures.BuiltinGroups)
         public static Rect OpRect(EditOp op) => new(new Point(op.x0 ?? 0, op.y0 ?? 0), new Point(op.x1 ?? 0, op.y1 ?? 0));
         public Dictionary<(Node, int), List<Point[]>> CutPieces { get; } = new(); // hitboxes cut by carves
         public List<Point[]> CarveWalls { get; } = new();                       // new walls around carves

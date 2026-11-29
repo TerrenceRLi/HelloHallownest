@@ -718,7 +718,19 @@ namespace HallownestEditor
             var shadeNames = doc.Features.Where(x => x.op == "shade").Select(x => x.group).Where(g => !string.IsNullOrEmpty(g)).Distinct().ToList();
             ComboBox group = null, level = null, kind = null, facing = null, sides = null;
             TextBox soft = null, softTop = null, depth = null;
-            if (f.op == "shade")
+            CheckBox outside = null, follow = null;
+            if (f.op == "shade" && Document.IsBuiltinGroup(f.group))
+            {
+                panel.Children.Add(Note($"Built-in '{f.group}': its shading and art stay as made; the rectangle is where the Knight must be for it to open."));
+                group = new ComboBox { IsEditable = false, ItemsSource = new[] { f.group }, SelectedIndex = 0 };
+                outside = new CheckBox { Content = "Dark outside while inside (the rest of the room fades to black)", IsChecked = f.outside ?? true, Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 10, 0, 0) };
+                panel.Children.Add(outside);
+                panel.Children.Add(Note("Off: the room stays visible around it, but the square edges where the rock is cut open show."));
+                panel.Children.Add(L("Darkness inside:"));
+                var levels = new[] { "unchanged", "-1 (brighter)", "0 (normal)", "1 (dark)", "2 (darkest, like Deepnest)" };
+                level = new ComboBox { ItemsSource = levels, SelectedIndex = f.level is int lv ? Math.Clamp(lv + 2, 1, 4) : 0 }; panel.Children.Add(level);
+            }
+            else if (f.op == "shade")
             {
                 panel.Children.Add(L("Shade name (rectangles with the same name are one shade; it opens when the Knight is in any of them):"));
                 group = new ComboBox { IsEditable = true, ItemsSource = shadeNames, Text = f.group ?? "tunnel" }; panel.Children.Add(group);
@@ -739,7 +751,11 @@ namespace HallownestEditor
             {
                 panel.Children.Add(L("Active while the Knight is inside this rectangle, or while this shade is open:"));
                 group = new ComboBox { IsEditable = true, ItemsSource = new[] { "" }.Concat(shadeNames).ToList(), Text = f.group ?? "" }; panel.Children.Add(group);
-                panel.Children.Add(Note("Empty = while the Knight is inside the rectangle. The view never shows anything outside it (if the rectangle is smaller than the view, it's centred)."));
+                panel.Children.Add(Note(Document.IsBuiltinGroup(f.group)
+                    ? $"Built-in '{f.group}': active while it is open. The rectangle's left edge is how far left the view may go."
+                    : "Empty = while the Knight is inside the rectangle. The view never shows anything outside it (if the rectangle is smaller than the view, it's centred)."));
+                follow = new CheckBox { Content = "Follow the Knight (centre on them, ignoring the room's own camera zones)", IsChecked = f.follow ?? false, Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 10, 0, 0) };
+                panel.Children.Add(follow);
             }
             else
             {
@@ -781,12 +797,17 @@ namespace HallownestEditor
             float a0 = P(bx[0]).Value, b0 = P(bx[1]).Value, a1 = P(bx[2]).Value, b1 = P(bx[3]).Value;
             f.x0 = Math.Min(a0, a1); f.x1 = Math.Max(a0, a1); f.y0 = Math.Min(b0, b1); f.y1 = Math.Max(b0, b1);
             string G() => string.IsNullOrWhiteSpace(group?.Text) ? null : group.Text.Trim();
-            if (f.op == "shade")
+            if (f.op == "shade" && outside != null)
+            {
+                f.outside = outside.IsChecked == true;
+                f.level = level.SelectedIndex <= 0 ? null : level.SelectedIndex - 2;
+            }
+            else if (f.op == "shade")
             {
                 f.group = G(); f.soft = P(soft) ?? 1.2f; f.softTop = P(softTop); f.z = P(depth) ?? -2f;
                 f.level = level.SelectedIndex <= 0 ? null : level.SelectedIndex - 2;
             }
-            else if (f.op == "camera") f.group = G();
+            else if (f.op == "camera") { f.group = G(); f.follow = follow.IsChecked == true ? true : null; }
             else
             {
                 f.kind = (string)kind.SelectedItem; f.facing = (string)facing.SelectedItem; f.sides = (string)sides.SelectedItem; f.group = G();
@@ -799,6 +820,7 @@ namespace HallownestEditor
         private void Builtin_Click(object sender, RoutedEventArgs e)
         {
             if (doc == null) return;
+            if (doc.SceneName == "Tutorial_01") { BuiltinKingsPass(); return; }
             if (doc.SceneName != "Town" || doc.CarveRects.Count == 0) { StatusText.Text = "Only Dirtmouth (Town) has a built-in tunnel, and it needs its carves."; return; }
             if (doc.Features.Any(f => f.op == "shade")) { StatusText.Text = "This room already has shade items - edit those (double-click their outline)."; return; }
             var ops = new List<EditOp>();
@@ -813,6 +835,37 @@ namespace HallownestEditor
             ops.Add(new EditOp { op = "camera", id = "cam1", group = "tunnel", x0 = left, y0 = floor, x1 = left + 60, y1 = floor + 40 });
             AddOps(ops, "built-in tunnel");
             StatusText.Text = $"Added the tunnel's shade ({ops.Count - 1} rectangles, darkness 1) and camera limit as items - double-click an outline to edit. Not saved yet.";
+        }
+
+        // King's Pass: the hidden cave's and secret tunnel's walls become breakable items (same save ids, so
+        // a broken wall stays broken), and their shade and camera settings become items. Their art stays built in.
+        private void BuiltinKingsPass()
+        {
+            if (doc.Ops.Any(o => o.id is "cave-wall" or "tunnel-left" or "tunnel-right" || Document.IsBuiltinGroup(o.group)))
+            { StatusText.Text = "King's Pass's built-ins are already items - double-click their outlines to edit them."; return; }
+            EditOp Wall(string id, string path, string facing, float x0, float y0, float x1, float y1)
+            {
+                var n = doc.Find(path);
+                if (n != null && n.colliders.Count > 0)
+                {
+                    var pts = n.ColliderPoints(0);
+                    (x0, y0, x1, y1) = ((float)pts.Min(p => p.X), (float)pts.Min(p => p.Y), (float)pts.Max(p => p.X), (float)pts.Max(p => p.Y));
+                }
+                return new EditOp { op = "breakable", id = id, kind = "wall", sides = "single", facing = facing,
+                                    x0 = (float)Math.Round(x0, 2), y0 = (float)Math.Round(y0, 2), x1 = (float)Math.Round(x1, 2), y1 = (float)Math.Round(y1, 2) };
+            }
+            var ops = new List<EditOp>
+            {
+                Wall("cave-wall", "HelloHallownest Cave Wall", "right", 2.3f, 10f, 4.3f, 14.23f),
+                Wall("tunnel-left", "HelloHallownest Tunnel Wall L", "right", 153f, 19f, 154.42f, 22f),
+                Wall("tunnel-right", "HelloHallownest Tunnel Wall R", "left", 164.58f, 19f, 166f, 22f),
+                new() { op = "shade", id = "cave-shade", group = "hidden cave", x0 = -14f, y0 = 9f, x1 = 3.8f, y1 = 17f, outside = true },
+                new() { op = "shade", id = "tunnel-shade", group = "secret tunnel", x0 = 153.05f, y0 = 19.6f, x1 = 169.1f, y1 = 23f, outside = true, level = 2 },
+                new() { op = "camera", id = "cave-camera", group = "hidden cave", x0 = -12.5f, y0 = 0f, x1 = 40f, y1 = 40f, follow = true },
+                new() { op = "camera", id = "tunnel-camera", group = "secret tunnel", x0 = 140f, y0 = 10f, x1 = 180f, y1 = 35f, follow = true },
+            };
+            AddOps(ops, "built-in cave and tunnel");
+            StatusText.Text = "Added the cave's and tunnel's walls, shade settings and camera as items - double-click an outline to edit. Not saved yet.";
         }
 
         private void SplitAtHover()

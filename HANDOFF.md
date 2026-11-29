@@ -205,3 +205,13 @@ Use this format:
 - Not verified: the secret wall's art being hidden from outside (the shade covers it anyway); a `breakable` of kind floor; resizing items by dragging (the dialog has number fields instead).
 - Left open: the King's Pass cave and secret tunnel walls/shades are still code (custom art), not editor items.
 
+### 2026-11-29: Claude (Opus 5.5)
+- Asked: convert the King's Pass cave and secret tunnel too. The user chose "walls + settings": their art, terrain cut and chest stay built in.
+- Did: the "Built-ins → editable" button in King's Pass adds breakables `cave-wall` / `tunnel-left` / `tunnel-right` (EditorFeatures keeps their old save ids, so broken walls stay broken). It also adds shade and camera items in the groups `hidden cave` / `secret tunnel`: EditorFeatures doesn't draw these, HiddenCave/SecretTunnel read them (rectangle = where it opens, `outside` = dark outside while inside, `level`, camera `follow`; the camera rectangle's left edge = the cave view's left limit). The generic camera items also got `follow`.
+- Verified: same steps in game with the user's file (A), the converted fixture `editor/snap/kp-builtins/editor-edits.json` (B), and changed settings (C).
+  - A and B: identical states and camera positions; the screenshots match apart from particles.
+  - B: the tunnel wall stays invisible from outside.
+  - C: cave camera no longer follows (14.6 instead of 2.1); the tunnel shows the room around it at darkness 1, with square rock-cut edges visible as expected (noted in the dialog).
+  - Editor selftest 22 OK plus the known `maproom` pin case. User edits and save sha256 unchanged.
+- Left open: moving a tunnel wall far from the tunnel won't move the tunnel's terrain cut or art (those stay built in).
+

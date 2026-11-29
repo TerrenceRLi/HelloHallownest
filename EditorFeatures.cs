@@ -50,8 +50,31 @@ namespace HelloHallownest
             public GameObject MirrorRoot;
         }
 
+        // King's Pass's hidden cave and secret tunnel keep their hand-made art and shading in code;
+        // shade / camera items in these groups only carry their settings, and breakables with these
+        // ids replace their walls (keeping the walls' old save ids).
+        public static readonly HashSet<string> BuiltinGroups = new() { "hidden cave", "secret tunnel" };
+        private static readonly Dictionary<string, string> BuiltinSaveIds = new()
+        {
+            ["cave-wall"] = "HelloHallownest Cave Wall",
+            ["tunnel-left"] = "HelloHallownest Tunnel Wall L",
+            ["tunnel-right"] = "HelloHallownest Tunnel Wall R",
+        };
+        public class BuiltinShadeSettings { public List<Rect> Rects = new(); public int? Level; public bool Outside = true; }
+        public class BuiltinCameraSettings { public Rect Rect; public bool Follow = true; }
+        private static readonly Dictionary<string, BuiltinShadeSettings> builtinShades = new();
+        private static readonly Dictionary<string, BuiltinCameraSettings> builtinCameras = new();
+        private static readonly Dictionary<string, GameObject> breakableById = new();
+        public static readonly Dictionary<string, bool> BuiltinOpen = new();   // set by HiddenCave / SecretTunnel each frame
+
+        public static BuiltinShadeSettings BuiltinShade(string group) => builtinShades.TryGetValue(group, out var s) ? s : null;
+        public static BuiltinCameraSettings BuiltinCamera(string group) => builtinCameras.TryGetValue(group, out var c) ? c : null;
+        public static GameObject GetBreakable(string id) => id != null && breakableById.TryGetValue(id, out var go) && go ? go : null;
+
         private static readonly List<Shade> shades = new();
-        private static readonly List<(Rect rect, string group)> cameras = new();
+        private static readonly List<(Rect rect, string group, bool follow)> cameras = new();
+        private static bool following;
+        private static float followX;
         private static readonly List<Breakable> breakables = new();
         private static readonly List<GameObject> spawned = new();
         private static int? outsideDarkness;
@@ -78,14 +101,32 @@ namespace HelloHallownest
             sinceBuilt = 0f;
             foreach (var g in ops.Where(o => o.op == "shade").GroupBy(o => string.IsNullOrEmpty(o.group) ? "shade" : o.group))
             {
+                if (BuiltinGroups.Contains(g.Key))
+                {
+                    builtinShades[g.Key] = new BuiltinShadeSettings
+                    {
+                        Rects = g.Select(R).ToList(), Level = g.Select(o => o.level).FirstOrDefault(l => l != null),
+                        Outside = g.Select(o => o.outside).FirstOrDefault(v => v != null) ?? true,
+                    };
+                    continue;
+                }
                 try { shades.Add(BuildShade(g.Key, g.ToList())); }
                 catch (System.Exception e) { problems.Add($"shade '{g.Key}': {e.Message}"); }
             }
             foreach (var o in ops.Where(o => o.op == "camera"))
-                cameras.Add((R(o), string.IsNullOrEmpty(o.group) ? null : o.group));
+            {
+                if (o.group != null && BuiltinGroups.Contains(o.group)) builtinCameras[o.group] = new BuiltinCameraSettings { Rect = R(o), Follow = o.follow ?? true };
+                else cameras.Add((R(o), string.IsNullOrEmpty(o.group) ? null : o.group, o.follow ?? false));
+            }
             foreach (var o in ops.Where(o => o.op == "breakable"))
             {
-                try { var b = BuildBreakable(scene, o); if (b != null) breakables.Add(b); else problems.Add($"breakable {o.id}: template not loaded"); }
+                try
+                {
+                    var b = BuildBreakable(scene, o);
+                    if (b == null) { problems.Add($"breakable {o.id}: template not loaded"); continue; }
+                    breakables.Add(b);
+                    if (o.id != null) breakableById[o.id] = b.Go;
+                }
                 catch (System.Exception e) { problems.Add($"breakable {o.id}: {e.Message}"); }
             }
             foreach (var s in shades) FindFrontArt(scene, s);
@@ -99,6 +140,8 @@ namespace HelloHallownest
             foreach (var s in shades) foreach (var (r, c) in s.FrontArt) if (r) r.color = c;
             foreach (var go in spawned) if (go) Object.Destroy(go);
             spawned.Clear(); shades.Clear(); cameras.Clear(); breakables.Clear();
+            builtinShades.Clear(); builtinCameras.Clear(); breakableById.Clear(); BuiltinOpen.Clear();
+            following = false;
         }
 
         private static Rect R(EditorEdits.Op o) => Rect.MinMaxRect(Mathf.Min(o.x0 ?? 0, o.x1 ?? 0), Mathf.Min(o.y0 ?? 0, o.y1 ?? 0), Mathf.Max(o.x0 ?? 0, o.x1 ?? 0), Mathf.Max(o.y0 ?? 0, o.y1 ?? 0));
@@ -165,7 +208,7 @@ namespace HelloHallownest
             var template = floor ? floorTemplate : wallTemplate;
             if (template == null) return null;
             var rect = R(o);
-            string id = "HHEdit " + (o.id ?? $"breakable {rect.xMin:F1},{rect.yMin:F1}");
+            string id = o.id != null && BuiltinSaveIds.TryGetValue(o.id, out var keep) ? keep : "HHEdit " + (o.id ?? $"breakable {rect.xMin:F1},{rect.yMin:F1}");
             if (ResetEachVisit)
                 GameManager.instance.sceneData.SaveMyState(new PersistentBoolData { id = id, sceneName = scene.name, activated = false, semiPersistent = false });
 
@@ -299,7 +342,7 @@ namespace HelloHallownest
                 bool broken = Broken(b.Go);
                 if (b.Group != null)
                 {
-                    bool show = !broken && shades.Any(s => s.Name == b.Group && s.Open);
+                    bool show = !broken && (shades.Any(s => s.Name == b.Group && s.Open) || (BuiltinOpen.TryGetValue(b.Group, out var bo) && bo));
                     foreach (var r in b.Go.GetComponentsInChildren<Renderer>(true))
                         if (r.GetType().Name != "ParticleSystemRenderer" && r.enabled != show) r.enabled = show;
                 }
@@ -327,17 +370,25 @@ namespace HelloHallownest
             var hero = HeroController.SilentInstance;
             if (cameras.Count == 0 || !hero || !controller.cam) return;
             Vector3 p = hero.transform.position;
-            foreach (var (rect, group) in cameras)
+            foreach (var (rect, group, follow) in cameras)
             {
                 bool on = group != null ? shades.Any(s => s.Name == group && s.Inside) : rect.Contains(p);
                 if (!on) continue;
-                if (CaveCamera.ViewportBottomLeft(controller.cam) is not Vector3 lo || CaveCamera.ViewportTopRight(controller.cam) is not Vector3 hi) return;
                 var pos = controller.transform.position;
+                if (follow)   // centre on the Knight (eased), ignoring the room's own camera zones
+                {
+                    if (!following) { following = true; followX = pos.x; }
+                    followX = Mathf.Lerp(followX, p.x, 1f - Mathf.Exp(-Time.deltaTime * 6f));
+                    pos.x = followX;
+                    controller.transform.position = pos;
+                }
+                if (CaveCamera.ViewportBottomLeft(controller.cam) is not Vector3 lo || CaveCamera.ViewportTopRight(controller.cam) is not Vector3 hi) return;
                 pos.x += Shift(lo.x, hi.x, rect.xMin, rect.xMax);
                 pos.y += Shift(lo.y, hi.y, rect.yMin, rect.yMax);
                 controller.transform.position = pos;
                 return;
             }
+            following = false;
         }
 
         // How far to move a view [lo, hi] so it fits in [min, max] (centred if it's larger).

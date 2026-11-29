@@ -67,6 +67,11 @@ namespace HelloHallownest
         private Material artMaterial;      // most common material among the copied cave sprites
         private Material overlayMaterial;  // draws after everything (HK sprite shaders ignore depth order vs default sprites)
         private bool broken, active, revealed;
+        // Settings from the room editor's items (null = the built-in behaviour)
+        private EditorFeatures.BuiltinShadeSettings shadeItem;
+        private EditorFeatures.BuiltinCameraSettings cameraItem;
+        private int? outsideDarkness;
+        private const string Group = "hidden cave";
         private Vector2 delta;          // example cave -> our cave offset
         private float caveLeft = -12f;  // our cave's back wall x (measured)
         private float caveTop = 16f;
@@ -153,7 +158,10 @@ namespace HelloHallownest
             AddTunnelMounds(to, art.transform);
             art.SetActive(false);                                     // only shown once the wall is open
             AddBlackBackdrop();
-            wall = SpawnWall();
+            shadeItem = EditorFeatures.BuiltinShade(Group);
+            cameraItem = EditorFeatures.BuiltinCamera(Group);
+            outsideDarkness = null;
+            wall = EditorFeatures.GetBreakable("cave-wall") ?? SpawnWall();   // the editor's wall item, if any
             SpawnChest();
 
             // Black shade over the cave, soft on its right edge (in front of everything, even foreground art).
@@ -178,6 +186,7 @@ namespace HelloHallownest
             revealed = false;
             active = true;
             CaveCamera.MinX = caveLeft - 0.5f + CaveCamera.VanillaMinX;   // camera's left edge at the cave's back wall
+            if (cameraItem != null) CaveCamera.MinX = cameraItem.Rect.xMin + CaveCamera.VanillaMinX;   // the view's left edge from the editor
         }
 
         // Find the example cave's floor and back wall, and the offset that maps it onto our tunnel.
@@ -598,20 +607,34 @@ namespace HelloHallownest
                     if (sr.enabled) sr.enabled = false;
 
             bool inCave = broken && p.x < InCaveX && p.y < caveTop + 1f;
+            if (cameraItem != null) inCave = cameraItem.Follow && revealed;
             if (inCave != CaveCamera.Active)
                 log.Log($"Hidden cave: camera {(inCave ? "follows into cave" : "back to normal")} at Knight ({p.x:F1}, {p.y:F1})");
             CaveCamera.Active = inCave;
 
             // Shade: the cave stays dark until the Knight actually steps into it, and darkens again once
             // they've walked back out (two thresholds so it doesn't flicker at the boundary).
-            if (broken && !revealed && p.x < RevealX && p.y < caveTop + 1f) revealed = true;
+            if (shadeItem != null && shadeItem.Rects.Count > 0)
+            {
+                // the editor's shade rectangles: open inside them, closed again 0.8 units outside
+                bool In(float m) => shadeItem.Rects.Any(r => p.x > r.xMin - m && p.x < r.xMax + m && p.y > r.yMin - m && p.y < r.yMax + m);
+                if (broken && !revealed && In(0f)) revealed = true;
+                else if (revealed && !In(0.8f)) revealed = false;
+            }
+            else if (broken && !revealed && p.x < RevealX && p.y < caveTop + 1f) revealed = true;
             else if (revealed && (p.x > HideX || p.y > caveTop + 1f)) revealed = false;
+            EditorFeatures.BuiltinOpen[Group] = revealed;
+            if (shadeItem?.Level is int level && hero.isHeroInPosition && revealed != outsideDarkness.HasValue)
+            {
+                if (revealed) outsideDarkness = TownTunnel.ApplyDarkness(hero, level);
+                else if (outsideDarkness is int back) { outsideDarkness = null; TownTunnel.ApplyDarkness(hero, back); }
+            }
             float target = revealed ? 0f : 1f;
             var c = shadeRenderer.color;
             c.a = Mathf.MoveTowards(c.a, target, Time.deltaTime * 2.5f);
             shadeRenderer.color = c;
             var o = outsideRenderer.color;
-            o.a = Mathf.MoveTowards(o.a, 1f - target, Time.deltaTime * 2.5f);
+            o.a = Mathf.MoveTowards(o.a, shadeItem != null && !shadeItem.Outside ? 0f : 1f - target, Time.deltaTime * 2.5f);
             outsideRenderer.color = o;
         }
 

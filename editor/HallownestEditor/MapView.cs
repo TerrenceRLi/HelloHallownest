@@ -284,8 +284,10 @@ namespace HallownestEditor
 
         public static string FeatureLabel(EditOp f) => f.op switch
         {
-            "shade" => $"shade '{f.group}'" + (f.level != null ? $"  darkness {f.level}" : ""),
-            "camera" => "camera limit" + (string.IsNullOrEmpty(f.group) ? "" : $"  (while '{f.group}' is open)"),
+            "shade" => (Document.IsBuiltinGroup(f.group) ? $"built-in shade '{f.group}' opens here" : $"shade '{f.group}'") + (f.level != null ? $"  darkness {f.level}" : "")
+                       + (Document.IsBuiltinGroup(f.group) && f.outside == false ? "  (no dark outside)" : ""),
+            "camera" => (Document.IsBuiltinGroup(f.group) ? $"built-in camera '{f.group}'" : "camera limit") + (f.follow == true ? "  follows the Knight" : "")
+                        + (string.IsNullOrEmpty(f.group) || Document.IsBuiltinGroup(f.group) ? "" : $"  (while '{f.group}' is open)"),
             _ => f.kind == "floor" ? "breakable floor (breaks from below)"
                  : $"breakable wall {((f.facing ?? "right") == "left" ? "◀" : "▶")} {f.sides ?? "single"}-sided" + (string.IsNullOrEmpty(f.group) ? "" : $"  (seen inside '{f.group}')"),
         };
@@ -305,7 +307,7 @@ namespace HallownestEditor
             var pen = new Pen(new SolidColorBrush(col), f.op == "camera" ? 2 : 1.5);
             if (f.op != "breakable") pen.DashStyle = DashStyles.Dash;
             dc.DrawRectangle(fillBrush, pen, sr);
-            if (f.op == "shade" && (f.soft ?? 1.2f) > 0)
+            if (f.op == "shade" && !Document.IsBuiltinGroup(f.group) && (f.soft ?? 1.2f) > 0)
             {
                 // where its soft edge ends
                 double s = (f.soft ?? 1.2f) * Zoom, st = (f.softTop ?? f.soft ?? 1.2f) * Zoom;
