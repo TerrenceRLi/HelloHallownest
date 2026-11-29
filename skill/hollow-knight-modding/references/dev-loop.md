@@ -117,7 +117,7 @@ fingerprint (`sha256sum user1.dat`) before/after; the dev scripts restore settin
   `Document.NewRoomOps` + `CreateCustomRoom`) and add a CLI switch (`--newroom NAME W H HOST [between]`, with
   `--edits`) that calls it. Remove anything a test writes outside the fixture afterwards: `--newroom` also creates
   `HelloHallownest_export/NAME`, which would show up in the user's room list.
-- Writing C# through a Python script: escape newlines inside C# strings (`\\n`). A real line break in a C# string
+- Writing C# through a Python script: write `\\n` in the Python source so the C# file gets `\n` inside strings. A real line break in a C# string
   is a compile error.
 - Before publishing (`dotnet publish ... -o ../dist`), check the exe isn't running. If it is, ask the user to close it.
 - Preload lists from several features can repeat a (scene, path): return `names.Distinct()`.
