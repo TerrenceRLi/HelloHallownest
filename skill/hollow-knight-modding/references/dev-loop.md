@@ -108,6 +108,17 @@ fingerprint (`sha256sum user1.dat`) before/after; the dev scripts restore settin
 - Mouse interaction can't be driven from scripts. Give `MapView` small `Test…` hooks that call the same
   code as the mouse handlers (drag threshold, handle drags) and check them in the self-test.
 - WPF pitfall: a nested class named `Action` hides `System.Action` and breaks `event Action` declarations.
+- **The editor rewrites the whole edits file on save.** A top-level section its model doesn't have (e.g.
+  `customRooms`) is silently dropped. Add every new section to `EditsFile` in `Model.cs` *and* the mod's
+  `FileData`/readers in the same change.
+- Anything the map or neighbour list derives from the edits file must include it in a cache fingerprint
+  (`MapLayout.Fingerprint`), or the map keeps showing stale transitions.
+- Dialog actions can't be clicked from scripts. Put the action in a shared static method (e.g.
+  `Document.NewRoomOps` + `CreateCustomRoom`) and add a CLI switch (`--newroom NAME W H HOST [between]`, with
+  `--edits`) that calls it. Remove anything a test writes outside the fixture afterwards: `--newroom` also creates
+  `HelloHallownest_export/NAME`, which would show up in the user's room list.
+- Writing C# through a Python script: escape newlines inside C# strings (`\\n`). A real line break in a C# string
+  is a compile error.
 - Before publishing (`dotnet publish ... -o ../dist`), check the exe isn't running. If it is, ask the user to close it.
 - Preload lists from several features can repeat a (scene, path): return `names.Distinct()`.
 

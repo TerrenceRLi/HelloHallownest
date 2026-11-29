@@ -151,4 +151,9 @@ Ops in `editor-edits.json` (rectangle `x0..y1`), built at the end of `EditorEdit
   rectangle at z 0. At z 0.05 it disappears behind the Knight's light glow.
 - Rerouting an existing transition: set `TransitionPoint.targetScene` / `entryPoint`, and restore them when the edits are re-applied.
 - Side effects: the game thinks it's the host (music, map visit, and the shade after a death appears in the host).
+- Pick a host from the same area: it sets the music and the map zone.
+- The camera needs a room of at least about 30 × 17 (one screen). Smaller than that, the limits cross.
+- **Going down through a top gate**, the Knight falls straight down from the gate centre. Leave a gap there, or he lands
+  on whatever is under it.
+- Check both directions in the game: entering from the top and from the bottom behave differently.
 

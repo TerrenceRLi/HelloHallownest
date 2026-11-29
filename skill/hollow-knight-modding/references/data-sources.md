@@ -14,6 +14,13 @@ Installed dev mods: DebugMod (hitboxes F-keys, noclip, zoom, invincibility, save
 Game Object Dump (sprite extraction). BetterScreenShot is disabled - its keyboard hook crashed the game
 on exit.
 
+What catalog mods can and can't do (checked, so you don't re-check):
+- **Architect** (level editor) and DecorationMaster edit *existing* rooms only. Architect's tile tool "is limited to
+  the normal size of the room". Neither adds rooms.
+- Whole new areas in published mods (Pale Court) come from Unity asset bundles built with Unity 2020.2.2. Without
+  that, borrow a host scene (`references/recipes.md`, "A brand-new room").
+- SFCore and Satchel are general libraries; nothing in their catalog entries adds scenes.
+
 ## Object paths and room data
 
 | Need | Source |

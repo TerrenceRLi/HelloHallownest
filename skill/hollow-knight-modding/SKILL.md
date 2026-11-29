@@ -65,6 +65,8 @@ reference implementation - read its code when a recipe below needs details). Gam
   the pieces you need. An inactive collider reports empty `bounds`, so compute size from its Box/Polygon shape.
 - **The game camera damps from its current position each frame.** Adding an eased offset on top
   accumulates. To make a camera limit glide, ease the limit's edges (see `references/recipes.md`).
+- **New rooms aren't possible as real scenes without Unity.** Borrow an existing room as a host, empty it and
+  build inside it (`references/recipes.md`). Existing level editors (Architect) only edit existing rooms.
 - **Hit areas can depend on where the Knight is.** King's Pass's breakable floor only takes hits while
   the Knight is in its `Hero Range` box under it, so it breaks from below only. Check the FSM before promising "breakable from above".
 
