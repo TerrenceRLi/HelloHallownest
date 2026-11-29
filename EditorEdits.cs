@@ -296,6 +296,12 @@ namespace HelloHallownest
                             var go = SceneQuery.Find(scene, e.path);
                             var tp = go != null ? go.GetComponent<TransitionPoint>() : null;
                             if (tp == null) { problems.Add($"retarget: '{e.path}' is not a transition"); break; }
+                            // Unity starts fading and locks input before it tries to load the destination.
+                            if (!CustomRooms.CanLoadDestination(e.target))
+                            {
+                                problems.Add($"retarget: '{roomName}/{e.path}' cannot load room '{e.target}', keeping '{tp.targetScene}[{tp.entryPoint}]'");
+                                break;
+                            }
                             if (!Retargeted.Any(r => r.tp == tp)) Retargeted.Add((tp, tp.targetScene, tp.entryPoint));
                             tp.targetScene = e.target;
                             tp.entryPoint = e.entry;

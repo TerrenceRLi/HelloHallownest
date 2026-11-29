@@ -147,7 +147,7 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
 | `camera` | `group` (optional), `follow`, `lockX`/`lockY` (null = limit that axis) | While the Knight is in the rectangle (or the group's shade is open), the view stays inside it on the locked axes. `follow` centres on the Knight first. The limit's edges are eased (close in on entering, recede ~7 units/s on leaving), because the game's camera starts each frame from where we left it, so an eased offset would accumulate |
 | `darkness` | `level` (−1..2) | While the Knight is inside, lantern darkness = level (via the Vignette FSM); leaving restores the room's. A shade with its own level wins |
 | `solid` | — | Rock: a Terrain BoxCollider2D plus Dirtmouth's `black_solid 413` sprite stretched over it, at z 0 (further back it vanishes behind the Knight's light glow) |
-| `retarget` | `path` (an existing transition), `target`, `entry` | That transition leads elsewhere; restored when edits are re-applied |
+| `retarget` | `path` (an existing transition), `target`, `entry` | Changes the destination. If the game cannot load the target room, the mod logs the edit and keeps the gate's previous destination. |
 | `breakable` | `kind` wall/floor, `facing` left/right, `sides` single/double, `group` | Wall = Cliffs_01 breakable wall stretched to the rectangle; `double` mirrors the art onto the back; `group` = art only while that shade is open. Floor = King's Pass's Break Floor 1 (breaks from below only) |
 
 **Built-in groups** `hidden cave` and `secret tunnel` (King's Pass only):
@@ -167,14 +167,11 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
   - a 6-wide shaft with ledges at y 1 on both sides (the Knight hops out ~2 units coming up) and zig-zag ledges every 4 units.
 - To the game it's still the host (music, map, and a shade from dying there appears in the host).
 
-**State of the user's own file** (re-checked read-only after `d7874f7`: last saved 05:36, sha256 `06db39fb5bf6…`;
-the user edited it themselves after 04:02): Town 405 edits and King's Pass 72 edits. It has **no** custom rooms,
-reroutes, rock, shade, camera, breakable or darkness items yet. So the built-in behaviour runs everywhere:
-- Dirtmouth tunnel: the camera is limited sideways only and eases in and out.
-- King's Pass: the cave and secret tunnel run as before.
-
-To make them editable, the user picks **Room ▾ → Built-ins → editable** in that room and saves. Converted and built-in
-give identical results (checked in game). Don't do this conversion for them: it writes their file.
+**State of the user's own file** (re-checked read-only during the `bot1` investigation): Town has 411 edits
+including shade and camera items. King's Pass has 79 edits including the converted breakables, shades,
+and cameras. The real room `Crossroads_1a_custum` has 251 edits. `Crossroads_01` has two retargets.
+Town's saved `bot1` points at `Crossroads_1`, so the runtime falls back to `Crossroads_01[top1]`.
+In the editor, double-click `bot1` and select the exact room name and its `top1` gate to update the saved route.
 
 **Save file:** it changed between our sessions (the user playing); its current hash is `30b1a6f9a9e8`. Compare hashes before and after your own session, not against older notes.
 
@@ -365,3 +362,9 @@ Use this format:
 - Verified: snapshot of Dirtmouth with neighbours shows the room's walls, shaft and ledges. In game, with a copy of the user's file, the room loads by its own name with "scene settings of Crossroads_03". User edits/save unchanged.
 - Answered (no code): the host room itself is never changed; host-room side effects; a real room no longer uses the host except as a fallback and for its scene settings.
 
+### 2026-11-29 — Codex (GPT-6)
+
+- Investigated the black screen when entering Dirtmouth's well at `bot1`. Its saved retarget was `Crossroads_1[top1]`. The vanilla name is `Crossroads_01`. Unity began fading, then threw from `SceneLoad.BeginRoutine` when it failed to load the room. The scene remained Town and subsequent attempts were refused because the first transition was still in progress.
+- `EditorEdits.cs` now skips a retarget if `CustomRooms.CanLoadDestination` cannot resolve its room. The gate keeps its prior destination and the rejected edit is reported in `ModLog.txt`. Built-in scenes, loaded room bundles, and custom rooms with valid hosts are accepted.
+- Reproduced by entering the real `bot1` trigger at (185, −1.5) with the invalid retarget in `editor/snap/bot1-check/`. Before the fix, Town stayed active with input locked. After the fix the same trigger reached `Crossroads_01` and rendered normally. Also verified valid retargets to `Crossroads_1a_custum` as a bundle and to a fixture using `Crossroads_03` as a host.
+- Repeated the fix check with a copy of the user's whole layout in `editor/snap/bot1-full-layout-check/` on the installed 1.5.78.11833 / API v77 build. The DLL is installed, the game was closed, and each session restored the settings and verified the user edits and save hashes. The saved editor route still contains the typo and can be corrected through the `bot1` transition dialog.

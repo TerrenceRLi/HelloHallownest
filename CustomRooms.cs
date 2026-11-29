@@ -100,6 +100,15 @@ namespace HelloHallownest
 
         public static bool IsCustom(string name) { Load(); return name != null && defs.ContainsKey(name); }
 
+        internal static bool CanLoadDestination(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return false;
+            if (bundleScenes.Contains(name) || Application.CanStreamedLevelBeLoaded(name)) return true;
+            Load();
+            return defs.TryGetValue(name, out var room) && !string.IsNullOrEmpty(room?.host) &&
+                   Application.CanStreamedLevelBeLoaded(room.host);
+        }
+
         // On.GameManager.BeginSceneTransition: a transition to a custom room loads its host.
         public static void Redirect(GameManager.SceneLoadInfo info)
         {
