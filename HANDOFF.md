@@ -194,10 +194,10 @@ Pitfalls that cost time before (more in the skill's references):
   that abut it, not overlap it.
 - **`SceneManager`:** the game has its own class by that name. Write `UnityEngine.SceneManagement.SceneManager` in full.
 
-## 4. Where things stand (2026-11-29, see `git log` for the latest commit)
+## 4. Where things stand (2026-11-30 00:20, see `git log` for the latest commit)
 
 The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor is published in
-`editor/dist` (19:35, matches commit `94460e1`). The game was closed at handoff; the user had the editor open (21:48).
+`editor/dist` (2026-11-30 00:17, matches commit `9ee01d7`). The game and the editor were closed at handoff.
 
 **Editor items** (ops in `editor-edits.json`, rectangle in `x0..y1`):
 
@@ -249,20 +249,25 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
 - Retargets to a room the game can't load are skipped (Codex's `CanLoadDestination`), so a typo keeps the old destination
   instead of freezing the transition.
 
-**State of the user's own file** (checked 2026-11-29 ~19:40; file hash `40d137386542` after the bot1 fix below; `map-pins.json`, which lives in `HelloHallownest_export\`, not the repo, is `cd1f2dc12e87` since
-19:36, changed in the editor (Town and King's Pass pins moved slightly); it was `35a92b39126f`):
-- The new room is now **`Crossroads_1a_custom`**, renamed from `Crossroads_1a_custum` at the user's request. A backup
-  of the file and the map pins from before the rename is in `editor/snap/rename-backup/`.
-- It has host Crossroads_03, 40 × 80, and was **rebuilt by the user at 19:21:53** (`builtAt` set, picture names
-  carry copy ids): 159 copies packed, 22 rock (built live now), 2 gates, 696 edits. Later edits to packed copies
-  show in game without a rebuild.
-- Town has 411 edits (73 copies, 4 shade, 1 camera, 1 retarget); King's Pass has 79 (converted cave/tunnel items).
-- Crossroads_01: `top1` → Town:bot1, and `top2` → `Crossroads_1a_custom`:bot1.
-- Town `bot1` → `Crossroads_01`:top1 (the old typo `Crossroads_1` was fixed at the user's request on 2026-11-29;
-  file hash now `40d137386542`, backup in `editor/snap/bot1-typo-backup/`).
+**State of the user's own file** (checked 2026-11-30 00:20; `editor-edits.json` `b219ba607d42`; `map-pins.json`, which
+lives in `HelloHallownest_export\`, not the repo, `a557dc37009c` - the user moves rooms on the world map, so it changes):
+- Two new rooms, both built as real rooms (`bundle` true):
+  - **`Crossroads_1a_custom`**: host Crossroads_03, 40 × 80, 696 edits (159 copies, 22 rock, 2 gates). Between
+    Dirtmouth's well and Crossroads_01: its `top1` → Town:bot1, `bot1` → Crossroads_01:top1; Crossroads_01 `top2` →
+    it. (Renamed from `Crossroads_1a_custum`; backup of that time in `editor/snap/rename-backup/`.)
+  - **`Crossroads_39a_custom`**: host Crossroads_49, 82 × 35, 1200 edits (371 copies, 2 rock, 2 gates). Between
+    Crossroads_02 and Crossroads_39: its `left1` ↔ Crossroads_02:right1, `right1` ↔ Crossroads_39:left1 (both rerouted).
+  - Room files in `Mods/HelloHallownest/Rooms/`: `crossroads_1a_custom.room` 221 KB and `crossroads_39a_custom.room`
+    301 KB, rebuilt 2026-11-30 00:14-00:16 from a copy of the user's file (original sprites, DXT5, LZ4; same packed
+    ids as the file lists). The user's file still has the `builtAt` of their own builds (19:21:53 and 23:45:45):
+    copies edited after those times are built live and their packed picture hidden, as designed. The next Build by
+    the user sets new times. `hh_arttest.room` (7 MB, old format) is a test room; its export folder is gone.
+- Town has 411 edits (73 copies, 4 shade, 1 camera, the left2 gate, bot1 → Crossroads_01:top1 - the old typo was
+  fixed at the user's request; backup in `editor/snap/bot1-typo-backup/`); King's Pass has 79 (converted cave/tunnel items).
+- The user has no `object-library.json` / `reskin.json` yet (no categories changed, no pictures replaced).
 
-**Save file:** it changes between our sessions (the user playing); the current hash is `e022d182241e`. Compare
-hashes before and after your own session, not against older notes. (It was `95fa797282ff` on 2026-11-29 evening.)
+**Save file:** it changes between our sessions (the user playing); the current hash is `8731295baa19`. Compare
+hashes before and after your own session, not against older notes.
 
 **Open items** (only work on these if the user asks for them)
 - The plank in Dirtmouth only breaks from below (vanilla Hero Range check). The user said not to change that.
@@ -619,13 +624,12 @@ Use this format:
   bundles are built with ChunkBasedCompression. `BundleDowngrade` keeps the LZ4 blocks as they are (checks each
   decodes) and only rewrites header + blocks info as format 6.
 - Rebuilt the user's room from a copy of their edits (`editor/snap/shrink/user`, same baked set of 335, the user's
-  file untouched): **300 MB -> 4.7 MB**, installed. The old file is kept in
-  `editor/snap/shrink/crossroads_39a_custom.before.room` (300 MB; delete when no longer needed).
+  file untouched): **300 MB -> 4.7 MB**, installed. (The old file was kept as a backup; deleted at the user's request.)
 - Verified in game (fixture): entering from Crossroads_02 right1 -> Knight (3.16, 4.41); screenshots at the left,
   middle (40, 6.4) and right (66.9, 6.4) look the same with the old and the new file (only drifting particles
   differ); no texture/bundle warnings in Player.log. Edits `b219ba607d42` and save `8731295baa19` unchanged.
 - Then rebuilt `Crossroads_1a_custom` the same way (asked): 21 MB -> 0.5 MB, same 159 baked ids, bottom of the
-  shaft looks the same with old/new file in game. Backup `editor/snap/shrink/crossroads_1a_custom.before.room`.
+  shaft looks the same with old/new file in game. (Backup deleted at the user's request.)
 - Why they were big (measured): packing stores each copy's *export capture* (the picture already rotated/scaled, up to
   2048 px), one per distinct transform: 39a = 335 copies of only 38 different sprites but 232 captures. Packing the
   38 raw sprites (`HelloHallownest_export/sprites`, 11.7 MB raw) and placing them with each copy's transform would be
@@ -643,3 +647,9 @@ Use this format:
   placement, colours; only particles differ). Edits `b219ba607d42`, save `8731295baa19` unchanged.
 - Note: old exports (Crossroads, King's Pass, Town) have no flip info; 2 of 55,729 sprites in the newer exports
   use flipX, so it's ignored there. A sprite never dumped (`sprites` not run in its room) falls back to snapshots.
+
+### 2026-11-30: Claude (Opus 5.5), cleanup and handoff
+- Asked: delete the backups in `editor/snap/shrink`, then update the handoff.
+- Did: deleted the five old `.room` backups and `art-edits.backup.json` (318 MB); kept `user/` (the copy of the
+  user's edits used for the rebuilds) and two build logs. Installed room files untouched. Section 4 rewritten with
+  the current state (hashes, both new rooms, room files, editor published at 00:17).
