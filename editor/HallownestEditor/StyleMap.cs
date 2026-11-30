@@ -711,6 +711,40 @@ namespace HallownestEditor
             return null;
         }
 
+        // Shows the row holding this picture: in the room's style when it's one of that style's objects, else in the
+        // first style that has it (left column), filters cleared, row selected and scrolled to, where-used shown.
+        public bool GoTo(string key, string room)
+        {
+            if (string.IsNullOrEmpty(key)) { status.Text = "That object has no picture of its own, so it isn't in the style mapping."; return false; }
+            string roomStyle = room != null ? Library.StyleOf(room) : null;
+            var names = StyleMap.StyleNames.ToList();
+            var order = new[] { roomStyle, LeftStyle }.Concat(names).Where(n => n != null && names.Contains(n)).Distinct();
+            string style = order.FirstOrDefault(st => StyleMap.Data.rows.Any(r => r.cells.TryGetValue(st, out var c) && c.key == key));
+            if (style == null)
+            {
+                // only joined as a part, or not mapped at all
+                var host = StyleMap.Data.rows.SelectMany(r => r.cells).FirstOrDefault(kv => kv.Value.parts?.Any(pt => pt.key == key) == true);
+                status.Text = host.Value != null
+                    ? $"\"{StyleMap.Label(key)}\" isn't an object of any style; it's only joined into a {host.Key} cell"
+                    : $"\"{StyleMap.Label(key)}\" isn't in the style mapping (\"＋ Add object\" adds it to the left style)";
+                if (host.Value == null) return false;
+                style = host.Key;
+            }
+            if (style != LeftStyle) { leftBox.SelectedItem = style; }   // StylesChanged refills the rows
+            search.Text = ""; catFilter.SelectedIndex = 0; mappedFilter.SelectedIndex = 0;
+            Filter();
+            var vm = rows.FirstOrDefault(r => r.Left?.key == key) ?? rows.FirstOrDefault(r => r.Left?.parts?.Any(pt => pt.key == key) == true);
+            if (vm == null) return false;
+            preferRoom = room;
+            if (list.SelectedItem == vm) ShowWhere(vm.Left.key, vm.Row.name);
+            list.SelectedItem = vm;
+            preferRoom = null;
+            list.UpdateLayout();
+            list.ScrollIntoView(vm);
+            Dispatcher.BeginInvoke(new Action(() => { list.ScrollIntoView(vm); (list.ItemContainerGenerator.ContainerFromItem(vm) as ListBoxItem)?.Focus(); }), System.Windows.Threading.DispatcherPriority.Loaded);
+            return true;
+        }
+
         void AddObject()
         {
             var key = Pick(LeftStyle, null, null);
@@ -770,6 +804,7 @@ namespace HallownestEditor
         }
 
         // ---------- where used ----------
+        string preferRoom;   // GoTo: the room double-clicked in, shown first in where-used
         void ShowWhere(string key, string rowName)
         {
             whereKey = key;
@@ -787,7 +822,7 @@ namespace HallownestEditor
                 {
                     var item = new TreeViewItem { Header = $"{g.Key}  ({g.Count()})", Tag = g.Key, FontWeight = FontWeights.Normal };
                     folder.Items.Add(item);
-                    first ??= item;
+                    if (first == null || g.Key == preferRoom && (string)first.Tag != preferRoom) first = item;
                 }
                 whereRooms.Items.Add(folder);
             }

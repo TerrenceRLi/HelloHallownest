@@ -69,6 +69,7 @@ namespace HallownestEditor
         public Tool Mode = Tool.Select;
         public event Action<Tool, Rect> RectDrawn;          // a carve / transition rectangle (world)
         public event Action<string> NeighborOpened;         // double-click on a neighbouring room
+        public event Action<Node> ObjectOpened;             // double-click on an object with a picture (Library: its style mapping row)
         public event Action<string, Vector> RoomMoved;      // a neighbouring room dragged on the map
         private Neighbor draggingRoom;
         private Point roomDragStart;
@@ -925,6 +926,12 @@ namespace HallownestEditor
                 bool inRoom = size != null && w.X >= 0 && w.Y >= 0 && w.X <= size[0] && w.Y <= size[1];
                 var nb = NeighborRooms.FirstOrDefault(r => r.Bounds.Contains(w));
                 if (nb != null && !inRoom) { NeighborOpened?.Invoke(nb.Scene); return; }
+                if (inRoom && !Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && PickAt(pos, out _) is Node obj && ObjectOpened != null)
+                {
+                    if (!Selection.Contains(obj)) SetSelection(new[] { obj }, obj);
+                    ObjectOpened(obj);
+                    return;
+                }
             }
             if (e.ChangedButton != MouseButton.Left || Doc == null) return;
 

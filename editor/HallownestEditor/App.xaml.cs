@@ -227,6 +227,7 @@ namespace HallownestEditor
                         // map tab test hooks (env): HH_MAP_STYLES=LEFT|RIGHT, HH_MAP_WHERE=row index
                         if (Environment.GetEnvironmentVariable("HH_MAP_STYLES") is string ms && ms.Contains('|')) w.Map?.TestStyles(ms.Split('|')[0], ms.Split('|')[1]);
                         if (int.TryParse(Environment.GetEnvironmentVariable("HH_MAP_WHERE"), out var wi)) w.Map?.TestWhere(wi);
+                        if (Environment.GetEnvironmentVariable("HH_MAP_GOTO") is string mg && mg.Contains('|')) w.ShowObject(mg.Split('|')[0], mg.Split('|')[1]);   // KEY|ROOM: as a double-click in the room view
                         if (double.TryParse(Environment.GetEnvironmentVariable("HH_WHERE_ZOOM"), NumberStyles.Float, CultureInfo.InvariantCulture, out var wz)) w.Map?.TestZoom(wz, Environment.GetEnvironmentVariable("HH_WHERE_HIDE") == "1");
                         string pick = a.Length >= 4 ? a[3] : a.Length >= 3 && !named ? a[2] : null;
                         if (pick != null) w.SelectName(pick);

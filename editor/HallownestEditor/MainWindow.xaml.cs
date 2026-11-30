@@ -27,6 +27,7 @@ namespace HallownestEditor
             Map.RectDrawn += OnRectDrawn;
             Map.FeatureOpened += EditFeature;
             Map.GateOpened += EditGateTarget;
+            Map.ObjectOpened += OpenInLibrary;
             Map.FeatureChanged += (f, r) =>
             {
                 if (doc == null || !doc.Ops.Contains(f)) return;
@@ -1368,13 +1369,29 @@ namespace HallownestEditor
         }
 
         private LibraryWindow library;
-        private void Library_Click(object sender, RoutedEventArgs e)
+        private void Library_Click(object sender, RoutedEventArgs e) => ShowLibrary();
+        private LibraryWindow ShowLibrary()
         {
-            if (library != null && library.IsLoaded) { library.Activate(); return; }
+            if (library != null && library.IsLoaded) { library.Activate(); return library; }
             library = new LibraryWindow(this, doc?.Scene?.scene);
             library.Changed = () => { Reskin.Load(); Map.InvalidateVisual(); };
             library.Show();
+            return library;
         }
+
+        // double-click on an object: the Library's style mapping, at that object's row
+        private void OpenInLibrary(Node n)
+        {
+            string key = n.renderer?.sprite;
+            if (string.IsNullOrEmpty(key))   // a group (special object): its first picture
+                key = Descendants(n).Select(c => c.renderer?.sprite).FirstOrDefault(k => !string.IsNullOrEmpty(k));
+            if (string.IsNullOrEmpty(key)) { StatusText.Text = $"{n.name} has no picture, so it isn't in the style mapping"; return; }
+            var w = ShowLibrary();
+            if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
+            w.ShowObject(key, doc?.Scene?.scene);
+            StatusText.Text = $"Library: {key}";
+        }
+        static IEnumerable<Node> Descendants(Node n) { foreach (var c in n.Children) { yield return c; foreach (var d in Descendants(c)) yield return d; } }
 
         private void World_Click(object sender, RoutedEventArgs e)
         {

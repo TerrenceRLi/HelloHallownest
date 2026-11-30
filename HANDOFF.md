@@ -918,3 +918,19 @@ Use this format:
   - Editor `--selftest Tutorial_01` on fixture: all tests **OK**.
   - `editor-edits.json` (`aa778e20666c`), save `user1.dat` (`1cc1b1e08b84`), and `GlobalSettings.json` `LayoutPath`
     (repo `layout.json`) all unchanged; editor and game closed.
+
+### 2026-11-30: Claude (Opus 5.5), double-click an object -> its style mapping row
+- Asked: check the handoff (Antigravity's v2 mapping entry above, read), and make double-clicking an object open the
+  Library and jump to that object's row.
+- Did: `MapView.ObjectOpened` (double-click on a picked object inside the room; gates, features, hitbox-edge points
+  and neighbour rooms keep their own double-click); `MainWindow.OpenInLibrary` opens/raises the Library with the
+  object's sprite (a group: its first child picture); `LibraryWindow.ShowObject` -> `StyleMapView.GoTo(key, room)`:
+  left style = the room's style if that style has the picture, else the current left style, else the first style
+  that has it (or the style of a cell it is joined into as a part); filters cleared, row selected and scrolled to,
+  Where used opens on the double-clicked room. Not in the mapping: says so in the status line. Test hook:
+  `HH_MAP_GOTO=KEY|ROOM` with `--libshot OUT map`.
+- Verified (fixture `editor/snap/goto-test/`, copies of the user's files): from Fog Canyon left, `cd_archway_02` in
+  Crossroads_21 switched to Crossroads, selected "Building E", Where used on Crossroads_21 (2 marks); selftest 52 OK;
+  editor published to `editor/dist` (user's editor closed) and the same check run on the published exe.
+  `style-map.json` `25487b269bb6` and `editor-edits.json` `aa778e20666c` unchanged. The mouse double-click itself
+  is not scripted (only the jump behind it).

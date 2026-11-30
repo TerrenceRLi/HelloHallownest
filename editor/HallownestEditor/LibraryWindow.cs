@@ -141,6 +141,14 @@ namespace HallownestEditor
         }
 
         public void ShowTab(int i) { tabs.SelectedIndex = i; }
+        // Style mapping tab, scrolled to the row of this picture (double-click on an object in the room view)
+        public void ShowObject(string key, string room)
+        {
+            if (map == null) return;
+            tabs.SelectedItem = mapTab;
+            if (IsLoaded) map.GoTo(key, room);
+            else Loaded += (_, _) => map.GoTo(key, room);   // after the Loaded handler above has filled the mapping
+        }
         TabItem mapTab, picTab, specTab;
         StyleMapView map;
         public StyleMapView Map => map;
