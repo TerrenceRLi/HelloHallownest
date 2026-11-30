@@ -215,12 +215,78 @@ namespace HallownestEditor
             Check("world redo move", (MapLayout.Positions["Crossroads_01"] - p1).Length < 0.01);
             WorldEdits.Undo();
 
+            // a room drawn on the map: made at that place with a U of rock, and undo takes it (and its export) away
+            {
+                string nm = "HH_WorldTest" + DateTime.Now.Ticks % 100000;
+                string dir = Path.Combine(Paths.ExportRoot, nm);
+                string beforeRoom = F();
+                WorldEdits.CreateRoom(nm, new CustomRoomDef { host = "Crossroads_07", width = 40, height = 20 }, Document.DrawnRoomOps(nm, 40, 20), new Point(500, 300));
+                var made = Document.ReadEdits();
+                var rock = made.rooms.GetValueOrDefault(nm)?.edits?.FirstOrDefault(o => o.op == "solid");
+                bool placed = MapLayout.Positions.TryGetValue(nm, out var at) && (at - new Point(500, 300)).Length < 0.01;
+                Check($"world new room: defined={made.customRooms.ContainsKey(nm)}, export={Directory.Exists(dir)}, at ({at.X},{at.Y}), rock U with {rock?.points?.Length} points",
+                      made.customRooms.ContainsKey(nm) && Directory.Exists(dir) && placed && rock?.points?.Length == 8);
+                WorldEdits.Undo();
+                Check($"world undo new room: gone from the file={!Document.ReadEdits().customRooms.ContainsKey(nm)}, export removed={!Directory.Exists(dir)}, edits as before={F() == beforeRoom}",
+                      !Document.ReadEdits().customRooms.ContainsKey(nm) && !Directory.Exists(dir) && F() == beforeRoom && !MapLayout.Positions.ContainsKey(nm));
+                WorldEdits.Redo();
+                Check("world redo new room: back with its export", Document.ReadEdits().customRooms.ContainsKey(nm) && Directory.Exists(dir));
+                WorldEdits.Undo();
+                if (Directory.Exists(dir) && !Document.ReadEdits().customRooms.ContainsKey(nm)) Directory.Delete(dir, true);
+            }
+
             WorldEdits.Connect("Tutorial_01", a, "Crossroads_01", b, bothWays: false);
             File.WriteAllText(Paths.EditsFile, F() + " ");   // changed elsewhere (e.g. a room saved)
             string msg = WorldEdits.Undo();
             Check($"world undo after an outside change refused: \"{msg}\"", msg.StartsWith("Can't undo") && F().EndsWith(" "));
             File.WriteAllText(Paths.EditsFile, original);
             MapLayout.ResetCache();
+            return log.ToString();
+        }
+
+        // Rock drawn on the tile grid joins the rock it touches into one shape (one undo step); a ring doesn't (it
+        // would need a hole); the shape's outline is what selects it; moving one of its points.
+        private static string RockSelfTest(Document doc)
+        {
+            var log = new System.Text.StringBuilder();
+            void Check(string d, bool ok) => log.AppendLine(d + (ok ? "   OK" : "   WRONG"));
+            int before = doc.Ops.Count;
+            var a = new EditOp { op = "solid", id = doc.NewFeatureId("r"), x0 = 100, y0 = 50, x1 = 104, y1 = 52 };
+            doc.AddOp(a);
+            var (joined, outline) = RockShapes.MergeDrawn(doc.Features.Where(f => f.op == "solid"), new Rect(104, 50, 2, 6));
+            Check($"rock merge: joins {joined.Count} rock, outline {outline?.Length} points (an L has 6)", joined.Count == 1 && joined[0] == a && outline?.Length == 6);
+            var merged = new EditOp { op = "solid", id = a.id };
+            RockShapes.SetOutline(merged, outline);
+            doc.ReplaceOps(joined, merged);
+            bool one = doc.Features.Count(f => f.op == "solid" && f.id == a.id) == 1 && doc.Features.Contains(merged) && !doc.Features.Contains(a);
+            var r = Document.OpRect(merged);
+            Check($"rock merged: one item {Document.Summary(merged)}, box ({r.Left},{r.Top})..({r.Right},{r.Bottom})", one && r.Left == 100 && r.Right == 106 && r.Top == 50 && r.Bottom == 56);
+            var (far, farOutline) = RockShapes.MergeDrawn(doc.Features.Where(f => f.op == "solid"), new Rect(120, 50, 2, 2));
+            Check("rock apart: drawn away from it joins nothing", far.Count == 0 && farOutline == null);
+            var ring = new HashSet<(int x, int y)>();
+            for (int x = 0; x < 5; x++) for (int y = 0; y < 5; y++) if (x == 0 || y == 0 || x == 4 || y == 4) ring.Add((x, y));
+            Check("rock ring: not one shape (would need a hole)", RockShapes.TraceTiles(ring) == null);
+
+            var m = new MapView { Doc = doc, Width = 800, Height = 600 };
+            m.RenderTo(800, 600); m.Refresh(); m.LookAt(new Point(103, 53), 40); m.RenderTo(800, 600);
+            var edgeMid = m.TestToScreen(new Point(106, 53));   // middle of the L's long right side
+            var inside = m.TestToScreen(new Point(101, 51));
+            Check($"rock pick: its outline selects it, the inside doesn't", m.TestFeatureAt(edgeMid) == merged && m.TestFeatureAt(inside) != merged);
+
+            EditOp shaped = null;
+            m.RockShapeChanged += (f, pts) => { shaped = new EditOp { op = "solid", id = f.id }; RockShapes.SetOutline(shaped, pts); doc.ReplaceOp(f, shaped); };
+            var p0 = RockShapes.Outline(merged)[0];
+            m.TestAnchorDrag(merged, 0, new Point(p0.X - 1.5, p0.Y - 0.5));
+            var q = shaped == null ? new Point(double.NaN, 0) : RockShapes.Outline(shaped)[0];
+            Check($"rock point moved: ({p0.X},{p0.Y}) -> ({q.X},{q.Y})", shaped != null && Math.Abs(q.X - (p0.X - 1.5)) < 1e-3 && Math.Abs(q.Y - (p0.Y - 0.5)) < 1e-3);
+            doc.Undo();
+            Check("rock undo point move", doc.Features.Contains(merged) && !doc.Features.Contains(shaped));
+            doc.Undo();
+            Check("rock undo merge: the first block is back", doc.Features.Contains(a) && !doc.Features.Contains(merged));
+            doc.Redo();
+            Check("rock redo merge", doc.Features.Contains(merged) && !doc.Features.Contains(a));
+            doc.Undo(); doc.Undo();
+            Check("rock cleanup", doc.Ops.Count == before);
             return log.ToString();
         }
 
@@ -425,6 +491,7 @@ namespace HallownestEditor
             log.Append(RotationSelfTest(doc));
             log.Append(ItemDragSelfTest(doc));
             log.Append(ScaleSelfTest(doc));
+            log.Append(RockSelfTest(doc));
             if (Paths.EditsOverride != null) log.Append(WorldSelfTest()); else log.AppendLine("world map: skipped (needs --edits: it writes the edits file)");
             {
                 bool known = RoomNames.All.Count > 400 && RoomNames.Resolve("crossroads_01") == "Crossroads_01" && RoomNames.Resolve("Crossroads_1") == null && RoomNames.Resolve("Town") == "Town";

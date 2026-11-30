@@ -115,7 +115,7 @@
                         <TextBlock Text="TERRAIN" Style="{StaticResource Head}" FontSize="10"/>
                         <ToggleButton x:Name="CarveTool" Content="Carve        C" Click="Tool_Click" ToolTip="Drag a rectangle: cuts the hitboxes and rock tiles there (snaps to whole tiles)"/>
                         <ToggleButton x:Name="GateTool" Content="Transition  T" Click="Tool_Click" ToolTip="Drag a rectangle where the Knight should leave the room"/>
-                        <ToggleButton x:Name="RockTool" Content="Rock          R" Click="Tool_Click" ToolTip="Drag a rectangle of solid black rock (a terrain hitbox drawn like the game's rock) - the walls and floors of a new room"/>
+                        <ToggleButton x:Name="RockTool" Content="Rock          R" Click="Tool_Click" ToolTip="Drag over whole tiles (like Carve) to paint solid black rock; rock it touches joins into one shape (Alt: separate). Select a rock's outline to edit its yellow points: drag (Shift: whole tiles), double-click an edge to add, right-click to remove"/>
                         <ToggleButton x:Name="BreakableTool" Content="Breakable" Click="Tool_Click" ToolTip="Drag a rectangle for a breakable wall or floor (the game's own, sized to it)"/>
                         <TextBlock Text="AREAS" Style="{StaticResource Head}" FontSize="10"/>
                         <ToggleButton x:Name="ShadeTool" Content="Shade" Click="Tool_Click" ToolTip="Drag a rectangle to cover with a soft shade until the Knight goes inside (same name = one shade)"/>
@@ -158,6 +158,10 @@
 
             <!-- world map mode: covers the room editor -->
             <local:WorldView x:Name="World" Grid.ColumnSpan="5" Grid.RowSpan="3" Visibility="Collapsed"/>
+            <StackPanel x:Name="WorldTools" Grid.ColumnSpan="5" Grid.RowSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Visibility="Collapsed">
+                <ToggleButton x:Name="DrawRoomTool" Content="＋ Draw new room   N" Padding="10,4" Click="DrawRoomTool_Click" ToolTip="Drag a rectangle on the map: a new room of that size, placed there (then pick its name and host room)"/>
+                <Button Content="Fit   F" Padding="10,4" Click="WorldFit_Click"/>
+            </StackPanel>
         </Grid>
     </DockPanel>
 </Window>

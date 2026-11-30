@@ -31,10 +31,26 @@ namespace HallownestEditor
             {
                 if (doc == null || !doc.Ops.Contains(f)) return;
                 var moved = CopyOp(f);
-                moved.x0 = MapView.R(r.Left); moved.y0 = MapView.R(r.Top); moved.x1 = MapView.R(r.Right); moved.y1 = MapView.R(r.Bottom);
+                if (f.op == "solid" && f.points != null)
+                {
+                    // a rock shape: its points move/stretch with its box
+                    var from = Document.OpRect(f);
+                    double sx = from.Width > 1e-9 ? r.Width / from.Width : 1, sy = from.Height > 1e-9 ? r.Height / from.Height : 1;
+                    RockShapes.SetOutline(moved, RockShapes.Outline(f).Select(p => new Point(r.Left + (p.X - from.Left) * sx, r.Top + (p.Y - from.Top) * sy)).ToList());
+                }
+                else { moved.x0 = MapView.R(r.Left); moved.y0 = MapView.R(r.Top); moved.x1 = MapView.R(r.Right); moved.y1 = MapView.R(r.Bottom); }
                 doc.ReplaceOp(f, moved);
                 Map.SelectedFeature = moved;
                 StatusText.Text = Document.Summary(moved) + "  (not saved yet · Ctrl+Z to undo)";
+            };
+            Map.RockShapeChanged += (f, pts) =>
+            {
+                if (doc == null || !doc.Ops.Contains(f)) return;
+                var shaped = CopyOp(f);
+                RockShapes.SetOutline(shaped, pts);
+                doc.ReplaceOp(f, shaped);
+                Map.SelectedFeature = shaped;
+                StatusText.Text = Document.Summary(shaped) + "  (not saved yet · Ctrl+Z to undo)";
             };
             Map.FeatureSelected += f => StatusText.Text = $"{MapView.FeatureLabel(f)} selected · drag the white handles to resize, the outline to move (Shift: half units) · arrows nudge · Del removes · double-click for settings";
             Map.NeighborOpened += s => { if (ConfirmLeave()) SceneBox.SelectedItem = s; };
@@ -53,6 +69,7 @@ namespace HallownestEditor
             World.Hint += h => StatusText.Text = h;
             World.Changed += label => { StatusText.Text = label + "  (saved)"; World.Refresh(); };
             World.RoomOpened += s => LeaveWorld(s);
+            World.RoomDrawn += NewRoomDrawn;
             World.GateEdit += (scene, g) =>
             {
                 if (AskDestination(this, $"{scene}: transition {g.name}", $"{g.name} in {scene} now leads to {g.target} : {g.entry}", scene, g.target, g.entry) is (string t, string en))
@@ -655,8 +672,9 @@ namespace HallownestEditor
             {
                 if (ctl && (e.Key == Key.Y || (shf && e.Key == Key.Z))) Redo_Click(null, null);
                 else if (ctl && e.Key == Key.Z) Undo_Click(null, null);
-                else if (e.Key == Key.Escape) World.CancelDrag();
+                else if (e.Key == Key.Escape) { World.CancelDrag(); if (DrawRoomTool.IsChecked == true) { DrawRoomTool.IsChecked = false; DrawRoomTool_Click(null, null); } }
                 else if (e.Key == Key.F) World.Fit();
+                else if (e.Key == Key.N) { DrawRoomTool.IsChecked = DrawRoomTool.IsChecked != true; DrawRoomTool_Click(null, null); }
                 else if (e.Key == Key.W) LeaveWorld(null);
                 else return;
                 e.Handled = true;
@@ -741,11 +759,29 @@ namespace HallownestEditor
                 MapView.Tool.Gate => "Transition: drag a rectangle where the Knight should leave the room. Esc to stop.",
                 MapView.Tool.Shade => "Shade: drag a rectangle to hide until the Knight is inside. Same name = one shade. Esc to stop.",
                 MapView.Tool.Camera => "Camera limit: drag the area the view must stay inside while the Knight is in it. Esc to stop.",
-                MapView.Tool.Rock => "Rock: drag a rectangle of solid rock (snaps to half units). Click its edge later to resize or move it. Esc to stop.",
+                MapView.Tool.Rock => "Rock: drag over whole tiles like Carve - touching rock joins into one shape (Alt: separate). Select a rock's outline to drag its yellow points (double-click an edge: add, right-click: remove). Esc to stop.",
                 MapView.Tool.Darkness => "Darkness: drag the area where the lantern darkness changes (level -1 to 2). Esc to stop.",
                 MapView.Tool.Breakable => "Breakable: drag the rectangle the wall's or floor's hitbox should fill. Esc to stop.",
                 _ => "",
             };
+        }
+
+        // Rock tool: whole tiles. Drawn over or next to rock on the tile grid, it becomes one shape with it
+        // (Alt: a separate block). Rocks whose points were moved off the grid stay separate.
+        private void DrawRock(Rect r, bool separate)
+        {
+            if (r.Width < 1 || r.Height < 1) { StatusText.Text = "Rock: drag at least one whole tile."; return; }
+            var (joined, outline) = separate ? (new List<EditOp>(), null) : RockShapes.MergeDrawn(doc.Features.Where(f => f.op == "solid"), r);
+            if (outline == null)
+            {
+                AddOp(new EditOp { op = "solid", id = doc.NewFeatureId("r"), x0 = (float)r.Left, y0 = (float)r.Top, x1 = (float)r.Right, y1 = (float)r.Bottom });
+                return;
+            }
+            var merged = new EditOp { op = "solid", id = joined.Select(j => j.id).FirstOrDefault(id => id != null) ?? doc.NewFeatureId("r") };
+            RockShapes.SetOutline(merged, outline);
+            doc.ReplaceOps(joined, merged);
+            Map.SelectedFeature = merged;
+            StatusText.Text = $"Rock joined with {joined.Count} rock(s): one shape of {outline.Length} points (Alt while drawing: keep it separate). Ctrl+Z undoes it.";
         }
 
         private void OnRectDrawn(MapView.Tool tool, Rect r)
@@ -754,8 +790,7 @@ namespace HallownestEditor
                 AddOp(new EditOp { op = "carve", x0 = (float)r.Left, y0 = (float)r.Top, x1 = (float)r.Right, y1 = (float)r.Bottom });
             else if (tool == MapView.Tool.Gate)
                 ShowGateDialog(r);
-            else if (tool == MapView.Tool.Rock)
-                AddOp(new EditOp { op = "solid", id = doc.NewFeatureId("r"), x0 = (float)r.Left, y0 = (float)r.Top, x1 = (float)r.Right, y1 = (float)r.Bottom });
+            else if (tool == MapView.Tool.Rock) DrawRock(r, separate: Keyboard.Modifiers.HasFlag(ModifierKeys.Alt));
             else if (tool is MapView.Tool.Shade or MapView.Tool.Camera or MapView.Tool.Breakable or MapView.Tool.Darkness)
             {
                 string op = tool switch { MapView.Tool.Shade => "shade", MapView.Tool.Camera => "camera", MapView.Tool.Darkness => "darkness", _ => "breakable" };
@@ -1322,6 +1357,7 @@ namespace HallownestEditor
             HintRoom ??= HintText.Text;
             HintText.Text = HintWorld;
             World.Visibility = Visibility.Visible;
+            WorldTools.Visibility = Visibility.Visible;
             World.Refresh();
             bool first = World.Tag == null;
             World.Tag = "seen";
@@ -1331,12 +1367,80 @@ namespace HallownestEditor
 
         // Back to the room editor; `open` = a room to edit (else the one that was open). The room is loaded again if
         // the world map changed the edits or positions, so its view and its next save include those changes.
+        private void DrawRoomTool_Click(object sender, RoutedEventArgs e)
+        {
+            World.DrawRoom = DrawRoomTool.IsChecked == true;
+            StatusText.Text = World.DrawRoom ? "New room: drag a rectangle on the map where the room should be (whole units, at least 30 x 17). Esc: stop." : "";
+        }
+
+        private void WorldFit_Click(object sender, RoutedEventArgs e) => World.Fit();
+
+        // A rectangle drawn with the New room tool: name, host and size, then the room is made there.
+        private void NewRoomDrawn(Rect r)
+        {
+            var existing = Paths.ExportedScenes.ToList();
+            var all = RoomNames.All;
+            float W = (float)Math.Max(30, Math.Round(r.Width)), H = (float)Math.Max(17, Math.Round(r.Height));
+            var win = new Window { Title = "New room", Width = 440, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = new SolidColorBrush(Color.FromRgb(35, 38, 58)), ResizeMode = ResizeMode.NoResize };
+            var panel = new StackPanel { Margin = new Thickness(12) };
+            TextBlock L(string t) => new() { Text = t, Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 8, 0, 2), TextWrapping = TextWrapping.Wrap };
+            int n = 1; while (all.Contains("HH_Room" + n) || existing.Contains("HH_Room" + n)) n++;
+            var name = new TextBox { Text = "HH_Room" + n };
+            var w = new TextBox { Text = W.ToString(CultureInfo.InvariantCulture), Width = 70, Margin = new Thickness(0, 0, 6, 0) };
+            var h = new TextBox { Text = H.ToString(CultureInfo.InvariantCulture), Width = 70 };
+            // the host: the room nearest to where it was drawn, from the same area
+            var hosts = existing.Where(s => !Document.IsCustomRoom(s)).ToList();
+            var c = new Point(r.Left + r.Width / 2, r.Top + r.Height / 2);
+            string near = hosts.Where(s => MapLayout.Positions.ContainsKey(s) && MapLayout.Room(s) != null)
+                               .OrderBy(s => (MapLayout.Positions[s] + new Vector(MapLayout.Room(s).w / 2, MapLayout.Room(s).h / 2) - c).Length).FirstOrDefault();
+            var host = new ComboBox { ItemsSource = hosts, SelectedItem = near ?? hosts.FirstOrDefault() };
+            var rock = new CheckBox { Content = "Start with rock floor and walls (one shape - reshape it with its yellow points)", IsChecked = true, Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 10, 0, 0) };
+            panel.Children.Add(new TextBlock { Text = $"Drawn at ({r.Left:0}, {r.Top:0}) on the map, {r.Width:0} x {r.Height:0}" + (r.Width < 30 || r.Height < 17 ? " - enlarged to the minimum (one screen, 30 x 17)" : ""), Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap });
+            panel.Children.Add(L("Name (letters, digits, _; not a room of the game):")); panel.Children.Add(name);
+            panel.Children.Add(L("Size in units (width, height):"));
+            var row = new StackPanel { Orientation = Orientation.Horizontal }; row.Children.Add(w); row.Children.Add(h); panel.Children.Add(row);
+            panel.Children.Add(L("Host room (the game loads it and the mod empties it; its music and map area are used):")); panel.Children.Add(host);
+            panel.Children.Add(rock);
+            var ok = new Button { Content = "Create", IsDefault = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
+            ok.Click += (_, _) =>
+            {
+                string nm = name.Text.Trim();
+                if (!System.Text.RegularExpressions.Regex.IsMatch(nm, "^[A-Za-z0-9_]+$")) { MessageBox.Show(win, "Use letters, digits and _ only."); return; }
+                if (existing.Contains(nm) || all.Contains(nm)) { MessageBox.Show(win, "That name is already a room."); return; }
+                if (!float.TryParse(w.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var ww) || !float.TryParse(h.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var hh) || ww < 30 || hh < 17)
+                { MessageBox.Show(win, "The size must be at least 30 x 17."); return; }
+                if (host.SelectedItem == null) { MessageBox.Show(win, "Pick a host room."); return; }
+                win.DialogResult = true;
+            };
+            panel.Children.Add(ok);
+            win.Content = panel;
+            if (win.ShowDialog() != true) return;
+            string room = name.Text.Trim();
+            W = (float)Math.Round(float.Parse(w.Text, CultureInfo.InvariantCulture)); H = (float)Math.Round(float.Parse(h.Text, CultureInfo.InvariantCulture));
+            var ops = rock.IsChecked == true ? Document.DrawnRoomOps(room, W, H) : new List<(string, EditOp)>();
+            StatusText.Text = WorldEdits.CreateRoom(room, new CustomRoomDef { host = (string)host.SelectedItem, width = W, height = H }, ops, r.TopLeft) +
+                              " - saved. It has no transitions yet: double-click it to edit it and add some (T), then connect them here. Ctrl+Z removes it again.";
+            DrawRoomTool.IsChecked = false; World.DrawRoom = false;
+            World.Refresh();
+        }
+
         private void LeaveWorld(string open)
         {
             if (!InWorld) return;
             World.CancelDrag();
             World.Visibility = Visibility.Collapsed;
+            WorldTools.Visibility = Visibility.Collapsed;
+            DrawRoomTool.IsChecked = false; World.DrawRoom = false;
             WorldButton.IsChecked = false;
+            var scenes = Paths.ExportedScenes.ToList();
+            if (!scenes.SequenceEqual(SceneBox.ItemsSource?.Cast<string>() ?? Enumerable.Empty<string>()))
+            {
+                string keep = doc?.SceneName;
+                SceneBox.SelectionChanged -= SceneBox_SelectionChanged;
+                SceneBox.ItemsSource = scenes;
+                SceneBox.SelectedItem = keep != null && scenes.Contains(keep) ? keep : null;
+                SceneBox.SelectionChanged += SceneBox_SelectionChanged;
+            }
             if (HintRoom != null) HintText.Text = HintRoom;
             bool changed = WorldStamp() != worldStamp;
             if (open != null && open != doc?.SceneName) SceneBox.SelectedItem = open;

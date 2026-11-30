@@ -76,6 +76,19 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   the open room; leaving reloads it if anything changed. `MapLayout` now caches the exports' gates
   (`v2`, with `path` and game destination) and lays the edits over them each time (fast after a change).
   Room-view room drags go into the room's undo history (`Document.PushAction`).
+- World map **＋ Draw new room (N)**: drag a rectangle → dialog (name, host = nearest room, size ≥ 30×17) →
+  `WorldEdits.CreateRoom` (CreateCustomRoom + pin at the rectangle; undoable; undo/redo create/remove only that
+  room's editor-made empty export via `Document.SyncCustomExports(added, removed)`). Starter rock: one U-shaped
+  rock (`Document.DrawnRoomOps`).
+- **Rock shapes**: a `solid` op may have `points` (world outline, ≥3); x0..y1 stay its bounding box. Rock tool
+  snaps to whole tiles and merges with tile-grid rock it touches (`RockShapes.MergeDrawn`/`TraceTiles`, one
+  `Document.ReplaceOps` undo step; Alt = separate; no merge if the result would have a hole or pieces touch only
+  at a corner). Selected rock: yellow anchors (`MapView.Rock.cs`; drag, double-click edge adds, right-click/Alt+click
+  removes, ≥3), white handles scale the points. Mod: `EditorFeatures.BuildRockShape` = PolygonCollider2D (Terrain)
+  + MeshRenderer (Sprites/Default, black vertex colours, ear-clipping `Triangulate`, sorted like the black filler).
+  Rectangles without points are built as before.
+- **Rock in real rooms is now built live by the mod** (no longer packed by `RealRoomBuilder`); the mod switches off
+  the bundle's `_Rock` root on entry, so old builds don't double it.
 - With `--edits FILE`, the map positions file is `map-pins.json` next to FILE (`Paths.PinsFile`), so tests
   never move the user's rooms.
 - **Opacity slider** in the object's properties (0-100 %): live preview while dragging, one `transform` op with
@@ -495,4 +508,12 @@ Use this format:
 - Asked: a mode to see and change all rooms' connections at once (not one room with its neighbours), with undo/redo for room moves too.
 - Did: `WorldView.cs` (drawing, drag room / gate-to-gate link, menus, lazy room pictures), `WorldEdits.cs` (retarget/gate ops like the room view, snapshot undo/redo), MainWindow World button/W key/undo routing/reload, `AskDestination` extracted from `EditGateTarget`, `MapLayout` base cache + edits overlay + pin snapshots, `Document.PushAction` for room-view room drags, `Paths.PinsFile`, `--worldshot`, `WorldSelfTest` (runs only with `--edits`).
 - Verified: selftest with fixture `editor/snap/world` (copy of the user's edits and pins): 8 world checks OK (connect both ways, undo to identical text, redo, reset to game removes the reroute, move room + undo/redo, refused undo after an outside change); 38 OK + known `maproom`. `--worldshot` of all 43 rooms looks right (the custom room's links are one-way orange, Crossroads_22 → missing `bot2` red). User's edits and pins hashes unchanged. Mouse dragging itself wasn't driven (no script hook); it calls the same `WorldEdits` functions the test uses.
+
+### 2026-11-29: Claude (Opus 5.5), draw rooms on the world map; rock shapes
+- Asked: draw rooms of a custom size in the connections (world map) mode; in the room view, draw rock like Carve with hitbox anchors.
+- Did: WorldView draw-room tool + MainWindow dialog (`NewRoomDrawn`), `WorldEdits.CreateRoom`, `Document.SyncCustomExports`/`DrawnRoomOps`; `RockShapes.cs`, `MapView.Rock.cs`, `Document.ReplaceOps`, rock merge in `MainWindow.DrawRock`, shaped-rock resize in `FeatureChanged`; mod `BuildRockShape`/`Triangulate`, live rock in real rooms (`_Rock` off), `RealRoomBuilder` no longer packs rock. Self-tests `RockSelfTest` (always) and new-room checks in `WorldSelfTest`.
+- Verified:
+  - Selftest (fixture `editor/snap/world`): 51 OK + known `maproom`. Rock merge into an L, separate when apart, ring refused, outline picks / inside doesn't, anchor move, undo/redo. New room at (500,300) with a U of 8 points; undo removes it and its export; redo restores. Export folder count, user edits and pins unchanged.
+  - Game (fixture `editor/snap/rock-shape`, L in King's Pass): PolygonCollider2D with the 6 points, MeshRenderer Sprites/Default, Knight lands at y 25.41 (= top 24 + 1.41), black L visible. `Crossroads_1a_custom`: packed `_Rock` off, 22 live rock hitboxes, Knight stands. User edits/save unchanged.
+- Not driven by script: the world map's drawing drag and dialog, the mouse on anchors (the test hooks call the same code).
 

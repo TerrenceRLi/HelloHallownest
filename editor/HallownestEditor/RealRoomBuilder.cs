@@ -88,8 +88,7 @@ namespace HallownestEditor
             if (doc.Ops.Any(o => !o.Saved)) throw new Exception("Save the room first.");
 
             var spec = new Spec { name = name, width = def.width, height = def.height };
-            foreach (var r in doc.Features.Where(f => f.op == "solid"))
-                spec.rocks.Add(new() { ["x0"] = r.x0 ?? 0, ["y0"] = r.y0 ?? 0, ["x1"] = r.x1 ?? 0, ["y1"] = r.y1 ?? 0 });
+            // rock isn't packed: the mod builds it from the edits on entry, like in any room (shapes, later edits)
             var baked = PackableClones(doc);
             foreach (var id in baked)
                 foreach (var n in Subtree(doc.Find("@" + id)))

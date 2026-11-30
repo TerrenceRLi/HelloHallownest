@@ -61,7 +61,7 @@ namespace HallownestEditor
         {
             if (RockLayer?.Visible == false) return;
             var fill = new SolidColorBrush(Color.FromArgb(240, 6, 6, 9));
-            foreach (var f in Doc.Features.Where(x => x.op == "solid")) dc.DrawRectangle(fill, null, FeatureScreenRect(f));
+            foreach (var f in Doc.Features.Where(x => x.op == "solid")) DrawRockShapeFill(dc, f, fill);
         }
         public event Action<Node> GateOpened;               // double-click on a transition
         public event Action<EditOp> FeatureOpened;          // double-click on a shade / camera limit / breakable
@@ -142,7 +142,7 @@ namespace HallownestEditor
         private Point? mode2From;              // carve / transition rectangle being drawn (screen)
 
         // Carves snap to whole tiles (the rock is made of 1x1 tiles); transitions to half units.
-        private Point SnapTool(Point w) => Mode == Tool.Carve
+        private Point SnapTool(Point w) => Mode is Tool.Carve or Tool.Rock
             ? new Point(Math.Round(w.X), Math.Round(w.Y))
             : new Point(Math.Round(w.X * 2) / 2, Math.Round(w.Y * 2) / 2);
         private (int, int)? pendingRemove;     // right-click on a hitbox point: removed if the mouse doesn't move
@@ -338,13 +338,7 @@ namespace HallownestEditor
             {
                 // solid rock: filled in the art pass (DrawRockFill); here its hitbox outline and handles
                 if (RockLayer?.Visible == false) return;
-                if (ShowHitboxes) dc.DrawRectangle(null, new Pen(new SolidColorBrush(col), 1.5), sr);
-                if (f == SelectedFeature)
-                {
-                    dc.DrawRectangle(null, new Pen(Brushes.White, 1.5), sr);
-                    foreach (var hp in HandlePoints(sr)) dc.DrawRectangle(Brushes.White, new Pen(new SolidColorBrush(col), 1.5), new Rect(hp.X - 4, hp.Y - 4, 8, 8));
-                    dc.DrawText(Text($"rock {Document.OpRect(f).Width:0.##} x {Document.OpRect(f).Height:0.##}", 11, Brushes.White), new Point(sr.X + 3, sr.Y + 2));
-                }
+                DrawRockOutline(dc, f, col);
                 return;
             }
             byte fill = f.op == "shade" ? (byte)60 : f.op == "breakable" ? (byte)55 : f.op == "darkness" ? (byte)(25 + 25 * Math.Clamp((f.level ?? 1) + 1, 0, 3)) : (byte)0;
@@ -450,6 +444,7 @@ namespace HallownestEditor
             foreach (var f in Doc.Features.AsEnumerable().Reverse())
             {
                 if (f.op == "solid" && (RockLayer?.Visible == false || RockLayer?.Locked == true)) continue;
+                if (f.op == "solid") { if (RockEdgeAt(f, screen) != null) return f; continue; }   // along its outline
                 var sr = FeatureScreenRect(f);
                 var label = f.op == "solid" ? Rect.Empty : f.op == "breakable" ? new Rect(sr.X, sr.Y - 15, 260, 15) : new Rect(sr.X, sr.Y, Math.Min(Math.Max(sr.Width, 120), 300), 16);
                 var outer = sr; outer.Inflate(5, 5);
@@ -807,6 +802,7 @@ namespace HallownestEditor
             Focus();
             var pos = e.GetPosition(this);
             bool alt = Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
+            if (Mode == Tool.Select && ShowOverlays && RockMouseDown(e, pos, alt)) { e.Handled = true; return; }
             var vertex = Selection.Count <= 1 ? VertexAt(pos) : null;
             if (vertex is (int vi, int vk) && (e.ChangedButton == MouseButton.Right || (e.ChangedButton == MouseButton.Left && alt)))
             {
@@ -947,6 +943,7 @@ namespace HallownestEditor
                 return;
             }
             if (mode2From != null) { InvalidateVisual(); return; }
+            if (RockMouseMove(e, pos)) return;
             if (featureDrag >= 0)
             {
                 if (e.LeftButton != MouseButtonState.Pressed || !DragBegun(pos)) return;
@@ -1034,6 +1031,7 @@ namespace HallownestEditor
 
         protected override void OnMouseUp(MouseButtonEventArgs e)
         {
+            if (RockMouseUp(e)) { e.Handled = true; return; }
             if (IsScaling && e.ChangedButton == MouseButton.Left)
             {
                 FinishScale();

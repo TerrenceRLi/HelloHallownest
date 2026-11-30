@@ -26,10 +26,23 @@ namespace HallownestEditor
 
         private static void Restore(Snap s)
         {
+            var had = Document.ReadEdits().customRooms.Keys.ToList();
             if (s.Edits == null) { if (File.Exists(Paths.EditsFile)) File.Delete(Paths.EditsFile); }
             else File.WriteAllText(Paths.EditsFile, s.Edits);
             MapLayout.RestorePins(s.Pins);
+            // a room created (or undone) by this step: its empty export comes and goes with it
+            var has = Document.ReadEdits().customRooms.Keys.ToList();
+            Document.SyncCustomExports(added: has.Except(had), removed: had.Except(has));
         }
+
+        // A new room drawn on the map: `at` = where its bottom-left corner goes on the map.
+        public static string CreateRoom(string name, CustomRoomDef def, List<(string room, EditOp op)> ops, Point at) =>
+            Do($"new room {name} ({def.width} x {def.height})", () =>
+            {
+                Document.CreateCustomRoom(name, def, ops);
+                MapLayout.ResetCache();
+                MapLayout.SetPin(name, at);
+            });
 
         private static string Do(string label, Action change)
         {

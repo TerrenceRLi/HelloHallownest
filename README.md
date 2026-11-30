@@ -157,6 +157,10 @@ A Windows app to view and edit rooms outside the game: `editor/dist/HallownestEd
   splits the line, "Convert to polygon" for boxes.
   **Carve tunnel (C):** drag a rectangle (whole tiles) - solid hitboxes are cut, floor/ceiling/walls are
   added where rock remains, and the rock tiles inside disappear.
+  **Rock (R):** drag over whole tiles like Carve to paint black rock; rock it touches joins into one
+  shape (Alt: keep separate). Select a rock by its outline: drag its yellow points (Shift: whole tiles),
+  double-click an edge to add a point, right-click / Alt+click a point to remove it; the white handles
+  move and stretch the whole shape. In the game it's a polygon hitbox with black art of the same shape.
   **Add transition (T):** drag where the Knight leaves; name it (left/right/top/bot + number), pick the
   room and gate it leads to; optionally the matching arrival gate is created in that room.
   **Connected rooms:** rooms reachable through this room's transitions are drawn next to it (one flat
@@ -166,7 +170,9 @@ A Windows app to view and edit rooms outside the game: `editor/dist/HallownestEd
   gates are changed or made in the editor. Drag a room to move it (Shift: whole units); drag from one
   gate onto another to connect them both ways (Shift: one way); double-click a gate to type its
   destination; right-click a gate to put back the game's own destination or jump to where it leads;
-  double-click a room to edit it. Changes are saved right away and have their own undo/redo (Ctrl+Z /
+  double-click a room to edit it. **＋ Draw new room (N):** drag a rectangle on the map - pick a name and
+  host room - and a new room of that size is made right there (with a rock floor and walls as one shape,
+  if you like). Changes are saved right away and have their own undo/redo (Ctrl+Z /
   Ctrl+Y). Moving a room next to the room you edit (in the room view) can be undone too.
   Every change is listed in the change log (undo, remove entries); *Save to game* writes
   `editor-edits.json` next to `layout.json`, and the mod applies it on entering the room (live with

@@ -24,6 +24,12 @@ namespace HallownestEditor
         public event Action<string> RoomOpened;
         public event Action<string, MapLayout.GateRect> GateEdit;   // MainWindow asks for the destination
         public event Action<string> Changed;                       // a change was made (label)
+        public event Action<Rect> RoomDrawn;                       // New room tool: the rectangle drawn (world, whole units)
+
+        // New room tool: drag a rectangle anywhere (whole units) instead of moving rooms / linking gates
+        public bool DrawRoom { get => drawRoom; set { drawRoom = value; Cursor = value ? Cursors.Cross : Cursors.Arrow; InvalidateVisual(); } }
+        private bool drawRoom;
+        private Point? drawFrom, drawTo;   // world
 
         public bool ShowPictures { get; set; } = true;
         public bool Synchronous;   // tests/screenshots: load existing room pictures at once, make none
@@ -278,6 +284,14 @@ namespace HallownestEditor
                 Tag(dc, new Point(r.Left + 3, r.Top + 2), scene, Label, size);
             }
 
+            // the new room being drawn
+            if (DrawnRect() is Rect nr && !nr.IsEmpty)
+            {
+                var sr = ScreenRect(nr);
+                dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(50, 0x66, 0xDD, 0x66)), LinkPen, sr);
+                Tag(dc, new Point(sr.Left + 3, sr.Top + 2), $"new room {nr.Width:0} x {nr.Height:0}", Label, 12);
+            }
+
             // the connection being dragged
             if (drag == DragKind.Link && dragging)
             {
@@ -384,12 +398,22 @@ namespace HallownestEditor
             e.Handled = true;
         }
 
+        private static Point Whole(Point w) => new(Math.Round(w.X), Math.Round(w.Y));
+        private Rect DrawnRect() => drawFrom is Point a && drawTo is Point b ? new Rect(a, b) : Rect.Empty;
+
         protected override void OnMouseDown(MouseButtonEventArgs e)
         {
             Focus();
             var s = e.GetPosition(this);
             press = last = s;
             dragging = false;
+            if (drawRoom && e.ChangedButton == MouseButton.Left)
+            {
+                drawFrom = drawTo = Whole(Wld(s));
+                CaptureMouse();
+                e.Handled = true;
+                return;
+            }
             var gate = GateAt(s);
             var room = gate == null ? RoomAt(s) : null;
             if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2)
@@ -420,6 +444,14 @@ namespace HallownestEditor
         protected override void OnMouseMove(MouseEventArgs e)
         {
             var s = e.GetPosition(this);
+            if (drawFrom != null)
+            {
+                drawTo = Whole(Wld(s));
+                var r = DrawnRect();
+                Hint?.Invoke($"New room {r.Width:0} x {r.Height:0}" + (r.Width < 30 || r.Height < 17 ? "  (at least 30 x 17 - one screen; it will be enlarged)" : "") + "  ·  Esc: cancel");
+                InvalidateVisual();
+                return;
+            }
             if (drag != DragKind.None && !dragging && (s - press).Length >= DragThreshold) dragging = true;
             switch (drag)
             {
@@ -451,6 +483,16 @@ namespace HallownestEditor
         protected override void OnMouseUp(MouseButtonEventArgs e)
         {
             var s = e.GetPosition(this);
+            if (drawFrom != null)
+            {
+                var r = DrawnRect();
+                drawFrom = drawTo = null;
+                if (IsMouseCaptured) ReleaseMouseCapture();
+                InvalidateVisual();
+                if (r.Width >= 1 && r.Height >= 1) RoomDrawn?.Invoke(r);
+                e.Handled = true;
+                return;
+            }
             bool shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
             if (drag == DragKind.Link && dragging && GateAt(s) is { } to && !(to.scene == linkFrom.scene && to.g == linkFrom.g))
                 Changed?.Invoke(WorldEdits.Connect(linkFrom.scene, linkFrom.g, to.scene, to.g, bothWays: !shift));
@@ -465,6 +507,7 @@ namespace HallownestEditor
 
         public void CancelDrag()
         {
+            if (drawFrom != null) { drawFrom = drawTo = null; if (IsMouseCaptured) ReleaseMouseCapture(); InvalidateVisual(); Hint?.Invoke("Cancelled."); return; }
             if (drag == DragKind.None) return;
             EndDrag();
             Hint?.Invoke("Cancelled.");

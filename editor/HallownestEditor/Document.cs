@@ -214,6 +214,49 @@ namespace HallownestEditor
             File.WriteAllText(Path.Combine(dir, "scene.json"), JsonSerializer.Serialize(scene, Json.Write));
         }
 
+        // Empty exports of new rooms that an undo/redo on the world map brought back or took away. Only a folder the
+        // editor made for a new room (no objects, nothing but scene.json / flat.png) is ever removed.
+        public static void SyncCustomExports(IEnumerable<string> added, IEnumerable<string> removed)
+        {
+            var defs = ReadEditsFile().customRooms;
+            foreach (var name in added)
+            {
+                if (!defs.TryGetValue(name, out var def)) continue;
+                string dir = Path.Combine(Paths.ExportRoot, name);
+                if (File.Exists(Path.Combine(dir, "scene.json"))) continue;
+                Directory.CreateDirectory(dir);
+                var scene = new SceneFile { scene = name, exportedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), modVersion = "new room (editor)", sceneSize = new[] { def.width, def.height }, ppu = 64 };
+                File.WriteAllText(Path.Combine(dir, "scene.json"), JsonSerializer.Serialize(scene, Json.Write));
+            }
+            foreach (var name in removed)
+            {
+                string dir = Path.Combine(Paths.ExportRoot, name);
+                try
+                {
+                    if (!File.Exists(Path.Combine(dir, "scene.json"))) continue;
+                    var data = JsonSerializer.Deserialize<SceneFile>(File.ReadAllText(Path.Combine(dir, "scene.json")), Json.Read);
+                    bool editorMade = data?.modVersion == "new room (editor)" && (data.objects == null || data.objects.Count == 0);
+                    bool onlyOurs = Directory.GetFiles(dir).All(f => Path.GetFileName(f) is "scene.json" or "flat.png") && Directory.GetDirectories(dir).Length == 0;
+                    if (editorMade && onlyOurs) Directory.Delete(dir, true);
+                }
+                catch { }
+            }
+            MapLayout.ResetCache();
+        }
+
+        // A room drawn on the world map: rock floor and walls as one shape (a U, 2 thick), open at the top, which
+        // can be reshaped with its yellow points.
+        public static List<(string room, EditOp op)> DrawnRoomOps(string room, float W, float H)
+        {
+            var cells = new HashSet<(int x, int y)>();
+            int w = (int)Math.Round(W), h = (int)Math.Round(H);
+            for (int x = 0; x < w; x++) for (int y = 0; y < h; y++)
+                    if (y < 2 || x < 2 || x >= w - 2) cells.Add((x, y));
+            var op = new EditOp { op = "solid" };
+            RockShapes.SetOutline(op, RockShapes.TraceTiles(cells));
+            return new List<(string, EditOp)> { (room, op) };
+        }
+
         // A new room's starting edits: rock on both sides of a 6-wide shaft. "between": transitions at the
         // shaft's top (to Dirtmouth's well) and bottom (to Crossroads_01), and those rooms' transitions
         // rerouted into it. Otherwise a floor at the bottom of the shaft.
@@ -310,6 +353,22 @@ namespace HallownestEditor
             Ops.Insert(i, neu);
             // undo puts the old one back at its place; redo removes it again and puts the new one there
             undo.Push(new HistoryStep { Added = new List<EditOp> { neu }, Removed = new List<(int, EditOp)> { (i, old) } });
+            redo.Clear();
+            Rebuild();
+        }
+
+        // Several entries become one (rock merged with the rocks it was drawn next to): one undo step.
+        public void ReplaceOps(List<EditOp> olds, EditOp neu)
+        {
+            var removed = olds.Distinct().Select(o => (Ops.IndexOf(o), o)).Where(x => x.Item1 >= 0).OrderBy(x => x.Item1).ToList();
+            if (removed.Count == 0) { AddOp(neu); return; }
+            neu.time = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            neu.Batch = nextBatch++;
+            neu.Kind = neu.op;
+            neu.summary = Summary(neu);
+            foreach (var (_, o) in removed) Ops.Remove(o);
+            Ops.Insert(Math.Min(removed[0].Item1, Ops.Count), neu);
+            undo.Push(new HistoryStep { Added = new List<EditOp> { neu }, Removed = removed.Select(x => (x.Item1, x.o)).ToList() });
             redo.Clear();
             Rebuild();
         }
@@ -422,7 +481,7 @@ namespace HallownestEditor
                 case "carve": return $"tunnel carved {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}";
                 case "shade": return $"shade '{op.group}' {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}" + (op.level != null ? $", darkness {op.level}" : "");
                 case "retarget": return $"now leads to {op.target} : {op.entry}";
-                case "solid": return $"rock {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}";
+                case "solid": return op.points != null && op.points.Length >= 3 ? $"rock shape, {op.points.Length} points, {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}" : $"rock {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}";
                 case "darkness": return $"darkness {op.level ?? 1} area {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}";
                 case "camera": return $"camera limit {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}" + (string.IsNullOrEmpty(op.group) ? "" : $" while shade '{op.group}' is open");
                 case "breakable": return $"breakable {op.kind ?? "wall"} {F(op.x1 - op.x0)} x {F(op.y1 - op.y0)}" + (op.kind == "floor" ? "" : $", faces {op.facing ?? "right"}, {op.sides ?? "single"}-sided") + (string.IsNullOrEmpty(op.group) ? "" : $", art only inside '{op.group}'");
@@ -583,6 +642,7 @@ namespace HallownestEditor
                 case "darkness":
                 case "solid":
                     if (OpRect(op).Width <= 0 || OpRect(op).Height <= 0) throw new Exception("empty rectangle");
+                    if (op.points != null && op.points.Length < 3) throw new Exception("an outline needs at least 3 points");
                     Features.Add(op);
                     break;
                 case "carve":

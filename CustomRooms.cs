@@ -197,6 +197,9 @@ namespace HelloHallownest
                     }
                 }
                 RenderSettings.skybox = null;
+                // rock is built from the edits like in any room (so changes show without a rebuild); rooms built
+                // before that have it packed in as well
+                foreach (var g in to.GetRootGameObjects().Where(g => g.name == "_Rock")) g.SetActive(false);
                 Load();
                 var template = defs.TryGetValue(to.name, out var rd) && rd.host != null && hostSceneManagers.TryGetValue(rd.host, out var h) ? h : sceneManagerTemplate;
                 if (!to.GetRootGameObjects().Any(r => r.GetComponent<SceneManager>() != null) && template != null)

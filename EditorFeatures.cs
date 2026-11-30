@@ -133,7 +133,7 @@ namespace HelloHallownest
                 if (o.group != null && BuiltinGroups.Contains(o.group)) builtinCameras[o.group] = new BuiltinCameraSettings { Rect = R(o), Follow = o.follow ?? true };
                 else cameras.Add(new CameraLimit { Rect = R(o), Group = string.IsNullOrEmpty(o.group) ? null : o.group, Follow = o.follow ?? false, LockX = o.lockX ?? true, LockY = o.lockY ?? true });
             }
-            foreach (var o in ops.Where(o => o.op == "solid" && !CustomRooms.CurrentIsBundle))   // a real room has its rock baked in
+            foreach (var o in ops.Where(o => o.op == "solid"))   // also in real rooms: their packed rock (from older builds) is switched off on entry
             {
                 try { BuildRock(o); }
                 catch (System.Exception e) { problems.Add($"rock {o.id}: {e.Message}"); }
@@ -229,6 +229,7 @@ namespace HelloHallownest
         // (its own material, so it sorts against room art like the real rock).
         private static void BuildRock(EditorEdits.Op o)
         {
+            if (o.points != null && o.points.Length >= 3) { BuildRockShape(o); return; }
             var rect = R(o);
             var root = new GameObject("HHEdit rock " + (o.id ?? ""));
             var hit = new GameObject("Hitbox") { layer = 8 };   // Terrain
@@ -253,6 +254,72 @@ namespace HelloHallownest
                 }
             }
             spawned.Add(root);
+        }
+
+        // A rock drawn as an outline in the editor: a polygon terrain hitbox, and black art of the same shape
+        // (a mesh with the game's sprite shader, sorted like the black filler sprite, at z 0).
+        private static void BuildRockShape(EditorEdits.Op o)
+        {
+            var pts = o.points.Select(p => new Vector2(p[0], p[1])).ToArray();
+            var root = new GameObject("HHEdit rock " + (o.id ?? ""));
+            var hit = new GameObject("Hitbox") { layer = 8 };   // Terrain
+            hit.transform.SetParent(root.transform, false);
+            hit.AddComponent<PolygonCollider2D>().points = pts;
+
+            var art = new GameObject("Art");
+            art.transform.SetParent(root.transform, false);
+            var mesh = new Mesh { name = "HHEdit rock shape" };
+            mesh.vertices = pts.Select(p => new Vector3(p.x, p.y, 0)).ToArray();
+            mesh.triangles = Triangulate(pts);
+            mesh.colors = pts.Select(_ => Color.black).ToArray();
+            mesh.RecalculateBounds();
+            art.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = art.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = RockShapeMaterial ??= new Material(Shader.Find("Sprites/Default")) { color = Color.black };
+            var tsr = rockTemplate != null ? rockTemplate.GetComponentInChildren<SpriteRenderer>(true) : null;
+            if (tsr != null) { mr.sortingLayerID = tsr.sortingLayerID; mr.sortingOrder = tsr.sortingOrder; }
+            spawned.Add(root);
+        }
+        private static Material RockShapeMaterial;
+
+        // Ear clipping for a simple polygon (either winding).
+        internal static int[] Triangulate(Vector2[] p)
+        {
+            int n = p.Length;
+            var idx = Enumerable.Range(0, n).ToList();
+            float area = 0;
+            for (int i = 0; i < n; i++) { var a = p[i]; var b = p[(i + 1) % n]; area += a.x * b.y - b.x * a.y; }
+            if (area < 0) idx.Reverse();   // make it counter-clockwise
+            var tris = new List<int>();
+            bool Convex(Vector2 a, Vector2 b, Vector2 c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 1e-7f;
+            bool Inside(Vector2 q, Vector2 a, Vector2 b, Vector2 c)
+            {
+                float d1 = (b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x);
+                float d2 = (c.x - b.x) * (q.y - b.y) - (c.y - b.y) * (q.x - b.x);
+                float d3 = (a.x - c.x) * (q.y - c.y) - (a.y - c.y) * (q.x - c.x);
+                return d1 >= -1e-7f && d2 >= -1e-7f && d3 >= -1e-7f;
+            }
+            int guard = 0;
+            while (idx.Count > 3 && guard++ < 10000)
+            {
+                bool cut = false;
+                for (int i = 0; i < idx.Count; i++)
+                {
+                    int ia = idx[(i + idx.Count - 1) % idx.Count], ib = idx[i], ic = idx[(i + 1) % idx.Count];
+                    if (!Convex(p[ia], p[ib], p[ic])) continue;
+                    bool ear = true;
+                    foreach (int j in idx)
+                        if (j != ia && j != ib && j != ic && p[j] != p[ia] && p[j] != p[ib] && p[j] != p[ic] && Inside(p[j], p[ia], p[ib], p[ic])) { ear = false; break; }
+                    if (!ear) continue;
+                    tris.Add(ia); tris.Add(ib); tris.Add(ic);
+                    idx.RemoveAt(i);
+                    cut = true;
+                    break;
+                }
+                if (!cut) break;   // not a simple polygon: what's left isn't filled
+            }
+            if (idx.Count == 3) { tris.Add(idx[0]); tris.Add(idx[1]); tris.Add(idx[2]); }
+            return tris.ToArray();
         }
 
         private static Breakable BuildBreakable(UScene scene, EditorEdits.Op o)
