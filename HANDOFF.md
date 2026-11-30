@@ -578,4 +578,4 @@ Use this format:
   - The Library window's mouse flows (Replace with…, pickers, import dialogs) weren't clicked through; they call the
     same code as `--reskin`/snapshots. tk2d mesh art, animated and particle objects can't be reskinned yet.
   - Imported pictures in the game weren't tested (same loading path as library pictures).
-  - **Editor not published**: the user had `HallownestEditor.exe` open. Publish after they close it (rule 7).
+  - Editor published to `editor/dist` at 22:51 after the user closed it (smoke test: `--library` from the published exe).
