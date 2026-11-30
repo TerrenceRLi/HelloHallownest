@@ -210,11 +210,10 @@ Pitfalls that cost time before (more in the skill's references):
   that abut it, not overlap it.
 - **`SceneManager`:** the game has its own class by that name. Write `UnityEngine.SceneManagement.SceneManager` in full.
 
-## 4. Where things stand (2026-11-30 00:35, see `git log` for the latest commit)
+## 4. Where things stand (2026-11-30 02:41, see `git log` for the latest commit)
 
 The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor is published in
-`editor/dist` (2026-11-30 02:2x, matches commit `76e83eb`). At handoff the game was closed and the user had the
-editor open (rule 7: ask before publishing).
+`editor/dist` (2026-11-30 ~02:25, matches commit `76e83eb`). The game and the editor were closed at handoff.
 
 **Editor items** (ops in `editor-edits.json`, rectangle in `x0..y1`):
 
@@ -266,7 +265,7 @@ editor open (rule 7: ask before publishing).
 - Retargets to a room the game can't load are skipped (Codex's `CanLoadDestination`), so a typo keeps the old destination
   instead of freezing the transition.
 
-**State of the user's own file** (checked 2026-11-30 00:35; `editor-edits.json` `7ba982bbf93a`; `map-pins.json`, which
+**State of the user's own file** (checked 2026-11-30 02:41; `editor-edits.json` `7ba982bbf93a`; `map-pins.json`, which
 lives in `HelloHallownest_export\`, not the repo, `a557dc37009c` - the user moves rooms on the world map, so it changes):
 - Two new rooms, both built as real rooms (`bundle` true):
   - **`Crossroads_1a_custom`**: host Crossroads_03, 40 × 80, 696 edits (159 copies, 22 rock, 2 gates). Between
@@ -284,7 +283,13 @@ lives in `HelloHallownest_export\`, not the repo, `a557dc37009c` - the user move
   fixed at the user's request; backup in `editor/snap/bot1-typo-backup/`); King's Pass has 79 (converted cave/tunnel items).
 - Copies come from Crossroads_01, Crossroads_02, Crossroads_39 and Tutorial_01 (all preloaded at startup; sources added
   later load on room entry via `LatePreloads`).
-- The user has no `object-library.json` / `reskin.json` yet (no categories changed, no pictures replaced).
+- The user has no `object-library.json` / `reskin.json` (no categories changed, no pictures replaced, no rooms reskinned).
+- The user's `style-map.json` (`fac628980c9f`) is the **version-2 starting file** (1473 Crossroads rows, 270 matched to
+  Greenpath), restored at their request at 01:43 after they had renamed/removed rows (that edited file is backed up in
+  `editor/snap/style-map-backup/style-map.0143.json`). It converts to version 3 (3 styles incl. Fog Canyon) the next
+  time they open the Library with the editor published at ~02:25.
+- Exports: 113 rooms (King's Pass, Dirtmouth + houses, Howling Cliffs, Crossroads, Greenpath, Fog Canyon and two
+  neighbours) + the 2 new rooms; 2268 sprites saved.
 
 **Save file:** it changes between our sessions (the user playing); the current hash is `1cc1b1e08b84`. Compare
 hashes before and after your own session, not against older notes.
@@ -739,3 +744,9 @@ Use this format:
   known `maproom`. User edits `7ba982bbf93a`, save `1cc1b1e08b84` unchanged.
 - Not driven by script: clicks in the table (cells, delete, new/delete style dialogs, Reskin rooms dialog's Apply - its
   code path is `--stylereskin`). The user's own `style-map.json` (v2, restored) converts to v3 when they open the Library.
+
+### 2026-11-30: Claude (Opus 5.5), handoff refresh
+- Asked: update the handoff.
+- Did: section 4 checked at 02:41: edits `7ba982bbf93a`, save `1cc1b1e08b84`, map pins `a557dc37009c` unchanged since
+  00:35; the user's style-map.json is still the restored v2 file; game and editor closed; editor published from
+  `76e83eb`.
