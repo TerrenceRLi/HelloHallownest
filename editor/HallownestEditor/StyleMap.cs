@@ -315,10 +315,12 @@ namespace HallownestEditor
         // ---------- helpers ----------
         static readonly Dictionary<string, string> Singular = new()
         {
-            ["Walls"] = "Wall", ["Floors & platforms"] = "Floor", ["Roofs & ceilings"] = "Roof", ["Rocks & rubble"] = "Rock",
-            ["Pillars & poles"] = "Pillar", ["Plants"] = "Plant", ["Buildings & structures"] = "Building", ["Decorations"] = "Decoration",
-            ["Lights & glows"] = "Light", ["Fog & haze"] = "Fog", ["Black fill & shadows"] = "Black fill", ["Water & liquids"] = "Water",
-            ["Spikes & hazard art"] = "Spikes", ["Background sets"] = "Background", ["Imported"] = "Imported",
+            ["Walls"] = "Wall", ["Floors"] = "Floor", ["Platforms"] = "Platform", ["Roofs & ceilings"] = "Roof",
+            ["Rocks & rubble"] = "Rock", ["Hangings"] = "Hanging", ["Plants"] = "Plant", ["Bones & shells"] = "Bone",
+            ["Pillars & arches"] = "Pillar", ["Buildings & structures"] = "Building", ["Decorations & props"] = "Decoration",
+            ["Lights & glows"] = "Light", ["Fog & haze"] = "Fog", ["Water & liquids"] = "Water",
+            ["Spikes & hazards"] = "Spikes", ["Backgrounds"] = "Background", ["Black fill & shadows"] = "Black fill",
+            ["Imported"] = "Imported",
         };
         public static string NextName(FileData data, string category)
         {

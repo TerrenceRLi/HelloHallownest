@@ -20,8 +20,9 @@ namespace HallownestEditor
     {
         public static readonly string[] PictureCategories =
         {
-            "Walls", "Floors & platforms", "Roofs & ceilings", "Rocks & rubble", "Pillars & poles", "Plants",
-            "Buildings & structures", "Decorations", "Lights & glows", "Fog & haze", "Black fill & shadows", "Water & liquids", "Spikes & hazard art", "Background sets", "Imported", "Other",
+            "Walls", "Floors", "Platforms", "Roofs & ceilings", "Rocks & rubble", "Hangings", "Plants", "Bones & shells",
+            "Pillars & arches", "Buildings & structures", "Decorations & props", "Lights & glows", "Fog & haze",
+            "Water & liquids", "Spikes & hazards", "Backgrounds", "Black fill & shadows", "Imported", "Other",
         };
         public static readonly string[] SpecialCategories =
         {
@@ -162,6 +163,8 @@ namespace HallownestEditor
         {
             try { Store = File.Exists(StorePath) ? JsonSerializer.Deserialize<StoreFile>(File.ReadAllText(StorePath), Json.Read) ?? new() : new(); }
             catch { Store = new(); }
+            foreach (var c in Store.pictures.Values)
+                if (c.category != null && LibraryCategories.LegacyAliases.TryGetValue(c.category, out var mapped)) c.category = mapped;
         }
         public static void SaveStore()
         {
@@ -324,26 +327,37 @@ namespace HallownestEditor
 
         static readonly (string cat, string[] words)[] Rules =
         {
-            ("Black fill & shadows", new[] { "black", "shadow", "solid", "dark", "msk", "mask", "fader" }),
-            ("Spikes & hazard art", new[] { "spike", "spikes", "thorn", "thorns" }),
-            ("Water & liquids", new[] { "water", "lake", "acid", "drip", "goop", "waterfall", "puddle", "liquid", "caustic" }),
-            ("Lights & glows", new[] { "glow", "light", "shine", "ray", "lit", "flame", "torch", "candle", "lamp", "lantern", "orb", "beam" }),
-            ("Fog & haze", new[] { "fog", "haze", "mist", "dust", "steam", "cloud", "smoke" }),
-            ("Walls", new[] { "wall", "cliff", "side" }),
-            ("Roofs & ceilings", new[] { "roof", "ceiling", "ceil", "stalact" }),
-            ("Floors & platforms", new[] { "floor", "plat", "ground", "ledge", "bridge", "step", "stair", "path", "plank", "tile", "edge" }),
-            ("Pillars & poles", new[] { "pole", "pillar", "column", "post", "pipe", "chain", "rope", "strut", "support" }),
-            ("Plants", new[] { "grass", "vine", "fung", "mush", "moss", "plant", "leaf", "leaves", "fern", "bush", "tree", "root", "flower", "weed", "shroom" }),
-            ("Rocks & rubble", new[] { "rock", "stone", "rubble", "boulder", "chunk", "pile", "pebble", "crystal", "debris", "brk" }),
-            ("Buildings & structures", new[] { "town", "house", "home", "door", "gate", "tent", "shop", "station", "elev", "lift", "tram", "tollbooth", "build", "window", "stag", "well", "arch", "fence", "tower", "tunnel", "railing", "rail" }),
-            ("Decorations", new[] { "statue", "grave", "egg", "bone", "shell", "corpse", "mask", "totem", "plinth", "sign", "bench", "skull", "grub", "pot", "jar", "chair", "table", "book", "shelf", "barrel", "box", "crate", "bug", "statue" }),
-            ("Background sets", new[] { "bg", "back", "set", "far", "silhouette", "layer", "layered", "scenery" }),
+            ("Black fill & shadows", new[] { "black", "shadow", "msk", "fader" }),
+            ("Spikes & hazards", new[] { "spike", "spikes", "thorn", "thorns", "infected", "blob" }),
+            ("Hangings", new[] { "chain", "rope", "cord", "stalact", "curtain", "rag", "hanging", "vine", "weight", "ribbon", "fabric" }),
+            ("Platforms", new[] { "plat", "plank", "collapser", "bridge", "ledge" }),
+            ("Roofs & ceilings", new[] { "roof", "ceiling", "ceil" }),
+            ("Floors", new[] { "floor", "ground", "step", "stair", "dune", "hill" }),
+            ("Walls", new[] { "wall" }),
+            ("Lights & glows", new[] { "glow", "light", "shine", "ray", "flame", "torch", "candle", "lamp", "lantern", "brazier", "beam" }),
+            ("Fog & haze", new[] { "haze", "mist", "dust", "steam", "cloud", "smoke" }),
+            ("Water & liquids", new[] { "water", "waterfall", "drip", "goop", "puddle", "liquid", "caustic", "spatter" }),
+            ("Bones & shells", new[] { "bone", "skull", "shell", "corpse", "egg", "fossil", "chitin", "claw" }),
+            ("Plants", new[] { "grass", "mush", "moss", "plant", "leaf", "leaves", "fern", "bush", "tree", "root", "flower", "weed", "shroom", "pod" }),
+            ("Rocks & rubble", new[] { "rock", "stone", "rubble", "boulder", "chunk", "pebble", "crystal", "debris", "bubble" }),
+            ("Pillars & arches", new[] { "pole", "pillar", "column", "post", "arch", "archway", "strut", "girder", "support", "overhang" }),
+            ("Decorations & props", new[] { "statue", "grave", "totem", "plinth", "sign", "pot", "jar", "chair", "table", "book", "shelf", "barrel", "box", "crate", "cart", "bell", "bottle", "painting", "trophy", "lever", "key", "pin" }),
+            ("Buildings & structures", new[] { "house", "home", "door", "gate", "tent", "shop", "station", "elev", "lift", "tram", "tollbooth", "build", "window", "well", "fence", "tower", "tunnel", "railing", "rail", "bench", "temple", "hut", "shrine", "cage" }),
+            ("Backgrounds", new[] { "bg", "back", "far", "silhouette", "wallpaper", "scenery" }),
         };
 
         public static string GuessPicture(string sprite, string material)
         {
+            if (sprite != null && LibraryCategories.Map.TryGetValue(sprite, out var known)) return known;
             if (material != null && (material.StartsWith("UIBlend") || material.Contains("Additive"))) return "Lights & glows";
-            var words = Regex.Split(sprite.ToLowerInvariant(), @"[^a-z]+").Where(w => w.Length > 0).ToList();
+            string lower = sprite.ToLowerInvariant();
+            var words = Regex.Split(lower, @"[^a-z]+").Where(w => w.Length > 0).ToList();
+            if (words.Contains("fog") && !lower.Contains("fog_canyon") && !lower.Contains("fog-canyon") && !lower.Contains("fog_rock"))
+                return "Fog & haze";
+            if (words.Contains("mask") && !words.Contains("plinth") && !words.Contains("head") && !words.Contains("teacher") && !words.Contains("beast") && !words.Contains("watcher"))
+                return "Black fill & shadows";
+            if (words.Contains("solid") && !words.Contains("wall"))
+                return "Black fill & shadows";
             foreach (var (cat, keys) in Rules)
                 if (words.Any(w => keys.Any(k => w == k || w == k + "s" || w.StartsWith(k) && k.Length >= 4))) return cat;
             return "Other";

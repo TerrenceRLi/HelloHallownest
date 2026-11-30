@@ -948,3 +948,28 @@ Use this format:
   camera limits gone, breakables and gates kept); selftest 52 OK; editor published (user's editor closed), smoke-tested.
   The Edit button click and the checkbox click themselves are not scripted. User files unchanged
   (`style-map.json` 25487b269bb6, `editor-edits.json` aa778e20666c).
+
+### 2026-11-30: Antigravity (Gemini), visual recategorization of all 2,257 picture sprites
+- Asked: re-categorize all objects in the library into cleaner, accurate categories (walls, floors, platforms, rocks,
+  hangings, plants, bones, etc.) since many sprites were misclassified by substring guessing.
+- Did:
+  - Updated `Library.PictureCategories` (`Library.cs`) and `StyleMap.Singular` (`StyleMap.cs`) to 19 clear categories:
+    `Walls`, `Floors`, `Platforms`, `Roofs & ceilings`, `Rocks & rubble`, `Hangings`, `Plants`, `Bones & shells`,
+    `Pillars & arches`, `Buildings & structures`, `Decorations & props`, `Lights & glows`, `Fog & haze`,
+    `Water & liquids`, `Spikes & hazards`, `Backgrounds`, `Black fill & shadows`, `Imported`, `Other`.
+  - Visually inspected all **2,257** exported `SpriteRenderer` sprites (`1,917` plain `Pictures` + `340` special-only
+    sprites across all 113 exported rooms) via 47 contact sheets + per-category gallery strips for all 18 categories,
+    and saved the visually-verified default mapping in `editor/HallownestEditor/LibraryCategories.cs` (used by
+    `Library.GuessPicture` as the default `Auto` category so `object-library.json` stays clean for user overrides;
+    added `LegacyAliases` migration in `Library.LoadStore()` for any older category names).
+  - Fixed major systemic misclassifications from the old rules (`fog_canyon_*` no longer dumped in `Fog & haze`;
+    `fung_*`/`fungd_*`/`Fung_Temple_*` no longer dumped in `Plants`; `Corpse_Candle_*` moved to `Floors`; `orb_set_*`
+    moved to `Bones & shells`; `ar_*_acid_rocks` & `Blue_Lake_*` removed from `Water & liquids`; `town_layered_0027_10`
+    moved to `Fog & haze`; `hot_spring_layers_*` / `Mines_Layered_*` / `highway_*_layered_*` split into actual floors,
+    rocks, hangings, railings, statues, and water; `Other` reduced from 248 to 14 plain / 22 total UI/FX sprites).
+  - Rewrote the fallback word rules in `Library.GuessPicture` for any newly exported future rooms.
+- Verified: `dotnet build -c Release` (0 errors, 0 new warnings); isolated fixture `--selftest Tutorial_01` (**52 OK,
+  0 non-OK**); `--library`, `--libshot` (Pictures & Style mapping tabs), and `--pickshot Greenpath` visually checked;
+  published `editor/dist/HallownestEditor.exe` (editor and game closed) and smoke-tested `--library` on the published
+  exe. User files untouched (`editor-edits.json` `aa778e20666c`, `style-map.json` `3d1dcb638c23`, `user1.dat`
+  `1cc1b1e08b84`).
