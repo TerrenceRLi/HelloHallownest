@@ -228,6 +228,33 @@ namespace HallownestEditor
             return distance > 0.01 ? cameraDistance / distance : 0;
         }
 
+        // Reskin preview: a picture replaced in the library (reskin.json) is drawn as its replacement.
+        public bool ShowReskin = true;
+        private bool DrawReskinned(DrawingContext dc, Node n, Rect view)
+        {
+            if (n.renderer?.sprite == null || Doc == null || n.CloneId != null && n.renderer.sprite == null) return false;
+            var rule = Reskin.RuleFor(n.renderer.sprite, Doc.Scene.scene);
+            if (rule == null) return false;
+            var placed = Reskin.ImageToWorld(n, rule, out string img);
+            if (placed == null) return false;
+            var to = Reskin.Meta(rule.to);
+            var m = placed.Value * n.Delta * DragTransform(n);
+            double projection = ArtProjection(n);
+            m.ScaleAt(projection, projection, cam.X, cam.Y);
+            m *= WorldToScreen();
+            var sb = new Rect(0, 0, to.w, to.h); sb.Transform(m);
+            if (!sb.IntersectsWith(view)) return true;
+            var bmp = Images.For(img, Math.Max(sb.Width, sb.Height));
+            if (bmp == null) return true;
+            dc.PushTransform(new MatrixTransform(m));
+            double a = n.EffAlpha * (n.renderer.color is float[] c && c.Length > 3 ? c[3] : 1);
+            if (a < 0.999) dc.PushOpacity(a);
+            dc.DrawImage(bmp, new Rect(0, 0, to.w, to.h));
+            if (a < 0.999) dc.Pop();
+            dc.Pop();
+            return true;
+        }
+
         private Matrix ImageToScreen(Node n, bool withDrag)
         {
             var m = Placement(n) * n.Delta;
@@ -461,6 +488,7 @@ namespace HallownestEditor
         {
             dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(18, 20, 28)), null, new Rect(0, 0, ActualWidth, ActualHeight));
             if (Doc == null) return;
+            if (ShowReskin) Reskin.Load();
             var view = new Rect(0, 0, ActualWidth, ActualHeight);
 
             // room outline
@@ -487,6 +515,7 @@ namespace HallownestEditor
                 {
                     if (!rocksDrawn && DepthLayer.Z(n) < -0.001) { DrawRockFill(dc); rocksDrawn = true; }   // only art nearer than z 0 covers rock
                     if (!Shown(n) || !HasVisibleArt(n)) continue;
+                    if (ShowReskin && DrawReskinned(dc, n, view)) continue;
                     var m = ImageToScreen(n, true);
                     var r = n.renderer.rect;
                     double w = r[2] - r[0], h = r[3] - r[1];

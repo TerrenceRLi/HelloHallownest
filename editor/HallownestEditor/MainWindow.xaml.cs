@@ -1343,6 +1343,15 @@ namespace HallownestEditor
         private static string Stamp(string path) => File.Exists(path) ? File.GetLastWriteTimeUtc(path).Ticks + ":" + new FileInfo(path).Length : "-";
         private static string WorldStamp() => Stamp(Paths.EditsFile) + "|" + Stamp(Paths.PinsFile);
 
+        private LibraryWindow library;
+        private void Library_Click(object sender, RoutedEventArgs e)
+        {
+            if (library != null && library.IsLoaded) { library.Activate(); return; }
+            library = new LibraryWindow(this, doc?.Scene?.scene);
+            library.Changed = () => { Reskin.Load(); Map.InvalidateVisual(); };
+            library.Show();
+        }
+
         private void World_Click(object sender, RoutedEventArgs e)
         {
             if (WorldButton.IsChecked == true) EnterWorld(); else LeaveWorld(null);

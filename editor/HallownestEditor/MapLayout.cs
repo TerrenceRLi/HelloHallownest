@@ -19,6 +19,7 @@ namespace HallownestEditor
             public string path;              // hierarchy path in its room (what a "retarget" op names); null for editor-made gates
             public string madeId;            // editor-made gate: its "gate" op id
             public string baseTarget, baseEntry;   // the game's own destination (before retargets)
+            public bool door;                // a door (entered by pressing up): its room is drawn above it
             public bool Edited => madeId != null || target != baseTarget || entry != baseEntry;
             public double x0, y0, x1, y1;
             public double Cx => (x0 + x1) / 2;
@@ -112,7 +113,7 @@ namespace HallownestEditor
         public static IReadOnlyDictionary<string, RoomInfo> Rooms { get { Ensure(); return rooms; } }
 
         // exports only (the slow part, cached in map-rooms.json); the edits are laid over it each time they change
-        private static string BaseFingerprint() => "v2|" + string.Join("|", Paths.ExportedScenes.Select(s =>
+        private static string BaseFingerprint() => "v3|" + string.Join("|", Paths.ExportedScenes.Select(s =>
             s + ":" + File.GetLastWriteTimeUtc(Path.Combine(Paths.ExportRoot, s, "scene.json")).Ticks));
         private static string Fingerprint() => BaseFingerprint()
             + "|edits:" + Paths.EditsFile + ":" + (File.Exists(Paths.EditsFile) ? File.GetLastWriteTimeUtc(Paths.EditsFile).Ticks + ":" + new FileInfo(Paths.EditsFile).Length : "0");
@@ -156,18 +157,25 @@ namespace HallownestEditor
                 var data = Neighbors.Load(scene);
                 if (data == null) continue;
                 var info = new RoomInfo { scene = scene, w = data.sceneSize?[0] ?? 0, h = data.sceneSize?[1] ?? 0 };
-                foreach (var o in data.objects.Where(o => o.gate != null && !o.gate.door && o.colliders.Count > 0 && !string.IsNullOrEmpty(o.gate.targetScene)))
+                // doors too: some (Dirtmouth's houses) have no destination of their own - their FSM picks it; it's
+                // filled in below from the room whose exit leads back to the door
+                foreach (var o in data.objects.Where(o => o.gate != null && o.colliders.Count > 0 && (!string.IsNullOrEmpty(o.gate.targetScene) || o.gate.door)))
                 {
                     var pts = o.colliders[0].points;
                     info.gates.Add(new GateRect
                     {
-                        name = o.name, path = o.path, target = o.gate.targetScene, entry = o.gate.entryPoint,
+                        name = o.name, path = o.path, target = o.gate.targetScene, entry = o.gate.entryPoint, door = o.gate.door,
                         baseTarget = o.gate.targetScene, baseEntry = o.gate.entryPoint,
                         x0 = pts.Min(p => p[0]), y0 = pts.Min(p => p[1]), x1 = pts.Max(p => p[0]), y1 = pts.Max(p => p[1]),
                     });
                 }
                 result[scene] = info;
             }
+            foreach (var info in result.Values)
+                foreach (var g in info.gates.Where(g => !string.IsNullOrEmpty(g.target)))
+                    if (result.TryGetValue(g.target, out var other) && other.gates.FirstOrDefault(x => x.name == g.entry) is GateRect back && string.IsNullOrEmpty(back.target))
+                    { back.target = back.baseTarget = info.scene; back.entry = back.baseEntry = g.name; }
+            foreach (var info in result.Values) info.gates.RemoveAll(g => string.IsNullOrEmpty(g.target));
             try { File.WriteAllText(CacheFile, JsonSerializer.Serialize(new { fingerprint = fp, rooms = result.Values.ToList() }, Json.Write)); } catch { }
             return result;
         }
@@ -196,13 +204,31 @@ namespace HallownestEditor
         private static Dictionary<string, Point> Compute(Dictionary<string, RoomInfo> rooms)
         {
             var pos = new Dictionary<string, Point>();
+            var inside = new HashSet<string>();   // rooms behind a door (houses) and rooms beyond them: kept apart from others
+            // moves a room up until it doesn't overlap a placed room
+            Point FreeAbove(Point at, string scene, RoomInfo me)
+            {
+                bool Taken(Point p) => pos.Any(kv => kv.Key != scene && rooms.TryGetValue(kv.Key, out var r) &&
+                    p.X < kv.Value.X + r.w && p.X + me.w > kv.Value.X && p.Y < kv.Value.Y + r.h && p.Y + me.h > kv.Value.Y);
+                for (int i = 0; i < 300 && Taken(at); i++) at.Y += 4;
+                return at;
+            }
             var order = rooms.Keys.OrderBy(k => k == "Town" ? 0 : k == "Tutorial_01" ? 1 : 2).ThenBy(k => k).ToList();
             foreach (var start in order)
             {
                 if (pos.ContainsKey(start)) continue;   // another group of rooms not linked to the first: own origin
-                pos[start] = Pins.TryGetValue(start, out var pinnedStart) ? pinnedStart : new Point(pos.Count == 0 ? 0 : pos.Values.Max(p => p.X) + 400, 0);
+                pos[start] = Pins.TryGetValue(start, out var pinnedStart) ? pinnedStart : AboveDoorLeadingIn(start) ?? new Point(pos.Count == 0 ? 0 : pos.Values.Max(p => p.X) + 400, 0);
                 var queue = new Queue<string>();
                 queue.Enqueue(start);
+                // a room only linked by its own exit to a door that leads elsewhere (Grimm's tent, Jinn's room)
+                Point? AboveDoorLeadingIn(string scene)
+                {
+                    var me = rooms[scene];
+                    foreach (var g in me.gates)
+                        if (pos.TryGetValue(g.target, out var tp) && rooms.TryGetValue(g.target, out var tr) && tr.gates.FirstOrDefault(x => x.name == g.entry) is GateRect d && d.door)
+                        { inside.Add(scene); return FreeAbove(tp + new Vector(d.Cx - g.Cx, Math.Max(d.y1, 0) + 3), scene, me); }
+                    return null;
+                }
                 while (queue.Count > 0)
                 {
                     var s = queue.Dequeue();
@@ -210,7 +236,20 @@ namespace HallownestEditor
                     {
                         if (pos.ContainsKey(g.target) || !rooms.TryGetValue(g.target, out var dst)) continue;
                         var d = dst.gates.FirstOrDefault(x => x.name == g.entry);
-                        if (d == null || g.Side == null) continue;
+                        if (d == null) continue;
+                        if (g.Side == null)
+                        {
+                            if (!g.door) continue;
+                            // a door: the room it opens into goes just above it (higher up if that place is taken)
+                            if (Pins.TryGetValue(g.target, out var pin)) pos[g.target] = pin;
+                            else
+                            {
+                                pos[g.target] = FreeAbove(pos[s] + new Vector(g.Cx - d.Cx, Math.Max(g.y1, 0) + 3), g.target, dst);
+                                inside.Add(g.target);
+                            }
+                            queue.Enqueue(g.target);
+                            continue;
+                        }
                         double cxs = (g.x0 + g.x1) / 2, cys = (g.y0 + g.y1) / 2, cxd = (d.x0 + d.x1) / 2, cyd = (d.y0 + d.y1) / 2;
                         // the next room starts where this room (or its exit, if that sticks out) ends; gates can
                         // sit inside a room (Crossroads_01's top1 is half way down its shaft), so room edges
@@ -223,7 +262,9 @@ namespace HallownestEditor
                             "bot" => new Vector(cxs - cxd, Math.Min(0, g.y0) - dst.h),
                             _ => new Vector(cxs - cxd, Math.Max(src.h, g.y1)),   // top
                         };
-                        pos[g.target] = Pins.TryGetValue(g.target, out var pinned) ? pinned : pos[s] + off;
+                        if (Pins.TryGetValue(g.target, out var pinned)) pos[g.target] = pinned;
+                        else if (inside.Contains(s)) { pos[g.target] = FreeAbove(pos[s] + off, g.target, dst); inside.Add(g.target); }
+                        else pos[g.target] = pos[s] + off;
                         queue.Enqueue(g.target);
                     }
                 }

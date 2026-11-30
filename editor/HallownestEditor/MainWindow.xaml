@@ -43,6 +43,7 @@
                         </StackPanel>
                     </Border>
                 </Popup>
+                <Button Content="Library" Margin="2,4" Padding="10,2" FontWeight="SemiBold" Click="Library_Click" ToolTip="Every picture and special object of all exported rooms, in categories: export/import pictures and replace pictures by others (reskin)"/>
                 <ToggleButton x:Name="WorldButton" Content="World map" Margin="2,4" Padding="10,2" FontWeight="SemiBold" Click="World_Click" ToolTip="All rooms and every transition between them: drag rooms to move them, drag from one gate to another to connect them (W)"/>
                 <ToggleButton x:Name="RoomMenuButton" Content="Room ▾" Margin="2,4" Padding="10,2"/>
                 <Popup IsOpen="{Binding IsChecked, ElementName=RoomMenuButton, Mode=TwoWay}" PlacementTarget="{Binding ElementName=RoomMenuButton}" StaysOpen="False" AllowsTransparency="True">

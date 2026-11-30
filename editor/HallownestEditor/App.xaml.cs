@@ -97,6 +97,59 @@ namespace HallownestEditor
                 Shutdown(0);
                 return;
             }
+            if (a.Length >= 2 && a[0] == "--library")   // --library OUT.txt: the object library's categories (pictures and special objects)
+            {
+                Library.Scan();
+                var o = new System.Text.StringBuilder();
+                o.AppendLine($"{Library.Pictures.Count} pictures ({Library.Pictures.Sum(p => p.Uses.Count)} uses), {Library.Sprites.Count} sprite files, {Library.Specials.Count} special objects ({Library.Specials.Sum(s => s.Uses.Count)} uses), {Library.Imported.Count} imported");
+                foreach (var g in Library.Pictures.GroupBy(p => p.Category).OrderByDescending(g => g.Count()))
+                    o.AppendLine($"PICTURES {g.Key}: {g.Count()} — " + string.Join(", ", g.OrderByDescending(p => p.Uses.Count).Take(25).Select(p => p.Key)));
+                foreach (var g in Library.Specials.GroupBy(p => p.Category).OrderByDescending(g => g.Count()))
+                    o.AppendLine($"SPECIAL {g.Key}: {g.Count()} — " + string.Join(", ", g.OrderByDescending(p => p.Uses.Count).Take(25).Select(p => p.Name)));
+                File.WriteAllText(a[1], o.ToString());
+                Shutdown(0);
+                return;
+            }
+            if (a.Length >= 2 && a[0] == "--reskin")   // --reskin OUT.txt: install reskin.json (next to the edits file) with its pictures, as the Library does
+            {
+                Library.LoadSprites();
+                Reskin.Load();
+                File.WriteAllText(a[1], Reskin.Install() + " -> " + Reskin.InstallDir);
+                Shutdown(0);
+                return;
+            }
+            if (a.Length >= 2 && a[0] == "--libshot")   // --libshot OUT.png [special] [NAME]: the Library window (NAME selected)
+            {
+                var w = new LibraryWindow(null, null) { Width = 1280, Height = 820 };
+                w.Show();
+                var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
+                timer.Tick += (_, _) =>
+                {
+                    timer.Stop();
+                    try
+                    {
+                        if (a.Length >= 3 && a[2] == "special") w.ShowTab(1);
+                        string pick = a.Length >= 4 ? a[3] : a.Length >= 3 && a[2] != "special" ? a[2] : null;
+                        if (pick != null) w.SelectName(pick);
+                        var t2 = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+                        t2.Tick += (_, _) =>
+                        {
+                            t2.Stop();
+                            var el = (FrameworkElement)w.Content;
+                            el.UpdateLayout();
+                            var bmp = new RenderTargetBitmap((int)el.ActualWidth, (int)el.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                            bmp.Render(el);
+                            var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(bmp));
+                            using (var f = File.Create(a[1])) enc.Save(f);
+                            Shutdown(0);
+                        };
+                        t2.Start();
+                    }
+                    catch (Exception ex) { File.WriteAllText(a[1] + ".error.txt", ex.ToString()); Shutdown(1); }
+                };
+                timer.Start();
+                return;
+            }
             if (a.Length >= 2 && a[0] == "--worldshot")   // --worldshot OUT.png [CX CY ZOOM] [--size W H]: the world map (existing room pictures only)
             {
                 try
@@ -109,6 +162,7 @@ namespace HallownestEditor
                     else v.Fit();
                     var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(v.RenderTo(w, h)));
                     using (var f = File.Create(a[1])) enc.Save(f);
+                    File.WriteAllText(a[1] + ".rooms.txt", string.Join(Environment.NewLine, MapLayout.Positions.OrderBy(kv => kv.Key).Select(kv => $"{kv.Key} {kv.Value.X:0.#} {kv.Value.Y:0.#} {MapLayout.Room(kv.Key)?.w:0.#}x{MapLayout.Room(kv.Key)?.h:0.#}")));
                     if (Array.IndexOf(a, "--bench") > 0)
                     {
                         // frames and mouse moves (hover hit tests) per second, as the app does them

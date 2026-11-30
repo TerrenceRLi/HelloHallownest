@@ -119,6 +119,7 @@ namespace HallownestEditor
         public bool enabled;
         public float z;
         public float[] rect, color;
+        public bool? flipX, flipY;            // SpriteRenderer mirroring (exports from 2026-11-29 22:30 on)
     }
 
     public class Col

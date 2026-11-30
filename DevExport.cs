@@ -63,6 +63,7 @@ namespace HelloHallownest
             public bool enabled;
             public float z;
             public float[] rect, color;
+            public bool? flipX, flipY;   // SpriteRenderer mirroring (around the pivot), only when set
         }
 
         public class Col
@@ -179,6 +180,7 @@ namespace HelloHallownest
             var all = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true)).ToList();
             foreach (var t in all)
             {
+                if (t == null) continue;   // destroyed while we yielded (effects, spawned enemies)
                 var go = t.gameObject;
                 var n = new Node
                 {
@@ -222,6 +224,8 @@ namespace HelloHallownest
                     {
                         n.renderer.sprite = sr.sprite != null ? sr.sprite.name : null;
                         n.renderer.color = new[] { R(sr.color.r), R(sr.color.g), R(sr.color.b), R(sr.color.a) };
+                        if (sr.flipX) n.renderer.flipX = true;
+                        if (sr.flipY) n.renderer.flipY = true;
                     }
                     // Only objects that are active can be drawn; inactive ones keep their record (no image).
                     if (go.activeInHierarchy && b.size.x < 400f && b.size.y < 400f)

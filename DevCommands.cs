@@ -342,6 +342,13 @@ namespace HelloHallownest
                         deferred = a.Count > 1 && a[1] == "fresh" ? DevExport.RunFresh(Log, deferredResult) : DevExport.Run(scene, Log, deferredResult);
                         return null;
 
+                    case "reskin":   // replaced pictures in this room (editor Library -> Reskin)
+                        return new { ok = true, state = Reskin.State(scene) };
+
+                    case "sprites":   // every sprite of this room, once, untransformed -> HelloHallownest_export/sprites (editor library)
+                        deferred = DevSprites.Run(scene, Log, deferredResult);
+                        return null;
+
                     case "features":   // editor shades / camera limits / breakables in this room
                         return new { ok = true, state = EditorFeatures.DebugState };
 

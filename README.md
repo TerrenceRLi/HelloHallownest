@@ -180,6 +180,22 @@ A Windows app to view and edit rooms outside the game: `editor/dist/HallownestEd
   Every change is listed in the change log (undo, remove entries); *Save to game* writes
   `editor-edits.json` next to `layout.json`, and the mod applies it on entering the room (live with
   the dev bridge on). *Reset room to game* removes all edits of the room.
+  **Library (top bar):** every object of all exported rooms. *Pictures* are plain sprites, one entry per
+  sprite however often it's placed (with uses, rooms and depth); *Special objects* are everything else
+  (animated, particles, swaying grass, breakables, enemies, NPCs, triggers...), one entry per kind with
+  what it is. Both are sorted into categories (guessed from names/components; change them, several at
+  once, and add a note - saved in `object-library.json` next to `editor-edits.json`). *Export selected* /
+  *Export shown list* write the sprites as PNGs at their own size (plus a `.json` with size, pixels per
+  unit and pivot); *Import pictures* adds PNGs (with that `.json` if it's next to them; a resized picture
+  keeps its size in the world). **Replace with…** (reskin) swaps a picture for another one from the library
+  or an imported one, in every room, one area or one room: `box` stretches it into the old picture's
+  rectangle, `keep` uses its own size; extra scale/offset/flip. Every placed copy keeps its position,
+  rotation, scaling, mirroring and tint. Rules go to `reskin.json` (next to `editor-edits.json`) and are
+  installed with the pictures in `Mods/HelloHallownest/Reskin/`; the room view shows them, the game on
+  the next room entry. The raw sprites come from the mod's `sprites` bridge command
+  (`SPRITES=1 tools/export-rooms.sh ROOM:GATE ...`), stored in `HelloHallownest_export/sprites/`.
+- `HallownestEditor.exe --library OUT.txt` lists the library's categories; `--libshot OUT.png [special] [NAME]`
+  is a picture of the Library window.
 - `HallownestEditor.exe --snapshot SCENE OUT.png [--hitboxes] [--perspective] [--view CX CY ZOOM]`
   renders a room to a PNG; `--worldshot OUT.png [CX CY ZOOM] [--size W H]` renders the world map.
 

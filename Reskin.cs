@@ -1,0 +1,158 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json;
+using UnityEngine;
+using UScene = UnityEngine.SceneManagement.Scene;
+
+namespace HelloHallownest
+{
+    // Reskin: pictures replaced by other pictures, set up in the editor's Library window.
+    // The editor installs Reskin\reskin.json + the replacement PNGs next to the mod DLL (or next to the
+    // test edits file for `editortest`). On every room entry (after layout/editor edits, so copies are
+    // included) each SpriteRenderer whose sprite name has a rule gets the new picture; the object keeps
+    // its position, rotation, scale, mirroring, tint and material. "box" fit stretches the new picture
+    // into the old picture's rectangle (same maths as the editor's Reskin.ImageToWorld).
+    internal static class Reskin
+    {
+        public class Rule
+        {
+            public string from, to, fit = "box", note;
+            public List<string> rooms;
+            public float sx = 1, sy = 1, dx, dy;
+            public bool flipX, flipY;
+        }
+        public class Meta
+        {
+            public string key, name, texture, material;
+            public int w, h;
+            public float ppu = 64;
+            public float[] pivot = { 0.5f, 0.5f };
+        }
+        public class FileData
+        {
+            public List<Rule> rules = new();
+            public Dictionary<string, Meta> sprites = new();
+        }
+
+        static string Dir => EditorEdits.OverridePath != null
+            ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(EditorEdits.OverridePath)) ?? ".", "Reskin")
+            : Path.Combine(Path.GetDirectoryName(typeof(Reskin).Assembly.Location) ?? ".", "Reskin");
+
+        static FileData data;
+        static string loadedFrom;
+        static DateTime loadedAt;
+        static readonly Dictionary<string, Sprite> cache = new();
+        // what we changed, to undo before re-applying (Layout.Revert)
+        static readonly List<(SpriteRenderer r, Sprite sprite, Vector3 localPos, Vector3 localScale, bool fx, bool fy)> changed = new();
+
+        static void Load(Modding.Loggable log)
+        {
+            string f = Path.Combine(Dir, "reskin.json");
+            if (!File.Exists(f)) { data = null; return; }
+            var t = File.GetLastWriteTimeUtc(f);
+            if (data != null && loadedFrom == f && loadedAt == t) return;
+            try
+            {
+                data = JsonConvert.DeserializeObject<FileData>(File.ReadAllText(f)) ?? new FileData();
+                loadedFrom = f; loadedAt = t;
+                foreach (var s in cache.Values) if (s) { UnityEngine.Object.Destroy(s.texture); UnityEngine.Object.Destroy(s); }
+                cache.Clear();
+            }
+            catch (Exception e) { log.LogWarn("reskin.json: " + e.Message); data = null; }
+        }
+
+        static string FileName(string key) => key.StartsWith("imported/") ? "imported_" + M(key)?.key + ".png" : M(key)?.key + ".png";
+
+        static Meta M(string key) => key != null && data.sprites != null && data.sprites.TryGetValue(key, out var m) ? m : null;
+
+        static Sprite Get(string key)
+        {
+            if (cache.TryGetValue(key, out var s)) return s;
+            s = null;
+            var m = M(key);
+            string f = Path.Combine(Dir, FileName(key));
+            if (m != null && File.Exists(f))
+            {
+                var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                if (tex.LoadImage(File.ReadAllBytes(f)))
+                {
+                    tex.wrapMode = TextureWrapMode.Clamp;
+                    s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(m.pivot[0], m.pivot[1]), m.ppu * tex.width / Mathf.Max(1, m.w), 0, SpriteMeshType.FullRect);
+                    s.name = "HHReskin " + key;
+                }
+            }
+            cache[key] = s;
+            return s;
+        }
+
+        public static string Apply(UScene scene, Modding.Loggable log)
+        {
+            Load(log);
+            if (data == null || data.rules.Count == 0) return "reskin: none";
+            var rules = new Dictionary<string, Rule>();
+            foreach (var r in data.rules)
+            {
+                if (r.from == null || r.to == null) continue;
+                bool here = r.rooms == null || r.rooms.Count == 0 || r.rooms.Contains(scene.name);
+                if (!here) continue;
+                if (!rules.ContainsKey(r.from) || r.rooms != null && r.rooms.Count > 0) rules[r.from] = r;   // room rules win
+            }
+            if (rules.Count == 0) return "reskin: none here";
+            int n = 0; var missing = new HashSet<string>();
+            foreach (var sr in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<SpriteRenderer>(true)))
+            {
+                var old = sr.sprite;
+                if (old == null || !rules.TryGetValue(old.name, out var rule)) continue;
+                var neu = Get(rule.to);
+                if (neu == null) { missing.Add(rule.to); continue; }
+                var t = sr.transform;
+                changed.Add((sr, old, t.localPosition, t.localScale, sr.flipX, sr.flipY));
+                Vector2 k = Vector2.one, off = Vector2.zero;
+                if (rule.fit == "box")
+                {
+                    var ob = old.bounds; var nb = neu.bounds;   // local units, pivot at 0
+                    k = new Vector2(ob.size.x / Mathf.Max(1e-4f, nb.size.x), ob.size.y / Mathf.Max(1e-4f, nb.size.y));
+                    off = new Vector2(ob.center.x - nb.center.x * k.x, ob.center.y - nb.center.y * k.y);
+                }
+                k = new Vector2(k.x * rule.sx, k.y * rule.sy);
+                off += new Vector2(rule.dx, rule.dy);
+                bool fx = sr.flipX ^ rule.flipX, fy = sr.flipY ^ rule.flipY;
+                // offset in the object's own frame (mirrored like the picture), into its parent's frame
+                var local = new Vector3(fx ? -off.x : off.x, fy ? -off.y : off.y, 0);
+                var ls = t.localScale;
+                t.localPosition += t.localRotation * Vector3.Scale(local, ls);
+                t.localScale = new Vector3(ls.x * k.x, ls.y * k.y, ls.z);
+                sr.sprite = neu;
+                sr.flipX = fx; sr.flipY = fy;
+                n++;
+            }
+            string msg = $"reskin: {n} pictures replaced ({rules.Count} rules here)" + (missing.Count > 0 ? ", missing pictures: " + string.Join(", ", missing) : "");
+            if (n > 0 || missing.Count > 0) log.Log(msg);
+            return msg;
+        }
+
+        public static void Revert()
+        {
+            for (int i = changed.Count - 1; i >= 0; i--)
+            {
+                var c = changed[i];
+                if (!c.r) continue;
+                c.r.sprite = c.sprite;
+                c.r.flipX = c.fx; c.r.flipY = c.fy;
+                c.r.transform.localPosition = c.localPos;
+                c.r.transform.localScale = c.localScale;
+            }
+            changed.Clear();
+        }
+
+        // bridge "reskin": what's installed and replaced in this room
+        public static object State(UScene scene) => new
+        {
+            dir = Dir,
+            rules = data?.rules.Count ?? 0,
+            replaced = changed.Where(c => c.r).Select(c => new { path = SceneQuery.UniquePath(c.r.transform), from = c.sprite ? c.sprite.name : null, to = c.r.sprite ? c.r.sprite.name : null, scale = new[] { c.r.transform.lossyScale.x, c.r.transform.lossyScale.y }, bounds = new[] { c.r.bounds.min.x, c.r.bounds.min.y, c.r.bounds.max.x, c.r.bounds.max.y } }).Take(50).ToList(),
+        };
+    }
+}

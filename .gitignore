@@ -5,3 +5,7 @@ obj/
 tools/export-area.log
 unity/build/
 tools/build-room.log
+tools/export-rooms.log
+# the user's own library choices and reskin rules (like editor-edits.json: never committed by agents)
+object-library.json
+reskin.json

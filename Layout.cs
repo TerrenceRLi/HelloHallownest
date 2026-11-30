@@ -117,7 +117,8 @@ namespace HelloHallownest
                 var go = SceneQuery.Find(scene, rule.path);
                 if (go != null) HideArt(go);
             }
-            return report + " | " + editorReport;
+            string reskinReport = Reskin.Apply(scene, log);
+            return report + " | " + editorReport + " | " + reskinReport;
         }
 
         private static void HideArt(GameObject go)
@@ -186,6 +187,7 @@ namespace HelloHallownest
 
         public static void Revert()
         {
+            Reskin.Revert();
             EditorEdits.Revert();
             foreach (var go in Spawned) if (go) UnityEngine.Object.Destroy(go);
             foreach (var r in Hidden) if (r) r.enabled = true;
