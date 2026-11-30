@@ -235,6 +235,12 @@ namespace HallownestEditor
             if (n.renderer?.sprite == null || Doc == null || n.CloneId != null && n.renderer.sprite == null) return false;
             var rule = Reskin.RuleFor(n.renderer.sprite, Doc.Scene.scene);
             if (rule == null) return false;
+            if (!DrawReplacement(dc, n, rule, view)) return false;
+            foreach (var p in rule.parts ?? new List<ReskinPart>()) DrawReplacement(dc, n, rule.AsRule(p), view);   // joined pictures, on top
+            return true;
+        }
+        private bool DrawReplacement(DrawingContext dc, Node n, ReskinRule rule, Rect view)
+        {
             var placed = Reskin.ImageToWorld(n, rule, out string img);
             if (placed == null) return false;
             var to = Reskin.Meta(rule.to);

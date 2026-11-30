@@ -367,8 +367,22 @@ namespace HallownestEditor
         public float rot { get; set; }           // extra rotation (degrees, counter-clockwise) around the picture's pivot
         public float[] crop { get; set; }        // part of the new picture used: x0, y0, x1, y1 as 0..1 from its bottom-left
         public string style { get; set; }        // made by the style mapping's "Reskin rooms" (regenerated with it); null = by hand
+        public List<ReskinPart> parts { get; set; }   // more pictures joined to the replacement (style mapping), drawn on top in order
+        public IEnumerable<string> Targets => new[] { to }.Concat(parts?.Select(p => p.to) ?? Enumerable.Empty<string>());
+        // a part drawn like a rule of its own (same object, keep fit)
+        public ReskinRule AsRule(ReskinPart p) => new() { from = from, to = p.to, rooms = rooms, fit = "keep", sx = p.sx, sy = p.sy, dx = p.dx, dy = p.dy, rot = p.rot, crop = p.crop, flipX = flipX, flipY = flipY };
         public string note { get; set; }
         public bool AppliesTo(string room) => rooms == null || rooms.Count == 0 || rooms.Contains(room);
+    }
+    public class ReskinPart
+    {
+        public string to { get; set; }
+        public float rot { get; set; }
+        public float sx { get; set; } = 1;
+        public float sy { get; set; } = 1;
+        public float dx { get; set; }
+        public float dy { get; set; }
+        public float[] crop { get; set; }
     }
     public class ReskinFile
     {
@@ -433,20 +447,23 @@ namespace HallownestEditor
             int copied = 0; var missing = new List<string>();
             foreach (var r in File_.rules)
             {
-                foreach (var key in new[] { r.from, r.to })
+                foreach (var key in new[] { r.from }.Concat(r.Targets))
                 {
                     if (metas.ContainsKey(key)) continue;
                     var m = Meta(key);
-                    if (m == null) { if (key == r.to) missing.Add(key); continue; }
+                    if (m == null) { if (key != r.from) missing.Add(key); continue; }
                     metas[key] = m;
                 }
-                var src = ImagePath(r.to);
-                if (src == null || !File.Exists(src)) continue;
-                string dst = Path.Combine(InstallDir, FileName(r.to));
-                if (!File.Exists(dst) || File.GetLastWriteTimeUtc(dst) != File.GetLastWriteTimeUtc(src) || new FileInfo(dst).Length != new FileInfo(src).Length)
-                { File.Copy(src, dst, true); File.SetLastWriteTimeUtc(dst, File.GetLastWriteTimeUtc(src)); copied++; }
+                foreach (var to in r.Targets)
+                {
+                    var src = ImagePath(to);
+                    if (src == null || !File.Exists(src)) continue;
+                    string dst = Path.Combine(InstallDir, FileName(to));
+                    if (!File.Exists(dst) || File.GetLastWriteTimeUtc(dst) != File.GetLastWriteTimeUtc(src) || new FileInfo(dst).Length != new FileInfo(src).Length)
+                    { File.Copy(src, dst, true); File.SetLastWriteTimeUtc(dst, File.GetLastWriteTimeUtc(src)); copied++; }
+                }
             }
-            var wanted = new HashSet<string>(File_.rules.Select(r => FileName(r.to)), StringComparer.OrdinalIgnoreCase) { "reskin.json" };
+            var wanted = new HashSet<string>(File_.rules.SelectMany(r => r.Targets).Select(FileName), StringComparer.OrdinalIgnoreCase) { "reskin.json" };
             foreach (var f in Directory.GetFiles(InstallDir)) if (!wanted.Contains(Path.GetFileName(f))) File.Delete(f);
             File.WriteAllText(Path.Combine(InstallDir, "reskin.json"), JsonSerializer.Serialize(new ReskinFile { rules = File_.rules, sprites = metas }, Json.Write));
             return $"{File_.rules.Count} replacements, {copied} pictures copied to the game" + (missing.Count > 0 ? $", missing: {string.Join(", ", missing)}" : "");

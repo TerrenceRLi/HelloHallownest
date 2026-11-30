@@ -115,7 +115,7 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   work). Export PNG + json (w, h, ppu, pivot), import PNGs to `editor/assets/imported/` (+ `imported.json`).
 - **Style mapping** (Library's first tab; `StyleMap.cs`: `StyleMap` data, `StyleMapView`, `ObjectPicker`, `PngEditWindow`,
   `RoomOverview`, `ReskinRoomsWindow`). `style-map.json` v3 (git-ignored, the user's work): `styles` [{name, fromRooms,
-  added, removed}], `rows` [{name, cells: {style: {key, rot, sx, sy, dx, dy, crop}}}], `apply` [{style, rooms}]. Styles from rooms
+  added, removed}], `rows` [{name, cells: {style: {key, rot, sx, sy, dx, dy, crop, parts: [cells]}}}], `apply` [{style, rooms}]. Styles from rooms
   (`Library.Styles`, `Library.StyleOf`): Crossroads (Crossroads/Cliffs/King's Pass/Dirtmouth + houses, Grimm, Fungus1_28),
   Greenpath (Fungus1_* + Room_nailmaster_02 + Room_Slug_Shrine), Fog Canyon (scene.json `mapZone` FOG_CANYON; exports
   have mapZone since 2026-11-30). A style's pictures = visible in its rooms (`Library.AllPictures`, incl. sprites inside
@@ -851,3 +851,18 @@ Use this format:
   The user's `style-map.json` (`293582b2f686`) and edits (`aa778e20666c`) untouched.
 - Rule for agents: **check `LayoutPath` in HelloHallownest.GlobalSettings.json before and after game sessions**; it
   must point at the repo's layout.json.
+
+### 2026-11-30: Claude (Opus 5.5), joining several pictures in one cell
+- Asked: in the mapping's edit screen, choose several objects to join into a new one.
+- Did: `StyleMap.Cell.parts` (more cells, each the original picture + its own edit; drawn on top in order) ->
+  `ReskinRule.parts` (`ReskinPart`, relative to the source like the main picture; installed with their PNGs). Edit screen
+  rewritten around layers: "Pictures in this cell" (＋ Add picture… via the picker, Remove, ▲/▼), click a picture to
+  select it, the mouse modes and sliders edit the selected one. Mod `Reskin.cs`: `Place()` shared by the main picture and
+  parts; each part is a new GameObject (sibling of the replaced object, its original transform, same material/sorting/
+  colour/layer, z -0.0005·i) destroyed on `Revert`. **Bug fixed**: Revert didn't restore `localRotation`, so a rotated
+  replacement turned further on every re-apply. Editor preview draws parts (`DrawReplacement`); `--reskinbounds` lists
+  parts; `--editshot` env HH_EDIT_PART=key,dx,dy,rot.
+- Verified (fixture `editor/snap/stylemap3`, well_bricks_r -> bush + 2 parts in Crossroads_01): edit-screen screenshot;
+  game: 11 replaced + 22 parts; re-applying the edits: bounds drift 0.0, parts identical; `editortest off`: 0 replaced,
+  0 parts. Editor vs game: main <= 0.009, parts <= 0.006 units. Selftest 51 OK + known `maproom`. Save `1cc1b1e08b84`
+  unchanged; LayoutPath still the repo's.

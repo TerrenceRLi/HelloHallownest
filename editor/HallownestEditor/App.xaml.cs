@@ -155,15 +155,18 @@ namespace HallownestEditor
                 var o = new System.Text.StringBuilder();
                 foreach (var n in doc.Nodes.Where(n => n.renderer?.sprite != null && n.IsVisibleInGame))
                 {
-                    var rule = Reskin.RuleFor(n.renderer.sprite, a[1]);
-                    if (rule == null) continue;
+                    var main = Reskin.RuleFor(n.renderer.sprite, a[1]);
+                    if (main == null) continue;
+                    foreach (var (rule, tag) in new[] { (main, n.path) }.Concat((main.parts ?? new List<ReskinPart>()).Select((p, i) => (main.AsRule(p), $"part {i + 1} of {n.path}"))))
+                    {
                     var m0 = Reskin.ImageToWorld(n, rule, out _);
                     var meta = Reskin.Meta(rule.to);
                     if (m0 == null || meta == null) continue;
                     var m = m0.Value * n.Delta;
                     var c = rule.crop ?? new float[] { 0, 0, 1, 1 };
                     var pts = new[] { new Point(c[0] * meta.w, (1 - c[1]) * meta.h), new Point(c[2] * meta.w, (1 - c[1]) * meta.h), new Point(c[2] * meta.w, (1 - c[3]) * meta.h), new Point(c[0] * meta.w, (1 - c[3]) * meta.h) }.Select(m.Transform).ToList();
-                    o.AppendLine(FormattableString.Invariant($"{n.path} {pts.Min(p => p.X):0.00} {pts.Min(p => p.Y):0.00} {pts.Max(p => p.X):0.00} {pts.Max(p => p.Y):0.00}"));
+                    o.AppendLine(FormattableString.Invariant($"{tag} {pts.Min(p => p.X):0.00} {pts.Min(p => p.Y):0.00} {pts.Max(p => p.X):0.00} {pts.Max(p => p.Y):0.00}"));
+                    }
                 }
                 File.WriteAllText(a[2], o.ToString());
                 Shutdown(0);
@@ -193,6 +196,7 @@ namespace HallownestEditor
                 if (Environment.GetEnvironmentVariable("HH_EDIT_MOVE") is string mv && mv.Contains(',')) { start.dx = float.Parse(mv.Split(',')[0], CultureInfo.InvariantCulture); start.dy = float.Parse(mv.Split(',')[1], CultureInfo.InvariantCulture); }
                 var w = new PngEditWindow(null, start, "Greenpath", under, "Crossroads") { Width = 1200, Height = 800 };
                 if (Environment.GetEnvironmentVariable("HH_EDIT_MODE") is string em && em.Length > 0) w.Loaded += (_, _) => w.TestMode(em);
+                if (Environment.GetEnvironmentVariable("HH_EDIT_PART") is string ep && ep.Split(',').Length == 4) { var q = ep.Split(','); w.Loaded += (_, _) => w.TestAddPart(q[0], double.Parse(q[1], CultureInfo.InvariantCulture), double.Parse(q[2], CultureInfo.InvariantCulture), double.Parse(q[3], CultureInfo.InvariantCulture)); }
                 w.Show();
                 var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
                 timer.Tick += (_, _) =>

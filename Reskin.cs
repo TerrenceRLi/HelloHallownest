@@ -23,6 +23,13 @@ namespace HelloHallownest
             public float sx = 1, sy = 1, dx, dy, rot;
             public float[] crop;        // part of the new picture: x0, y0, x1, y1 (0..1 from its bottom-left)
             public bool flipX, flipY;
+            public List<Part> parts;    // more pictures joined to the replacement (style mapping): each its own edit, drawn on top in order
+        }
+        public class Part
+        {
+            public string to;
+            public float sx = 1, sy = 1, dx, dy, rot;
+            public float[] crop;
         }
         public class Meta
         {
@@ -47,7 +54,8 @@ namespace HelloHallownest
         static readonly Dictionary<string, Sprite> cache = new();
         static readonly Dictionary<string, Texture2D> textures = new();
         // what we changed, to undo before re-applying (Layout.Revert)
-        static readonly List<(SpriteRenderer r, Sprite sprite, Vector3 localPos, Vector3 localScale, bool fx, bool fy)> changed = new();
+        static readonly List<(SpriteRenderer r, Sprite sprite, Vector3 localPos, Vector3 localScale, Quaternion localRot, bool fx, bool fy)> changed = new();
+        static readonly List<GameObject> partObjects = new();   // extra pictures of joined replacements (destroyed on revert)
 
         static void Load(Modding.Loggable log)
         {
@@ -116,46 +124,73 @@ namespace HelloHallownest
                 if (!rules.ContainsKey(r.from) || r.rooms != null && r.rooms.Count > 0) rules[r.from] = r;   // room rules win
             }
             if (rules.Count == 0) return "reskin: none here";
-            int n = 0; var missing = new HashSet<string>();
-            foreach (var sr in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<SpriteRenderer>(true)))
+            int n = 0, extra = 0; var missing = new HashSet<string>();
+            foreach (var sr in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<SpriteRenderer>(true)).ToList())
             {
                 var old = sr.sprite;
                 if (old == null || !rules.TryGetValue(old.name, out var rule)) continue;
                 var neu = Get(rule.to, rule.crop);
                 if (neu == null) { missing.Add(rule.to); continue; }
                 var t = sr.transform;
-                changed.Add((sr, old, t.localPosition, t.localScale, sr.flipX, sr.flipY));
-                Vector2 k = Vector2.one, off = Vector2.zero;
-                if (rule.fit == "box")
-                {
-                    var ob = old.bounds; var nb = neu.bounds;   // local units, pivot at 0
-                    k = new Vector2(ob.size.x / Mathf.Max(1e-4f, nb.size.x), ob.size.y / Mathf.Max(1e-4f, nb.size.y));
-                    off = new Vector2(ob.center.x - nb.center.x * k.x, ob.center.y - nb.center.y * k.y);
-                }
-                k = new Vector2(k.x * rule.sx, k.y * rule.sy);
-                off += new Vector2(rule.dx, rule.dy);
-                bool fx = sr.flipX ^ rule.flipX, fy = sr.flipY ^ rule.flipY;
-                // offset in the object's own frame (mirrored like the picture), into its parent's frame
-                var local = new Vector3(fx ? -off.x : off.x, fy ? -off.y : off.y, 0);
-                var ls = t.localScale;
-                t.localPosition += t.localRotation * Vector3.Scale(local, ls);
-                t.localScale = new Vector3(ls.x * k.x, ls.y * k.y, ls.z);
-                if (rule.rot != 0)   // turns the picture counter-clockwise around its pivot (mirrored objects the other way, as the editor)
-                {
-                    var lossy = t.lossyScale;
-                    t.localRotation = t.localRotation * Quaternion.Euler(0, 0, rule.rot * Mathf.Sign(lossy.x * lossy.y == 0 ? 1 : lossy.x * lossy.y));
-                }
-                sr.sprite = neu;
-                sr.flipX = fx; sr.flipY = fy;
+                var orig = (pos: t.localPosition, scale: t.localScale, rot: t.localRotation, fx: sr.flipX, fy: sr.flipY);
+                changed.Add((sr, old, orig.pos, orig.scale, orig.rot, orig.fx, orig.fy));
+                Place(t, sr, old, neu, rule.fit, rule.sx, rule.sy, rule.dx, rule.dy, rule.rot, sr.flipX ^ rule.flipX, sr.flipY ^ rule.flipY);
                 n++;
+                // joined pictures: a companion object per part, placed from the object's original transform like the main one
+                int i = 0;
+                foreach (var part in rule.parts ?? new List<Part>())
+                {
+                    var ps = Get(part.to, part.crop);
+                    if (ps == null) { missing.Add(part.to); continue; }
+                    var go = new GameObject($"HHReskin part {++i} {part.to}") { layer = sr.gameObject.layer };
+                    go.transform.SetParent(t.parent, false);
+                    go.transform.localPosition = orig.pos + new Vector3(0, 0, -0.0005f * i);   // a hair nearer the camera: drawn over the earlier parts
+                    go.transform.localRotation = orig.rot;
+                    go.transform.localScale = orig.scale;
+                    var pr = go.AddComponent<SpriteRenderer>();
+                    pr.sharedMaterial = sr.sharedMaterial; pr.sortingLayerID = sr.sortingLayerID; pr.sortingOrder = sr.sortingOrder; pr.color = sr.color;
+                    pr.enabled = sr.enabled;
+                    go.SetActive(sr.gameObject.activeInHierarchy);
+                    Place(go.transform, pr, old, ps, "keep", part.sx, part.sy, part.dx, part.dy, part.rot, orig.fx ^ rule.flipX, orig.fy ^ rule.flipY);
+                    partObjects.Add(go);
+                    extra++;
+                }
             }
-            string msg = $"reskin: {n} pictures replaced ({rules.Count} rules here)" + (missing.Count > 0 ? ", missing pictures: " + string.Join(", ", missing) : "");
+            string msg = $"reskin: {n} pictures replaced" + (extra > 0 ? $" (+{extra} joined parts)" : "") + $" ({rules.Count} rules here)" + (missing.Count > 0 ? ", missing pictures: " + string.Join(", ", missing) : "");
             if (n > 0 || missing.Count > 0) log.Log(msg);
             return msg;
         }
 
+        // Puts a replacement picture on an object: scale/offset/rotation as in the editor (Reskin.ImageToWorld)
+        static void Place(Transform t, SpriteRenderer sr, Sprite old, Sprite neu, string fit, float sx, float sy, float dx, float dy, float rot, bool fx, bool fy)
+        {
+            Vector2 k = Vector2.one, off = Vector2.zero;
+            if (fit == "box")
+            {
+                var ob = old.bounds; var nb = neu.bounds;   // local units, pivot at 0
+                k = new Vector2(ob.size.x / Mathf.Max(1e-4f, nb.size.x), ob.size.y / Mathf.Max(1e-4f, nb.size.y));
+                off = new Vector2(ob.center.x - nb.center.x * k.x, ob.center.y - nb.center.y * k.y);
+            }
+            k = new Vector2(k.x * sx, k.y * sy);
+            off += new Vector2(dx, dy);
+            // offset in the object's own frame (mirrored like the picture), into its parent's frame
+            var local = new Vector3(fx ? -off.x : off.x, fy ? -off.y : off.y, 0);
+            var ls = t.localScale;
+            t.localPosition += t.localRotation * Vector3.Scale(local, ls);
+            t.localScale = new Vector3(ls.x * k.x, ls.y * k.y, ls.z);
+            if (rot != 0)   // turns the picture counter-clockwise around its pivot (mirrored objects the other way, as the editor)
+            {
+                var lossy = t.lossyScale;
+                t.localRotation = t.localRotation * Quaternion.Euler(0, 0, rot * Mathf.Sign(lossy.x * lossy.y == 0 ? 1 : lossy.x * lossy.y));
+            }
+            sr.sprite = neu;
+            sr.flipX = fx; sr.flipY = fy;
+        }
+
         public static void Revert()
         {
+            foreach (var go in partObjects) if (go) UnityEngine.Object.Destroy(go);
+            partObjects.Clear();
             for (int i = changed.Count - 1; i >= 0; i--)
             {
                 var c = changed[i];
@@ -164,6 +199,7 @@ namespace HelloHallownest
                 c.r.flipX = c.fx; c.r.flipY = c.fy;
                 c.r.transform.localPosition = c.localPos;
                 c.r.transform.localScale = c.localScale;
+                c.r.transform.localRotation = c.localRot;   // a rotated replacement turned the object: turn it back
             }
             changed.Clear();
         }
@@ -173,6 +209,7 @@ namespace HelloHallownest
         {
             dir = Dir,
             rules = data?.rules.Count ?? 0,
+            parts = partObjects.Where(g => g).Select(g => new { name = g.name, bounds = g.GetComponent<SpriteRenderer>() is SpriteRenderer pr ? new[] { pr.bounds.min.x, pr.bounds.min.y, pr.bounds.max.x, pr.bounds.max.y } : null }).Take(50).ToList(),
             replaced = changed.Where(c => c.r).Select(c => new { path = SceneQuery.UniquePath(c.r.transform), from = c.sprite ? c.sprite.name : null, to = c.r.sprite ? c.r.sprite.name : null, scale = new[] { c.r.transform.lossyScale.x, c.r.transform.lossyScale.y }, bounds = new[] { c.r.bounds.min.x, c.r.bounds.min.y, c.r.bounds.max.x, c.r.bounds.max.y } }).Take(50).ToList(),
         };
     }
