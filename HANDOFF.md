@@ -630,3 +630,16 @@ Use this format:
   2048 px), one per distinct transform: 39a = 335 copies of only 38 different sprites but 232 captures. Packing the
   38 raw sprites (`HelloHallownest_export/sprites`, 11.7 MB raw) and placing them with each copy's transform would be
   smaller still and sharper - not done, offered to the user.
+
+### 2026-11-30: Claude (Opus 5.5), real rooms pack original sprites
+- Asked: pack the original sprites with each copy's transform (instead of each copy's export snapshot).
+- Did: `RealRoomBuilder.OriginalSprite`: for a SpriteRenderer copy whose sprite is saved
+  (`HelloHallownest_export/sprites`, Library index), the packed art is that sprite with corners from the node's
+  pos/rot/scale (+ flip, pivot) and the editor's edits (`Delta`), plus its tint (`Art.color`, applied in
+  RoomBuilder; snapshots had it baked in). Otherwise the snapshot as before. Build message counts both.
+- Result: Crossroads_39a_custom 4.7 MB -> 301 KB (331 pictures from 36 images), Crossroads_1a_custom 0.5 MB ->
+  221 KB (159 from 23). Built from a copy of the user's edits (`editor/snap/shrink/user`; same baked ids), installed.
+- Verified in game: left / middle / right of 39a and the bottom of 1a look the same as the snapshot builds (same
+  placement, colours; only particles differ). Edits `b219ba607d42`, save `8731295baa19` unchanged.
+- Note: old exports (Crossroads, King's Pass, Town) have no flip info; 2 of 55,729 sprites in the newer exports
+  use flipX, so it's ignored there. A sprite never dumped (`sprites` not run in its room) falls back to snapshots.

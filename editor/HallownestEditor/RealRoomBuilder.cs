@@ -13,7 +13,7 @@ namespace HallownestEditor
     //  1. collects the room's rock ("solid" items) and the art of copies that are only pictures
     //     (no hitboxes, scripts or animation - those stay copies the mod builds in the game);
     //  2. runs Unity 2020.3 in the background (unity/HHRooms, RoomBuilder.Build);
-    //  3. rewrites the bundle for the game's Unity 2020.2 (format 6, uncompressed) and installs it as
+    //  3. rewrites the bundle header for the game's Unity 2020.2 (format 6; LZ4 chunks kept) and installs it as
     //     Mods/HelloHallownest/Rooms/NAME.room;
     //  4. marks the room built in the edits file, with the copies that were packed (the mod skips those).
     public static class RealRoomBuilder
@@ -46,6 +46,28 @@ namespace HallownestEditor
             public int order { get; set; }
             public float alpha { get; set; } = 1;
             public string id { get; set; }                 // the copy it belongs to (the mod hides it if the copy was edited later)
+            public float[] color { get; set; }             // tint (rgba) for an original sprite; snapshots have it baked in
+        }
+
+        // Where the corners of a node's original sprite land in the world: its bottom-left, bottom-right and top-left
+        // (as the game draws it: pivot at the node, then the node's scale, rotation, position, then the editor's
+        // edits). Null if the sprite wasn't saved (`sprites` bridge command) - the export snapshot is packed instead.
+        private static (string png, Point p0, Point px, Point py)? OriginalSprite(Node n)
+        {
+            if (n.renderer?.kind != "SpriteRenderer" || n.renderer.sprite == null || n.scale == null || n.pos == null) return null;
+            if (!Library.Sprites.TryGetValue(n.renderer.sprite, out var m)) return null;
+            string png = Path.Combine(Library.SpriteDir, m.key + ".png");
+            if (!File.Exists(png) || m.w <= 0 || m.h <= 0 || m.ppu <= 0) return null;
+            double w = m.w / m.ppu, h = m.h / m.ppu;
+            double l = -m.pivot[0] * w, b = -m.pivot[1] * h, r = l + w, t = b + h;
+            if (n.renderer.flipX == true) { l = -l; r = -r; }   // mirrored around the pivot
+            if (n.renderer.flipY == true) { b = -b; t = -t; }
+            var world = new System.Windows.Media.Matrix();
+            world.Scale(n.scale[0], n.scale[1]);
+            world.Rotate(n.rot);
+            world.Translate(n.pos[0], n.pos[1]);
+            world *= n.Delta;
+            return (png, world.Transform(new Point(l, b)), world.Transform(new Point(r, b)), world.Transform(new Point(l, t)));
         }
 
         // Copies whose whole object tree is pictures only.
@@ -90,10 +112,27 @@ namespace HallownestEditor
             var spec = new Spec { name = name, width = def.width, height = def.height };
             // rock isn't packed: the mod builds it from the edits on entry, like in any room (shapes, later edits)
             var baked = PackableClones(doc);
+            Library.LoadSprites();
+            int originals = 0, snapshots = 0;
             foreach (var id in baked)
                 foreach (var n in Subtree(doc.Find("@" + id)))
                 {
                     if (!n.IsVisibleInGame || n.renderer?.image == null || !n.renderer.enabled || n.renderer.rect == null) continue;
+                    // the original sprite, placed with the copy's own transform: stored once however many copies use it,
+                    // and sharp at any rotation/scale (the export snapshot is that copy's picture already transformed)
+                    if (OriginalSprite(n) is var (png, q0, qx, qy))
+                    {
+                        var c = n.renderer.color is { Length: 4 } col ? col : new float[] { 1, 1, 1, 1 };
+                        spec.sprites.Add(new Art
+                        {
+                            id = id, png = png, z = (float)n.EffZ, alpha = (float)n.EffAlpha, layer = n.renderer.sortingLayer ?? "Default", order = n.renderer.sortingOrder,
+                            p0 = new[] { (float)q0.X, (float)q0.Y }, px = new[] { (float)qx.X, (float)qx.Y }, py = new[] { (float)qy.X, (float)qy.Y },
+                            color = c,
+                        });
+                        originals++;
+                        continue;
+                    }
+                    snapshots++;
                     var r = n.renderer.rect;
                     Point P(double x, double y) => n.Delta.Transform(new Point(x, y));
                     var p0 = P(r[0], r[1]); var px = P(r[2], r[1]); var py = P(r[0], r[3]);
@@ -142,7 +181,7 @@ namespace HallownestEditor
                 throw new Exception("Hollow Knight was started during the build and is using the old room file. Close it and build again.");
             }
             Document.SetRoomBuilt(name, baked);
-            return $"Built {name} as a real room: {spec.rocks.Count} rocks, {spec.sprites.Count} pictures packed ({baked.Count} copies); " +
+            return $"Built {name} as a real room: {spec.sprites.Count} pictures packed ({baked.Count} copies; {originals} as their original sprite, {snapshots} as export snapshots, {spec.sprites.Select(s => s.png).Distinct().Count()} different images); " +
                    $"{new FileInfo(RoomFile(name)).Length / 1024} KB installed. " +
                    (!running ? "Start the game to use it." : existed ? "Restart the game: it still has the previous build loaded." : "The running game loads it when you enter the room.");
         }

@@ -249,3 +249,7 @@ Ops in `editor-edits.json` (rectangle `x0..y1`), built at the end of `EditorEdit
   pad the PNG with transparent pixels and keep the real size as the sprite rect (Multiple mode, one rect). Build with
   `BuildAssetBundleOptions.ChunkBasedCompression`; the game's 2020.2 reads LZ4 chunks once the header is format 6
   (copy the compressed blocks unchanged). Result: 4.7 MB, looks the same in game.
+
+- Better still: pack each copy's *original sprite* once and place it per copy (corners from pos/rot/lossy scale
+  around the pivot, plus tint as the SpriteRenderer colour) instead of per-copy snapshots: 335 copies -> 36 images,
+  301 KB (`RealRoomBuilder.OriginalSprite`).
