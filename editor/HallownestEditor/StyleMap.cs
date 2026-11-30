@@ -19,8 +19,9 @@ namespace HallownestEditor
     // Style mapping (Library > Style mapping): one row per replaceable object - a name the user edits, the object in
     // the Crossroads style (Crossroads, Howling Cliffs, King's Pass, Dirtmouth) and its counterpart in another style
     // (Greenpath for now). Saved in style-map.json next to editor-edits.json (the user's work: never committed).
-    // A new file starts with the objects used unchanged in both styles (the same sprite in rooms of both), matched to
-    // themselves and named by category ("Wall A", ...); the user adds the rest.
+    // A new file starts with a row for every picture visible in the Crossroads style; its Greenpath cell is filled only
+    // where the same picture is visible in a Greenpath room (named by category: "Wall A", ...). The user maps the rest.
+    // ("Visible" = Library.InStyle: switched on, renderer enabled, not fully transparent, in at least one room.)
     public static class StyleMap
     {
         public class Row
@@ -31,7 +32,7 @@ namespace HallownestEditor
         }
         public class FileData
         {
-            public int version { get; set; } = 1;
+            public int version { get; set; } = 2;   // 1: only objects used in both styles (Claude's first version)
             public List<Row> rows { get; set; } = new();
         }
 
@@ -44,7 +45,12 @@ namespace HallownestEditor
         {
             try
             {
-                if (File.Exists(FilePath)) { Data = JsonSerializer.Deserialize<FileData>(File.ReadAllText(FilePath), Json.Read) ?? new(); return; }
+                if (File.Exists(FilePath))
+                {
+                    Data = JsonSerializer.Deserialize<FileData>(File.ReadAllText(FilePath), Json.Read) ?? new();
+                    if (Data.version < 2) { Data = Upgrade(Data); Save(); }
+                    return;
+                }
             }
             catch { }
             Data = Initial();
@@ -52,12 +58,32 @@ namespace HallownestEditor
         }
         public static void Save() => File.WriteAllText(FilePath, JsonSerializer.Serialize(Data, Json.Write));
 
-        // Objects used in both styles: matched to themselves.
+        // Version 1 started with only the objects found in both styles, counting hidden ones. Rebuild the rows the
+        // version-2 way, keeping names and the user's own matches; an automatic self-match is kept only if the picture is
+        // visible in that style. Rows the user added for pictures not visible in the Crossroads style stay at the end.
+        static FileData Upgrade(FileData old)
+        {
+            var data = Initial();
+            var byFrom = old.rows.Where(r => r.from != null).GroupBy(r => r.from).ToDictionary(g => g.Key, g => g.First());
+            foreach (var row in data.rows)
+                if (byFrom.TryGetValue(row.from, out var o))
+                {
+                    if (!IsAutoName(o.name)) row.name = o.name;   // automatic names are numbered again
+                    foreach (var kv in o.to)
+                        if (kv.Value != o.from || Pic(kv.Value) is Library.Picture p && Library.InStyle(p, kv.Key)) row.to[kv.Key] = kv.Value;
+                        else row.to.Remove(kv.Key);
+                }
+            var have = new HashSet<string>(data.rows.Select(r => r.from));
+            data.rows.AddRange(old.rows.Where(r => r.from == null || !have.Contains(r.from) && r.to.Any(kv => kv.Value != r.from)));
+            return data;
+        }
+
+        // Every picture of the Crossroads style; matched to itself where the target style uses it too.
         public static FileData Initial()
         {
-            var data = new FileData();
-            foreach (var p in Library.Pictures.Where(p => Library.InStyle(p, Source) && Targets.Any(t => Library.InStyle(p, t)))
-                                              .OrderBy(p => p.Category).ThenByDescending(p => p.Uses.Count))
+            var data = new FileData { version = 2 };
+            foreach (var p in Library.AllPictures.Where(p => Library.InStyle(p, Source))
+                                              .OrderBy(p => p.Category).ThenByDescending(p => p.Uses.Count(u => u.visible)))
             {
                 var row = new Row { from = p.Key, name = NextName(data, p.Category) };
                 foreach (var t in Targets.Where(t => Library.InStyle(p, t))) row.to[t] = p.Key;
@@ -73,6 +99,9 @@ namespace HallownestEditor
             ["Lights & glows"] = "Light", ["Fog & haze"] = "Fog", ["Black fill & shadows"] = "Black fill", ["Water & liquids"] = "Water",
             ["Spikes & hazard art"] = "Spikes", ["Background sets"] = "Background", ["Imported"] = "Imported",
         };
+        public static bool IsAutoName(string name) => name == null ||
+            System.Text.RegularExpressions.Regex.IsMatch(name, "^(" + string.Join("|", Singular.Values.Append("Object").Select(System.Text.RegularExpressions.Regex.Escape)) + ") [A-Z]+$");
+
         public static string NextName(FileData data, string category)
         {
             string stem = category != null && Singular.TryGetValue(category, out var s) ? s : "Object";
@@ -85,7 +114,7 @@ namespace HallownestEditor
             }
         }
 
-        public static Library.Picture Pic(string key) => key == null || key.StartsWith("imported/") ? null : Library.Pictures.FirstOrDefault(p => p.Key == key);
+        public static Library.Picture Pic(string key) => key == null || key.StartsWith("imported/") ? null : Library.AllPictures.FirstOrDefault(p => p.Key == key);
         public static string ImageFor(string key)
         {
             if (key == null) return null;
@@ -159,7 +188,9 @@ namespace HallownestEditor
             public string ToTip => To == null ? $"Pick the {View.Style} object" : StyleMap.Label(To) + Uses(To) + "\nClick to change";
             public string Category => StyleMap.Pic(Row.from)?.Category ?? "";
             public Visibility ClearVisible => To == null ? Visibility.Hidden : Visibility.Visible;
-            static string Uses(string key) => StyleMap.Pic(key) is Library.Picture p ? $"\n{p.Uses.Count}× in {p.Rooms.Count()} rooms · {p.Category}" : "";
+            static string Uses(string key) => StyleMap.Pic(key) is Library.Picture p
+                ? (p.SpecialKinds.Count > 0 ? "\nPart of special objects: " + string.Join(", ", p.SpecialKinds) + (p.SpecialKinds.Contains("Animated") ? " - an animation may put its own picture back" : "") : "") + "\n" + string.Join(", ", Library.Styles.Select(s => (s, n: p.Uses.Where(u => u.visible && Library.StyleOf(u.room) == s).Select(u => u.room).Distinct().Count())).Where(x => x.n > 0).Select(x => $"visible in {x.n} {x.s} room{(x.n == 1 ? "" : "s")}")) + $" · {p.Category}"
+                : "";
             public void Refresh() { foreach (var n in new[] { nameof(Name), nameof(FromImage), nameof(ToImage), nameof(FromText), nameof(ToText), nameof(FromTip), nameof(ToTip), nameof(Category), nameof(ClearVisible) }) Raise(n); }
             void Raise(string n) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
             public event PropertyChangedEventHandler PropertyChanged;
@@ -438,10 +469,10 @@ namespace HallownestEditor
             KeyDown += (_, e) => { if (e.Key == Key.Escape) DialogResult = false; if (e.Key == Key.Enter) Use(); };
 
             // the objects of this style (pictures used in its rooms), plus imported pictures for target styles
-            all = Library.Pictures.Where(p => Library.InStyle(p, style)).Select(p => new Item
+            all = Library.AllPictures.Where(p => Library.InStyle(p, style)).Select(p => new Item
             {
                 Key = p.Key, Name = p.Key, Category = p.Category,
-                Info = $"{p.Uses.Count(u => Library.StyleOf(u.room) == style)}× in {p.Uses.Where(u => Library.StyleOf(u.room) == style).Select(u => u.room).Distinct().Count()} {style} rooms" + (p.RawImage == null ? " · no sprite file" : ""),
+                Info = $"{p.Uses.Count(u => u.visible && Library.StyleOf(u.room) == style)}× visible in {p.Uses.Where(u => u.visible && Library.StyleOf(u.room) == style).Select(u => u.room).Distinct().Count()} {style} rooms" + (p.RawImage == null ? " · no sprite file" : ""),
                 T = { Path = p.Image },
             }).OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
             if (allowImport)
@@ -468,7 +499,7 @@ namespace HallownestEditor
             string q = search.Text.Trim().ToLowerInvariant(), c = cat.SelectedItem as string ?? "All categories", room = roomBox.SelectedItem as string;
             HashSet<string> inRegion = null;
             if (region is Rect r && room != null)
-                inRegion = new HashSet<string>(Library.Pictures.Where(p => p.Uses.Any(u => u.room == room && u.rect != null &&
+                inRegion = new HashSet<string>(Library.AllPictures.Where(p => p.Uses.Any(u => u.room == room && u.visible && u.rect != null &&
                     new Rect(new Point(u.rect[0], u.rect[1]), new Point(u.rect[2], u.rect[3])).IntersectsWith(r))).Select(p => p.Key));
             var shown = all.Where(i =>
                 (c == "All categories" || i.Category == c) &&

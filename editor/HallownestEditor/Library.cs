@@ -30,7 +30,9 @@ namespace HallownestEditor
             "Mesh art (tk2d)", "Audio", "Other scripted",
         };
 
-        public class Use { public string room, path; public double z; public float[] rect; }   // rect: drawn bounds in the room (x0, y0, x1, y1)
+        // rect: drawn bounds in the room (x0, y0, x1, y1); visible: the object is switched on, its renderer enabled and
+        // not fully transparent in the export (pieces shown only when broken/opened, prompts etc. aren't)
+        public class Use { public string room, path; public double z; public float[] rect; public bool visible; }
 
         // Map styles: rooms drawn in the same art. "Crossroads" = Crossroads, Howling Cliffs, King's Pass, Dirtmouth.
         public static readonly string[] Styles = { "Crossroads", "Greenpath" };
@@ -44,7 +46,8 @@ namespace HallownestEditor
         }
         public static HashSet<string> CustomRoomNames = new();
         public static Dictionary<string, float[]> RoomSizes = new();
-        public static bool InStyle(Picture p, string style) => p.Uses.Any(u => StyleOf(u.room) == style);
+        // "used in a style" = visible in at least one room of that style
+        public static bool InStyle(Picture p, string style) => p.Uses.Any(u => u.visible && StyleOf(u.room) == style);
 
         // Asks for PNG files and imports them (a .json from Export next to a PNG gives its pixels per unit and pivot;
         // a resized picture keeps its size in the world). Returns the imported names.
@@ -89,6 +92,7 @@ namespace HallownestEditor
             public List<Use> Uses = new();
             public string SampleImage;         // an export capture of one use (when the raw sprite wasn't saved)
             public HashSet<string> Materials = new();
+            public HashSet<string> SpecialKinds = new();      // AllPictures: kinds of special objects it is part of
             public string Category => Store.pictures.TryGetValue(Key, out var o) && o.category != null ? o.category : Auto;
             public string Note => Store.pictures.TryGetValue(Key, out var o) ? o.note : null;
             public IEnumerable<string> Rooms => Uses.Select(u => u.room).Distinct();
@@ -144,6 +148,9 @@ namespace HallownestEditor
         public static string ImportDir => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(Paths.EditsFile)), "editor", "assets", "imported");
 
         public static List<Picture> Pictures = new();
+        // Every sprite drawn by a SpriteRenderer, plain or part of a special object (breakable, animated, ...): the style
+        // mapping works on these. SpecialKinds says what special objects it's part of.
+        public static List<Picture> AllPictures = new();
         public static List<Special> Specials = new();
         public static Dictionary<string, SpriteMeta> Sprites = new();
         public static Dictionary<string, SpriteMeta> Imported = new();    // name -> meta (key "imported/NAME")
@@ -200,6 +207,7 @@ namespace HallownestEditor
         {
             LoadStore();
             LoadSprites();
+            var every = new Dictionary<string, Picture>();
             var pics = new Dictionary<string, Picture>();
             var specs = new Dictionary<string, Special>();
             try { CustomRoomNames = new HashSet<string>(Document.ReadEdits().customRooms.Keys); } catch { CustomRoomNames = new(); }
@@ -217,8 +225,18 @@ namespace HallownestEditor
                     if (n.path.Contains("TileMap Render Data") || n.tags.Contains("modded")) continue;
                     string img = n.renderer?.image != null ? Path.Combine(Paths.ExportRoot, room, n.renderer.image.Replace('/', Path.DirectorySeparatorChar)) : null;
                     if (img != null && !File.Exists(img)) img = Path.Combine(Paths.ExportRoot, n.renderer.image.Replace('/', Path.DirectorySeparatorChar));
-                    var use = new Use { room = room, path = n.path, z = n.pos[2], rect = n.renderer?.rect };
+                    var use = new Use { room = room, path = n.path, z = n.pos[2], rect = n.renderer?.rect,
+                                        visible = n.active && n.renderer != null && n.renderer.enabled && (n.renderer.color is not { Length: 4 } c || c[3] > 0.01f) };
                     string what = SpecialKind(n);
+                    if (n.renderer?.kind == "SpriteRenderer" && n.renderer.sprite != null)
+                    {
+                        if (!every.TryGetValue(n.renderer.sprite, out var ap))
+                            every[n.renderer.sprite] = ap = new Picture { Key = n.renderer.sprite, Auto = GuessPicture(n.renderer.sprite, n.renderer.material) };
+                        ap.Uses.Add(use);
+                        if (n.renderer.material != null) ap.Materials.Add(n.renderer.material);
+                        if (!string.IsNullOrEmpty(what)) ap.SpecialKinds.Add(what);
+                        if (ap.SampleImage == null && img != null && n.rot == 0 && n.scale[0] > 0 && n.scale[1] > 0) ap.SampleImage = img;
+                    }
                     if (what == null)
                     {
                         if (n.renderer?.sprite == null) continue;
@@ -242,6 +260,8 @@ namespace HallownestEditor
             }
             foreach (var p in pics.Values) if (p.SampleImage == null) p.SampleImage = null;
             Pictures = pics.Values.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).ToList();
+            foreach (var ap in every.Values) if (ap.SampleImage == null && pics.TryGetValue(ap.Key, out var pp)) ap.SampleImage = pp.SampleImage;
+            AllPictures = every.Values.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).ToList();
             Specials = specs.Values.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList();
         }
 

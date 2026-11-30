@@ -114,8 +114,12 @@ Read this whole file before doing anything. **When you finish a piece of work, a
 - **Style mapping** (Library's first tab; `StyleMap.cs`: `StyleMap`, `StyleMapView`, `ObjectPicker`): rows
   `{name, from, to: {Greenpath: key}}` in `style-map.json` next to the edits file (git-ignored, the user's work).
   Styles by room (`Library.StyleOf`): Crossroads = Crossroads/Cliffs/King's Pass/Dirtmouth (+ houses, Grimm, Fungus1_28),
-  Greenpath = Fungus1_* + Room_nailmaster_02 + Room_Slug_Shrine. A new file starts with the plain pictures used in
-  both styles (258), matched to themselves. Not yet turned into reskin rules (ask the user which rooms get Greenpath).
+  Greenpath = Fungus1_* + Room_nailmaster_02 + Room_Slug_Shrine. "Used in a style" = **visible** in a room of it
+  (object active, renderer enabled, alpha > 0.01; `Library.Use.visible`). Rows = every sprite visible in the Crossroads
+  style, including sprites inside special objects (`Library.AllPictures`; tooltip warns for animated ones): 1473; the
+  Greenpath cell is pre-filled only when the same sprite is visible in Greenpath (270). File `version` 2; a version-1
+  file is upgraded on load (`StyleMap.Upgrade`: user-typed names and the user's own matches kept). Not yet turned into
+  reskin rules (ask the user which rooms get Greenpath).
   `--pickshot OUT.png STYLE [ROOM X0 Y0 X1 Y1]` = picture of the picker (with a region); `--libshot OUT.png map`.
   Thumbnails load through `Thumb` (UI-thread queue, background priority; thread-pool decoding stalled 6-10 s).
 - **Reskin**: rules `{from, to, rooms, fit box|keep, sx, sy, dx, dy, flipX, flipY}` in `reskin.json` next to the edits
@@ -698,3 +702,17 @@ Use this format:
   selftest 51 OK + known `maproom`. No same-pixels-different-name pairs exist (checked by file hash).
 - Not driven by script: clicking cells, adding/removing rows, editing names (they call the same code the screenshots
   exercise). The mapping isn't applied to any room yet.
+
+### 2026-11-30: Claude (Opus 5.5), style mapping rules corrected
+- Asked: "are you sure everything in the Greenpath column is used in Greenpath (and Crossroads in Crossroads)?", then:
+  the Crossroads column must hold all objects existing in Howling Cliffs/Crossroads/King's Pass/Dirtmouth; a Greenpath
+  object is mapped only if the same object is used in a Greenpath room; "used" = visible in that style.
+- Found: the first version counted hidden objects (16 of 258 rows only hidden in one style: stag door, breakable sign
+  pieces, prompts, mask shards, tollbooth pieces in the user's save state, ...) and left out sprites inside special
+  objects (156 Crossroads sprites; 3 Greenpath matches missed).
+- Did: `Use.visible`, `InStyle` = visible uses, `Library.AllPictures` (every SpriteRenderer sprite) for the mapping and
+  the picker, rows = all visible Crossroads-style sprites, v1 -> v2 upgrade on load.
+- Verified independently from the exports (python over scene.json): 1473 rows = all 1473 visible Crossroads-style
+  sprites; 270 Greenpath cells, all visible in Greenpath, all identical to their Crossroads picture; 0 rows empty whose
+  picture is visible in Greenpath; no duplicate names. The user's own `style-map.json` (untouched v1) is upgraded the
+  next time they open the Library. Selftest 51 OK + known `maproom`.

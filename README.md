@@ -182,8 +182,9 @@ A Windows app to view and edit rooms outside the game: `editor/dist/HallownestEd
   the dev bridge on). *Reset room to game* removes all edits of the room.
   **Library (top bar), Style mapping tab:** a table of replaceable objects - an editable name, the object in the
   Crossroads style (Crossroads, Howling Cliffs, King's Pass, Dirtmouth) and its counterpart in the Greenpath style
-  (the style column's chooser; Greenpath is the only one for now). It starts with the objects used unchanged in both
-  styles (matched to themselves, named Wall A, Floor A, ...). *＋ Add row*, *Remove row*, click a cell to pick or
+  (the style column's chooser; Greenpath is the only one for now). It starts with a row for every picture visible in
+  the Crossroads style (named Wall A, Floor A, ...); the Greenpath cell is filled only where the same picture is visible
+  in a Greenpath room. "Visible" = switched on, drawn and not fully transparent in at least one room. *＋ Add row*, *Remove row*, click a cell to pick or
   change its object, ✕ to clear it. The picker filters by category, by "not in the mapping yet" and by a region (pick
   a room, drag a rectangle on its overview picture); the Greenpath picker can import a PNG. Saved in `style-map.json`
   next to `editor-edits.json`. Not applied to rooms yet.
