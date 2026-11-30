@@ -196,7 +196,7 @@ Pitfalls that cost time before (more in the skill's references):
 ## 4. Where things stand (2026-11-30 00:20, see `git log` for the latest commit)
 
 The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor is published in
-`editor/dist` (2026-11-30 00:17, matches commit `9ee01d7`). The game and the editor were closed at handoff.
+`editor/dist` (2026-11-30 00:29, matches commit `44aeced`). The game and the editor were closed at handoff.
 
 **Editor items** (ops in `editor-edits.json`, rectangle in `x0..y1`):
 
@@ -665,3 +665,4 @@ Use this format:
   Greenpath bush and rocks in Dirtmouth. User edits `7ba982bbf93a` and save `1cc1b1e08b84` unchanged in the session
   (they changed before it: the user worked in between).
 - Not tested: sources whose root object is huge (e.g. a whole `_Scenery`) - same path, just a bigger bundle.
+- Editor published 2026-11-30 00:29 (after the user closed it).
