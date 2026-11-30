@@ -153,6 +153,38 @@ namespace HallownestEditor
             return log.ToString();
         }
 
+        // Scale handles: a corner zooms evenly from the opposite corner, an edge stretches one way, undo restores.
+        private static string ScaleSelfTest(Document doc)
+        {
+            var log = new System.Text.StringBuilder();
+            var map = new MapView { Doc = doc, Width = 900, Height = 500 };
+            map.RenderTo(900, 500); map.Refresh();
+            var plat = doc.Find("_Scenery/plat_float_05");
+            map.LookAt(plat.EffPos, 60); map.RenderTo(900, 500);
+            map.Selected = plat; map.Selection = new List<Node> { plat };
+            double sx0 = plat.EffSx, sy0 = plat.EffSy;
+            var b0 = map.TestScreenBounds(plat);
+            // bottom-right corner dragged outwards by its own diagonal: twice the size, top-left stays put
+            var ops = map.TestScale(4, new Vector(b0.Width, b0.Height));
+            doc.AddOps(ops, "scale");
+            var b1 = map.TestScreenBounds(plat);
+            bool even = Math.Abs(plat.EffSx / sx0 - 2) < 0.02 && Math.Abs(plat.EffSy / sy0 - 2) < 0.02;
+            bool anchored = Math.Abs(b1.Left - b0.Left) < 1.5 && Math.Abs(b1.Top - b0.Top) < 1.5;
+            log.AppendLine($"scale corner: x{plat.EffSx / sx0:0.##} / x{plat.EffSy / sy0:0.##}, top-left moved ({b1.Left - b0.Left:0.#}, {b1.Top - b0.Top:0.#}) px" + (even && anchored ? "   OK" : "   WRONG"));
+            // right edge: wider only
+            var b2 = map.TestScreenBounds(plat);
+            ops = map.TestScale(3, new Vector(-b2.Width / 2, 0));
+            doc.AddOps(ops, "scale");
+            bool oneWay = Math.Abs(plat.EffSx / sx0 - 1) < 0.02 && Math.Abs(plat.EffSy / sy0 - 2) < 0.02;
+            log.AppendLine($"scale edge: x{plat.EffSx / sx0:0.##} / x{plat.EffSy / sy0:0.##}" + (oneWay ? "   OK" : "   WRONG"));
+            doc.Undo(); doc.Undo();
+            plat = doc.Find("_Scenery/plat_float_05");
+            bool back = Math.Abs(plat.EffSx - sx0) < 1e-4 && Math.Abs(plat.EffSy - sy0) < 1e-4;
+            log.AppendLine($"scale undo x2: back to ({plat.EffSx:0.###}, {plat.EffSy:0.###})" + (back ? "   OK" : "   WRONG"));
+            map.Selected = null; map.Selection = new List<Node>();
+            return log.ToString();
+        }
+
         private static string SelfTestPng;
         private static Point? CarveSpot;
 
@@ -322,6 +354,7 @@ namespace HallownestEditor
             }
             log.Append(RotationSelfTest(doc));
             log.Append(ItemDragSelfTest(doc));
+            log.Append(ScaleSelfTest(doc));
             {
                 bool known = RoomNames.All.Count > 400 && RoomNames.Resolve("crossroads_01") == "Crossroads_01" && RoomNames.Resolve("Crossroads_1") == null && RoomNames.Resolve("Town") == "Town";
                 log.AppendLine($"room names: {RoomNames.All.Count} rooms, 'crossroads_01' -> {RoomNames.Resolve("crossroads_01")}, 'Crossroads_1' -> {RoomNames.Resolve("Crossroads_1") ?? "rejected"}" + (known ? "   OK" : "   WRONG"));

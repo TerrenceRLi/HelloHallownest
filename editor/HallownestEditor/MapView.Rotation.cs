@@ -133,6 +133,7 @@ namespace HallownestEditor
         private Matrix DragTransform(Node n)
         {
             if (Rotating(n)) return rotation.Transform;
+            if (Scaling(n)) return scaling.Transform;
             var matrix = Matrix.Identity;
             if (draggingObject && IsUnderSelection(n)) matrix.Translate(dragOffset.X, dragOffset.Y);
             return matrix;

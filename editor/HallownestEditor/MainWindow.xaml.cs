@@ -612,6 +612,12 @@ namespace HallownestEditor
         private void OnKeys(object sender, KeyEventArgs e)
         {
             if (e.OriginalSource is TextBox) return;
+            if (Map.IsScaling)
+            {
+                if (e.Key == Key.Escape) Map.CancelScale();
+                e.Handled = true;
+                return;
+            }
             if (Map.IsRotating)
             {
                 if (e.Key == Key.Escape) Map.CancelRotation();

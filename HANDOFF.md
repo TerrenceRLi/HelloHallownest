@@ -36,7 +36,7 @@ Read this whole file before doing anything. **When you finish a piece of work, a
 - Reads exported rooms from `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\HelloHallownest_export\<Scene>\`.
 - Writes `editor-edits.json` at the repo root; the mod applies it.
 - Self-checks with no window:
-  - `HallownestEditor.exe --selftest Tutorial_01 OUT.txt` (26 OK + 1 known `maproom` WRONG: the user pinned King's
+  - `HallownestEditor.exe --selftest Tutorial_01 OUT.txt` (30 OK + 1 known `maproom` WRONG: the user pinned King's
     Pass on the map, so the test's "King's Pass follows Town" assumption is false. Not a regression)
   - `--snapshot SCENE OUT.png [--hitboxes --neighbors --perspective --view CX CY ZOOM --size W H]`
   - `--snapshot ... --select-item ID` draws that item selected, with its handles.
@@ -67,6 +67,9 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   - Click an item's outline or label to select it: a white outline with 8 handles.
   - Drag a handle to resize it, or the outline to move it (snap 0.1 unit, Shift 0.5).
   - Arrows nudge it, Del removes it, Esc deselects. Double-click (or double-click its change-log line) opens its settings dialog.
+- Selected objects get 8 gold **scale handles** (`MapView.Scale.cs`): a corner zooms evenly from the opposite corner
+  (Shift: free), an edge stretches one way, Alt scales from the centre, Esc cancels. Writes `transform` ops with
+  `x, y, sx, sy` (world scale; the mod turns it into localScale, so hitboxes and children follow). One undo step.
 - A press only becomes a drag after the mouse moves **6 px** (`MapView.DragThreshold`). This applies to objects, hitbox points and items.
 - Exported so far:
   - Tutorial_01 (King's Pass, exported "fresh", i.e. as in a new game)
@@ -430,4 +433,12 @@ Use this format:
   - Editor snapshot: the user's foreground eggs (z −1.3 to −3) now show over the rock.
   - Selftest OK. User edits/save unchanged.
 - Note: `cd_room_beam_glow` (z −0.06, 56 tall) in the user's room is in front of the rock. It's additive in the game (the ledges show through faintly), but drawn as a plain picture in the editor, so the ledges look hidden under it there.
+
+### 2026-11-29: Claude (Opus 5.5)
+- Asked: a way to stretch objects to zoom them in or out.
+- Did: `MapView.Scale.cs`, wired in `MapView.cs` (mouse down/move/up, cursor, drawing) and `MainWindow` (Esc). `ScaleOps` scales the selection roots around the anchor (position and world scale), keeping mirrored signs. Self-test `ScaleSelfTest` + hook `TestScale`.
+- Verified:
+  - Selftest 30 OK + the known `maproom`: corner ×2 even with the top-left fixed, edge stretches one way, undo ×2 restores.
+  - Game vs editor with fixture `editor/snap/scale-test` (King's Pass `plat_float_05` doubled, scale −2.25/2): same hitbox 5.32 × 1.34 at the same place. User edits/save unchanged.
+- Note: non-uniform stretch of a *rotated* object stretches its own axes, not the screen's (same as the game's localScale).
 

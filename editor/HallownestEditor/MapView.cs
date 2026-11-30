@@ -595,6 +595,7 @@ namespace HallownestEditor
 
             foreach (var s in Selection) if (s != Selected) DrawOutline(dc, s);
             if (Selected != null) DrawSelection(dc, Selected, Selection.Count <= 1);
+            DrawScaleHandles(dc);
             DrawRotationHandle(dc);
 
             if (marqueeFrom is Point mf)
@@ -823,6 +824,12 @@ namespace HallownestEditor
                 CaptureMouse();
                 return;
             }
+            if (e.ChangedButton == MouseButton.Left && e.ClickCount == 1 && !Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && BeginScale(pos))
+            {
+                CaptureMouse();
+                e.Handled = true;
+                return;
+            }
             if (e.ChangedButton == MouseButton.Left && !alt && !Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && BeginRotation(pos))
             {
                 if (CaptureMouse()) Cursor = Cursors.Hand;
@@ -926,6 +933,11 @@ namespace HallownestEditor
             var pos = e.GetPosition(this);
             lastMouse = pos;
             CursorMoved?.Invoke(ToWorld(pos));
+            if (IsScaling)
+            {
+                UpdateScale(pos, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift), Keyboard.Modifiers.HasFlag(ModifierKeys.Alt));
+                return;
+            }
             if (IsRotating)
             {
                 UpdateRotation(pos, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
@@ -986,6 +998,12 @@ namespace HallownestEditor
                 InvalidateVisual();
                 return;
             }
+            if (Mode == Tool.Select && !IsRotating && ShowOverlays && ScaleHandleAt(pos) is int sh && sh >= 0)
+            {
+                Cursor = sh is 0 or 4 ? Cursors.SizeNWSE : sh is 2 or 6 ? Cursors.SizeNESW : sh is 1 or 5 ? Cursors.SizeNS : Cursors.SizeWE;
+                ToolTip = ScaleHint;
+                return;
+            }
             if (Mode == Tool.Select && !IsRotating && ShowOverlays)
             {
                 int h = HandleAt(pos);
@@ -1013,6 +1031,13 @@ namespace HallownestEditor
 
         protected override void OnMouseUp(MouseButtonEventArgs e)
         {
+            if (IsScaling && e.ChangedButton == MouseButton.Left)
+            {
+                FinishScale();
+                ReleaseMouseCapture();
+                e.Handled = true;
+                return;
+            }
             if (IsRotating)
             {
                 if (e.ChangedButton == MouseButton.Left)
