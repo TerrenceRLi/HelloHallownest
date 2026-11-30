@@ -193,7 +193,7 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
 | `shade` | `group` (same name = one shade), `soft`, `softTop`, `z` (default −2), `level` | Generated soft black texture at depth z; fades out while the Knight is inside any rectangle of the group. Sprites nearer the camera that sit ≥40 % inside fade with it. `level` = lantern darkness while inside |
 | `camera` | `group` (optional), `follow`, `lockX`/`lockY` (null = limit that axis) | While the Knight is in the rectangle (or the group's shade is open), the view stays inside it on the locked axes. `follow` centres on the Knight first. The limit's edges are eased (close in on entering, recede ~7 units/s on leaving), because the game's camera starts each frame from where we left it, so an eased offset would accumulate |
 | `darkness` | `level` (−1..2) | While the Knight is inside, lantern darkness = level (via the Vignette FSM); leaving restores the room's. A shade with its own level wins |
-| `solid` | — | Rock: a Terrain BoxCollider2D plus Dirtmouth's `black_solid 413` sprite stretched over it, at z 0 (further back it vanishes behind the Knight's light glow) |
+| `solid` | `points` (optional outline) | Rock: a Terrain BoxCollider2D plus Dirtmouth's `black_solid 413` sprite stretched over it, at z 0 (further back it vanishes behind the Knight's light glow). With `points`: a PolygonCollider2D and a black mesh of that shape. Built live in real rooms too |
 | `retarget` | `path` (an existing transition), `target`, `entry` | Changes the destination. If the game cannot load the target room, the mod logs the edit and keeps the gate's previous destination. |
 | `breakable` | `kind` wall/floor, `facing` left/right, `sides` single/double, `group` | Wall = Cliffs_01 breakable wall stretched to the rectangle; `double` mirrors the art onto the back; `group` = art only while that shade is open. Floor = King's Pass's Break Floor 1 (breaks from below only) |
 
@@ -216,7 +216,8 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
   - `Rooms/name.room` is a Unity scene built by Unity 2020.3.48f1 in the background. The game's own 2020.2.2 can't
     be licensed any more (see `tools/unity-licensing.sh`).
   - The editor rewrites the bundle to UnityFS format 6, uncompressed (`BundleDowngrade`), or the game can't read it.
-  - Packed into it: the rock, and the art of picture-only copies (`baked` ids), as sprites named `art|LAYER|ORDER`.
+  - Packed into it: the art of picture-only copies (`baked` ids), as sprites named `art|LAYER|ORDER|ID`. Rock is no
+    longer packed (builds before 2026-11-29 evening still contain a `_Rock` root, which the mod switches off).
   - Built by the mod as usual: copies with hitboxes/scripts, gates (from a preloaded plain gate, Crossroads_01
     `top2`), and items.
   - A copy *of a packed copy* is made from that copy's own original, with its rotation/scale/depth edits
@@ -227,7 +228,8 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
     (`CustomRooms.Unbake`), so edits show without a rebuild. Rooms built before the ids existed can't do this: the mod
     logs "rebuild the room" instead. Rebuilding packs the current state again.
   - Uses the host's `_SceneManager` (music, ambience). If the file is missing, the host version is used.
-  - **Rebuild after changing the room:** the built file doesn't follow later edits of its rock or packed copies.
+  - **Rebuilding** is only needed to pack new picture-only copies; rock and edits to packed copies show live
+    (the latter only for rooms built with ids in the picture names).
 - The "between Dirtmouth's well and Crossroads_01" starter, as tested:
   - Town bot1 → NAME:top1, and Crossroads_01 top1/top2 → NAME:bot1;
   - a 6-wide shaft with ledges at y 1 on both sides (the Knight hops out ~2 units coming up) and zig-zag ledges every 4 units.
@@ -263,12 +265,18 @@ hashes before and after your own session, not against older notes. (It was `95fa
     is stored uncompressed (a few MB per room) and drawn with Sprites/Default instead of the game's materials
     (looked the same in testing).
 - World map:
-  - Mouse dragging, the right-click menu and the destination dialog weren't driven by a script; only the `WorldEdits`
+  - Mouse dragging, the right-click menu, the New room drawing/dialog and the destination dialog weren't driven by a script; only the `WorldEdits`
     functions they call (selftest). The user should be told if something feels off there.
   - Rooms without a `flat.png` get one made in the background (one editor process per room, slow the first time).
   - Its undo history is separate from each room's history and lives only while the app runs.
   - Data issues it shows (not bugs of the editor): Crossroads_22 → missing gate `bot2`, Town `bot1` → `Crossroads_1`
     (typo, red stub), and links to rooms that aren't exported (red stubs at the map's edges).
+- Rock shapes:
+  - Merging only joins rock on the whole-tile grid with straight sides; once a point is moved off the grid that rock
+    stays separate. There's no rock eraser (Carve cuts the game's own hitboxes, not editor rock): reshape with points
+    or delete.
+  - Shapes must not cross themselves; the mod's ear clipping leaves such a shape partly unfilled (hitbox still there).
+  - `unity/HHRooms/.../RoomBuilder.cs` still accepts `rocks` but the editor sends none now.
 - Real room `Crossroads_1a_custom` must be **rebuilt once** (Room > Build as real room) so its packed pictures carry
   copy ids; until then edits to its 48 packed copies don't show in game (the mod logs a hint).
 - Opacity: checked at 0 and 0.3 on a `Sprites/Lit` platform; tk2d sprites go through reflection (`color`) and are
