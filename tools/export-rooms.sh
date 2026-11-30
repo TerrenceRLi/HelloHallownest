@@ -15,8 +15,13 @@ nap() { python3 -I -c "import time,sys; time.sleep(float(sys.argv[1]))" "$1"; }
 scene_now() { "$(dirname "$0")/hk.sh" "state" 2>/dev/null | grep -o '"scene":"[^"]*"' | cut -d'"' -f4; }
 
 # FOLLOW=REGEX: also queue the rooms this room's transitions lead to whose names match (e.g. '^Fungus1_')
+# FOLLOW_ZONE=ZONE: only walk on from rooms whose map zone (SceneManager.mapZone, in scene.json) is ZONE
 follow() {
     [[ -n "${FOLLOW:-}" && -f "$EXPORT/$1/scene.json" ]] || return 0
+    if [[ -n "${FOLLOW_ZONE:-}" ]]; then
+        local zone; zone=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("mapZone") or "")' "$EXPORT/$1/scene.json")
+        if [[ "$zone" != "$FOLLOW_ZONE" ]]; then say "not following $1's exits (zone ${zone:-unknown})"; return 0; fi
+    fi
     local target entry
     while read -r target entry; do
         [[ -n "$target" && -z "${seen[$target]:-}" ]] || continue

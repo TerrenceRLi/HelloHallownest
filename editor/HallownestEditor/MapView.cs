@@ -249,7 +249,10 @@ namespace HallownestEditor
             dc.PushTransform(new MatrixTransform(m));
             double a = n.EffAlpha * (n.renderer.color is float[] c && c.Length > 3 ? c[3] : 1);
             if (a < 0.999) dc.PushOpacity(a);
+            bool cropped = rule.crop is { Length: 4 } cr;
+            if (cropped) dc.PushClip(new RectangleGeometry(new Rect(rule.crop[0] * to.w, (1 - rule.crop[3]) * to.h, (rule.crop[2] - rule.crop[0]) * to.w, (rule.crop[3] - rule.crop[1]) * to.h)));
             dc.DrawImage(bmp, new Rect(0, 0, to.w, to.h));
+            if (cropped) dc.Pop();
             if (a < 0.999) dc.Pop();
             dc.Pop();
             return true;

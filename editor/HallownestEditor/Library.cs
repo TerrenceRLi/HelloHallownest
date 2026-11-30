@@ -35,10 +35,13 @@ namespace HallownestEditor
         public class Use { public string room, path; public double z; public float[] rect; public bool visible; }
 
         // Map styles: rooms drawn in the same art. "Crossroads" = Crossroads, Howling Cliffs, King's Pass, Dirtmouth.
-        public static readonly string[] Styles = { "Crossroads", "Greenpath" };
+        public static readonly string[] Styles = { "Crossroads", "Greenpath", "Fog Canyon" };   // styles that come from rooms
+        public static Dictionary<string, string> RoomZones = new();
         public static string StyleOf(string room)
         {
             if (room == null || CustomRoomNames.Contains(room)) return null;
+            if (RoomZones.TryGetValue(room, out var zone) && zone == "FOG_CANYON") return "Fog Canyon";
+            if (room.StartsWith("Fungus3_")) return null;
             if (room is "Room_nailmaster_02" or "Room_Slug_Shrine" || room.StartsWith("Fungus1_") && room != "Fungus1_28") return "Greenpath";
             if (room.StartsWith("Crossroads") || room.StartsWith("Cliffs") || room.StartsWith("Tutorial") || room == "Town" ||
                 room.StartsWith("Room_") || room.StartsWith("Grimm_") || room == "Fungus1_28") return "Crossroads";
@@ -211,7 +214,7 @@ namespace HallownestEditor
             var pics = new Dictionary<string, Picture>();
             var specs = new Dictionary<string, Special>();
             try { CustomRoomNames = new HashSet<string>(Document.ReadEdits().customRooms.Keys); } catch { CustomRoomNames = new(); }
-            RoomSizes = new();
+            RoomSizes = new(); RoomZones = new();
             foreach (var room in Paths.ExportedScenes.ToList())
             {
                 progress?.Invoke(room);
@@ -220,6 +223,7 @@ namespace HallownestEditor
                 catch { continue; }
                 if (scene?.objects == null) continue;
                 if (scene.sceneSize != null) RoomSizes[room] = scene.sceneSize;
+                if (scene.mapZone != null) RoomZones[room] = scene.mapZone;
                 foreach (var n in scene.objects)
                 {
                     if (n.path.Contains("TileMap Render Data") || n.tags.Contains("modded")) continue;
@@ -360,6 +364,9 @@ namespace HallownestEditor
         public float dy { get; set; }
         public bool flipX { get; set; }
         public bool flipY { get; set; }
+        public float rot { get; set; }           // extra rotation (degrees, counter-clockwise) around the picture's pivot
+        public float[] crop { get; set; }        // part of the new picture used: x0, y0, x1, y1 as 0..1 from its bottom-left
+        public string style { get; set; }        // made by the style mapping's "Reskin rooms" (regenerated with it); null = by hand
         public string note { get; set; }
         public bool AppliesTo(string room) => rooms == null || rooms.Count == 0 || rooms.Contains(room);
     }
@@ -476,6 +483,9 @@ namespace HallownestEditor
             bool fx = r.flipX ^ (n.renderer?.flipX ?? false), fy = r.flipY ^ (n.renderer?.flipY ?? false);
             m.Scale(fx ? -1 : 1, fy ? -1 : 1);
             m.Scale(n.scale[0], n.scale[1]);
+            // the extra rotation is added to the object's own (the mod turns its transform); mirrored objects turn the
+            // other way so the picture itself turns counter-clockwise, as in the style mapping's edit screen
+            m.Rotate(r.rot * Math.Sign(n.scale[0] * n.scale[1] == 0 ? 1 : n.scale[0] * n.scale[1]));
             m.Rotate(n.rot);
             m.Translate(n.pos[0], n.pos[1]);
             return m;

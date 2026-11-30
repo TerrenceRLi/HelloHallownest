@@ -31,6 +31,7 @@ namespace HelloHallownest
         public class SceneFile
         {
             public string scene, exportedAt, modVersion;
+            public string mapZone;   // the game's area of the room (SceneManager.mapZone: CROSSROADS, FOG_CANYON, ...)
             public float[] heroPos, sceneSize;
             public float ppu = Ppu;
             public List<int[]> solid = new();   // solid rock tiles (1x1): runs [y, x0, x1] (x1 inclusive)
@@ -174,6 +175,7 @@ namespace HelloHallownest
             var hero = HeroController.instance;
             if (hero != null) file.heroPos = new[] { R(hero.transform.position.x), R(hero.transform.position.y) };
             file.sceneSize = SceneSize();
+            try { var sm = UnityEngine.Object.FindObjectOfType<SceneManager>(); if (sm != null) file.mapZone = sm.mapZone.ToString(); } catch { }
             file.solid = SolidRuns(SolidCells(scene));
 
             int images = 0, reused = 0, count = 0;

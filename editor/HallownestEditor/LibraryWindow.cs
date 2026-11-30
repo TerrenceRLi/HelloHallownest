@@ -143,6 +143,7 @@ namespace HallownestEditor
         public void ShowTab(int i) { tabs.SelectedIndex = i; }
         TabItem mapTab, picTab, specTab;
         StyleMapView map;
+        public StyleMapView Map => map;
         UIElement topBar, bottomBar, detailScroll;
         bool OnMap => mapTab != null && tabs.SelectedItem == mapTab;
         // the style mapping has its own bar and takes the whole width; the lists have the filter bar and detail panel

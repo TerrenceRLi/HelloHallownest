@@ -118,11 +118,12 @@ namespace HallownestEditor
                 Shutdown(0);
                 return;
             }
-            if (a.Length >= 3 && a[0] == "--pickshot")   // --pickshot OUT.png STYLE [ROOM X0 Y0 X1 Y1]: the object picker (with a region)
+            if (a.Length >= 3 && a[0] == "--pickshot")   // --pickshot OUT.png STYLE [ROOM X0 Y0 X1 Y1]: the object picker (with a region; env HH_PICK_FROM = the "From" set)
             {
                 Library.Scan(); StyleMap.Load();
-                var inMap = new HashSet<string>(StyleMap.Data.rows.Select(r => r.from).Where(k => k != null));
-                var w = new ObjectPicker(null, a[2], inMap, null, null, a[2] != StyleMap.Source) { Width = 1280, Height = 800 };
+                var inMap = new HashSet<string>(StyleMap.Data.rows.Where(r => r.cells.Count > 1).SelectMany(r => r.cells.Values.Select(c => c.key)));
+                var w = new ObjectPicker(null, a[2], inMap, null, null) { Width = 1280, Height = 800 };
+                if (Environment.GetEnvironmentVariable("HH_PICK_FROM") is string pf && pf.Length > 0) w.Loaded += (_, _) => w.TestFrom(pf);
                 w.Show();
                 var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(double.TryParse(Environment.GetEnvironmentVariable("HH_SHOT_WAIT"), out var ww) ? ww : 3) };
                 int step = 0;
@@ -147,6 +148,36 @@ namespace HallownestEditor
                 return;
                 static double F(string x) => double.Parse(x, CultureInfo.InvariantCulture);
             }
+            if (a.Length >= 2 && a[0] == "--stylereskin")   // --stylereskin OUT.txt: style-map.json's "Reskin rooms" -> reskin.json, installed (as the dialog's Apply)
+            {
+                Library.Scan(); StyleMap.Load();
+                var rules = StyleMap.Rules();
+                File.WriteAllText(a[1], StyleMap.WriteReskin() + Environment.NewLine + string.Join(Environment.NewLine, rules.Select(r => $"{r.from} -> {r.to} rot {r.rot} scale {r.sx}x{r.sy} crop {(r.crop == null ? "-" : string.Join(",", r.crop))} rooms {string.Join(",", r.rooms)} ({r.note})")));
+                Shutdown(0);
+                return;
+            }
+            if (a.Length >= 4 && a[0] == "--editshot")   // --editshot OUT.png KEY [UNDERKEY] [ROT SX SY X0 Y0 X1 Y1]: the edit screen
+            {
+                Library.Scan(); StyleMap.Load();
+                var start = new StyleMap.Cell { key = a[2] };
+                StyleMap.Cell under = a.Length > 3 && a[3] != "-" ? new StyleMap.Cell { key = a[3] } : null;
+                if (a.Length >= 11) { start.rot = float.Parse(a[4], CultureInfo.InvariantCulture); start.sx = float.Parse(a[5], CultureInfo.InvariantCulture); start.sy = float.Parse(a[6], CultureInfo.InvariantCulture);
+                                      start.crop = a.Skip(7).Take(4).Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray(); }
+                var w = new PngEditWindow(null, start, "Greenpath", under, "Crossroads") { Width = 1100, Height = 760 };
+                w.Show();
+                var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+                timer.Tick += (_, _) =>
+                {
+                    timer.Stop();
+                    var el = (FrameworkElement)w.Content; el.UpdateLayout();
+                    var bmp = new RenderTargetBitmap((int)el.ActualWidth, (int)el.ActualHeight, 96, 96, PixelFormats.Pbgra32); bmp.Render(el);
+                    var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(bmp));
+                    using (var f = File.Create(a[1])) enc.Save(f);
+                    Shutdown(0);
+                };
+                timer.Start();
+                return;
+            }
             if (a.Length >= 2 && a[0] == "--libshot")   // --libshot OUT.png [map|pictures|special] [NAME]: the Library window (NAME selected)
             {
                 var w = new LibraryWindow(null, null) { Width = 1280, Height = 820 };
@@ -160,6 +191,9 @@ namespace HallownestEditor
                         string[] tabsNames = { "map", "pictures", "special" };
                         bool named = a.Length >= 3 && tabsNames.Contains(a[2]);
                         w.ShowTab(named ? Array.IndexOf(tabsNames, a[2]) : 1);
+                        // map tab test hooks (env): HH_MAP_STYLES=LEFT|RIGHT, HH_MAP_WHERE=row index
+                        if (Environment.GetEnvironmentVariable("HH_MAP_STYLES") is string ms && ms.Contains('|')) w.Map?.TestStyles(ms.Split('|')[0], ms.Split('|')[1]);
+                        if (int.TryParse(Environment.GetEnvironmentVariable("HH_MAP_WHERE"), out var wi)) w.Map?.TestWhere(wi);
                         string pick = a.Length >= 4 ? a[3] : a.Length >= 3 && !named ? a[2] : null;
                         if (pick != null) w.SelectName(pick);
                         var t2 = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };

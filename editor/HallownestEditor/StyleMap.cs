@@ -4,7 +4,6 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -16,82 +15,248 @@ using System.Windows.Shapes;
 
 namespace HallownestEditor
 {
-    // Style mapping (Library > Style mapping): one row per replaceable object - a name the user edits, the object in
-    // the Crossroads style (Crossroads, Howling Cliffs, King's Pass, Dirtmouth) and its counterpart in another style
-    // (Greenpath for now). Saved in style-map.json next to editor-edits.json (the user's work: never committed).
-    // A new file starts with a row for every picture visible in the Crossroads style; its Greenpath cell is filled only
-    // where the same picture is visible in a Greenpath room (named by category: "Wall A", ...). The user maps the rest.
-    // ("Visible" = Library.InStyle: switched on, renderer enabled, not fully transparent, in at least one room.)
+    // Style mapping (Library > Style mapping). A row is one object with a picture per style ("Wall A": a Crossroads
+    // wall, its Greenpath counterpart, ...). Each cell may carry an edit (rotation, scale, crop) made in the edit
+    // screen. Styles that come from rooms (Library.Styles: Crossroads, Greenpath, Fog Canyon) contain the pictures
+    // visible in their rooms; the user can add styles, add pictures to a style and delete pictures from one.
+    // "Reskin rooms": in the chosen rooms every picture that isn't in the target style becomes the target-style picture
+    // of its row (no row / no target picture: unchanged) - written as reskin rules (Reskin.cs, tagged with the style).
+    // Saved in style-map.json next to editor-edits.json (the user's work: never committed).
     public static class StyleMap
     {
+        public class Cell
+        {
+            public string key { get; set; }                 // sprite name or "imported/NAME"
+            public float rot { get; set; }                  // degrees counter-clockwise around the pivot
+            public float sx { get; set; } = 1;
+            public float sy { get; set; } = 1;
+            public float[] crop { get; set; }               // x0, y0, x1, y1 (0..1 from the bottom-left); null = whole picture
+            public bool HasEdit => rot != 0 || sx != 1 || sy != 1 || crop != null;
+            public Cell Copy() => new() { key = key, rot = rot, sx = sx, sy = sy, crop = (float[])crop?.Clone() };
+        }
         public class Row
         {
             public string name { get; set; }
-            public string from { get; set; }                                   // sprite name in the Crossroads style
-            public Dictionary<string, string> to { get; set; } = new();        // style -> sprite name or "imported/NAME"
+            public Dictionary<string, Cell> cells { get; set; } = new();   // style -> picture
         }
+        public class StyleDef
+        {
+            public string name { get; set; }
+            public bool fromRooms { get; set; }              // its pictures come from its rooms (can't be deleted)
+            public List<string> added { get; set; } = new();
+            public List<string> removed { get; set; } = new();
+        }
+        public class Apply { public string style { get; set; } public List<string> rooms { get; set; } = new(); }
         public class FileData
         {
-            public int version { get; set; } = 2;   // 1: only objects used in both styles (Claude's first version)
+            public int version { get; set; } = 3;            // 1/2: rows {name, from, to:{style:key}} (Crossroads -> others)
+            public List<StyleDef> styles { get; set; } = new();
             public List<Row> rows { get; set; } = new();
+            public List<Apply> apply { get; set; } = new();
         }
+        class OldRow { public string name { get; set; } public string from { get; set; } public Dictionary<string, string> to { get; set; } = new(); }
 
-        public const string Source = "Crossroads";
-        public static readonly string[] Targets = { "Greenpath" };
         public static FileData Data = new();
         public static string FilePath => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(Paths.EditsFile)), "style-map.json");
+        static Dictionary<string, HashSet<string>> objects = new();
 
+        public static IEnumerable<string> StyleNames => Data.styles.Select(s => s.name);
+        public static StyleDef Def(string style) => Data.styles.FirstOrDefault(s => s.name == style);
+
+        // ---------- load / save ----------
         public static void Load()
         {
+            Data = null;
             try
             {
                 if (File.Exists(FilePath))
                 {
-                    Data = JsonSerializer.Deserialize<FileData>(File.ReadAllText(FilePath), Json.Read) ?? new();
-                    if (Data.version < 2) { Data = Upgrade(Data); Save(); }
-                    return;
+                    var text = File.ReadAllText(FilePath);
+                    using var doc = JsonDocument.Parse(text);
+                    int version = doc.RootElement.TryGetProperty("version", out var v) ? v.GetInt32() : 1;
+                    if (version >= 3) Data = JsonSerializer.Deserialize<FileData>(text, Json.Read);
+                    else
+                    {
+                        var old = doc.RootElement.TryGetProperty("rows", out var r) ? JsonSerializer.Deserialize<List<OldRow>>(r.GetRawText(), Json.Read) : new();
+                        Data = FromOld(old);
+                    }
                 }
             }
-            catch { }
-            Data = Initial();
+            catch { Data = null; }
+            Data ??= Initial();
+            foreach (var s in Library.Styles) if (Def(s) == null) Data.styles.Add(new StyleDef { name = s, fromRooms = true });
+            Rebuild();
+            Ensure();
             Save();
         }
-        public static void Save() => File.WriteAllText(FilePath, JsonSerializer.Serialize(Data, Json.Write));
 
-        // Version 1 started with only the objects found in both styles, counting hidden ones. Rebuild the rows the
-        // version-2 way, keeping names and the user's own matches; an automatic self-match is kept only if the picture is
-        // visible in that style. Rows the user added for pictures not visible in the Crossroads style stay at the end.
-        static FileData Upgrade(FileData old)
+        public static void Save()
         {
-            var data = Initial();
-            var byFrom = old.rows.Where(r => r.from != null).GroupBy(r => r.from).ToDictionary(g => g.Key, g => g.First());
-            foreach (var row in data.rows)
-                if (byFrom.TryGetValue(row.from, out var o))
-                {
-                    if (!IsAutoName(o.name)) row.name = o.name;   // automatic names are numbered again
-                    foreach (var kv in o.to)
-                        if (kv.Value != o.from || Pic(kv.Value) is Library.Picture p && Library.InStyle(p, kv.Key)) row.to[kv.Key] = kv.Value;
-                        else row.to.Remove(kv.Key);
-                }
-            var have = new HashSet<string>(data.rows.Select(r => r.from));
-            data.rows.AddRange(old.rows.Where(r => r.from == null || !have.Contains(r.from) && r.to.Any(kv => kv.Value != r.from)));
-            return data;
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(Data, Json.Write));
+            Changed?.Invoke();
         }
+        public static Action Changed;
 
-        // Every picture of the Crossroads style; matched to itself where the target style uses it too.
+        // A new file: a row per picture visible in any style that comes from rooms, with a cell in every such style
+        // it's visible in (so a picture used unchanged in two styles is one row matched to itself).
         public static FileData Initial()
         {
-            var data = new FileData { version = 2 };
-            foreach (var p in Library.AllPictures.Where(p => Library.InStyle(p, Source))
-                                              .OrderBy(p => p.Category).ThenByDescending(p => p.Uses.Count(u => u.visible)))
+            var data = new FileData { styles = Library.Styles.Select(s => new StyleDef { name = s, fromRooms = true }).ToList() };
+            foreach (var p in Library.AllPictures.Where(p => Library.Styles.Any(s => Library.InStyle(p, s)))
+                                                 .OrderBy(p => Array.FindIndex(Library.Styles, s => Library.InStyle(p, s))).ThenBy(p => p.Category).ThenByDescending(p => p.Uses.Count(u => u.visible)))
             {
-                var row = new Row { from = p.Key, name = NextName(data, p.Category) };
-                foreach (var t in Targets.Where(t => Library.InStyle(p, t))) row.to[t] = p.Key;
+                var row = new Row { name = NextName(data, p.Category) };
+                foreach (var s in Library.Styles.Where(s => Library.InStyle(p, s))) row.cells[s] = new Cell { key = p.Key };
                 data.rows.Add(row);
             }
             return data;
         }
 
+        // Versions 1/2 (Crossroads rows with "to" per style): rows keep their names and matches; Ensure() adds the rest.
+        static FileData FromOld(List<OldRow> old)
+        {
+            var data = new FileData { styles = Library.Styles.Select(s => new StyleDef { name = s, fromRooms = true }).ToList() };
+            foreach (var o in old.Where(o => o.from != null))
+            {
+                var row = new Row { name = o.name };
+                row.cells["Crossroads"] = new Cell { key = o.from };
+                foreach (var kv in o.to ?? new()) if (kv.Value != null) row.cells[kv.Key] = new Cell { key = kv.Value };
+                data.rows.Add(row);
+            }
+            return data;
+        }
+
+        // ---------- objects of a style ----------
+        public static void Rebuild()
+        {
+            objects = new();
+            foreach (var d in Data.styles)
+            {
+                var set = new HashSet<string>(d.added);
+                if (d.fromRooms) foreach (var p in Library.AllPictures) if (Library.InStyle(p, d.name)) set.Add(p.Key);
+                set.ExceptWith(d.removed);
+                objects[d.name] = set;
+            }
+        }
+        public static HashSet<string> Objects(string style) => objects.TryGetValue(style, out var s) ? s : new();
+        public static bool InStyle(string key, string style) => Objects(style).Contains(key);
+
+        // Every picture of every style has a row with it in that style's cell; rows left empty are dropped.
+        public static void Ensure()
+        {
+            foreach (var d in Data.styles)
+            {
+                var referenced = new HashSet<string>(Data.rows.Select(r => r.cells.TryGetValue(d.name, out var c) ? c.key : null).Where(k => k != null));
+                // the same picture already in a row (in another style): it joins that row, matched to itself
+                var byKey = new Dictionary<string, Row>();
+                foreach (var r in Data.rows) if (!r.cells.ContainsKey(d.name)) foreach (var c in r.cells.Values) byKey.TryAdd(c.key, r);
+                foreach (var key in Objects(d.name).Where(k => !referenced.Contains(k)).OrderBy(k => Pic(k)?.Category).ThenBy(k => k))
+                {
+                    if (byKey.TryGetValue(key, out var same) && !same.cells.ContainsKey(d.name)) { same.cells[d.name] = new Cell { key = key }; continue; }
+                    Data.rows.Add(new Row { name = NextName(Data, Pic(key)?.Category), cells = { [d.name] = new Cell { key = key } } });
+                }
+            }
+            Data.rows.RemoveAll(r => r.cells.Count == 0);
+        }
+
+        // ---------- changes (each saves) ----------
+        // Puts a picture into a row's cell. A picture from elsewhere joins the style. A row that only held this picture in
+        // this style (made by Ensure) is merged away; a picture that was in the cell before gets its own row back.
+        public static void SetCell(Row row, string style, Cell cell)
+        {
+            row.cells[style] = cell;
+            var def = Def(style);
+            if (def != null && !InStyle(cell.key, style)) { if (!def.added.Contains(cell.key)) def.added.Add(cell.key); def.removed.Remove(cell.key); Rebuild(); }
+            Data.rows.RemoveAll(r => r != row && r.cells.Count == 1 && r.cells.TryGetValue(style, out var c) && c.key == cell.key && !c.HasEdit);
+            Ensure();
+            Save();
+        }
+        public static void ClearCell(Row row, string style)
+        {
+            row.cells.Remove(style);
+            Ensure();
+            Save();
+        }
+        // Takes a picture out of a style: every cell holding it in that style is emptied.
+        public static void DeleteObject(string style, string key)
+        {
+            var def = Def(style);
+            if (def == null) return;
+            def.added.Remove(key);
+            if (def.fromRooms && !def.removed.Contains(key)) def.removed.Add(key);
+            foreach (var r in Data.rows) if (r.cells.TryGetValue(style, out var c) && c.key == key) r.cells.Remove(style);
+            Rebuild();
+            Ensure();
+            Save();
+        }
+        public static Row AddObject(string style, string key)
+        {
+            var def = Def(style);
+            if (def != null && !InStyle(key, style)) { if (!def.added.Contains(key)) def.added.Add(key); def.removed.Remove(key); Rebuild(); }
+            var row = Data.rows.FirstOrDefault(r => r.cells.TryGetValue(style, out var c) && c.key == key);
+            if (row == null) { row = new Row { name = NextName(Data, Pic(key)?.Category), cells = { [style] = new Cell { key = key } } }; Data.rows.Add(row); }
+            Save();
+            return row;
+        }
+        public static void AddStyle(string name)
+        {
+            if (Def(name) != null) return;
+            Data.styles.Add(new StyleDef { name = name });
+            Rebuild();
+            Save();
+        }
+        public static bool DeleteStyle(string name)
+        {
+            var def = Def(name);
+            if (def == null || def.fromRooms) return false;
+            Data.styles.Remove(def);
+            foreach (var r in Data.rows) r.cells.Remove(name);
+            Data.apply.RemoveAll(a => a.style == name);
+            Rebuild();
+            Ensure();
+            Save();
+            WriteReskin();
+            return true;
+        }
+
+        // ---------- reskin rules ----------
+        // In the rooms of each Apply: a picture not in the target style, found in a row with a target picture, becomes
+        // that picture. The edits of both cells are combined: the target's rotation/scale relative to the source's.
+        public static List<ReskinRule> Rules()
+        {
+            var rules = new List<ReskinRule>();
+            foreach (var a in Data.apply.Where(a => a.rooms.Count > 0 && Def(a.style) != null))
+            {
+                var keep = Objects(a.style);
+                var done = new HashSet<string>();
+                foreach (var row in Data.rows)
+                {
+                    if (!row.cells.TryGetValue(a.style, out var to)) continue;
+                    foreach (var (style, from) in row.cells)
+                    {
+                        if (style == a.style || from.key == to.key || keep.Contains(from.key) || from.key.StartsWith("imported/") || !done.Add(from.key)) continue;
+                        rules.Add(new ReskinRule
+                        {
+                            from = from.key, to = to.key, rooms = a.rooms.ToList(), fit = "keep", style = a.style,
+                            rot = to.rot - from.rot, sx = to.sx / (from.sx == 0 ? 1 : from.sx), sy = to.sy / (from.sy == 0 ? 1 : from.sy),
+                            crop = to.crop, note = row.name,
+                        });
+                    }
+                }
+            }
+            return rules;
+        }
+        // Replaces the style mapping's rules in reskin.json (hand-made ones stay) and installs them for the game.
+        public static string WriteReskin()
+        {
+            Reskin.Load();
+            Reskin.File_.rules.RemoveAll(r => r.style != null);
+            Reskin.File_.rules.AddRange(Rules());
+            return Reskin.Save();
+        }
+        public static Apply ApplyFor(string room) => Data.apply.FirstOrDefault(a => a.rooms.Contains(room));
+
+        // ---------- helpers ----------
         static readonly Dictionary<string, string> Singular = new()
         {
             ["Walls"] = "Wall", ["Floors & platforms"] = "Floor", ["Roofs & ceilings"] = "Roof", ["Rocks & rubble"] = "Rock",
@@ -99,9 +264,6 @@ namespace HallownestEditor
             ["Lights & glows"] = "Light", ["Fog & haze"] = "Fog", ["Black fill & shadows"] = "Black fill", ["Water & liquids"] = "Water",
             ["Spikes & hazard art"] = "Spikes", ["Background sets"] = "Background", ["Imported"] = "Imported",
         };
-        public static bool IsAutoName(string name) => name == null ||
-            System.Text.RegularExpressions.Regex.IsMatch(name, "^(" + string.Join("|", Singular.Values.Append("Object").Select(System.Text.RegularExpressions.Regex.Escape)) + ") [A-Z]+$");
-
         public static string NextName(FileData data, string category)
         {
             string stem = category != null && Singular.TryGetValue(category, out var s) ? s : "Object";
@@ -113,7 +275,6 @@ namespace HallownestEditor
                 if (!used.Contains(stem + " " + letters)) return stem + " " + letters;
             }
         }
-
         public static Library.Picture Pic(string key) => key == null || key.StartsWith("imported/") ? null : Library.AllPictures.FirstOrDefault(p => p.Key == key);
         public static string ImageFor(string key)
         {
@@ -121,7 +282,18 @@ namespace HallownestEditor
             if (key.StartsWith("imported/")) return Library.Imported.TryGetValue(key[9..], out var m) ? System.IO.Path.Combine(Library.ImportDir, m.key + ".png") : null;
             return Pic(key)?.Image;
         }
+        // size and pivot of a picture (sprite file metadata; an export snapshot falls back to its pixel size at 64 px/unit)
+        public static Library.SpriteMeta Meta(string key)
+        {
+            var m = Reskin.Meta(key);
+            if (m != null) return m;
+            var path = ImageFor(key);
+            if (path == null || !File.Exists(path)) return null;
+            try { var b = BitmapFrame.Create(new Uri(path), BitmapCreateOptions.DelayCreation, BitmapCacheOption.None); return new Library.SpriteMeta { key = key, name = key, w = b.PixelWidth, h = b.PixelHeight }; }
+            catch { return null; }
+        }
         public static string Label(string key) => key == null ? null : key.StartsWith("imported/") ? key[9..] + " (imported)" : key;
+        public static string CategoryOf(string key) => key == null ? null : key.StartsWith("imported/") ? "Imported" : Pic(key)?.Category;
     }
 
     // Lazily loaded thumbnail (decoded in the background at 44 px or the given height).
@@ -169,6 +341,69 @@ namespace HallownestEditor
         public void Notify() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Image)));
     }
 
+
+    // A room's overview picture with rectangles drawn on it (where-used) or dragged by the user (region picking).
+    public class RoomOverview : Grid
+    {
+        readonly Image img = new() { Stretch = Stretch.Fill };
+        readonly Canvas overlay = new() { Background = Brushes.Transparent };
+        readonly Rectangle sel = new() { Stroke = Brushes.Gold, StrokeThickness = 2, Fill = new SolidColorBrush(Color.FromArgb(40, 255, 215, 0)), Visibility = Visibility.Collapsed };
+        float[] size;
+        Point dragStart; bool dragging;
+        public string Room { get; private set; }
+        public bool AllowDrag;
+        public Action<Rect?> RegionChanged;   // room units
+
+        public RoomOverview(double maxWidth)
+        {
+            MaxW = maxWidth;
+            HorizontalAlignment = HorizontalAlignment.Left; VerticalAlignment = VerticalAlignment.Top;
+            Children.Add(img); Children.Add(overlay); overlay.Children.Add(sel);
+            overlay.MouseLeftButtonDown += (_, e) => { if (!AllowDrag) return; dragStart = e.GetPosition(overlay); dragging = true; overlay.CaptureMouse(); Place(dragStart, dragStart); };
+            overlay.MouseMove += (_, e) => { if (dragging) Place(dragStart, e.GetPosition(overlay)); };
+            overlay.MouseLeftButtonUp += (_, e) =>
+            {
+                if (!dragging) return;
+                dragging = false; overlay.ReleaseMouseCapture();
+                var r = new Rect(ToRoom(dragStart), ToRoom(e.GetPosition(overlay)));
+                if (r.Width < 0.2 && r.Height < 0.2) { sel.Visibility = Visibility.Collapsed; RegionChanged?.Invoke(null); }
+                else RegionChanged?.Invoke(r);
+            };
+        }
+        public double MaxW;
+
+        public bool Show(string room)
+        {
+            Room = room; ClearMarks(); sel.Visibility = Visibility.Collapsed;
+            string f = room == null ? null : Neighbors.FlatPath(room);
+            if (f == null || !File.Exists(f) || !Library.RoomSizes.TryGetValue(room, out size)) { img.Source = null; Width = Height = 0; return false; }
+            var b = new BitmapImage(); b.BeginInit(); b.UriSource = new Uri(f); b.CacheOption = BitmapCacheOption.OnLoad; b.EndInit(); b.Freeze();
+            img.Source = b;
+            double scale = Math.Min(1.0, MaxW / b.PixelWidth);
+            Width = b.PixelWidth * scale; Height = b.PixelHeight * scale;
+            overlay.Width = Width; overlay.Height = Height;
+            return true;
+        }
+        Point ToRoom(Point p) => new(p.X / Width * size[0], (1 - p.Y / Height) * size[1]);
+        Point ToPic(double x, double y) => new(x / size[0] * Width, (1 - y / size[1]) * Height);
+        void Place(Point a, Point b)
+        {
+            var r = new Rect(a, b);
+            Canvas.SetLeft(sel, r.X); Canvas.SetTop(sel, r.Y); sel.Width = r.Width; sel.Height = r.Height; sel.Visibility = Visibility.Visible;
+        }
+        public void SetRegion(Rect r) { if (size != null) Place(ToPic(r.Left, r.Top), ToPic(r.Right, r.Bottom)); }
+        public void ClearRegion() => sel.Visibility = Visibility.Collapsed;
+        public void ClearMarks() { foreach (var m in overlay.Children.OfType<Rectangle>().Where(x => x != sel).ToList()) overlay.Children.Remove(m); }
+        public void Mark(float[] rect)
+        {
+            if (size == null || rect == null) return;
+            var a = ToPic(rect[0], rect[3]); var b = ToPic(rect[2], rect[1]);
+            var m = new Rectangle { Stroke = Brushes.Red, StrokeThickness = 2, Fill = new SolidColorBrush(Color.FromArgb(60, 255, 60, 60)), Width = Math.Max(3, b.X - a.X), Height = Math.Max(3, b.Y - a.Y), IsHitTestVisible = false };
+            Canvas.SetLeft(m, a.X); Canvas.SetTop(m, a.Y);
+            overlay.Children.Add(m);
+        }
+    }
+
     // ---------- the table ----------
     public class StyleMapView : DockPanel
     {
@@ -176,54 +411,79 @@ namespace HallownestEditor
         {
             public StyleMap.Row Row;
             public StyleMapView View;
-            public readonly Thumb FromT = new(), ToT = new();
-            public RowVM() { FromT.Changed = () => Raise(nameof(FromImage)); ToT.Changed = () => Raise(nameof(ToImage)); }
-            public string Name { get => Row.name; set { if (value == Row.name) return; Row.name = value; StyleMap.Save(); } }
-            public string To => Row.to.TryGetValue(View.Style, out var t) ? t : null;
-            public BitmapSource FromImage { get { FromT.Path = StyleMap.ImageFor(Row.from); return FromT.Image; } }
-            public BitmapSource ToImage { get { ToT.Path = StyleMap.ImageFor(To); return ToT.Image; } }
-            public string FromText => Row.from == null ? "Add" : null;
-            public string ToText => To == null ? "Add" : null;
-            public string FromTip => Row.from == null ? "Pick the Crossroads-style object" : StyleMap.Label(Row.from) + Uses(Row.from) + "\nClick to change";
-            public string ToTip => To == null ? $"Pick the {View.Style} object" : StyleMap.Label(To) + Uses(To) + "\nClick to change";
-            public string Category => StyleMap.Pic(Row.from)?.Category ?? "";
-            public Visibility ClearVisible => To == null ? Visibility.Hidden : Visibility.Visible;
-            static string Uses(string key) => StyleMap.Pic(key) is Library.Picture p
-                ? (p.SpecialKinds.Count > 0 ? "\nPart of special objects: " + string.Join(", ", p.SpecialKinds) + (p.SpecialKinds.Contains("Animated") ? " - an animation may put its own picture back" : "") : "") + "\n" + string.Join(", ", Library.Styles.Select(s => (s, n: p.Uses.Where(u => u.visible && Library.StyleOf(u.room) == s).Select(u => u.room).Distinct().Count())).Where(x => x.n > 0).Select(x => $"visible in {x.n} {x.s} room{(x.n == 1 ? "" : "s")}")) + $" · {p.Category}"
-                : "";
-            public void Refresh() { foreach (var n in new[] { nameof(Name), nameof(FromImage), nameof(ToImage), nameof(FromText), nameof(ToText), nameof(FromTip), nameof(ToTip), nameof(Category), nameof(ClearVisible) }) Raise(n); }
+            public readonly Thumb LT = new(), RT = new();
+            public RowVM() { LT.Changed = () => Raise(nameof(LeftImage)); RT.Changed = () => Raise(nameof(RightImage)); }
+            public string Name { get => Row.name; set { if (value == Row.name || string.IsNullOrWhiteSpace(value)) return; Row.name = value; StyleMap.Save(); } }
+            public StyleMap.Cell Left => Row.cells.TryGetValue(View.LeftStyle, out var c) ? c : null;
+            public StyleMap.Cell Right => View.RightStyle != null && Row.cells.TryGetValue(View.RightStyle, out var c) ? c : null;
+            public BitmapSource LeftImage { get { LT.Path = StyleMap.ImageFor(Left?.key); return LT.Image; } }
+            public BitmapSource RightImage { get { RT.Path = StyleMap.ImageFor(Right?.key); return RT.Image; } }
+            public Transform LeftEdit => EditTransform(Left);
+            public Transform RightEdit => EditTransform(Right);
+            public string RightText => Right == null ? "Add" : null;
+            public string LeftTip => Tip(Left, View.LeftStyle);
+            public string RightTip => Right == null ? $"Pick the {View.RightStyle} object" : Tip(Right, View.RightStyle);
+            public string Category => StyleMap.CategoryOf(Left?.key) ?? "";
+            public Visibility ClearVisible => Right == null ? Visibility.Hidden : Visibility.Visible;
+            static Transform EditTransform(StyleMap.Cell c) => c == null || c.rot == 0 && c.sx == 1 && c.sy == 1 ? Transform.Identity
+                : new TransformGroup { Children = { new ScaleTransform(c.sx, c.sy), new RotateTransform(-c.rot) } };
+            static string Tip(StyleMap.Cell c, string style)
+            {
+                if (c == null) return null;
+                var p = StyleMap.Pic(c.key);
+                string s = StyleMap.Label(c.key);
+                if (c.HasEdit) s += $"\nedited: rotation {c.rot:0.#}°, scale {c.sx:0.##} × {c.sy:0.##}" + (c.crop != null ? ", cropped" : "");
+                if (p != null)
+                {
+                    s += "\n" + string.Join(", ", Library.Styles.Select(st => (st, n: p.Uses.Where(u => u.visible && Library.StyleOf(u.room) == st).Select(u => u.room).Distinct().Count())).Where(x => x.n > 0).Select(x => $"visible in {x.n} {x.st} room{(x.n == 1 ? "" : "s")}")) + $" · {p.Category}";
+                    if (p.SpecialKinds.Count > 0) s += "\nPart of special objects: " + string.Join(", ", p.SpecialKinds) + (p.SpecialKinds.Contains("Animated") ? " - an animation may put its own picture back" : "");
+                }
+                if (!StyleMap.InStyle(c.key, style)) s += $"\n(not one of {style}'s own pictures)";
+                return s + "\nClick to change";
+            }
+            public void Refresh() { foreach (var n in new[] { nameof(Name), nameof(LeftImage), nameof(RightImage), nameof(LeftEdit), nameof(RightEdit), nameof(RightText), nameof(LeftTip), nameof(RightTip), nameof(Category), nameof(ClearVisible) }) Raise(n); }
             void Raise(string n) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
             public event PropertyChangedEventHandler PropertyChanged;
         }
 
         const string RowXaml = @"<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>
   <Grid Height='86' Margin='0,2'>
-    <Grid.ColumnDefinitions><ColumnDefinition Width='210'/><ColumnDefinition Width='190'/><ColumnDefinition Width='16'/><ColumnDefinition Width='190'/><ColumnDefinition Width='34'/><ColumnDefinition Width='*'/></Grid.ColumnDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition Width='200'/><ColumnDefinition Width='180'/><ColumnDefinition Width='16'/><ColumnDefinition Width='180'/><ColumnDefinition Width='30'/><ColumnDefinition Width='*'/></Grid.ColumnDefinitions>
     <StackPanel VerticalAlignment='Center' Margin='4,0'>
       <TextBox Text='{Binding Name, UpdateSourceTrigger=LostFocus}' FontSize='14' Background='#2A2D44' Foreground='White' BorderBrush='#556' ToolTip='The object&apos;s name (click to edit)'/>
       <TextBlock Text='{Binding Category, Mode=OneWay}' Foreground='#99A' FontSize='11' Margin='2,2,0,0'/>
     </StackPanel>
-    <Button Grid.Column='1' Tag='from' Background='#464A60' BorderBrush='#889' ToolTip='{Binding FromTip, Mode=OneWay}'>
-      <Grid><Image Source='{Binding FromImage, Mode=OneWay}' Stretch='Uniform' Margin='3'/><TextBlock Text='{Binding FromText, Mode=OneWay}' Foreground='#CCD' FontSize='15' TextDecorations='Underline' HorizontalAlignment='Center' VerticalAlignment='Center'/></Grid>
+    <Button Grid.Column='1' Tag='left' Background='#464A60' BorderBrush='#889' ToolTip='{Binding LeftTip, Mode=OneWay}' ClipToBounds='True'>
+      <Image Source='{Binding LeftImage, Mode=OneWay}' Stretch='Uniform' Margin='3' RenderTransformOrigin='0.5,0.5' RenderTransform='{Binding LeftEdit, Mode=OneWay}'/>
     </Button>
     <TextBlock Grid.Column='2' Text='→' Foreground='#778' HorizontalAlignment='Center' VerticalAlignment='Center'/>
-    <Button Grid.Column='3' Tag='to' Background='#3F5248' BorderBrush='#8A9' ToolTip='{Binding ToTip, Mode=OneWay}'>
-      <Grid><Image Source='{Binding ToImage, Mode=OneWay}' Stretch='Uniform' Margin='3'/><TextBlock Text='{Binding ToText, Mode=OneWay}' Foreground='#CDC' FontSize='15' TextDecorations='Underline' HorizontalAlignment='Center' VerticalAlignment='Center'/></Grid>
+    <Button Grid.Column='3' Tag='right' Background='#3F5248' BorderBrush='#8A9' ToolTip='{Binding RightTip, Mode=OneWay}' ClipToBounds='True'>
+      <Grid><Image Source='{Binding RightImage, Mode=OneWay}' Stretch='Uniform' Margin='3' RenderTransformOrigin='0.5,0.5' RenderTransform='{Binding RightEdit, Mode=OneWay}'/><TextBlock Text='{Binding RightText, Mode=OneWay}' Foreground='#CDC' FontSize='15' TextDecorations='Underline' HorizontalAlignment='Center' VerticalAlignment='Center'/></Grid>
     </Button>
-    <Button Grid.Column='4' Tag='clear' Content='✕' Margin='4,28' Visibility='{Binding ClearVisible, Mode=OneWay}' ToolTip='Remove this object from the column'/>
-    <Button Grid.Column='5' Tag='remove' Content='Remove row' HorizontalAlignment='Left' VerticalAlignment='Center' Padding='8,2' Margin='8,0'/>
+    <Button Grid.Column='4' Tag='clear' Content='✕' Margin='3,28' Visibility='{Binding ClearVisible, Mode=OneWay}' ToolTip='Take this picture out of the row (right column)'/>
+    <StackPanel Grid.Column='5' Orientation='Horizontal' VerticalAlignment='Center' Margin='6,0'>
+      <Button Tag='where' Content='Where used' Padding='8,2' Margin='0,0,6,0' ToolTip='Show the rooms where the left picture is visible'/>
+      <Button Tag='delete' Content='Delete from style' Padding='8,2' ToolTip='Take the left picture out of the left style (it gets reskinned in rooms reskinned to this style)'/>
+    </StackPanel>
   </Grid>
 </DataTemplate>";
 
         readonly ListBox list = new();
-        readonly TextBox search = new() { Width = 180, Margin = new Thickness(4, 0, 12, 0) };
-        readonly ComboBox catFilter = new() { Width = 180, Margin = new Thickness(4, 0, 12, 0) };
-        readonly ComboBox styleBox = new() { Width = 120, Margin = new Thickness(0) };
-        readonly CheckBox onlyEmpty = new() { Content = "Only rows without a match", Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
-        readonly TextBlock status = new() { Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+        readonly TextBox search = new() { Width = 160, Margin = new Thickness(4, 0, 10, 0) };
+        readonly ComboBox catFilter = new() { Width = 170, Margin = new Thickness(4, 0, 10, 0) };
+        readonly ComboBox mappedFilter = new() { Width = 170, Margin = new Thickness(4, 0, 10, 0) };
+        readonly ComboBox leftBox = new() { Width = 150 }, rightBox = new() { Width = 150 };
+        readonly TextBlock status = new() { Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), TextWrapping = TextWrapping.Wrap };
+        // where used
+        readonly StackPanel wherePanel = new() { Margin = new Thickness(8) };
+        readonly ListBox whereRooms = new() { MaxHeight = 220, Margin = new Thickness(0, 6, 0, 6) };
+        readonly RoomOverview whereMap = new(360);
+        readonly TextBlock whereTitle = new() { Foreground = Brushes.White, FontSize = 14, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+        string whereKey;
         List<RowVM> rows = new();
         readonly Window owner;
-        public string Style => styleBox.SelectedItem as string ?? StyleMap.Targets[0];
+        public string LeftStyle => leftBox.SelectedItem as string ?? "Crossroads";
+        public string RightStyle => rightBox.SelectedItem as string;
         public Action Changed;
 
         public StyleMapView(Window owner)
@@ -233,21 +493,33 @@ namespace HallownestEditor
             var bar = new WrapPanel { Margin = new Thickness(8) };
             bar.Children.Add(L("Search")); bar.Children.Add(search);
             bar.Children.Add(L("Category")); bar.Children.Add(catFilter);
-            bar.Children.Add(onlyEmpty);
-            bar.Children.Add(B("＋ Add row", (_, _) => AddRow()));
-            bar.Children.Add(status);
+            bar.Children.Add(L("Show")); bar.Children.Add(mappedFilter);
+            bar.Children.Add(B("＋ Add object", (_, _) => AddObject()));
+            bar.Children.Add(B("＋ New style…", (_, _) => NewStyle()));
+            bar.Children.Add(B("Delete style…", (_, _) => DeleteStyle()));
+            bar.Children.Add(B("Reskin rooms…", (_, _) => { new ReskinRoomsWindow(owner).ShowDialog(); Changed?.Invoke(); UpdateStatus(); }));
             SetDock(bar, Dock.Top); Children.Add(bar);
+            SetDock(status, Dock.Bottom); status.Margin = new Thickness(10, 4, 10, 6); Children.Add(status);
 
-            // column headers
             var head = new Grid { Margin = new Thickness(8, 0, 8, 4) };
-            foreach (var w in new[] { 210, 190, 16, 190, 34 }) head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(w) });
+            foreach (var w in new[] { 200, 180, 16, 180, 30 }) head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(w) });
             head.ColumnDefinitions.Add(new ColumnDefinition());
-            var h1 = Head("Object"); head.Children.Add(h1);
-            var h2 = Head("Crossroads"); h2.ToolTip = "Crossroads style: Crossroads, Howling Cliffs, King's Pass, Dirtmouth"; Grid.SetColumn(h2, 1); head.Children.Add(h2);
-            styleBox.ItemsSource = StyleMap.Targets; styleBox.SelectedIndex = 0;
-            styleBox.ToolTip = "The style to map to (only Greenpath for now)";
-            Grid.SetColumn(styleBox, 3); head.Children.Add(styleBox);
+            var h1 = new TextBlock { Text = "Object", Foreground = Brushes.White, FontSize = 16, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+            head.Children.Add(h1);
+            leftBox.ToolTip = "The style whose pictures are listed (one row each)"; rightBox.ToolTip = "The style to compare and map to";
+            leftBox.HorizontalAlignment = rightBox.HorizontalAlignment = HorizontalAlignment.Center;
+            Grid.SetColumn(leftBox, 1); head.Children.Add(leftBox);
+            Grid.SetColumn(rightBox, 3); head.Children.Add(rightBox);
             SetDock(head, Dock.Top); Children.Add(head);
+
+            // where-used panel on the right
+            var side = new ScrollViewer { Content = wherePanel, Width = 390, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Background = new SolidColorBrush(Color.FromRgb(22, 24, 36)) };
+            wherePanel.Children.Add(whereTitle);
+            wherePanel.Children.Add(whereRooms);
+            wherePanel.Children.Add(whereMap);
+            whereTitle.Text = "Click \"Where used\" on a row (or select a row) to see the rooms where its picture is visible.";
+            whereRooms.SelectionChanged += (_, _) => ShowWhereRoom();
+            SetDock(side, Dock.Right); Children.Add(side);
 
             list.ItemTemplate = (DataTemplate)XamlReader.Parse(RowXaml);
             list.Background = Background; list.BorderThickness = new Thickness(0);
@@ -256,25 +528,50 @@ namespace HallownestEditor
             VirtualizingPanel.SetVirtualizationMode(list, VirtualizationMode.Recycling);
             VirtualizingPanel.SetScrollUnit(list, ScrollUnit.Pixel);
             list.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClick));
+            list.SelectionChanged += (_, _) => { if (list.SelectedItem is RowVM vm && vm.Left != null) ShowWhere(vm.Left.key, vm.Row.name); };
             Children.Add(list);
 
+            mappedFilter.ItemsSource = new[] { "All rows", "Rows with a match", "Rows without a match" };
+            mappedFilter.SelectedIndex = 0;
             search.TextChanged += (_, _) => Filter();
             catFilter.SelectionChanged += (_, _) => Filter();
-            onlyEmpty.Click += (_, _) => Filter();
-            styleBox.SelectionChanged += (_, _) => { foreach (var r in rows) r.Refresh(); Filter(); };
+            mappedFilter.SelectionChanged += (_, _) => Filter();
+            leftBox.SelectionChanged += (_, _) => StylesChanged(true);
+            rightBox.SelectionChanged += (_, _) => StylesChanged(false);
         }
 
         static TextBlock L(string t) => new() { Text = t, Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center };
-        static TextBlock Head(string t) => new() { Text = t, Foreground = Brushes.White, FontSize = 16, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
         static Button B(string t, RoutedEventHandler h) { var b = new Button { Content = t, Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 6, 0) }; b.Click += h; return b; }
 
+        bool filling;
         public void Reload()
         {
             StyleMap.Load();
-            rows = StyleMap.Data.rows.Select(r => new RowVM { Row = r, View = this }).ToList();
-            var cats = new[] { "All categories" }.Concat(Library.PictureCategories).ToList();
-            catFilter.ItemsSource = cats;
+            FillStyles(LeftStyle, RightStyle);
+            catFilter.ItemsSource = new[] { "All categories" }.Concat(Library.PictureCategories).ToList();
             if (catFilter.SelectedItem == null) catFilter.SelectedIndex = 0;
+            Rows();
+        }
+        void FillStyles(string left, string right)
+        {
+            filling = true;
+            var names = StyleMap.StyleNames.ToList();
+            leftBox.ItemsSource = names;
+            leftBox.SelectedItem = names.Contains(left) ? left : names.FirstOrDefault();
+            var others = names.Where(n => n != LeftStyle).ToList();
+            rightBox.ItemsSource = others;
+            rightBox.SelectedItem = others.Contains(right) ? right : others.Contains("Greenpath") ? "Greenpath" : others.FirstOrDefault();
+            filling = false;
+        }
+        void StylesChanged(bool left)
+        {
+            if (filling) return;
+            if (left) FillStyles(LeftStyle, RightStyle);
+            Rows();
+        }
+        void Rows()
+        {
+            rows = StyleMap.Data.rows.Where(r => r.cells.ContainsKey(LeftStyle)).Select(r => new RowVM { Row = r, View = this }).ToList();
             Filter();
         }
 
@@ -282,45 +579,56 @@ namespace HallownestEditor
         {
             if (catFilter.SelectedItem == null) return;
             string q = search.Text.Trim().ToLowerInvariant(), cat = (string)catFilter.SelectedItem;
+            int mode = mappedFilter.SelectedIndex;
             var shown = rows.Where(r =>
                 (cat == "All categories" || r.Category == cat) &&
-                (q.Length == 0 || (r.Row.name ?? "").ToLowerInvariant().Contains(q) || (r.Row.from ?? "").ToLowerInvariant().Contains(q) || (r.To ?? "").ToLowerInvariant().Contains(q)) &&
-                (onlyEmpty.IsChecked != true || r.To == null || r.Row.from == null)).ToList();
+                (q.Length == 0 || (r.Row.name ?? "").ToLowerInvariant().Contains(q) || r.Row.cells.Values.Any(c => c.key.ToLowerInvariant().Contains(q))) &&
+                (mode == 0 || (mode == 1) == (r.Right != null))).ToList();
             list.ItemsSource = shown;
-            int matched = rows.Count(r => r.To != null && r.Row.from != null);
-            status.Text = $"{shown.Count} of {rows.Count} rows shown · {matched} matched to {Style} · saved in {System.IO.Path.GetFileName(StyleMap.FilePath)}";
+            UpdateStatus(shown.Count);
+        }
+        void UpdateStatus(int? shown = null)
+        {
+            int matched = rows.Count(r => r.Right != null);
+            string applied = string.Join("; ", StyleMap.Data.apply.Where(a => a.rooms.Count > 0).Select(a => $"{a.rooms.Count} room{(a.rooms.Count == 1 ? "" : "s")} reskinned to {a.style}"));
+            status.Text = $"{shown ?? (list.ItemsSource as IEnumerable<RowVM>)?.Count() ?? 0} of {rows.Count} {LeftStyle} objects shown · {matched} have a {RightStyle} picture"
+                          + (applied.Length > 0 ? " · " + applied : "") + $" · saved in {System.IO.Path.GetFileName(StyleMap.FilePath)}";
         }
 
         void OnClick(object sender, RoutedEventArgs e)
         {
-            var btn = (e.OriginalSource as DependencyObject) is DependencyObject d ? FindButton(d) : null;
+            var btn = e.OriginalSource is DependencyObject d ? FindButton(d) : null;
             if (btn?.DataContext is not RowVM vm || btn.Tag is not string tag) return;
             e.Handled = true;
             switch (tag)
             {
-                case "from":
+                case "left":
+                case "right":
                 {
-                    var key = Pick(StyleMap.Source, vm.Row.from, StyleMap.Pic(vm.Row.from)?.Category);
+                    bool right = tag == "right";
+                    string style = right ? RightStyle : LeftStyle;
+                    if (style == null) return;
+                    var cur = right ? vm.Right : vm.Left;
+                    var other = right ? vm.Left : vm.Right;
+                    var key = Pick(style, cur?.key, StyleMap.CategoryOf(other?.key ?? cur?.key));
                     if (key == null) return;
-                    vm.Row.from = key;
-                    if (string.IsNullOrWhiteSpace(vm.Row.name) || vm.Row.name.StartsWith("Object ")) vm.Row.name = StyleMap.NextName(StyleMap.Data, StyleMap.Pic(key)?.Category);
+                    var start = cur != null && cur.key == key ? cur.Copy() : new StyleMap.Cell { key = key };
+                    var edit = new PngEditWindow(owner, start, style, other, right ? LeftStyle : RightStyle);
+                    if (edit.ShowDialog() != true) return;
+                    StyleMap.SetCell(vm.Row, style, edit.Result);
+                    if (!right) { Rows(); return; }   // the left picture changed: rows may have merged
                     break;
                 }
-                case "to":
-                {
-                    var key = Pick(Style, vm.To, StyleMap.Pic(vm.Row.from)?.Category);
-                    if (key == null) return;
-                    vm.Row.to[Style] = key;
-                    break;
-                }
-                case "clear": vm.Row.to.Remove(Style); break;
-                case "remove":
-                    if (MessageBox.Show(owner, $"Remove the row \"{vm.Row.name}\"?", "Style mapping", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
-                    StyleMap.Data.rows.Remove(vm.Row); rows.Remove(vm);
-                    StyleMap.Save(); Filter(); Changed?.Invoke();
+                case "clear": StyleMap.ClearCell(vm.Row, RightStyle); break;
+                case "where": if (vm.Left != null) ShowWhere(vm.Left.key, vm.Row.name); return;
+                case "delete":
+                    if (vm.Left == null) return;
+                    if (MessageBox.Show(owner, $"Take \"{StyleMap.Label(vm.Left.key)}\" out of the {LeftStyle} style?\n\nIt's no longer counted as a {LeftStyle} picture: in rooms reskinned to {LeftStyle} it is replaced by its row's {LeftStyle} picture (if the row gets one).",
+                                        "Delete from style", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+                    StyleMap.DeleteObject(LeftStyle, vm.Left.key);
+                    Rows(); Changed?.Invoke();
                     return;
             }
-            StyleMap.Save();
             vm.Refresh();
             Filter();
             Changed?.Invoke();
@@ -333,31 +641,87 @@ namespace HallownestEditor
             return null;
         }
 
-        void AddRow()
+        void AddObject()
         {
-            var key = Pick(StyleMap.Source, null, null);
+            var key = Pick(LeftStyle, null, null);
             if (key == null) return;
-            var row = new StyleMap.Row { from = key, name = StyleMap.NextName(StyleMap.Data, StyleMap.Pic(key)?.Category) };
-            StyleMap.Data.rows.Add(row);
-            StyleMap.Save();
-            var vm = new RowVM { Row = row, View = this };
-            rows.Add(vm);
-            search.Text = ""; catFilter.SelectedIndex = 0; onlyEmpty.IsChecked = false;
-            Filter();
-            list.SelectedItem = vm; list.ScrollIntoView(vm);
+            var row = StyleMap.AddObject(LeftStyle, key);
+            Rows();
+            search.Text = ""; catFilter.SelectedIndex = 0; mappedFilter.SelectedIndex = 0;
+            var vm = rows.FirstOrDefault(r => r.Row == row);
+            if (vm != null) { list.SelectedItem = vm; list.ScrollIntoView(vm); }
             Changed?.Invoke();
+        }
+
+        void NewStyle()
+        {
+            var name = Ask("New style", "Name of the new style (e.g. \"My Crossroads\"):", "");
+            if (string.IsNullOrWhiteSpace(name)) return;
+            name = name.Trim();
+            if (StyleMap.Def(name) != null) { MessageBox.Show(owner, $"There is already a style called {name}."); return; }
+            StyleMap.AddStyle(name);
+            FillStyles(LeftStyle, name);
+            Rows();
+        }
+
+        void DeleteStyle()
+        {
+            var deletable = StyleMap.Data.styles.Where(s => !s.fromRooms).Select(s => s.name).ToList();
+            if (deletable.Count == 0) { MessageBox.Show(owner, "Only styles you added can be deleted (Crossroads, Greenpath and Fog Canyon come from the rooms)."); return; }
+            var name = Ask("Delete style", "Style to delete (" + string.Join(", ", deletable) + "):", deletable[0]);
+            if (name == null || !deletable.Contains(name.Trim())) return;
+            if (MessageBox.Show(owner, $"Delete the style {name}, its pictures in every row and its reskinned rooms?", "Delete style", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+            StyleMap.DeleteStyle(name.Trim());
+            FillStyles(LeftStyle == name ? "Crossroads" : LeftStyle, RightStyle == name ? null : RightStyle);
+            Rows(); Changed?.Invoke();
+        }
+
+        string Ask(string title, string prompt, string value)
+        {
+            var w = new Window { Title = title, Width = 420, SizeToContent = SizeToContent.Height, Owner = owner, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = new SolidColorBrush(Color.FromRgb(35, 38, 58)), ResizeMode = ResizeMode.NoResize };
+            var sp = new StackPanel { Margin = new Thickness(12) };
+            sp.Children.Add(new TextBlock { Text = prompt, Foreground = Brushes.Gainsboro, TextWrapping = TextWrapping.Wrap });
+            var tb = new TextBox { Text = value, Margin = new Thickness(0, 8, 0, 8) };
+            sp.Children.Add(tb);
+            var ok = new Button { Content = "OK", IsDefault = true, Padding = new Thickness(16, 3, 16, 3), HorizontalAlignment = HorizontalAlignment.Right };
+            ok.Click += (_, _) => w.DialogResult = true;
+            sp.Children.Add(ok);
+            w.Content = sp;
+            w.Loaded += (_, _) => { tb.Focus(); tb.SelectAll(); };
+            return w.ShowDialog() == true ? tb.Text : null;
         }
 
         string Pick(string style, string current, string category)
         {
-            var inMap = new HashSet<string>(style == StyleMap.Source ? StyleMap.Data.rows.Select(r => r.from).Where(k => k != null)
-                                                                      : StyleMap.Data.rows.Select(r => r.to.TryGetValue(style, out var t) ? t : null).Where(k => k != null));
-            var w = new ObjectPicker(owner, style, inMap, current, category, allowImport: style != StyleMap.Source);
+            var inMap = new HashSet<string>(StyleMap.Data.rows.Where(r => r.cells.Count > 1 || style != LeftStyle).Select(r => r.cells.TryGetValue(style, out var c) ? c.key : null).Where(k => k != null));
+            if (style == LeftStyle) inMap = new HashSet<string>(StyleMap.Objects(style));   // the left column already lists them all
+            var w = new ObjectPicker(owner, style, inMap, current, category);
             return w.ShowDialog() == true ? w.Picked : null;
         }
+
+        // ---------- where used ----------
+        void ShowWhere(string key, string rowName)
+        {
+            whereKey = key;
+            var p = StyleMap.Pic(key);
+            var uses = p?.Uses.Where(u => u.visible).ToList() ?? new();
+            whereTitle.Text = $"{rowName}: {StyleMap.Label(key)}\n" + (uses.Count == 0 ? "not visible in any exported room" : $"visible {uses.Count}× in {uses.Select(u => u.room).Distinct().Count()} rooms - pick a room:");
+            whereRooms.ItemsSource = uses.GroupBy(u => u.room).OrderBy(g => Library.StyleOf(g.Key) == LeftStyle ? 0 : 1).ThenByDescending(g => g.Count())
+                                         .Select(g => $"{g.Key}  ({g.Count()})  {Library.StyleOf(g.Key) ?? ""}").ToList();
+            if (whereRooms.Items.Count > 0) whereRooms.SelectedIndex = 0; else whereMap.Show(null);
+        }
+        void ShowWhereRoom()
+        {
+            if (whereRooms.SelectedItem is not string item || whereKey == null) return;
+            string room = item.Split("  ")[0];
+            if (!whereMap.Show(room)) { whereTitle.Text += $"\n({room} has no overview picture yet)"; return; }
+            foreach (var u in StyleMap.Pic(whereKey)?.Uses.Where(u => u.visible && u.room == room) ?? Enumerable.Empty<Library.Use>()) whereMap.Mark(u.rect);
+        }
+        public void TestWhere(int rowIndex) { if (list.Items.Count > rowIndex && list.Items[rowIndex] is RowVM vm && vm.Left != null) { list.SelectedItem = vm; ShowWhere(vm.Left.key, vm.Row.name); } }
+        public void TestStyles(string left, string right) { FillStyles(left, right); Rows(); }
     }
 
-    // ---------- choosing an object for a cell ----------
+    // ---------- choosing a picture for a cell ----------
     public class ObjectPicker : Window
     {
         public class Item : INotifyPropertyChanged
@@ -377,34 +741,34 @@ namespace HallownestEditor
       <TextBlock Text='{Binding Title, Mode=OneWay}' Foreground='White' FontWeight='SemiBold' TextTrimming='CharacterEllipsis'/>
       <TextBlock Text='{Binding Sub, Mode=OneWay}' Foreground='#AAB' FontSize='11' TextTrimming='CharacterEllipsis'/>
     </StackPanel></Grid></DataTemplate>";
+        const string AllStyles = "All styles", ImportedSet = "Imported pictures";
 
         readonly string style;
         readonly HashSet<string> inMap;
         readonly ListBox list = new();
-        readonly TextBox search = new() { Width = 170, Margin = new Thickness(4, 0, 10, 0) };
+        readonly TextBox search = new() { Width = 160, Margin = new Thickness(4, 0, 10, 0) };
+        readonly ComboBox from = new() { Width = 150, Margin = new Thickness(4, 0, 10, 0) };
         readonly ComboBox cat = new() { Width = 170, Margin = new Thickness(4, 0, 10, 0) };
         readonly CheckBox notMapped = new() { Content = "Not in the mapping yet", IsChecked = true, Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
         readonly ToggleButton regionBtn = new() { Content = "From a region…", Padding = new Thickness(8, 2, 8, 2) };
         readonly TextBlock status = new() { Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0), TextWrapping = TextWrapping.Wrap };
-        // region
         readonly ComboBox roomBox = new() { Width = 220, Margin = new Thickness(4, 0, 6, 0) };
-        readonly Image overview = new() { Stretch = Stretch.Uniform };
-        readonly Canvas overlay = new() { Background = Brushes.Transparent };
-        readonly Rectangle sel = new() { Stroke = Brushes.Gold, StrokeThickness = 2, Fill = new SolidColorBrush(Color.FromArgb(40, 255, 215, 0)), Visibility = Visibility.Collapsed };
+        readonly RoomOverview overview = new(540) { AllowDrag = true };
         readonly Border regionPanel = new() { Width = 560, Margin = new Thickness(8, 0, 0, 0), Visibility = Visibility.Collapsed, Background = new SolidColorBrush(Color.FromRgb(20, 22, 32)) };
-        Rect? region; Point dragStart; bool dragging;
+        Rect? region;
         List<Item> all = new();
         public string Picked;
 
-        public ObjectPicker(Window owner, string style, HashSet<string> inMap, string current, string category, bool allowImport)
+        public ObjectPicker(Window owner, string style, HashSet<string> inMap, string current, string category)
         {
             this.style = style; this.inMap = inMap;
-            Owner = owner; Title = $"Pick a {style}-style object"; Width = 1180; Height = 760;
+            Owner = owner; Title = $"Pick a picture for the {style} column"; Width = 1180; Height = 760;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Background = new SolidColorBrush(Color.FromRgb(35, 38, 58));
 
             var top = new WrapPanel { Margin = new Thickness(8) };
             top.Children.Add(Lbl("Search")); top.Children.Add(search);
+            top.Children.Add(Lbl("From")); top.Children.Add(from);
             top.Children.Add(Lbl("Category")); top.Children.Add(cat);
             top.Children.Add(notMapped); top.Children.Add(regionBtn);
 
@@ -415,38 +779,33 @@ namespace HallownestEditor
             VirtualizingPanel.SetVirtualizationMode(list, VirtualizationMode.Recycling);
             list.MouseDoubleClick += (_, _) => Use();
 
-            // region panel: a room's overview picture; drag a rectangle to list only what's in it
             var rp = new DockPanel { Margin = new Thickness(6) };
             var rtop = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
             rtop.Children.Add(Lbl("Room")); rtop.Children.Add(roomBox);
             var clear = new Button { Content = "Clear region", Padding = new Thickness(8, 2, 8, 2) };
-            clear.Click += (_, _) => { region = null; sel.Visibility = Visibility.Collapsed; Filter(); };
+            clear.Click += (_, _) => { region = null; overview.ClearRegion(); Filter(); };
             rtop.Children.Add(clear);
             DockPanel.SetDock(rtop, Dock.Top); rp.Children.Add(rtop);
             var hint = Lbl("Drag a rectangle over the part of the room you want to pick from.");
             hint.Margin = new Thickness(0, 6, 0, 0); hint.TextWrapping = TextWrapping.Wrap;
             DockPanel.SetDock(hint, Dock.Bottom); rp.Children.Add(hint);
-            var pic = new Grid { VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Left };
-            pic.Children.Add(overview); pic.Children.Add(overlay); overlay.Children.Add(sel);
-            rp.Children.Add(new ScrollViewer { Content = pic, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+            rp.Children.Add(new ScrollViewer { Content = overview, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
             regionPanel.Child = rp;
-            overlay.MouseLeftButtonDown += (_, e) => { dragStart = e.GetPosition(overlay); dragging = true; overlay.CaptureMouse(); Place(dragStart, dragStart); };
-            overlay.MouseMove += (_, e) => { if (dragging) Place(dragStart, e.GetPosition(overlay)); };
-            overlay.MouseLeftButtonUp += (_, e) => { if (!dragging) return; dragging = false; overlay.ReleaseMouseCapture(); SetRegion(dragStart, e.GetPosition(overlay)); };
-            roomBox.SelectionChanged += (_, _) => ShowRoom();
+            overview.RegionChanged = r => { region = r; Filter(); };
+            roomBox.SelectionChanged += (_, _) => { region = null; overview.Show(roomBox.SelectedItem as string); Filter(); };
             regionBtn.Click += (_, _) =>
             {
                 regionPanel.Visibility = regionBtn.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-                if (regionBtn.IsChecked != true) { region = null; sel.Visibility = Visibility.Collapsed; }
+                if (regionBtn.IsChecked != true) { region = null; overview.ClearRegion(); }
                 else if (roomBox.SelectedItem == null && roomBox.Items.Count > 0) roomBox.SelectedIndex = 0;
                 Filter();
             };
 
             var bottom = new DockPanel { Margin = new Thickness(8) };
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-            if (allowImport) buttons.Children.Add(Btn("Import a PNG…", (_, _) =>
+            buttons.Children.Add(Btn("Import a PNG…", (_, _) =>
             {
-                var names = Library.ImportPngs(this, StyleMap.Pic(current)?.Meta, out var problem);
+                var names = Library.ImportPngs(this, StyleMap.Meta(current), out var problem);
                 if (problem != null) status.Text = problem;
                 if (names.Count > 0) { Picked = "imported/" + names[0]; DialogResult = true; }
             }));
@@ -468,91 +827,261 @@ namespace HallownestEditor
             Content = grid;
             KeyDown += (_, e) => { if (e.Key == Key.Escape) DialogResult = false; if (e.Key == Key.Enter) Use(); };
 
-            // the objects of this style (pictures used in its rooms), plus imported pictures for target styles
-            all = Library.AllPictures.Where(p => Library.InStyle(p, style)).Select(p => new Item
+            // every picture once; which set is shown is chosen in "From" (default: this column's style)
+            all = Library.AllPictures.Select(p => new Item
             {
                 Key = p.Key, Name = p.Key, Category = p.Category,
-                Info = $"{p.Uses.Count(u => u.visible && Library.StyleOf(u.room) == style)}× visible in {p.Uses.Where(u => u.visible && Library.StyleOf(u.room) == style).Select(u => u.room).Distinct().Count()} {style} rooms" + (p.RawImage == null ? " · no sprite file" : ""),
+                Info = string.Join(", ", StyleMap.StyleNames.Where(s => StyleMap.InStyle(p.Key, s))) is var ss && ss.Length > 0 ? ss : "in no style",
                 T = { Path = p.Image },
             }).OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
-            if (allowImport)
-                all.AddRange(Library.Imported.Select(kv => new Item { Key = "imported/" + kv.Key, Name = kv.Key + " (imported)", Category = "Imported", Info = $"{kv.Value.w}×{kv.Value.h} px", T = { Path = System.IO.Path.Combine(Library.ImportDir, kv.Value.key + ".png") } }));
+            all.AddRange(Library.Imported.Select(kv => new Item { Key = "imported/" + kv.Key, Name = kv.Key + " (imported)", Category = "Imported", Info = $"{kv.Value.w}×{kv.Value.h} px", T = { Path = System.IO.Path.Combine(Library.ImportDir, kv.Value.key + ".png") } }));
+            from.ItemsSource = StyleMap.StyleNames.Concat(new[] { AllStyles, ImportedSet }).ToList();
+            from.SelectedItem = style;
             cat.ItemsSource = new[] { "All categories" }.Concat(Library.PictureCategories).ToList();
             cat.SelectedItem = category != null && Library.PictureCategories.Contains(category) ? category : "All categories";
-            roomBox.ItemsSource = Library.RoomSizes.Keys.Where(r => Library.StyleOf(r) == style).OrderBy(r => r).ToList();
             search.TextChanged += (_, _) => Filter();
             cat.SelectionChanged += (_, _) => Filter();
             notMapped.Click += (_, _) => Filter();
-            Loaded += (_, _) => { Filter(); if (current != null) { var c = all.FirstOrDefault(i => i.Key == current); if (c != null) { list.SelectedItem = c; list.ScrollIntoView(c); } } search.Focus(); };
+            from.SelectionChanged += (_, _) => { FillRooms(); Filter(); };
+            FillRooms();
+            Loaded += (_, _) => { Filter(); if (current != null) { var c = all.FirstOrDefault(i => i.Key == current); if (c != null && list.Items.Contains(c)) { list.SelectedItem = c; list.ScrollIntoView(c); } } search.Focus(); };
         }
 
         static TextBlock Lbl(string t) => new() { Text = t, Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center };
         static Button Btn(string t, RoutedEventHandler h) { var b = new Button { Content = t, Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(6, 0, 0, 0) }; b.Click += h; return b; }
 
-        void Use()
+        void FillRooms()
         {
-            if (list.SelectedItem is Item i) { Picked = i.Key; DialogResult = true; }
+            string set = from.SelectedItem as string ?? style;
+            roomBox.ItemsSource = Library.RoomSizes.Keys.Where(r => set == AllStyles || set == ImportedSet || Library.StyleOf(r) == set).OrderBy(r => r).ToList();
+            if (regionBtn.IsChecked == true && roomBox.Items.Count > 0) roomBox.SelectedIndex = 0;
         }
+
+        void Use() { if (list.SelectedItem is Item i) { Picked = i.Key; DialogResult = true; } }
 
         void Filter()
         {
-            string q = search.Text.Trim().ToLowerInvariant(), c = cat.SelectedItem as string ?? "All categories", room = roomBox.SelectedItem as string;
+            string q = search.Text.Trim().ToLowerInvariant(), c = cat.SelectedItem as string ?? "All categories", room = roomBox.SelectedItem as string, set = from.SelectedItem as string ?? style;
             HashSet<string> inRegion = null;
-            if (region is Rect r && room != null)
+            if (region is Rect r && room != null && regionBtn.IsChecked == true)
                 inRegion = new HashSet<string>(Library.AllPictures.Where(p => p.Uses.Any(u => u.room == room && u.visible && u.rect != null &&
                     new Rect(new Point(u.rect[0], u.rect[1]), new Point(u.rect[2], u.rect[3])).IntersectsWith(r))).Select(p => p.Key));
             var shown = all.Where(i =>
+                (set == AllStyles || (set == ImportedSet ? i.Key.StartsWith("imported/") : StyleMap.InStyle(i.Key, set))) &&
                 (c == "All categories" || i.Category == c) &&
                 (q.Length == 0 || i.Name.ToLowerInvariant().Contains(q)) &&
                 (notMapped.IsChecked != true || !inMap.Contains(i.Key)) &&
                 (inRegion == null || inRegion.Contains(i.Key))).ToList();
             list.ItemsSource = shown;
-            status.Text = $"{shown.Count} of {all.Count} {style}-style objects" + (inRegion != null ? $" · in the region of {room}" : "") + (notMapped.IsChecked == true ? " · not in the mapping yet" : "") + ". Double-click to use.";
+            status.Text = $"{shown.Count} pictures from {set}" + (inRegion != null ? $" · in the region of {room}" : "") + (notMapped.IsChecked == true ? " · not in the mapping yet" : "") + ". Double-click to use.";
         }
 
-        void ShowRoom()
-        {
-            region = null; sel.Visibility = Visibility.Collapsed;
-            if (roomBox.SelectedItem is not string room) return;
-            string f = Neighbors.FlatPath(room);
-            if (!File.Exists(f)) { overview.Source = null; status.Text = $"{room} has no overview picture yet (World map > Make missing pictures)"; return; }
-            var b = new BitmapImage(); b.BeginInit(); b.UriSource = new Uri(f); b.CacheOption = BitmapCacheOption.OnLoad; b.EndInit(); b.Freeze();
-            overview.Source = b;
-            double scale = Math.Min(1.0, 540.0 / b.PixelWidth);
-            overview.Width = b.PixelWidth * scale; overview.Height = b.PixelHeight * scale;
-            overlay.Width = overview.Width; overlay.Height = overview.Height;
-            Filter();
-        }
-
-        public string ThumbState => $"{all.Count(i => i.T.Requested)} requested, {all.Count(i => i.T.IsLoaded)} loaded; first path {all.FirstOrDefault()?.T.Path}";
-
-        // --pickshot: choose a room and a region (room units) as if dragged
+        public string ThumbState => $"{all.Count(i => i.T.Requested)} requested, {all.Count(i => i.T.IsLoaded)} loaded";
         public void TestRegion(string room, double x0, double y0, double x1, double y1)
         {
             regionBtn.IsChecked = true; regionPanel.Visibility = Visibility.Visible;
             roomBox.SelectedItem = room;
-            if (!Library.RoomSizes.TryGetValue(room, out var size) || overlay.Width <= 0) return;
-            Point P(double x, double y) => new(x / size[0] * overlay.Width, (1 - y / size[1]) * overlay.Height);
-            Place(P(x0, y0), P(x1, y1));
-            SetRegion(P(x0, y0), P(x1, y1));
+            var r = new Rect(new Point(x0, y0), new Point(x1, y1));
+            overview.SetRegion(r); region = r; Filter();
+        }
+        public void TestFrom(string set) { from.SelectedItem = set; }
+    }
+
+    // ---------- the edit screen after picking ----------
+    // The picked picture over the other column's picture (if any, with an opacity slider); rotate, scale and crop the
+    // picked one. Both are drawn with their pivot at the centre, as the game places them (reskin "keep").
+    public class PngEditWindow : Window
+    {
+        public StyleMap.Cell Result;
+        readonly StyleMap.Cell cell;
+        readonly Canvas canvas = new() { ClipToBounds = true };
+        readonly Image top = new(), under = new();
+        readonly Slider opacity = S(0, 1, 0.5), rot = S(-180, 180, 0), sx = S(0.1, 4, 1), sy = S(0.1, 4, 1), zoom = S(0.2, 8, 1),
+                        cl = S(0, 1, 0), cr = S(0, 1, 1), cb = S(0, 1, 0), ct = S(0, 1, 1);
+        readonly CheckBox lockScale = new() { Content = "same x and y", IsChecked = true, Foreground = Brushes.Gainsboro };
+        readonly Library.SpriteMeta meta, underMeta;
+        readonly StyleMap.Cell underCell;
+        bool syncing;
+
+        static Slider S(double min, double max, double v) => new() { Minimum = min, Maximum = max, Value = v, Width = 220, Margin = new Thickness(4, 0, 4, 0) };
+
+        public PngEditWindow(Window owner, StyleMap.Cell start, string style, StyleMap.Cell other, string otherStyle)
+        {
+            Owner = owner; Title = $"{style}: {StyleMap.Label(start.key)}" + (other != null ? $"  (over {otherStyle}: {StyleMap.Label(other.key)})" : "");
+            Width = 1100; Height = 760; WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Background = new SolidColorBrush(Color.FromRgb(35, 38, 58));
+            cell = start.Copy();
+            meta = StyleMap.Meta(cell.key);
+            underCell = other; underMeta = other != null ? StyleMap.Meta(other.key) : null;
+
+            Load(top, StyleMap.ImageFor(cell.key));
+            if (other != null && underMeta != null) Load(under, StyleMap.ImageFor(other.key));
+            canvas.Background = Checker();
+            canvas.Children.Add(under); canvas.Children.Add(top);
+            canvas.SizeChanged += (_, _) => Draw();
+
+            rot.Value = cell.rot; sx.Value = cell.sx; sy.Value = cell.sy;
+            if (cell.crop is { Length: 4 } c) { cl.Value = c[0]; cb.Value = c[1]; cr.Value = c[2]; ct.Value = c[3]; }
+            lockScale.IsChecked = Math.Abs(cell.sx - cell.sy) < 1e-4;
+            // fit both pictures in view
+            double units = Math.Max(Size(meta), Size(underMeta));
+            zoom.Value = Math.Clamp(500 / Math.Max(0.5, units * 64) , 0.2, 8);
+
+            var panel = new StackPanel { Margin = new Thickness(10), Width = 330 };
+            void Row(string label, FrameworkElement e, string tip = null) { var sp = new StackPanel { Margin = new Thickness(0, 4, 0, 4) }; sp.Children.Add(new TextBlock { Text = label, Foreground = Brushes.Gainsboro, ToolTip = tip }); sp.Children.Add(e); panel.Children.Add(sp); }
+            panel.Children.Add(new TextBlock { Text = other != null ? $"Underneath: the {otherStyle} picture of this row" : $"Nothing underneath (the {otherStyle} cell is empty)", Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) });
+            if (other != null) Row("Opacity of the picture on top", opacity);
+            Row("Rotate (degrees)", WithValue(rot, "0"));
+            Row("Scale x", WithValue(sx, "0.00")); Row("Scale y", WithValue(sy, "0.00")); panel.Children.Add(lockScale);
+            panel.Children.Add(new TextBlock { Text = "Crop (part of the picture kept)", Foreground = Brushes.White, Margin = new Thickness(0, 10, 0, 0) });
+            Row("Left edge", WithValue(cl, "0.00")); Row("Right edge", WithValue(cr, "0.00")); Row("Bottom edge", WithValue(cb, "0.00")); Row("Top edge", WithValue(ct, "0.00"));
+            Row("View zoom", zoom);
+            var reset = new Button { Content = "Reset", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+            reset.Click += (_, _) => { syncing = true; rot.Value = 0; sx.Value = sy.Value = 1; cl.Value = cb.Value = 0; cr.Value = ct.Value = 1; syncing = false; Draw(); };
+            panel.Children.Add(reset);
+            var okRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
+            var ok = new Button { Content = "OK", IsDefault = true, Padding = new Thickness(18, 3, 18, 3), Margin = new Thickness(0, 0, 6, 0) };
+            ok.Click += (_, _) => { Result = Current(); DialogResult = true; };
+            var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = new Thickness(12, 3, 12, 3) };
+            okRow.Children.Add(ok); okRow.Children.Add(cancel);
+            panel.Children.Add(okRow);
+
+            foreach (var s in new[] { opacity, rot, cl, cr, cb, ct, zoom }) s.ValueChanged += (_, _) => Draw();
+            sx.ValueChanged += (_, _) => { if (!syncing && lockScale.IsChecked == true) { syncing = true; sy.Value = sx.Value; syncing = false; } Draw(); };
+            sy.ValueChanged += (_, _) => { if (!syncing && lockScale.IsChecked == true) { syncing = true; sx.Value = sy.Value; syncing = false; } Draw(); };
+
+            var grid = new Grid { Background = Background };
+            grid.ColumnDefinitions.Add(new ColumnDefinition());
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.Children.Add(new Border { Child = canvas, Margin = new Thickness(10), BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1) });
+            var sv = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            Grid.SetColumn(sv, 1); grid.Children.Add(sv);
+            Content = grid;
         }
 
-        void Place(Point a, Point b)
+        static double Size(Library.SpriteMeta m) => m == null ? 0 : Math.Max(m.w, m.h) / Math.Max(1, m.ppu);
+        static void Load(Image img, string path)
         {
-            var r = new Rect(a, b);
-            Canvas.SetLeft(sel, r.X); Canvas.SetTop(sel, r.Y); sel.Width = r.Width; sel.Height = r.Height;
-            sel.Visibility = Visibility.Visible;
+            if (path == null || !File.Exists(path)) return;
+            var b = new BitmapImage(); b.BeginInit(); b.UriSource = new Uri(path); b.CacheOption = BitmapCacheOption.OnLoad; b.EndInit(); b.Freeze();
+            img.Source = b; img.Stretch = Stretch.Fill;
+        }
+        static FrameworkElement WithValue(Slider s, string fmt)
+        {
+            var tb = new TextBox { Width = 60, Text = s.Value.ToString(fmt) };
+            s.ValueChanged += (_, _) => { if (!tb.IsFocused) tb.Text = s.Value.ToString(fmt); };
+            tb.LostFocus += (_, _) => { if (double.TryParse(tb.Text, out var v)) s.Value = Math.Clamp(v, s.Minimum, s.Maximum); };
+            tb.KeyDown += (_, e) => { if (e.Key == Key.Enter && double.TryParse(tb.Text, out var v)) s.Value = Math.Clamp(v, s.Minimum, s.Maximum); };
+            var sp = new StackPanel { Orientation = Orientation.Horizontal };
+            sp.Children.Add(s); sp.Children.Add(tb);
+            return sp;
+        }
+        static Brush Checker()
+        {
+            var g = new DrawingGroup();
+            g.Children.Add(new GeometryDrawing(new SolidColorBrush(Color.FromRgb(90, 94, 112)), null, new RectangleGeometry(new Rect(0, 0, 20, 20))));
+            g.Children.Add(new GeometryDrawing(new SolidColorBrush(Color.FromRgb(110, 114, 132)), null, new GeometryGroup { Children = { new RectangleGeometry(new Rect(0, 0, 10, 10)), new RectangleGeometry(new Rect(10, 10, 10, 10)) } }));
+            return new DrawingBrush(g) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 20, 20), ViewportUnits = BrushMappingMode.Absolute };
         }
 
-        // overview pixels -> room units (the overview shows the whole room, y up)
-        void SetRegion(Point a, Point b)
+        StyleMap.Cell Current()
         {
-            if (roomBox.SelectedItem is not string room || !Library.RoomSizes.TryGetValue(room, out var size) || overlay.Width <= 0) return;
-            Point W(Point p) => new(p.X / overlay.Width * size[0], (1 - p.Y / overlay.Height) * size[1]);
-            var r = new Rect(W(a), W(b));
-            if (r.Width < 0.2 && r.Height < 0.2) { region = null; sel.Visibility = Visibility.Collapsed; }
-            else region = r;
-            Filter();
+            var c = new StyleMap.Cell { key = cell.key, rot = (float)Math.Round(rot.Value, 1), sx = (float)Math.Round(sx.Value, 3), sy = (float)Math.Round(sy.Value, 3) };
+            float x0 = (float)Math.Min(cl.Value, cr.Value), x1 = (float)Math.Max(cl.Value, cr.Value), y0 = (float)Math.Min(cb.Value, ct.Value), y1 = (float)Math.Max(cb.Value, ct.Value);
+            if (x0 > 0.001 || y0 > 0.001 || x1 < 0.999 || y1 < 0.999) c.crop = new[] { (float)Math.Round(x0, 4), (float)Math.Round(y0, 4), (float)Math.Round(x1, 4), (float)Math.Round(y1, 4) };
+            return c;
+        }
+
+        void Draw()
+        {
+            if (canvas.ActualWidth <= 0) return;
+            var c = Current();
+            Place(top, meta, c);
+            if (underCell != null && underMeta != null) { Place(under, underMeta, underCell); top.Opacity = opacity.Value; }
+        }
+
+        // the picture's pivot at the canvas centre, then its scale and rotation, cropped
+        void Place(Image img, Library.SpriteMeta m, StyleMap.Cell c)
+        {
+            if (m == null || img.Source == null) return;
+            double px = 64 * zoom.Value / Math.Max(1, m.ppu);   // screen pixels per picture pixel
+            double w = m.w * px, h = m.h * px;
+            img.Width = w; img.Height = h;
+            double pivX = m.pivot[0] * w, pivY = (1 - m.pivot[1]) * h;
+            if (c.crop is { Length: 4 } k) img.Clip = new RectangleGeometry(new Rect(k[0] * w, (1 - k[3]) * h, (k[2] - k[0]) * w, (k[3] - k[1]) * h));
+            else img.Clip = null;
+            img.RenderTransform = new TransformGroup
+            {
+                Children = { new TranslateTransform(-pivX, -pivY), new ScaleTransform(c.sx, c.sy), new RotateTransform(-c.rot), new TranslateTransform(canvas.ActualWidth / 2, canvas.ActualHeight / 2) },
+            };
+        }
+    }
+
+    // ---------- Reskin rooms ----------
+    // Chooses the rooms reskinned to a style. A room is reskinned to one style at most.
+    public class ReskinRoomsWindow : Window
+    {
+        readonly ComboBox target = new() { Width = 180, Margin = new Thickness(4, 0, 10, 0) };
+        readonly ListBox rooms = new() { SelectionMode = SelectionMode.Multiple, Height = 430 };
+        readonly TextBlock info = new() { Foreground = Brushes.Gainsboro, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
+        public ReskinRoomsWindow(Window owner)
+        {
+            Owner = owner; Title = "Reskin rooms"; Width = 620; SizeToContent = SizeToContent.Height; WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Background = new SolidColorBrush(Color.FromRgb(35, 38, 58));
+            var sp = new StackPanel { Margin = new Thickness(12), Background = Background };
+            sp.Children.Add(new TextBlock { Text = "In the rooms ticked below, every picture that isn't in the target style becomes its row's picture in that style. Pictures without one stay as they are.", Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+            var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+            head.Children.Add(new TextBlock { Text = "Target style", Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center });
+            head.Children.Add(target);
+            var areas = new ComboBox { Width = 170, ToolTip = "Tick every room of an area" };
+            var allRooms = Library.RoomSizes.Keys.Concat(Library.CustomRoomNames).Distinct().OrderBy(r => Library.CustomRoomNames.Contains(r) ? 0 : 1).ThenBy(r => r).ToList();
+            areas.ItemsSource = new[] { "Tick an area…", "New rooms" }.Concat(allRooms.Select(r => LibraryWindow.Area(r)).Distinct().OrderBy(a => a)).ToList();
+            areas.SelectedIndex = 0;
+            areas.SelectionChanged += (_, _) =>
+            {
+                if (areas.SelectedIndex <= 0) return;
+                string a = (string)areas.SelectedItem;
+                foreach (var r in allRooms.Where(r => a == "New rooms" ? Library.CustomRoomNames.Contains(r) : LibraryWindow.Area(r) == a)) rooms.SelectedItems.Add(r);
+                areas.SelectedIndex = 0;
+            };
+            head.Children.Add(areas);
+            var none = new Button { Content = "Untick all", Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(6, 0, 0, 0) };
+            none.Click += (_, _) => rooms.SelectedItems.Clear();
+            head.Children.Add(none);
+            sp.Children.Add(head);
+            rooms.ItemsSource = allRooms;
+            rooms.ItemTemplate = (DataTemplate)XamlReader.Parse(@"<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'><CheckBox Content='{Binding}' IsChecked='{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}'/></DataTemplate>");
+            sp.Children.Add(rooms);
+            sp.Children.Add(info);
+            var ok = new Button { Content = "Apply", IsDefault = true, Padding = new Thickness(18, 3, 18, 3), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
+            ok.Click += (_, _) => { Apply(); DialogResult = true; };
+            sp.Children.Add(ok);
+            Content = sp;
+            target.ItemsSource = StyleMap.StyleNames.ToList();
+            target.SelectionChanged += (_, _) => Select();
+            target.SelectedItem = StyleMap.Data.apply.FirstOrDefault(a => a.rooms.Count > 0)?.style ?? "Greenpath";
+        }
+        void Select()
+        {
+            rooms.SelectedItems.Clear();
+            var a = StyleMap.Data.apply.FirstOrDefault(x => x.style == target.SelectedItem as string);
+            foreach (var r in a?.rooms ?? new()) if (rooms.Items.Contains(r)) rooms.SelectedItems.Add(r);
+            var others = StyleMap.Data.apply.Where(x => x.style != target.SelectedItem as string && x.rooms.Count > 0).Select(x => $"{x.rooms.Count} to {x.style}");
+            info.Text = others.Any() ? "Also reskinned: " + string.Join(", ", others) + " (ticking a room here moves it to this style)." : "";
+        }
+        void Apply()
+        {
+            string style = target.SelectedItem as string;
+            if (style == null) return;
+            var picked = rooms.SelectedItems.Cast<string>().ToList();
+            foreach (var a in StyleMap.Data.apply) a.rooms.RemoveAll(picked.Contains);
+            var mine = StyleMap.Data.apply.FirstOrDefault(a => a.style == style);
+            if (mine == null) StyleMap.Data.apply.Add(mine = new StyleMap.Apply { style = style });
+            mine.rooms = picked;
+            StyleMap.Data.apply.RemoveAll(a => a.rooms.Count == 0);
+            StyleMap.Save();
+            string result = StyleMap.WriteReskin();
+            MessageBox.Show(this, $"{picked.Count} room(s) reskinned to {style}.\n{result}\nOpen rooms show it after a redraw; the game on the next room entry.", "Reskin rooms");
         }
     }
 }

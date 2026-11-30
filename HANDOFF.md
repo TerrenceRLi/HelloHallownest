@@ -104,6 +104,8 @@ Read this whole file before doing anything. **When you finish a piece of work, a
     Room_mapper, Room_Ouiji, Room_Jinn, Room_temple, Grimm_Divine, Grimm_Main_Tent
   - Howling Cliffs: Cliffs_01..06, Room_nailmaster, Fungus1_28
   - 40 Crossroads rooms
+  - Fog Canyon (2026-11-30 02:05, `FOLLOW_ZONE=FOG_CANYON`): Fungus3_01/02/03/24/25/25b/26/27/28/30/35/44/47, plus the
+    neighbours Fungus3_34 (zone ROYAL_GARDENS) and Fungus3_archive (MONOMON_ARCHIVE; Fungus3_archive_02 not exported)
   - Greenpath (2026-11-29 23:09): 33 `Fungus1_*` rooms + Room_Slug_Shrine, Room_nailmaster_02. Not exported:
     Fungus1_23 / Fungus1_24 (Queen's Gardens side, no link from Greenpath's rooms) and Fungus1_04_boss (boss variant)
   - Raw sprites of all of them: `HelloHallownest_export/sprites/` (2076, mod command `sprites`)
@@ -111,17 +113,21 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   objects (everything else, one per name stem + kind), in categories (guessed by `Library.GuessPicture` /
   `SpecialKind`; the user's choices and notes in `object-library.json` next to the edits file, git-ignored, the user's
   work). Export PNG + json (w, h, ppu, pivot), import PNGs to `editor/assets/imported/` (+ `imported.json`).
-- **Style mapping** (Library's first tab; `StyleMap.cs`: `StyleMap`, `StyleMapView`, `ObjectPicker`): rows
-  `{name, from, to: {Greenpath: key}}` in `style-map.json` next to the edits file (git-ignored, the user's work).
-  Styles by room (`Library.StyleOf`): Crossroads = Crossroads/Cliffs/King's Pass/Dirtmouth (+ houses, Grimm, Fungus1_28),
-  Greenpath = Fungus1_* + Room_nailmaster_02 + Room_Slug_Shrine. "Used in a style" = **visible** in a room of it
-  (object active, renderer enabled, alpha > 0.01; `Library.Use.visible`). Rows = every sprite visible in the Crossroads
-  style, including sprites inside special objects (`Library.AllPictures`; tooltip warns for animated ones): 1473; the
-  Greenpath cell is pre-filled only when the same sprite is visible in Greenpath (270). File `version` 2; a version-1
-  file is upgraded on load (`StyleMap.Upgrade`: user-typed names and the user's own matches kept). Not yet turned into
-  reskin rules (ask the user which rooms get Greenpath).
-  `--pickshot OUT.png STYLE [ROOM X0 Y0 X1 Y1]` = picture of the picker (with a region); `--libshot OUT.png map`.
-  Thumbnails load through `Thumb` (UI-thread queue, background priority; thread-pool decoding stalled 6-10 s).
+- **Style mapping** (Library's first tab; `StyleMap.cs`: `StyleMap` data, `StyleMapView`, `ObjectPicker`, `PngEditWindow`,
+  `RoomOverview`, `ReskinRoomsWindow`). `style-map.json` v3 (git-ignored, the user's work): `styles` [{name, fromRooms,
+  added, removed}], `rows` [{name, cells: {style: {key, rot, sx, sy, crop}}}], `apply` [{style, rooms}]. Styles from rooms
+  (`Library.Styles`, `Library.StyleOf`): Crossroads (Crossroads/Cliffs/King's Pass/Dirtmouth + houses, Grimm, Fungus1_28),
+  Greenpath (Fungus1_* + Room_nailmaster_02 + Room_Slug_Shrine), Fog Canyon (scene.json `mapZone` FOG_CANYON; exports
+  have mapZone since 2026-11-30). A style's pictures = visible in its rooms (`Library.AllPictures`, incl. sprites inside
+  special objects) + added - removed. `Ensure()`: every picture of every style is in a row; an identical picture joins
+  the row that has it in another style. v1/v2 files are converted on load. Reskin rooms -> `StyleMap.Rules()`: in the
+  rooms of an `apply`, a picture not in the target style with a target cell in its row becomes that picture (fit keep,
+  rot/scale = target edit relative to source, crop) -> reskin rules with `style` set (`WriteReskin` replaces them). A
+  picture that is also in the target style is kept (by design: the user deletes it from that style to have it replaced).
+  Mod `Reskin.cs`: crop via `Sprite.Create` rect (pivot kept), rotation added to the transform (sign flipped for mirrored
+  objects; the editor's `ImageToWorld` does the same). CLI: `--libshot OUT map` (env HH_MAP_STYLES=L|R, HH_MAP_WHERE=n),
+  `--pickshot OUT STYLE [ROOM X0 Y0 X1 Y1]` (env HH_PICK_FROM), `--editshot OUT KEY [UNDERKEY] [ROT SX SY X0 Y0 X1 Y1]`,
+  `--stylereskin OUT.txt`. Thumbnails load through `Thumb` (UI-thread queue).
 - **Reskin**: rules `{from, to, rooms, fit box|keep, sx, sy, dx, dy, flipX, flipY}` in `reskin.json` next to the edits
   file (git-ignored, the user's work); `Reskin.Save/Install` copies it with the pictures to `Mods/HelloHallownest/Reskin/`
   (or `<fixture dir>/Reskin` with `--edits`); MapView previews (`DrawReskinned`, same maths as the mod); mod
@@ -716,3 +722,20 @@ Use this format:
   sprites; 270 Greenpath cells, all visible in Greenpath, all identical to their Crossroads picture; 0 rows empty whose
   picture is visible in Greenpath; no duplicate names. The user's own `style-map.json` (untouched v1) is upgraded the
   next time they open the Library. Selftest 51 OK + known `maproom`.
+
+### 2026-11-30: Claude (Opus 5.5), style mapping v3, Fog Canyon
+- Asked: left column selectable (default Crossroads, any style lists all its objects); where an object is used on the
+  map; pick from other styles too (own style by default); after picking an edit screen (the other column's picture
+  underneath with opacity; rotate/scale/crop); add/delete styles; delete an object from a style; reskin rooms (objects
+  not in the target style -> their mapped object, none: unchanged); filter rows with a match; then export Fog Canyon.
+- Did: StyleMap.cs rewritten (see section 4), reskin rules got rot/crop/style (editor + mod), DevExport records mapZone,
+  `export-rooms.sh FOLLOW_ZONE`, Fog Canyon exported (15 rooms, sprites 2201), overviews made, Fog Canyon style.
+- Verified: v2 -> v3 conversion of a copy of the user's file (fixture `editor/snap/stylemap3`): 1473 Crossroads, Fog
+  Canyon 372 (138 shared with Crossroads, matched); no duplicate names. Screenshots: table (Crossroads|Greenpath and Fog
+  Canyon|Crossroads), where-used (43 rooms, marks on Crossroads_10), edit screen (rotate 20, scale 1.3, crop, underlay
+  at 0.5). End to end: a Crossroads-only picture (`well_bricks_r`) mapped to a Greenpath bush with rot 20/scale 1.3/crop
+  and Crossroads_01 reskinned to Greenpath -> 1 rule; editor preview and game (`reskin` bridge: replaced, mirrored ones
+  turned the other way) match; in game it's darker (tint/material/lighting; the preview doesn't tint). Selftest 51 OK +
+  known `maproom`. User edits `7ba982bbf93a`, save `1cc1b1e08b84` unchanged.
+- Not driven by script: clicks in the table (cells, delete, new/delete style dialogs, Reskin rooms dialog's Apply - its
+  code path is `--stylereskin`). The user's own `style-map.json` (v2, restored) converts to v3 when they open the Library.

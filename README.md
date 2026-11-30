@@ -180,14 +180,17 @@ A Windows app to view and edit rooms outside the game: `editor/dist/HallownestEd
   Every change is listed in the change log (undo, remove entries); *Save to game* writes
   `editor-edits.json` next to `layout.json`, and the mod applies it on entering the room (live with
   the dev bridge on). *Reset room to game* removes all edits of the room.
-  **Library (top bar), Style mapping tab:** a table of replaceable objects - an editable name, the object in the
-  Crossroads style (Crossroads, Howling Cliffs, King's Pass, Dirtmouth) and its counterpart in the Greenpath style
-  (the style column's chooser; Greenpath is the only one for now). It starts with a row for every picture visible in
-  the Crossroads style (named Wall A, Floor A, ...); the Greenpath cell is filled only where the same picture is visible
-  in a Greenpath room. "Visible" = switched on, drawn and not fully transparent in at least one room. *＋ Add row*, *Remove row*, click a cell to pick or
-  change its object, ✕ to clear it. The picker filters by category, by "not in the mapping yet" and by a region (pick
-  a room, drag a rectangle on its overview picture); the Greenpath picker can import a PNG. Saved in `style-map.json`
-  next to `editor-edits.json`. Not applied to rooms yet.
+  **Library (top bar), Style mapping tab:** one row per object with its picture in each style (Crossroads =
+  Crossroads, Howling Cliffs, King's Pass, Dirtmouth; Greenpath; Fog Canyon by map zone; plus styles you add). Choose
+  the left style (its pictures are the rows) and the right style; a picture used in two styles is one row matched to
+  itself. Click a cell to pick a picture (from the column's style by default, or any style / imported; filters for
+  category, "not in the mapping yet", a region of a room; Import a PNG), then the edit screen shows it over the other
+  column's picture (opacity slider) to rotate, scale and crop it. *Where used* lists the rooms where the left picture is
+  visible and marks it on the room's overview. *Delete from style* takes a picture out of the left style; *New style* /
+  *Delete style* (added styles only); *Show* filters rows with / without a right-hand picture. **Reskin rooms…**: pick a
+  target style and rooms - every picture there that isn't in the target style becomes its row's target picture (none:
+  unchanged), with the cell edits; written as reskin rules (tagged with the style) and installed for the game.
+  Saved in `style-map.json` (version 3) next to `editor-edits.json`.
   **Library, Pictures / Special objects tabs:** every object of all exported rooms. *Pictures* are plain sprites, one entry per
   sprite however often it's placed (with uses, rooms and depth); *Special objects* are everything else
   (animated, particles, swaying grass, breakables, enemies, NPCs, triggers...), one entry per kind with

@@ -14,6 +14,7 @@ namespace HallownestEditor
     public class SceneFile
     {
         public string scene, exportedAt, modVersion;
+        public string mapZone;                // the game's area (exports from 2026-11-30 on)
         public float[] heroPos, sceneSize;
         public float ppu;
         public List<int[]> solid = new();     // solid rock tiles: runs [y, x0, x1]

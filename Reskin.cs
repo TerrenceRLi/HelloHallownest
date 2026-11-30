@@ -20,7 +20,8 @@ namespace HelloHallownest
         {
             public string from, to, fit = "box", note;
             public List<string> rooms;
-            public float sx = 1, sy = 1, dx, dy;
+            public float sx = 1, sy = 1, dx, dy, rot;
+            public float[] crop;        // part of the new picture: x0, y0, x1, y1 (0..1 from its bottom-left)
             public bool flipX, flipY;
         }
         public class Meta
@@ -67,9 +68,10 @@ namespace HelloHallownest
 
         static Meta M(string key) => key != null && data.sprites != null && data.sprites.TryGetValue(key, out var m) ? m : null;
 
-        static Sprite Get(string key)
+        static Sprite Get(string key, float[] crop)
         {
-            if (cache.TryGetValue(key, out var s)) return s;
+            string ck = crop is { Length: 4 } ? $"{key}|{crop[0]},{crop[1]},{crop[2]},{crop[3]}" : key;
+            if (cache.TryGetValue(ck, out var s)) return s;
             s = null;
             var m = M(key);
             string f = Path.Combine(Dir, FileName(key));
@@ -79,11 +81,17 @@ namespace HelloHallownest
                 if (tex.LoadImage(File.ReadAllBytes(f)))
                 {
                     tex.wrapMode = TextureWrapMode.Clamp;
-                    s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(m.pivot[0], m.pivot[1]), m.ppu * tex.width / Mathf.Max(1, m.w), 0, SpriteMeshType.FullRect);
+                    // a crop keeps the pivot where it was in the whole picture (the pivot may fall outside the cropped part)
+                    var full = new Rect(0, 0, tex.width, tex.height);
+                    var r = crop is { Length: 4 } ? Rect.MinMaxRect(Mathf.Clamp01(crop[0]) * tex.width, Mathf.Clamp01(crop[1]) * tex.height, Mathf.Clamp01(crop[2]) * tex.width, Mathf.Clamp01(crop[3]) * tex.height) : full;
+                    if (r.width < 1 || r.height < 1) r = full;
+                    var pivotPx = new Vector2(m.pivot[0] * tex.width, m.pivot[1] * tex.height);
+                    var pivot = new Vector2((pivotPx.x - r.x) / r.width, (pivotPx.y - r.y) / r.height);
+                    s = Sprite.Create(tex, r, pivot, m.ppu * tex.width / Mathf.Max(1, m.w), 0, SpriteMeshType.FullRect);
                     s.name = "HHReskin " + key;
                 }
             }
-            cache[key] = s;
+            cache[ck] = s;
             return s;
         }
 
@@ -105,7 +113,7 @@ namespace HelloHallownest
             {
                 var old = sr.sprite;
                 if (old == null || !rules.TryGetValue(old.name, out var rule)) continue;
-                var neu = Get(rule.to);
+                var neu = Get(rule.to, rule.crop);
                 if (neu == null) { missing.Add(rule.to); continue; }
                 var t = sr.transform;
                 changed.Add((sr, old, t.localPosition, t.localScale, sr.flipX, sr.flipY));
@@ -124,6 +132,11 @@ namespace HelloHallownest
                 var ls = t.localScale;
                 t.localPosition += t.localRotation * Vector3.Scale(local, ls);
                 t.localScale = new Vector3(ls.x * k.x, ls.y * k.y, ls.z);
+                if (rule.rot != 0)   // turns the picture counter-clockwise around its pivot (mirrored objects the other way, as the editor)
+                {
+                    var lossy = t.lossyScale;
+                    t.localRotation = t.localRotation * Quaternion.Euler(0, 0, rule.rot * Mathf.Sign(lossy.x * lossy.y == 0 ? 1 : lossy.x * lossy.y));
+                }
                 sr.sprite = neu;
                 sr.flipX = fx; sr.flipY = fy;
                 n++;
