@@ -274,3 +274,60 @@ Codex is still training, so these can wait. Likely candidates found in this revi
    `goto ROOM GATE`, `shot NAME`, `tools/hk-stop.sh`).
    - Start with Crossroads_07 → Greenpath, which the user has applied.
 6. Add your Work log entry to `HANDOFF.md`, and commit locally (never push).
+
+---
+
+## 10. Round 2: review of the v3 fixes (Claude, 2026-11-30 evening)
+
+Checked: `style-map.json` `402d8543200e` (the 16:10 version), audit rerun, every room rendered again
+(`editor/snap/review-v3/{CR3,GP3,FC3}/`, originals in `editor/snap/reskin-audit/orig/`), and your in-game shots.
+
+**Confirmed good:**
+- 0 tint conflicts and 0 off-tone targets in all three directions (422 / 725 / 943 rules).
+- The Codex list in `style-map-unmatched.md` is complete and well specified.
+- Big improvements:
+  - Greenpath → Crossroads now reads as Crossroads (Fungus1_09/21/22: blue rock, Crossroads grass and spikes, no thorns).
+  - The green spheres in the Fog Canyon reskins are gone.
+  - Cliffs_04/05/06 → Fog Canyon lost the giant bubbles and the bright panels.
+
+**Still to fix (in order):**
+
+1. **Greenpath pictures added to Fog Canyon's membership are now kept unchanged in Greenpath rooms → Fog Canyon.**
+   - The 14 entries added to Fog Canyon `added`: `fung_FG_hanging_01`, `fung_vine_cut000`, `fung_big_roof_0000/0002/0003_a`,
+     `fungd_vine_08/09/10/11/12/13*`, `fungd_spike_sil_04`, `fungd_wall_fence_01`.
+   - A member of the target style gets **no rule** in rooms of other styles. So in Greenpath rooms reskinned to Fog Canyon,
+     ~3,300 Greenpath moss/vine objects stay as they are, with their green Greenpath tint (e.g. the big green hanging
+     fronds at the top of Fungus1_01b → FC). They also drop out of the leftover count.
+   - Fix: take them out of Fog Canyon's `added`. To use them as Fog Canyon *targets*, a cell can point to any picture
+     without the picture being a style member.
+2. **`hue +95` on Greenpath roofs gives dark maroon curtains, not lavender.** `fung_big_roof_0000/0002/0003_a` at
+   `hue +95, sat 0.65, light 0.72` cover whole ceilings as dense red-brown drapes in Crossroads_01/16/46/47, Cliffs_04
+   and Fungus1_08 → FC.
+   - Pick the hue by looking at the result in the edit window: green (~120°) + 95 lands at ~215–240° only for the
+     pure-green pixels; the olive/brown pixels land at magenta/maroon.
+   - Better: use real Fog Canyon ceiling pieces, and fewer of them. A whole ceiling of curtains isn't Fog Canyon either.
+3. **New floating / outside-the-room pieces:**
+   - Fungus1_01 and Fungus1_01b → CR: rows of black spear/arrow tips and dashed chains stick up **above the ceiling**:
+     `fung_new_0084_c → tut_BG_set_02_0003_03` (16 in Fungus1_01) and `fung_new_0114_Layer-268 → cd_chain` (18 in Fungus1_01b).
+   - Fungus3_27 → CR: large black triangular shards floating mid-air. → GP: black twig/creature silhouettes in mid-air.
+   - Crossroads_46 → GP: big green pods hanging from the ceiling (`cd_FG_rock_20 → fung_new_0086_a`, oversized).
+   - Crossroads_47 → GP: a boulder cluster below the room, bottom-left.
+   - Fungus1_08 → CR: tall pillars leaning at angles on the floor, like debris (`fungd_BG_b08_0002_a → tut_BG_set_01_0000_05`).
+   - Cliffs_05 → GP: big dark caps above the ceiling (`cd_big_roof_0006_01 → fungd_roof_vine_01_0004_a`).
+4. **Crossroads_07 → Greenpath** (the user's applied room) still reads as Crossroads. The lit blue back wall, the vertical
+   pillar lines and the light shaft remain; only the edges got vines. The back wall is `town_layered_0027_10` → `greenpath_fog`
+   with the blue native tint, so the room stays blue. Consider a greener fog for *this* use (a cell `tint`/`hue`), and
+   map the pillar/backwall pieces.
+5. **Kept off-tone pictures (new audit section).** `tools/reskin-audit.sh` now also reports pictures that are *members*
+   of the target style, are left unchanged, and fall outside the range:
+   - → CR: `water_fog` (green, 72), `hot_spring_layers_0032…` (teal), `light_effect_v02` (green), `cd_room_beam_glow`
+     (green) in Greenpath rooms. Acid tops are fine.
+   - → FC: `water_fog` (green, 52), `fungd_pole` (green, 49), `light_effect_v02` (green), `Fung_Temple_0013_8`, and the
+     green `fungd_rock_05/07` that are still members and stay green in Fungus1_11.
+   - Fix by giving them a cell tone/tint or removing them from the style.
+6. **Fog Canyon → Crossroads/Greenpath and Crossroads → Greenpath/FC** still keep the big painted backgrounds
+   (lavender FC, blue Crossroads `BG_bone_*`). That's expected until Codex art exists, but mention the rooms when the
+   Codex list is handed over.
+
+Check again with `tools/reskin-audit.sh` (now reports "kept off-tone") and `--render`, and verify Crossroads_07 →
+Greenpath in the game.

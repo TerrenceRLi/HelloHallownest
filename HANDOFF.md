@@ -1065,3 +1065,15 @@ Use this format:
   - `editor-edits.json` (`aa778e20666c`), `user1.dat` (`1cc1b1e08b84`), and `GlobalSettings.json` `LayoutPath` (repo `layout.json`)
     all unchanged; both `HallownestEditor.exe` and `hollow_knight.exe` closed. Not touched: Section 8 (scene lighting, meshes,
     particles, `Room_nailmaster` fader) — left for Claude.
+
+### 2026-11-30: Claude (Opus 5.5), review of Antigravity's v3 mapping
+- Asked: check the handoff and review Antigravity's v3 work.
+- Verified: on the current `style-map.json` (`402d8543200e`, written 16:10, after its commit) the audit reproduces its numbers
+  (0 tint conflicts / 0 off-tone; 422/725/943 rules; leftovers 97/437/467). All rooms re-rendered (`editor/snap/review-v3/{CR3,GP3,FC3}`),
+  its 7 in-game shots looked at. Clear improvements (GP -> CR, Cliffs -> FC, green spheres gone).
+- Found: Greenpath moss/vines/roofs added to Fog Canyon's membership stay unchanged and green in GP -> FC rooms (and leave the
+  leftover count); `hue +95` roofs come out dark maroon curtains; new floating/above-ceiling pieces; Crossroads_07 -> GP still blue;
+  kept off-tone members. Listed in `ANTIGRAVITY-RESKIN-FIXES.md` section 10.
+- Did: `tools/reskin-audit.py` reports "kept off-tone" (target-style members left unchanged, outside the range).
+- User files untouched (style-map 402d8543200e, reskin a9c1c4c47a0f, edits aa778e20666c, save 1cc1b1e08b84).
+

@@ -139,8 +139,21 @@ for k, n in STY.items():
                 t = tone(sp, tint)
                 if sum(tint) < 0.05 or t is None or t["black"]: continue
                 e = left[sp]; e["count"] += c2; e["rooms"][r] += c2; e["shown"][cls(t)] += c2
+    # pictures KEPT in reskinned rooms because they belong to the target style (no rule): shown with the source room's tint
+    kept = defaultdict(lambda: dict(count=0, rooms=Counter(), shown=Counter(), tints=Counter()))
+    for r, st in rooms.items():
+        if st == k: continue
+        for sp, cnt in vis[r].items():
+            if sp not in inside[k] or sp in srcs: continue
+            for tint, c2 in tints[(r, sp)].items():
+                if sum(tint) < 0.05: continue
+                t = tone(sp, tint)
+                if t is None or t["black"]: continue
+                c = cls(t)
+                if c in EXPECTED[k]: continue
+                e = kept[sp]; e["count"] += c2; e["rooms"][r] += c2; e["shown"][c] += c2; e["tints"][str(tint)] += c2
     fix = lambda d: {key: {kk: (sorted(vv) if isinstance(vv, set) else dict(vv) if isinstance(vv, Counter) else vv) for kk, vv in v.items()} for key, v in sorted(d.items(), key=lambda kv: -kv[1]["count"])}
-    report[k] = dict(rules=len(rules), tintConflicts=fix(conflicts), offTone=fix(offtone), leftovers=fix(left))
+    report[k] = dict(rules=len(rules), tintConflicts=fix(conflicts), offTone=fix(offtone), keptOffTone=fix(kept), leftovers=fix(left))
 report["notReskinnable"] = {r: dict(v) for r, v in nonsprite.items() if v}
 os.makedirs(OUT, exist_ok=True)
 json.dump(report, open(os.path.join(OUT, "reskin-audit.json"), "w", encoding="utf-8"), indent=1)
@@ -151,6 +164,7 @@ for k, n in STY.items():
     L += [f"## -> {n}  ({R['rules']} rules)", "",
           f"- tint conflicts: {len(R['tintConflicts'])} target pictures, {sum(v['count'] for v in R['tintConflicts'].values())} objects",
           f"- off-tone (outside {', '.join(sorted(EXPECTED[k]))}): {len(R['offTone'])} target pictures, {sum(v['count'] for v in R['offTone'].values())} objects",
+          f"- kept off-tone (target-style members left as they are, outside the range): {len(R['keptOffTone'])} pictures, {sum(v['count'] for v in R['keptOffTone'].values())} objects",
           f"- leftovers (not replaced, not {n}): {len(R['leftovers'])} pictures, {sum(v['count'] for v in R['leftovers'].values())} objects", ""]
     L += ["| target | objects | shown with tint | its tint in " + n + " | shown as | sources |", "|---|---|---|---|---|---|"]
     for t, v in list(R["tintConflicts"].items())[:25]:
@@ -158,6 +172,9 @@ for k, n in STY.items():
     L += ["", "Off-tone targets:", ""]
     for t, v in list(R["offTone"].items())[:25]:
         L.append(f"- `{t}` x{v['count']} shown {dict(v['shown'])} (from {', '.join(v['sources'][:4])}; rooms {', '.join(list(v['rooms'])[:4])})")
+    L += ["", "Kept off-tone (members of this style left unchanged - remove from the style or give them a rule):", ""]
+    for t, v in list(R["keptOffTone"].items())[:25]:
+        L.append(f"- `{t}` x{v['count']} shown {dict(v['shown'])} with {', '.join(list(v['tints'])[:2])} - {', '.join(list(v['rooms'])[:5])}")
     L += ["", "Largest leftovers:", ""]
     for t, v in list(R["leftovers"].items())[:30]:
         L.append(f"- `{t}` x{v['count']} {dict(v['shown'])} - {', '.join(list(v['rooms'])[:5])}")
