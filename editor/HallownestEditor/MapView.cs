@@ -251,6 +251,9 @@ namespace HallownestEditor
             m *= WorldToScreen();
             var sb = new Rect(0, 0, to.w, to.h); sb.Transform(m);
             if (!sb.IntersectsWith(view)) return true;
+            // as in the game: the rule's tone, multiplied by its tint or else by the replaced object's own colour
+            var tint = rule.tint is { Length: >= 3 } ? rule.tint : n.renderer.color is { Length: >= 3 } oc ? oc : null;
+            img = Tone.TonedPath(img, rule.hue, rule.sat, rule.light, tint);
             var bmp = Images.For(img, Math.Max(sb.Width, sb.Height));
             if (bmp == null) return true;
             dc.PushTransform(new MatrixTransform(m));

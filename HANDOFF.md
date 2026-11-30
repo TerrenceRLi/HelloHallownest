@@ -135,6 +135,17 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   file (git-ignored, the user's work); `Reskin.Save/Install` copies it with the pictures to `Mods/HelloHallownest/Reskin/`
   (or `<fixture dir>/Reskin` with `--edits`); MapView previews (`DrawReskinned`, same maths as the mod); mod
   `Reskin.cs` applies after the editor edits in `Layout.Apply`, reverted in `Layout.Revert`. Bridge `reskin` = state.
+- **Tone and tint** (2026-11-30): style-map cells, parts and reskin rules carry `hue` (degrees), `sat`, `light` and `tint` ([r,g,b]
+  or null). A replacement **keeps the replaced object's renderer colour unless `tint` is set** (Greenpath plants are tinted
+  green, Fog Canyon silhouettes black). `Tone.cs` does the HSL maths (HueShifter's); `Reskin.Install` bakes hue/sat/light
+  into `Reskin/<key>__tone<id>.png` and points the installed rule there; mod `Reskin.cs` sets/restores `tint`. Edit screen:
+  "Tone of the selected picture" (+ "Colour it has in <style>"). Room view / `--snapshot` draw replacements with tone x
+  (tint or object colour); the Library table shows pictures with their colour in that style. Test env: `HH_EDIT_TONE=
+  hue,sat,light[,r,g,b]`, `HH_EDIT_STYLE` for `--editshot` (pass env with `WSLENV=...`).
+- **`tools/reskin-audit.sh [STYLE_MAP] [OUT] [--render]`** (+ `tools/reskin-audit.py`, Windows Python with Pillow/numpy):
+  copies, one fixture per target style, `--stylereskin`, then tint conflicts / off-tone targets / leftovers ->
+  `OUT/report/reskin-audit.md|json`; `--render` snapshots every room.
+- **Open review for Antigravity: `ANTIGRAVITY-RESKIN-FIXES.md`** (all 117 rooms x 2 target styles checked 2026-11-30).
 
 ## 2. Rules (the user set these; don't break them)
 
@@ -973,3 +984,23 @@ Use this format:
   published `editor/dist/HallownestEditor.exe` (editor and game closed) and smoke-tested `--library` on the published
   exe. User files untouched (`editor-edits.json` `aa778e20666c`, `style-map.json` `3d1dcb638c23`, `user1.dat`
   `1cc1b1e08b84`).
+
+### 2026-11-30: Claude (Opus 5.5), reskin review of every room + tone/tint feature + audit tool
+- Asked: check every room reskinned in the editor, find everything wrong/unnatural (compare with real rooms of the target
+  style), write an md for Antigravity; styles must stay in their tone range (Crossroads dark blue - some Crossroads
+  targets look green); add a tone feature to the object editor (HueShifter as reference) and tell Antigravity to use it.
+- Found: the editor preview ignored renderer colour, but the game multiplies it in and replacements keep the replaced
+  object's colour -> previews (and Antigravity's 226 renders) were wrong. Measured: 27/48/49 target pictures (2,284 /
+  2,690 / 11,551 objects) shown with the wrong colour for -> Crossroads / Greenpath / Fog Canyon; e.g. Greenpath grass ->
+  `floor_rubble_02` = green rubble in Crossroads (1,259), `FC_set__0016_fog_canyon_wall_02` (a black silhouette in Fog Canyon)
+  as bright panels (4,236). The Crossroads column itself has no green picture; Fog Canyon has green `fungd_rock_05/07`
+  targets. In game: Greenpath -> Crossroads keeps teal lighting/particles, Crossroads -> Fog Canyon keeps blue light
+  (scene lighting, not mapping - open for Claude). Details and room-by-room list: `ANTIGRAVITY-RESKIN-FIXES.md`.
+- Did: tone/tint (see section 1); preview draws tint; Library table shows native colour; `tools/reskin-audit.*`; skill
+  dev-loop note; README. Editor published to `editor/dist` (no editor open; a stray test window of mine was closed).
+- Verified: `--editshot` with tone (green rock -> lavender at hue +100); fixture `editor/snap/reskin-audit/tonefx/`:
+  `--stylereskin` bakes 13 toned pictures, rules carry tint; game (`editortest` fixture): toned pictures loaded
+  (`fungd_rock_06_*__tone...`), screenshots of Fungus1_01 -> Crossroads and Crossroads_01 -> Fog Canyon; selftest 52 OK;
+  published exe re-installs the fixture (1,287 replacements). Renders of all rooms: `editor/snap/reskin-audit/{orig,CR2,GP2,FC2}`.
+- User files unchanged: `style-map.json` 3d1dcb638c23, `editor-edits.json` aa778e20666c, `reskin.json` c7c149698e3c,
+  save 1cc1b1e08b84; LayoutPath still the repo's. Not done: per-style scene lighting (section 8 of the review file).

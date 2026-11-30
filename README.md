@@ -189,7 +189,7 @@ A Windows app to view and edit rooms outside the game: `editor/dist/HallownestEd
   around the red pivot, Shift: 15° steps; crop by the gold box's edges/corners); wheel zooms at the cursor, right/middle
   drag pans, arrows nudge; sliders and numbers for exact values. **Pictures in this cell**: ＋ Add picture… joins more
   pictures (each with its own move/rotate/scale/crop; click one to select it; ▲/▼ drawing order) - the cell refers to
-  the original pictures, and in the game the extra ones are added as companion sprites of the replaced object. Each filled cell has a **✎ Edit** button: it opens the edit screen on the picture already there (over its counterpart), to adjust it without picking a replacement. Double-click an object in the room view to open the Library at its row (in the room's style, or the first style that has it; that room shown first in *Where used*). *Where used* lists the rooms where the left picture is
+  the original pictures, and in the game the extra ones are added as companion sprites of the replaced object. **Tone of the selected picture** (edit screen): Hue (degrees around the colour wheel, like the HueShifter mod), Saturation, Brightness, and **Set its colour (tint)** - the renderer colour the replaced object gets (off: it keeps the replaced object's own colour, e.g. Greenpath grass is tinted green, Fog Canyon silhouettes black); **Colour it has in <style>** copies the picture's colour from that style's rooms. Hue/saturation/brightness are baked into a copy of the picture when it's installed; the mod sets the tint. The table shows each picture as in the game: its tone and its colour (the cell's, else the one it has in that style's rooms). Each filled cell has a **✎ Edit** button: it opens the edit screen on the picture already there (over its counterpart), to adjust it without picking a replacement. Double-click an object in the room view to open the Library at its row (in the room's style, or the first style that has it; that room shown first in *Where used*). *Where used* lists the rooms where the left picture is
   visible, in region folders ("Crossroads (18 rooms, 212×)"), and marks it on the room's overview (zoom ＋/－/fit, hide
   the red boxes). *Delete from style* takes a picture out of the left style; *New style* / *Delete style* (added styles
   only); *Show* filters rows with / without a right-hand picture.
@@ -210,7 +210,8 @@ A Windows app to view and edit rooms outside the game: `editor/dist/HallownestEd
   rectangle, `keep` uses its own size; extra scale/offset/flip. Every placed copy keeps its position,
   rotation, scaling, mirroring and tint. Rules go to `reskin.json` (next to `editor-edits.json`) and are
   installed with the pictures in `Mods/HelloHallownest/Reskin/`; the room view shows them, the game on
-  the next room entry. The raw sprites come from the mod's `sprites` bridge command
+  the next room entry. The room view draws replacements as the game does: the rule's tone, times its tint or else the replaced object's colour.
+  **`tools/reskin-audit.sh [STYLE_MAP] [OUT_DIR] [--render]`** measures a style mapping without touching your files: every room reskinned to each other style -> tint conflicts, off-tone targets (each style's tone range), leftover pictures (`OUT_DIR/report/reskin-audit.md`); `--render` also snapshots every room (orig/CR/GP/FC). The raw sprites come from the mod's `sprites` bridge command
   (`SPRITES=1 tools/export-rooms.sh ROOM:GATE ...`), stored in `HelloHallownest_export/sprites/`.
 - `HallownestEditor.exe --library OUT.txt` lists the library's categories; `--libshot OUT.png [special] [NAME]`
   is a picture of the Library window.

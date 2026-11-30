@@ -33,7 +33,7 @@ namespace HallownestEditor
 
         // rect: drawn bounds in the room (x0, y0, x1, y1); visible: the object is switched on, its renderer enabled and
         // not fully transparent in the export (pieces shown only when broken/opened, prompts etc. aren't)
-        public class Use { public string room, path; public double z; public float[] rect; public bool visible; }
+        public class Use { public string room, path; public double z; public float[] rect, color; public bool visible; }
 
         // Map styles: rooms drawn in the same art. "Crossroads" = Crossroads, Howling Cliffs, King's Pass, Dirtmouth.
         public static readonly string[] Styles = { "Crossroads", "Greenpath", "Fog Canyon" };   // styles that come from rooms
@@ -232,7 +232,7 @@ namespace HallownestEditor
                     if (n.path.Contains("TileMap Render Data") || n.tags.Contains("modded")) continue;
                     string img = n.renderer?.image != null ? Path.Combine(Paths.ExportRoot, room, n.renderer.image.Replace('/', Path.DirectorySeparatorChar)) : null;
                     if (img != null && !File.Exists(img)) img = Path.Combine(Paths.ExportRoot, n.renderer.image.Replace('/', Path.DirectorySeparatorChar));
-                    var use = new Use { room = room, path = n.path, z = n.pos[2], rect = n.renderer?.rect,
+                    var use = new Use { room = room, path = n.path, z = n.pos[2], rect = n.renderer?.rect, color = n.renderer?.color,
                                         visible = n.active && n.renderer != null && n.renderer.enabled && (n.renderer.color is not { Length: 4 } c || c[3] > 0.01f) };
                     string what = SpecialKind(n);
                     if (n.renderer?.kind == "SpriteRenderer" && n.renderer.sprite != null)
@@ -384,8 +384,14 @@ namespace HallownestEditor
         public List<ReskinPart> parts { get; set; }   // more pictures joined to the replacement (style mapping), drawn on top in order
         public IEnumerable<string> Targets => new[] { to }.Concat(parts?.Select(p => p.to) ?? Enumerable.Empty<string>());
         // a part drawn like a rule of its own (same object, keep fit)
-        public ReskinRule AsRule(ReskinPart p) => new() { from = from, to = p.to, rooms = rooms, fit = "keep", sx = p.sx, sy = p.sy, dx = p.dx, dy = p.dy, rot = p.rot, crop = p.crop, flipX = flipX, flipY = flipY };
+        public ReskinRule AsRule(ReskinPart p) => new() { from = from, to = p.to, rooms = rooms, fit = "keep", sx = p.sx, sy = p.sy, dx = p.dx, dy = p.dy, rot = p.rot, crop = p.crop, flipX = flipX, flipY = flipY,
+                                                          hue = p.hue, sat = p.sat, light = p.light, tint = p.tint };
         public string note { get; set; }
+        // tone (Tone.cs): hue/saturation/brightness baked into the installed picture, tint = renderer colour (null = keep the object's)
+        public float hue { get; set; }
+        public float sat { get; set; } = 1;
+        public float light { get; set; } = 1;
+        public float[] tint { get; set; }
         public bool AppliesTo(string room) => rooms == null || rooms.Count == 0 || rooms.Contains(room);
     }
     public class ReskinPart
@@ -397,6 +403,10 @@ namespace HallownestEditor
         public float dx { get; set; }
         public float dy { get; set; }
         public float[] crop { get; set; }
+        public float hue { get; set; }
+        public float sat { get; set; } = 1;
+        public float light { get; set; } = 1;
+        public float[] tint { get; set; }
     }
     public class ReskinFile
     {
@@ -478,9 +488,32 @@ namespace HallownestEditor
                 }
             }
             var wanted = new HashSet<string>(File_.rules.SelectMany(r => r.Targets).Select(FileName), StringComparer.OrdinalIgnoreCase) { "reskin.json" };
+            // toned pictures (hue/saturation/brightness): a baked copy each, "<key>__tone<id>", that the installed rule points to
+            int toned = 0;
+            string Toned(string to, float hue, float sat, float light)
+            {
+                if (Tone.IsIdentity(hue, sat, light) || !metas.TryGetValue(to, out var m)) return to;
+                string src = ImagePath(to);
+                if (src == null || !File.Exists(src)) return to;
+                string id = (to.StartsWith("imported/") ? "imported_" + m.key : m.key) + "__tone" + Tone.Suffix(hue, sat, light);
+                string dst = Path.Combine(InstallDir, id + ".png");
+                wanted.Add(id + ".png");
+                if (!File.Exists(dst) || File.GetLastWriteTimeUtc(dst) != File.GetLastWriteTimeUtc(src))
+                { Tone.Bake(src, dst, hue, sat, light, null); File.SetLastWriteTimeUtc(dst, File.GetLastWriteTimeUtc(src)); toned++; }
+                if (!metas.ContainsKey(id))
+                    metas[id] = new Library.SpriteMeta { key = id, name = m.name, texture = m.texture, material = m.material, w = m.w, h = m.h, ppu = m.ppu, pivot = m.pivot };
+                return id;
+            }
+            var installed = File_.rules.Select(r =>
+            {
+                var c = JsonSerializer.Deserialize<ReskinRule>(JsonSerializer.Serialize(r, Json.Write), Json.Read);
+                c.to = Toned(c.to, c.hue, c.sat, c.light);
+                foreach (var p in c.parts ?? new List<ReskinPart>()) p.to = Toned(p.to, p.hue, p.sat, p.light);
+                return c;
+            }).ToList();
             foreach (var f in Directory.GetFiles(InstallDir)) if (!wanted.Contains(Path.GetFileName(f))) File.Delete(f);
-            File.WriteAllText(Path.Combine(InstallDir, "reskin.json"), JsonSerializer.Serialize(new ReskinFile { rules = File_.rules, sprites = metas }, Json.Write));
-            return $"{File_.rules.Count} replacements, {copied} pictures copied to the game" + (missing.Count > 0 ? $", missing: {string.Join(", ", missing)}" : "");
+            File.WriteAllText(Path.Combine(InstallDir, "reskin.json"), JsonSerializer.Serialize(new ReskinFile { rules = installed, sprites = metas }, Json.Write));
+            return $"{File_.rules.Count} replacements, {copied} pictures copied to the game" + (toned > 0 ? $", {toned} toned" : "") + (missing.Count > 0 ? $", missing: {string.Join(", ", missing)}" : "");
         }
 
         public static string FileName(string key) => key.StartsWith("imported/") ? "imported_" + Library.Imported.GetValueOrDefault(key[9..])?.key + ".png" : Meta(key)?.key + ".png";

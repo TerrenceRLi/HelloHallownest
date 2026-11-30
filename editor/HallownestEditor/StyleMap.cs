@@ -34,8 +34,16 @@ namespace HallownestEditor
             public float dx { get; set; }                    // move (room units, before the object's own rotation/scale)
             public float dy { get; set; }
             public List<Cell> parts { get; set; }            // more pictures joined to this one (drawn on top in order); null = none
-            public bool HasEdit => rot != 0 || sx != 1 || sy != 1 || crop != null || dx != 0 || dy != 0 || parts is { Count: > 0 };
-            public Cell Copy() => new() { key = key, rot = rot, sx = sx, sy = sy, dx = dx, dy = dy, crop = (float[])crop?.Clone(), parts = parts?.Select(p => p.Copy()).ToList() };
+            // tone (Tone.cs): hue rotation in degrees, saturation and brightness factors; tint = the renderer colour
+            // (r, g, b 0..1) the replaced object gets - null keeps the object's own colour
+            public float hue { get; set; }
+            public float sat { get; set; } = 1;
+            public float light { get; set; } = 1;
+            public float[] tint { get; set; }
+            public bool HasTone => !Tone.IsIdentity(hue, sat, light) || tint != null;
+            public bool HasEdit => rot != 0 || sx != 1 || sy != 1 || crop != null || dx != 0 || dy != 0 || parts is { Count: > 0 } || HasTone;
+            public Cell Copy() => new() { key = key, rot = rot, sx = sx, sy = sy, dx = dx, dy = dy, crop = (float[])crop?.Clone(), parts = parts?.Select(p => p.Copy()).ToList(),
+                                          hue = hue, sat = sat, light = light, tint = (float[])tint?.Clone() };
         }
         public class Row
         {
@@ -244,10 +252,12 @@ namespace HallownestEditor
                             rot = to.rot - from.rot, sx = to.sx / (from.sx == 0 ? 1 : from.sx), sy = to.sy / (from.sy == 0 ? 1 : from.sy),
                             dx = to.dx - from.dx, dy = to.dy - from.dy,
                             crop = to.crop, note = row.name,
+                            hue = to.hue, sat = to.sat, light = to.light, tint = to.tint,
                             parts = to.parts is { Count: > 0 } ? to.parts.Select(p => new ReskinPart
                             {
                                 to = p.key, rot = p.rot - from.rot, sx = p.sx / (from.sx == 0 ? 1 : from.sx), sy = p.sy / (from.sy == 0 ? 1 : from.sy),
                                 dx = p.dx - from.dx, dy = p.dy - from.dy, crop = p.crop,
+                                hue = p.hue, sat = p.sat, light = p.light, tint = p.tint,
                             }).ToList() : null,
                         });
                     }
@@ -265,6 +275,27 @@ namespace HallownestEditor
         }
         public static Apply ApplyFor(string room) => Data.apply.FirstOrDefault(a => a.rooms.Contains(room));
         public const string Original = "Original";
+        // The tint (renderer colour) a picture has in a style's own rooms: the most common one among its visible uses
+        static readonly Dictionary<string, float[]> nativeTints = new();
+        public static float[] NativeTint(string key, string style)
+        {
+            if (key == null || style == null) return null;
+            string ck = style + "|" + key;
+            if (nativeTints.TryGetValue(ck, out var known)) return known;
+            return nativeTints[ck] = NativeTintOf(key, style);
+        }
+        static float[] NativeTintOf(string key, string style)
+        {
+            var p = Library.AllPictures.FirstOrDefault(x => x.Key == key);
+            if (p == null) return null;
+            var uses = p.Uses.Where(u => u.visible && u.color is { Length: >= 3 } && Library.StyleOf(u.room) == style).ToList();
+            if (uses.Count == 0) return null;
+            return uses.GroupBy(u => string.Join(",", u.color.Take(3).Select(v => Math.Round(v, 2))))
+                       .OrderByDescending(g => g.Count()).First().First().color.Take(3).Select(v => (float)Math.Round(v, 3)).ToArray();
+        }
+        public static string ToneText(Cell c) =>
+            "tone" + (Math.Abs(c.hue) >= 0.05 ? $" hue {c.hue:+0;-0}°" : "") + (Math.Abs(c.sat - 1) >= 1e-3 ? $" sat {c.sat:0.##}" : "") + (Math.Abs(c.light - 1) >= 1e-3 ? $" bright {c.light:0.##}" : "")
+            + (c.tint is { Length: >= 3 } t ? $" tint {t[0]:0.##},{t[1]:0.##},{t[2]:0.##}" : "");
 
         // The room view's Style list: names and the room's current style straight from the file (no library scan).
         public static List<string> ReadStyleNames()
@@ -474,8 +505,11 @@ namespace HallownestEditor
             public string Name { get => Row.name; set { if (value == Row.name || string.IsNullOrWhiteSpace(value)) return; Row.name = value; StyleMap.Save(); } }
             public StyleMap.Cell Left => Row.cells.TryGetValue(View.LeftStyle, out var c) ? c : null;
             public StyleMap.Cell Right => View.RightStyle != null && Row.cells.TryGetValue(View.RightStyle, out var c) ? c : null;
-            public BitmapSource LeftImage { get { LT.Path = StyleMap.ImageFor(Left?.key); return LT.Image; } }
-            public BitmapSource RightImage { get { RT.Path = StyleMap.ImageFor(Right?.key); return RT.Image; } }
+            public BitmapSource LeftImage { get { LT.Path = Toned(Left, View.LeftStyle); return LT.Image; } }
+            public BitmapSource RightImage { get { RT.Path = Toned(Right, View.RightStyle); return RT.Image; } }
+            // as the picture looks in the game: its tone, and its tint - the cell's own, else the one it has in this style's rooms
+            static string Toned(StyleMap.Cell c, string style) => c == null ? null
+                : Tone.TonedPath(StyleMap.ImageFor(c.key), c.hue, c.sat, c.light, c.tint ?? StyleMap.NativeTint(c.key, style));
             public Transform LeftEdit => EditTransform(Left);
             public Transform RightEdit => EditTransform(Right);
             public string RightText => Right == null ? "Add" : null;
@@ -491,13 +525,15 @@ namespace HallownestEditor
                 if (c == null) return null;
                 var p = StyleMap.Pic(c.key);
                 string s = StyleMap.Label(c.key);
-                if (c.HasEdit) s += $"\nedited: rotation {c.rot:0.#}°, scale {c.sx:0.##} × {c.sy:0.##}" + (c.dx != 0 || c.dy != 0 ? $", moved {c.dx:0.##}, {c.dy:0.##}" : "") + (c.crop != null ? ", cropped" : "");
+                if (c.HasEdit) s += $"\nedited: rotation {c.rot:0.#}°, scale {c.sx:0.##} × {c.sy:0.##}" + (c.dx != 0 || c.dy != 0 ? $", moved {c.dx:0.##}, {c.dy:0.##}" : "") + (c.crop != null ? ", cropped" : "") + (c.HasTone ? ", " + StyleMap.ToneText(c) : "");
                 if (p != null)
                 {
                     s += "\n" + string.Join(", ", Library.Styles.Select(st => (st, n: p.Uses.Where(u => u.visible && Library.StyleOf(u.room) == st).Select(u => u.room).Distinct().Count())).Where(x => x.n > 0).Select(x => $"visible in {x.n} {x.st} room{(x.n == 1 ? "" : "s")}")) + $" · {p.Category}";
                     if (p.SpecialKinds.Count > 0) s += "\nPart of special objects: " + string.Join(", ", p.SpecialKinds) + (p.SpecialKinds.Contains("Animated") ? " - an animation may put its own picture back" : "");
                 }
                 if (!StyleMap.InStyle(c.key, style)) s += $"\n(not one of {style}'s own pictures)";
+                var shown = c.tint ?? StyleMap.NativeTint(c.key, style);
+                if (shown != null) s += $"\nShown with {(c.tint != null ? "its set colour" : $"its colour in {style}")}: {shown[0]:0.##}, {shown[1]:0.##}, {shown[2]:0.##}" + (c.tint == null ? " (in a reskin it keeps the replaced object's colour unless the cell sets one)" : "");
                 return s + "\nClick to pick another picture (✎ Edit adjusts this one)";
             }
             public void Refresh() { foreach (var n in new[] { nameof(Name), nameof(LeftImage), nameof(RightImage), nameof(LeftEdit), nameof(RightEdit), nameof(RightText), nameof(LeftTip), nameof(RightTip), nameof(Category), nameof(ClearVisible), nameof(LeftEditVisible) }) Raise(n); }
@@ -1047,6 +1083,9 @@ namespace HallownestEditor
             public string key; public Library.SpriteMeta meta;
             public Image img = new(), ghost = new() { Opacity = 0.25, IsHitTestVisible = false };
             public double rot, sx = 1, sy = 1, dx, dy, x0, y0, x1 = 1, y1 = 1;
+            public double hue, sat = 1, light = 1;
+            public double[] tint;                     // null = keeps the replaced object's colour
+            public BitmapSource raw;                  // the picture as decoded (at most 1024 px), toned for display
             public double W => meta.w / Math.Max(1, meta.ppu);
             public double H => meta.h / Math.Max(1, meta.ppu);
         }
@@ -1062,6 +1101,10 @@ namespace HallownestEditor
         readonly Slider opacity = S(0, 1, 0.6), rot = S(-180, 180, 0), sx = S(0.05, 8, 1), sy = S(0.05, 8, 1),
                         cl = S(0, 1, 0), cr = S(0, 1, 1), cb = S(0, 1, 0), ct = S(0, 1, 1);
         readonly TextBox dxBox = new() { Width = 60 }, dyBox = new() { Width = 60 };
+        readonly Slider hueS = S(-180, 180, 0), satS = S(0, 3, 1), lightS = S(0, 3, 1), tr = S(0, 1, 1), tg = S(0, 1, 1), tb = S(0, 1, 1);
+        readonly CheckBox useTint = new() { Content = "Set its colour (tint)", ToolTip = "Off: the picture keeps the colour of the object it replaces (Greenpath grass is tinted green, Fog Canyon silhouettes black...)", Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 4, 0, 0) };
+        readonly Border swatch = new() { Width = 40, Height = 16, BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1), Margin = new Thickness(6, 0, 0, 0) };
+        readonly System.Windows.Threading.DispatcherTimer toneTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
         readonly CheckBox lockScale = new() { Content = "same x and y", IsChecked = true, Foreground = Brushes.Gainsboro };
         readonly TextBlock hint = new() { Foreground = Brushes.Gainsboro, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         readonly ListBox layerList = new() { Height = 110, Margin = new Thickness(0, 4, 0, 4) };
@@ -1138,6 +1181,26 @@ namespace HallownestEditor
             var reset = new Button { Content = "Reset the selected picture", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
             reset.Click += (_, _) => { L.rot = 0; L.sx = L.sy = 1; L.x0 = L.y0 = 0; L.x1 = L.y1 = 1; L.dx = L.dy = 0; ShowSel(); Draw(); };
             panel.Children.Add(reset);
+
+            // tone (Tone.cs): hue / saturation / brightness of the picture, and the colour (tint) the object gets
+            panel.Children.Add(new TextBlock { Text = "Tone of the selected picture", Foreground = Brushes.White, Margin = new Thickness(0, 10, 0, 0) });
+            Row("Hue (degrees around the colour wheel)", WithValue(hueS, "0"));
+            Row("Saturation", WithValue(satS, "0.00")); Row("Brightness", WithValue(lightS, "0.00"));
+            panel.Children.Add(useTint);
+            Row("Colour red / green / blue", Pair(Pair(WithValue(tr, "0.00", 55), WithValue(tg, "0.00", 55)), Pair(WithValue(tb, "0.00", 55), swatch)));
+            var toneBtns = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
+            var own = new Button { Content = $"Colour it has in {style}", ToolTip = $"The tint this picture has in {style}'s own rooms (most common)", Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 0, 4, 4) };
+            own.Click += (_, _) =>
+            {
+                var t = StyleMap.NativeTint(L.key, style);
+                if (t == null) { hint.Text = $"{StyleMap.Label(L.key)} isn't used in {style}'s rooms: no colour of its own"; return; }
+                L.tint = t.Select(v => (double)v).ToArray(); ShowSel(); Retone(L);
+                hint.Text = $"Colour from {style}: {t[0]:0.##}, {t[1]:0.##}, {t[2]:0.##}";
+            };
+            var resetTone = new Button { Content = "Reset tone", Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 0, 4, 4) };
+            resetTone.Click += (_, _) => { L.hue = 0; L.sat = L.light = 1; L.tint = null; ShowSel(); Retone(L); };
+            toneBtns.Children.Add(own); toneBtns.Children.Add(resetTone);
+            panel.Children.Add(toneBtns);
             panel.Children.Add(new TextBlock { Text = "Click a picture to select it · wheel: zoom · right/middle drag: pan · arrows: nudge (Shift: 10x) · Esc: cancel · Enter: OK",
                                                 Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
             var okRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
@@ -1155,6 +1218,11 @@ namespace HallownestEditor
             opacity.ValueChanged += (_, _) => Draw();
             void Num(TextBox tb, Action<double> set) { void Apply() { if (double.TryParse(tb.Text, out var v)) { set(v); Draw(); } } tb.LostFocus += (_, _) => Apply(); tb.KeyDown += (_, e) => { if (e.Key == Key.Enter) Apply(); }; }
             Num(dxBox, v => L.dx = v); Num(dyBox, v => L.dy = v);
+            void ToneBind(Slider s, Action<double> set) => s.ValueChanged += (_, _) => { if (!syncing) { set(s.Value); toneTimer.Stop(); toneTimer.Start(); } };
+            ToneBind(hueS, v => L.hue = v); ToneBind(satS, v => L.sat = v); ToneBind(lightS, v => L.light = v);
+            ToneBind(tr, v => { if (L.tint != null) L.tint[0] = v; }); ToneBind(tg, v => { if (L.tint != null) L.tint[1] = v; }); ToneBind(tb, v => { if (L.tint != null) L.tint[2] = v; });
+            useTint.Click += (_, _) => { L.tint = useTint.IsChecked == true ? new[] { tr.Value, tg.Value, tb.Value } : null; ShowSel(); Retone(L); };
+            toneTimer.Tick += (_, _) => { toneTimer.Stop(); ShowSwatch(); Retone(L); };
 
             var grid = new Grid { Background = Background };
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -1173,6 +1241,30 @@ namespace HallownestEditor
             SetMode("move");
         }
 
+        static BitmapSource Decode(string path)
+        {
+            if (path == null || !File.Exists(path)) return null;
+            try
+            {
+                var b = new BitmapImage(); b.BeginInit(); b.UriSource = new Uri(path); b.CacheOption = BitmapCacheOption.OnLoad; b.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+                var probe = BitmapFrame.Create(new Uri(path), BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
+                if (Math.Max(probe.PixelWidth, probe.PixelHeight) > 1024) { if (probe.PixelWidth >= probe.PixelHeight) b.DecodePixelWidth = 1024; else b.DecodePixelHeight = 1024; }
+                b.EndInit(); b.Freeze();
+                return b;
+            }
+            catch { return null; }
+        }
+        // shows the layer's picture with its tone (and tint, when it sets one)
+        void Retone(Layer l)
+        {
+            if (l.raw == null) return;
+            var t = l.tint?.Select(v => (float)v).ToArray();
+            l.img.Source = Tone.IsIdentity((float)l.hue, (float)l.sat, (float)l.light) && t == null ? l.raw : Tone.Apply(l.raw, (float)l.hue, (float)l.sat, (float)l.light, t);
+            l.img.Stretch = Stretch.Fill;
+        }
+        void ShowSwatch() => swatch.Background = L.tint != null
+            ? new SolidColorBrush(Color.FromRgb((byte)(255 * Math.Clamp(L.tint[0], 0, 1)), (byte)(255 * Math.Clamp(L.tint[1], 0, 1)), (byte)(255 * Math.Clamp(L.tint[2], 0, 1))))
+            : Brushes.Transparent;
         static FrameworkElement Pair(FrameworkElement a, FrameworkElement b) { var sp = new StackPanel { Orientation = Orientation.Horizontal }; sp.Children.Add(a); sp.Children.Add(b); return sp; }
         static double Size(Library.SpriteMeta m) => m == null ? 0 : Math.Max(m.w, m.h) / Math.Max(1, m.ppu);
         static void Load(Image img, string path)
@@ -1203,9 +1295,12 @@ namespace HallownestEditor
         // ---------- layers ----------
         void AddLayer(StyleMap.Cell c, int at = -1)
         {
-            var l = new Layer { key = c.key, meta = StyleMap.Meta(c.key) ?? new Library.SpriteMeta { key = c.key, w = 64, h = 64 }, rot = c.rot, sx = c.sx, sy = c.sy, dx = c.dx, dy = c.dy };
+            var l = new Layer { key = c.key, meta = StyleMap.Meta(c.key) ?? new Library.SpriteMeta { key = c.key, w = 64, h = 64 }, rot = c.rot, sx = c.sx, sy = c.sy, dx = c.dx, dy = c.dy,
+                                hue = c.hue, sat = c.sat, light = c.light, tint = c.tint is { Length: >= 3 } t ? t.Take(3).Select(v => (double)v).ToArray() : null };
             if (c.crop is { Length: 4 } k) { l.x0 = k[0]; l.y0 = k[1]; l.x1 = k[2]; l.y1 = k[3]; }
             Load(l.img, StyleMap.ImageFor(c.key)); Load(l.ghost, StyleMap.ImageFor(c.key));
+            l.raw = Decode(StyleMap.ImageFor(c.key));
+            Retone(l);
             if (at < 0) at = layers.Count;
             layers.Insert(at, l);
             ReorderVisuals();
@@ -1234,6 +1329,11 @@ namespace HallownestEditor
             syncing = true;
             rot.Value = L.rot; sx.Value = L.sx; sy.Value = L.sy; cl.Value = L.x0; cr.Value = L.x1; cb.Value = L.y0; ct.Value = L.y1;
             lockScale.IsChecked = Math.Abs(L.sx - L.sy) < 1e-4;
+            hueS.Value = L.hue; satS.Value = L.sat; lightS.Value = L.light;
+            useTint.IsChecked = L.tint != null;
+            if (L.tint != null) { tr.Value = L.tint[0]; tg.Value = L.tint[1]; tb.Value = L.tint[2]; }
+            tr.IsEnabled = tg.IsEnabled = tb.IsEnabled = L.tint != null;
+            ShowSwatch();
             syncing = false;
         }
         void AddPicture()
@@ -1281,7 +1381,9 @@ namespace HallownestEditor
 
         static StyleMap.Cell CellOf(Layer l)
         {
-            var c = new StyleMap.Cell { key = l.key, rot = (float)Math.Round(l.rot, 1), sx = (float)Math.Round(l.sx, 3), sy = (float)Math.Round(l.sy, 3), dx = (float)Math.Round(l.dx, 3), dy = (float)Math.Round(l.dy, 3) };
+            var c = new StyleMap.Cell { key = l.key, rot = (float)Math.Round(l.rot, 1), sx = (float)Math.Round(l.sx, 3), sy = (float)Math.Round(l.sy, 3), dx = (float)Math.Round(l.dx, 3), dy = (float)Math.Round(l.dy, 3),
+                                        hue = (float)Math.Round(l.hue, 1), sat = (float)Math.Round(l.sat, 3), light = (float)Math.Round(l.light, 3),
+                                        tint = l.tint?.Select(v => (float)Math.Round(v, 3)).ToArray() };
             double x0 = Math.Min(l.x0, l.x1), x1 = Math.Max(l.x0, l.x1), y0 = Math.Min(l.y0, l.y1), y1 = Math.Max(l.y0, l.y1);
             if (x0 > 0.001 || y0 > 0.001 || x1 < 0.999 || y1 < 0.999) c.crop = new[] { (float)Math.Round(x0, 4), (float)Math.Round(y0, 4), (float)Math.Round(x1, 4), (float)Math.Round(y1, 4) };
             return c;

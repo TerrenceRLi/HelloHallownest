@@ -110,6 +110,12 @@ fingerprint (`sha256sum user1.dat`) before/after; the dev scripts restore settin
   size -> `HelloHallownest_export/sprites/<name>.png` + `index.json` (texture, w, h, ppu, pivot, rooms). Exports
   record `flipX/flipY`. The editor's Library (`--library OUT.txt`, `--libshot OUT.png`) groups pictures and special
   objects; `--reskin OUT.txt` installs reskin.json next to the (test) edits file.
+- **Reskins keep the replaced object's renderer colour** (SpriteRenderer.color) unless the rule sets `tint`. Greenpath plants
+  are tinted green, Fog Canyon silhouettes black - a picture judged by its raw texture looks different in the game. Rules
+  and style-map cells carry `hue/sat/light` (baked into an installed copy, `<key>__tone<id>.png`) and `tint`. Measure a
+  mapping with `tools/reskin-audit.sh` (tint conflicts, off-tone targets, leftovers; `--render` = snapshots of every room).
+  The Windows Python (`%LOCALAPPDATA%\Programs\Python\Python311\python.exe`) has Pillow + numpy; WSL's has neither.
+  Env vars reach the Windows editor only through `WSLENV=VAR1:VAR2`.
   Per renderer, a spare-layer orthographic camera renders just that object to a PNG (works for
   SpriteRenderer, tk2d and tile-map meshes alike); scene.json has unique paths (`name#k`), transforms,
   tags, colliders (world points), FSMs. King's Pass: 4167 objects, 2851 images, ~150 MB.

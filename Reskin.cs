@@ -12,7 +12,8 @@ namespace HelloHallownest
     // The editor installs Reskin\reskin.json + the replacement PNGs next to the mod DLL (or next to the
     // test edits file for `editortest`). On every room entry (after layout/editor edits, so copies are
     // included) each SpriteRenderer whose sprite name has a rule gets the new picture; the object keeps
-    // its position, rotation, scale, mirroring, tint and material. "box" fit stretches the new picture
+    // its position, rotation, scale, mirroring and material,
+    // and its tint unless the rule sets one (tint). "box" fit stretches the new picture
     // into the old picture's rectangle (same maths as the editor's Reskin.ImageToWorld).
     internal static class Reskin
     {
@@ -24,12 +25,14 @@ namespace HelloHallownest
             public float[] crop;        // part of the new picture: x0, y0, x1, y1 (0..1 from its bottom-left)
             public bool flipX, flipY;
             public List<Part> parts;    // more pictures joined to the replacement (style mapping): each its own edit, drawn on top in order
+            public float[] tint;        // renderer colour (r, g, b) for the object; null keeps its own. Hue/saturation/brightness come baked in the PNG (editor's Install)
         }
         public class Part
         {
             public string to;
             public float sx = 1, sy = 1, dx, dy, rot;
             public float[] crop;
+            public float[] tint;
         }
         public class Meta
         {
@@ -54,7 +57,8 @@ namespace HelloHallownest
         static readonly Dictionary<string, Sprite> cache = new();
         static readonly Dictionary<string, Texture2D> textures = new();
         // what we changed, to undo before re-applying (Layout.Revert)
-        static readonly List<(SpriteRenderer r, Sprite sprite, Vector3 localPos, Vector3 localScale, Quaternion localRot, bool fx, bool fy)> changed = new();
+        static readonly List<(SpriteRenderer r, Sprite sprite, Vector3 localPos, Vector3 localScale, Quaternion localRot, bool fx, bool fy, Color color)> changed = new();
+        static Color Tinted(Color c, float[] t) => t is { Length: >= 3 } ? new Color(t[0], t[1], t[2], c.a) : c;
         static readonly List<GameObject> partObjects = new();   // extra pictures of joined replacements (destroyed on revert)
 
         static void Load(Modding.Loggable log)
@@ -132,8 +136,9 @@ namespace HelloHallownest
                 var neu = Get(rule.to, rule.crop);
                 if (neu == null) { missing.Add(rule.to); continue; }
                 var t = sr.transform;
-                var orig = (pos: t.localPosition, scale: t.localScale, rot: t.localRotation, fx: sr.flipX, fy: sr.flipY);
-                changed.Add((sr, old, orig.pos, orig.scale, orig.rot, orig.fx, orig.fy));
+                var orig = (pos: t.localPosition, scale: t.localScale, rot: t.localRotation, fx: sr.flipX, fy: sr.flipY, color: sr.color);
+                changed.Add((sr, old, orig.pos, orig.scale, orig.rot, orig.fx, orig.fy, orig.color));
+                sr.color = Tinted(orig.color, rule.tint);
                 Place(t, sr, old, neu, rule.fit, rule.sx, rule.sy, rule.dx, rule.dy, rule.rot, sr.flipX ^ rule.flipX, sr.flipY ^ rule.flipY);
                 n++;
                 // joined pictures: a companion object per part, placed from the object's original transform like the main one
@@ -148,7 +153,7 @@ namespace HelloHallownest
                     go.transform.localRotation = orig.rot;
                     go.transform.localScale = orig.scale;
                     var pr = go.AddComponent<SpriteRenderer>();
-                    pr.sharedMaterial = sr.sharedMaterial; pr.sortingLayerID = sr.sortingLayerID; pr.sortingOrder = sr.sortingOrder; pr.color = sr.color;
+                    pr.sharedMaterial = sr.sharedMaterial; pr.sortingLayerID = sr.sortingLayerID; pr.sortingOrder = sr.sortingOrder; pr.color = Tinted(orig.color, part.tint);
                     pr.enabled = sr.enabled;
                     go.SetActive(sr.gameObject.activeInHierarchy);
                     Place(go.transform, pr, old, ps, "keep", part.sx, part.sy, part.dx, part.dy, part.rot, orig.fx ^ rule.flipX, orig.fy ^ rule.flipY);
@@ -197,6 +202,7 @@ namespace HelloHallownest
                 if (!c.r) continue;
                 c.r.sprite = c.sprite;
                 c.r.flipX = c.fx; c.r.flipY = c.fy;
+                c.r.color = c.color;
                 c.r.transform.localPosition = c.localPos;
                 c.r.transform.localScale = c.localScale;
                 c.r.transform.localRotation = c.localRot;   // a rotated replacement turned the object: turn it back
@@ -210,7 +216,7 @@ namespace HelloHallownest
             dir = Dir,
             rules = data?.rules.Count ?? 0,
             parts = partObjects.Where(g => g).Select(g => new { name = g.name, bounds = g.GetComponent<SpriteRenderer>() is SpriteRenderer pr ? new[] { pr.bounds.min.x, pr.bounds.min.y, pr.bounds.max.x, pr.bounds.max.y } : null }).Take(50).ToList(),
-            replaced = changed.Where(c => c.r).Select(c => new { path = SceneQuery.UniquePath(c.r.transform), from = c.sprite ? c.sprite.name : null, to = c.r.sprite ? c.r.sprite.name : null, scale = new[] { c.r.transform.lossyScale.x, c.r.transform.lossyScale.y }, bounds = new[] { c.r.bounds.min.x, c.r.bounds.min.y, c.r.bounds.max.x, c.r.bounds.max.y } }).Take(50).ToList(),
+            replaced = changed.Where(c => c.r).Select(c => new { path = SceneQuery.UniquePath(c.r.transform), from = c.sprite ? c.sprite.name : null, to = c.r.sprite ? c.r.sprite.name : null, color = new[] { c.r.color.r, c.r.color.g, c.r.color.b, c.r.color.a }, scale = new[] { c.r.transform.lossyScale.x, c.r.transform.lossyScale.y }, bounds = new[] { c.r.bounds.min.x, c.r.bounds.min.y, c.r.bounds.max.x, c.r.bounds.max.y } }).Take(50).ToList(),
         };
     }
 }

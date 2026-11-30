@@ -194,7 +194,13 @@ namespace HallownestEditor
                 if (a.Length >= 11) { start.rot = float.Parse(a[4], CultureInfo.InvariantCulture); start.sx = float.Parse(a[5], CultureInfo.InvariantCulture); start.sy = float.Parse(a[6], CultureInfo.InvariantCulture);
                                       start.crop = a.Skip(7).Take(4).Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray(); }
                 if (Environment.GetEnvironmentVariable("HH_EDIT_MOVE") is string mv && mv.Contains(',')) { start.dx = float.Parse(mv.Split(',')[0], CultureInfo.InvariantCulture); start.dy = float.Parse(mv.Split(',')[1], CultureInfo.InvariantCulture); }
-                var w = new PngEditWindow(null, start, "Greenpath", under, "Crossroads") { Width = 1200, Height = 800 };
+                if (Environment.GetEnvironmentVariable("HH_EDIT_TONE") is string et && et.Split(',').Length >= 3)   // hue,sat,light[,r,g,b]
+                {
+                    var q = et.Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+                    start.hue = q[0]; start.sat = q[1]; start.light = q[2];
+                    if (q.Length >= 6) start.tint = q.Skip(3).Take(3).ToArray();
+                }
+                var w = new PngEditWindow(null, start, Environment.GetEnvironmentVariable("HH_EDIT_STYLE") is string es && es.Length > 0 ? es : "Greenpath", under, "Crossroads") { Width = 1200, Height = 900 };
                 if (Environment.GetEnvironmentVariable("HH_EDIT_MODE") is string em && em.Length > 0) w.Loaded += (_, _) => w.TestMode(em);
                 if (Environment.GetEnvironmentVariable("HH_EDIT_PART") is string ep && ep.Split(',').Length == 4) { var q = ep.Split(','); w.Loaded += (_, _) => w.TestAddPart(q[0], double.Parse(q[1], CultureInfo.InvariantCulture), double.Parse(q[2], CultureInfo.InvariantCulture), double.Parse(q[3], CultureInfo.InvariantCulture)); }
                 w.Show();
