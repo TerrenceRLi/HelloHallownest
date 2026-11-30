@@ -220,6 +220,8 @@ namespace HallownestEditor
 
         public static string EditsOverride;   // --edits FILE (tests)
         public static string EditsFile => EditsOverride ?? Path.Combine(Path.GetDirectoryName(LayoutFile), "editor-edits.json");
+        // map positions of rooms dragged by hand; tests (--edits) keep their own next to the fixture
+        public static string PinsFile => EditsOverride != null ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(EditsOverride)), "map-pins.json") : Path.Combine(ExportRoot, "map-pins.json");
 
         public static string LayoutFile
         {

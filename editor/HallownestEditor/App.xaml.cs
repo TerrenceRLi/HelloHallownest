@@ -78,6 +78,23 @@ namespace HallownestEditor
                 Shutdown(0);
                 return;
             }
+            if (a.Length >= 2 && a[0] == "--worldshot")   // --worldshot OUT.png [CX CY ZOOM] [--size W H]: the world map (existing room pictures only)
+            {
+                try
+                {
+                    int si = Array.IndexOf(a, "--size");
+                    int w = si > 0 ? int.Parse(a[si + 1]) : 1600, h = si > 0 ? int.Parse(a[si + 2]) : 1000;
+                    var v = new WorldView { Synchronous = true, Width = w, Height = h };
+                    v.RenderTo(w, h);
+                    if (a.Length >= 5 && a[2] != "--size") v.LookAt(new Point(double.Parse(a[2], CultureInfo.InvariantCulture), double.Parse(a[3], CultureInfo.InvariantCulture)), double.Parse(a[4], CultureInfo.InvariantCulture));
+                    else v.Fit();
+                    var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(v.RenderTo(w, h)));
+                    using var f = File.Create(a[1]); enc.Save(f);
+                }
+                catch (Exception ex) { File.WriteAllText(a[1] + ".error.txt", ex.ToString()); }
+                Shutdown(0);
+                return;
+            }
             if (a.Length >= 3 && a[0] == "--uishot")   // --uishot SCENE OUT.png: the whole window (and OUT_view.png: the View menu)
             {
                 var w = new MainWindow(a[1]) { Width = 1680, Height = 980 };
@@ -154,6 +171,59 @@ namespace HallownestEditor
         }
 
         // Scale handles: a corner zooms evenly from the opposite corner, an edge stretches one way, undo restores.
+        // World map: connect two gates of different rooms both ways, undo/redo, reset to the game's own, move a room,
+        // and refuse an undo after the file changed elsewhere. Writes only the fixture (--edits) and its map-pins.json.
+        private static string WorldSelfTest()
+        {
+            var log = new System.Text.StringBuilder();
+            void Check(string d, bool ok) => log.AppendLine(d + (ok ? "   OK" : "   WRONG"));
+            string F() => File.Exists(Paths.EditsFile) ? File.ReadAllText(Paths.EditsFile) : null;
+            MapLayout.ResetCache();
+            var rooms = MapLayout.Rooms;
+            MapLayout.GateRect G(string room, string side) => rooms.TryGetValue(room, out var r) ? r.gates.FirstOrDefault(g => g.madeId == null && g.Side == side && !g.Edited) : null;
+            var a = G("Tutorial_01", "right") ?? G("Tutorial_01", "left");
+            var b = G("Crossroads_01", "left") ?? G("Crossroads_01", "right");
+            if (a == null || b == null) return log.AppendLine("world map: no two unchanged gates found   WRONG").ToString();
+            string original = F();
+            log.AppendLine($"world: {rooms.Count} rooms, {rooms.Values.Sum(r => r.gates.Count)} gates; test gates Tutorial_01:{a.name} and Crossroads_01:{b.name}");
+            WorldEdits.Connect("Tutorial_01", a, "Crossroads_01", b, bothWays: true);
+            var a1 = MapLayout.Room("Tutorial_01").gates.First(g => g.path == a.path);
+            var b1 = MapLayout.Room("Crossroads_01").gates.First(g => g.path == b.path);
+            Check($"world connect: {a.name} -> {a1.target}:{a1.entry}, {b.name} -> {b1.target}:{b1.entry}",
+                  a1.target == "Crossroads_01" && a1.entry == b.name && b1.target == "Tutorial_01" && b1.entry == a.name && a1.Edited && b1.Edited);
+            string connected = F();
+            WorldEdits.Undo();
+            Check("world undo: edits file back to the original text", F() == original);
+            WorldEdits.Redo();
+            Check("world redo: connected again", F() == connected);
+            WorldEdits.ResetToGame("Tutorial_01", MapLayout.Room("Tutorial_01").gates.First(g => g.path == a.path));
+            WorldEdits.ResetToGame("Crossroads_01", MapLayout.Room("Crossroads_01").gates.First(g => g.path == b.path));
+            var a2 = MapLayout.Room("Tutorial_01").gates.First(g => g.path == a.path);
+            var ops = Document.ReadEdits();
+            bool noRetarget = !(ops.rooms.GetValueOrDefault("Tutorial_01")?.edits ?? new()).Any(o => o.op == "retarget" && o.path == a.path);
+            Check($"world reset to game: {a.name} -> {a2.target}:{a2.entry}, reroute removed={noRetarget}", !a2.Edited && noRetarget);
+            WorldEdits.Undo(); WorldEdits.Undo(); WorldEdits.Undo();
+            Check("world undo x3: original text", F() == original);
+
+            var p0 = MapLayout.Positions["Crossroads_01"];
+            WorldEdits.MoveRoom("Crossroads_01", p0 + new Vector(5, -2));
+            var p1 = MapLayout.Positions["Crossroads_01"];
+            WorldEdits.Undo();
+            var p2 = MapLayout.Positions["Crossroads_01"];
+            Check($"world move room: ({p0.X:0.##},{p0.Y:0.##}) -> ({p1.X:0.##},{p1.Y:0.##}), undo -> ({p2.X:0.##},{p2.Y:0.##})", (p1 - p0 - new Vector(5, -2)).Length < 0.01 && (p2 - p0).Length < 0.01);
+            WorldEdits.Redo();
+            Check("world redo move", (MapLayout.Positions["Crossroads_01"] - p1).Length < 0.01);
+            WorldEdits.Undo();
+
+            WorldEdits.Connect("Tutorial_01", a, "Crossroads_01", b, bothWays: false);
+            File.WriteAllText(Paths.EditsFile, F() + " ");   // changed elsewhere (e.g. a room saved)
+            string msg = WorldEdits.Undo();
+            Check($"world undo after an outside change refused: \"{msg}\"", msg.StartsWith("Can't undo") && F().EndsWith(" "));
+            File.WriteAllText(Paths.EditsFile, original);
+            MapLayout.ResetCache();
+            return log.ToString();
+        }
+
         private static string ScaleSelfTest(Document doc)
         {
             var log = new System.Text.StringBuilder();
@@ -355,6 +425,7 @@ namespace HallownestEditor
             log.Append(RotationSelfTest(doc));
             log.Append(ItemDragSelfTest(doc));
             log.Append(ScaleSelfTest(doc));
+            if (Paths.EditsOverride != null) log.Append(WorldSelfTest()); else log.AppendLine("world map: skipped (needs --edits: it writes the edits file)");
             {
                 bool known = RoomNames.All.Count > 400 && RoomNames.Resolve("crossroads_01") == "Crossroads_01" && RoomNames.Resolve("Crossroads_1") == null && RoomNames.Resolve("Town") == "Town";
                 log.AppendLine($"room names: {RoomNames.All.Count} rooms, 'crossroads_01' -> {RoomNames.Resolve("crossroads_01")}, 'Crossroads_1' -> {RoomNames.Resolve("Crossroads_1") ?? "rejected"}" + (known ? "   OK" : "   WRONG"));

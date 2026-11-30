@@ -161,9 +161,16 @@ A Windows app to view and edit rooms outside the game: `editor/dist/HallownestEd
   room and gate it leads to; optionally the matching arrival gate is created in that room.
   **Connected rooms:** rooms reachable through this room's transitions are drawn next to it (one flat
   picture each, lined up through the transition); double-click one to edit it.
+  **World map (W):** every exported room at its map position with all transitions: green = two-way,
+  orange arrow = one-way, red = leads to a room that isn't exported or a gate that doesn't exist; blue
+  gates are changed or made in the editor. Drag a room to move it (Shift: whole units); drag from one
+  gate onto another to connect them both ways (Shift: one way); double-click a gate to type its
+  destination; right-click a gate to put back the game's own destination or jump to where it leads;
+  double-click a room to edit it. Changes are saved right away and have their own undo/redo (Ctrl+Z /
+  Ctrl+Y). Moving a room next to the room you edit (in the room view) can be undone too.
   Every change is listed in the change log (undo, remove entries); *Save to game* writes
   `editor-edits.json` next to `layout.json`, and the mod applies it on entering the room (live with
   the dev bridge on). *Reset room to game* removes all edits of the room.
 - `HallownestEditor.exe --snapshot SCENE OUT.png [--hitboxes] [--perspective] [--view CX CY ZOOM]`
-  renders a room to a PNG.
+  renders a room to a PNG; `--worldshot OUT.png [CX CY ZOOM] [--size W H]` renders the world map.
 

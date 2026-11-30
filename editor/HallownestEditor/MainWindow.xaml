@@ -43,6 +43,7 @@
                         </StackPanel>
                     </Border>
                 </Popup>
+                <ToggleButton x:Name="WorldButton" Content="World map" Margin="2,4" Padding="10,2" FontWeight="SemiBold" Click="World_Click" ToolTip="All rooms and every transition between them: drag rooms to move them, drag from one gate to another to connect them (W)"/>
                 <ToggleButton x:Name="RoomMenuButton" Content="Room ▾" Margin="2,4" Padding="10,2"/>
                 <Popup IsOpen="{Binding IsChecked, ElementName=RoomMenuButton, Mode=TwoWay}" PlacementTarget="{Binding ElementName=RoomMenuButton}" StaysOpen="False" AllowsTransparency="True">
                     <Border Background="#2A2E40" BorderBrush="#556" BorderThickness="1" Padding="8">
@@ -154,6 +155,9 @@
             <ScrollViewer Grid.Column="4" Grid.Row="0" Background="#23263A">
                 <StackPanel x:Name="Props" Margin="8"/>
             </ScrollViewer>
+
+            <!-- world map mode: covers the room editor -->
+            <local:WorldView x:Name="World" Grid.ColumnSpan="5" Grid.RowSpan="3" Visibility="Collapsed"/>
         </Grid>
     </DockPanel>
 </Window>

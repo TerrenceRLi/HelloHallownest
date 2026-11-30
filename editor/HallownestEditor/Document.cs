@@ -63,6 +63,14 @@ namespace HallownestEditor
         {
             public List<EditOp> Added = new();
             public List<(int index, EditOp op)> Removed = new();
+            public System.Action UndoFn, RedoFn;   // an action outside the room's edits (e.g. moving a room on the map)
+        }
+
+        // Puts an action that isn't one of this room's edits (it's already done) into the same undo history.
+        public void PushAction(System.Action undoFn, System.Action redoFn)
+        {
+            undo.Push(new HistoryStep { UndoFn = undoFn, RedoFn = redoFn });
+            redo.Clear();
         }
         private readonly Stack<HistoryStep> undo = new();
         private readonly Stack<HistoryStep> redo = new();
@@ -343,12 +351,14 @@ namespace HallownestEditor
         // Undo an action: remove what it added, put back what it removed (at the same places).
         private void Revert(HistoryStep act)
         {
+            if (act.UndoFn != null) { act.UndoFn(); return; }
             foreach (var op in act.Added) Ops.Remove(op);
             foreach (var (index, op) in act.Removed.OrderBy(r => r.index)) Ops.Insert(Math.Min(index, Ops.Count), op);
         }
 
         private void Apply(HistoryStep act)
         {
+            if (act.RedoFn != null) { act.RedoFn(); return; }
             // a replaced entry (edited item) goes back where the old one was, not to the end
             int at = act.Removed.Count == 1 && act.Added.Count == 1 ? Ops.IndexOf(act.Removed[0].op) : -1;
             foreach (var (_, op) in act.Removed) Ops.Remove(op);

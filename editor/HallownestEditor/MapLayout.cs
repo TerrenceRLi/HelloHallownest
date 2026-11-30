@@ -16,16 +16,27 @@ namespace HallownestEditor
         public class GateRect
         {
             public string name, target, entry;
+            public string path;              // hierarchy path in its room (what a "retarget" op names); null for editor-made gates
+            public string madeId;            // editor-made gate: its "gate" op id
+            public string baseTarget, baseEntry;   // the game's own destination (before retargets)
+            public bool Edited => madeId != null || target != baseTarget || entry != baseEntry;
             public double x0, y0, x1, y1;
+            public double Cx => (x0 + x1) / 2;
+            public double Cy => (y0 + y1) / 2;
+            public GateRect Copy() => (GateRect)MemberwiseClone();
             public string Side => new[] { "left", "right", "top", "bot" }.FirstOrDefault(s => name.StartsWith(s));
         }
 
-        public class RoomInfo { public string scene; public double w, h; public List<GateRect> gates = new(); }
+        public class RoomInfo
+        {
+            public string scene; public double w, h; public List<GateRect> gates = new();
+            public RoomInfo Copy() => new() { scene = scene, w = w, h = h, gates = gates.Select(g => g.Copy()).ToList() };
+        }
 
         private static Dictionary<string, Point> positions;
         private static Dictionary<string, Point> pins;   // rooms dragged by hand: fixed positions
 
-        private static string PinsFile => Path.Combine(Paths.ExportRoot, "map-pins.json");
+        private static string PinsFile => Paths.PinsFile;
 
         private static Dictionary<string, Point> Pins
         {
@@ -76,9 +87,19 @@ namespace HallownestEditor
         }
         public static bool IsPinned(string scene) => Pins.ContainsKey(scene);
 
-        public static void ResetCache() { pins = null; positions = null; }
-        private static Dictionary<string, RoomInfo> rooms;
-        private static string fingerprint;
+        // For undo/redo of room moves: a copy of the hand-placed positions, and putting such a copy back.
+        public static Dictionary<string, Point> PinsSnapshot() => new(Pins);
+        public static void RestorePins(Dictionary<string, Point> snapshot)
+        {
+            pins = new Dictionary<string, Point>(snapshot);
+            SavePins();
+        }
+        // Places one room by hand (rooms placed through it follow).
+        public static void SetPin(string scene, Point at) { Pins[scene] = at; SavePins(); }
+
+        public static void ResetCache() { pins = null; positions = null; baseRooms = null; }
+        private static Dictionary<string, RoomInfo> rooms, baseRooms;
+        private static string fingerprint, baseFingerprint;
 
         public static Dictionary<string, Point> Positions
         {
@@ -86,22 +107,26 @@ namespace HallownestEditor
         }
 
         public static RoomInfo Room(string scene) { Ensure(); return rooms.GetValueOrDefault(scene); }
+        public static IReadOnlyDictionary<string, RoomInfo> Rooms { get { Ensure(); return rooms; } }
 
-        private static string Fingerprint() => string.Join("|", Paths.ExportedScenes.Select(s =>
-            s + ":" + File.GetLastWriteTimeUtc(Path.Combine(Paths.ExportRoot, s, "scene.json")).Ticks))
-            + "|edits:" + (File.Exists(Paths.EditsFile) ? File.GetLastWriteTimeUtc(Paths.EditsFile).Ticks : 0);
+        // exports only (the slow part, cached in map-rooms.json); the edits are laid over it each time they change
+        private static string BaseFingerprint() => "v2|" + string.Join("|", Paths.ExportedScenes.Select(s =>
+            s + ":" + File.GetLastWriteTimeUtc(Path.Combine(Paths.ExportRoot, s, "scene.json")).Ticks));
+        private static string Fingerprint() => BaseFingerprint()
+            + "|edits:" + Paths.EditsFile + ":" + (File.Exists(Paths.EditsFile) ? File.GetLastWriteTimeUtc(Paths.EditsFile).Ticks + ":" + new FileInfo(Paths.EditsFile).Length : "0");
 
         private static string CacheFile => Path.Combine(Paths.ExportRoot, "map-rooms.json");
 
         private static void Ensure()
         {
             string fp = Fingerprint();
-            if (positions != null && fp == fingerprint) return;
-            if (fp != fingerprint || rooms == null) rooms = LoadRooms(fp);
-            positions = Compute(rooms);
-            fingerprint = fp;
-            return;
-            rooms = LoadRooms(fp);
+            if (positions != null && rooms != null && fp == fingerprint) return;
+            if (fp != fingerprint || rooms == null)
+            {
+                string bfp = BaseFingerprint();
+                if (baseRooms == null || bfp != baseFingerprint) { baseRooms = LoadRooms(bfp); baseFingerprint = bfp; }
+                rooms = WithEdits(baseRooms);
+            }
             positions = Compute(rooms);
             fingerprint = fp;
         }
@@ -130,13 +155,22 @@ namespace HallownestEditor
                     var pts = o.colliders[0].points;
                     info.gates.Add(new GateRect
                     {
-                        name = o.name, target = o.gate.targetScene, entry = o.gate.entryPoint,
+                        name = o.name, path = o.path, target = o.gate.targetScene, entry = o.gate.entryPoint,
+                        baseTarget = o.gate.targetScene, baseEntry = o.gate.entryPoint,
                         x0 = pts.Min(p => p[0]), y0 = pts.Min(p => p[1]), x1 = pts.Max(p => p[0]), y1 = pts.Max(p => p[1]),
                     });
                 }
                 result[scene] = info;
             }
-            // saved transitions made or rerouted in the editor (new rooms have only these)
+            try { File.WriteAllText(CacheFile, JsonSerializer.Serialize(new { fingerprint = fp, rooms = result.Values.ToList() }, Json.Write)); } catch { }
+            return result;
+        }
+
+        // The exported rooms with the saved transitions made or rerouted in the editor laid over them
+        // (new rooms have only these).
+        private static Dictionary<string, RoomInfo> WithEdits(Dictionary<string, RoomInfo> exported)
+        {
+            var result = exported.ToDictionary(kv => kv.Key, kv => kv.Value.Copy());
             var edits = Document.ReadEdits();
             foreach (var (scene, room) in edits.rooms)
             {
@@ -144,13 +178,12 @@ namespace HallownestEditor
                 foreach (var op in room.edits)
                 {
                     if (op.op == "gate" && !string.IsNullOrEmpty(op.target))
-                        info.gates.Add(new GateRect { name = op.name, target = op.target, entry = op.entry,
+                        info.gates.Add(new GateRect { name = op.name, madeId = op.id, target = op.target, entry = op.entry,
                             x0 = Math.Min(op.x0 ?? 0, op.x1 ?? 0), y0 = Math.Min(op.y0 ?? 0, op.y1 ?? 0), x1 = Math.Max(op.x0 ?? 0, op.x1 ?? 0), y1 = Math.Max(op.y0 ?? 0, op.y1 ?? 0) });
-                    else if (op.op == "retarget" && info.gates.FirstOrDefault(g => g.name == op.path?.Split('/').Last()) is GateRect g)
+                    else if (op.op == "retarget" && info.gates.FirstOrDefault(g => g.madeId == null && (g.path == op.path || (g.path == null && g.name == op.path?.Split('/').Last()))) is GateRect g)
                     { g.target = op.target; g.entry = op.entry; }
                 }
             }
-            try { File.WriteAllText(CacheFile, JsonSerializer.Serialize(new { fingerprint = fp, rooms = result.Values.ToList() }, Json.Write)); } catch { }
             return result;
         }
 

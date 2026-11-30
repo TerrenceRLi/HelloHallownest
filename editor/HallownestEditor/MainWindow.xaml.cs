@@ -40,11 +40,25 @@ namespace HallownestEditor
             Map.NeighborOpened += s => { if (ConfirmLeave()) SceneBox.SelectedItem = s; };
             Map.RoomMoved += (scene, by) =>
             {
+                var before = MapLayout.PinsSnapshot();
                 MapLayout.MoveRoom(scene, doc?.SceneName, by);
+                var after = MapLayout.PinsSnapshot();
+                // undo/redo like any other action of this room
+                doc?.PushAction(() => { MapLayout.RestorePins(before); RefreshNeighborPositions(); StatusText.Text = $"Undone: moved {scene} on the map"; },
+                                () => { MapLayout.RestorePins(after); RefreshNeighborPositions(); StatusText.Text = $"Redone: moved {scene} on the map"; });
                 RefreshNeighborPositions();
                 StatusText.Text = $"Moved {scene} on the map by ({by.X:0.##}, {by.Y:0.##}). {MapLayout.PinCount} room(s) placed by hand - 'Reset map positions' forgets them.";
             };
             PreviewKeyDown += OnKeys;
+            World.Hint += h => StatusText.Text = h;
+            World.Changed += label => { StatusText.Text = label + "  (saved)"; World.Refresh(); };
+            World.RoomOpened += s => LeaveWorld(s);
+            World.GateEdit += (scene, g) =>
+            {
+                if (AskDestination(this, $"{scene}: transition {g.name}", $"{g.name} in {scene} now leads to {g.target} : {g.entry}", scene, g.target, g.entry) is (string t, string en))
+                    StatusText.Text = WorldEdits.SetOne(scene, g, t, en) + "  (saved)";
+                World.Refresh();
+            };
             Loaded += (_, _) =>
             {
                 var scenes = Paths.ExportedScenes.ToList();
@@ -636,6 +650,19 @@ namespace HallownestEditor
         private void OnKeys(object sender, KeyEventArgs e)
         {
             if (e.OriginalSource is TextBox) return;
+            bool ctl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control), shf = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+            if (InWorld)
+            {
+                if (ctl && (e.Key == Key.Y || (shf && e.Key == Key.Z))) Redo_Click(null, null);
+                else if (ctl && e.Key == Key.Z) Undo_Click(null, null);
+                else if (e.Key == Key.Escape) World.CancelDrag();
+                else if (e.Key == Key.F) World.Fit();
+                else if (e.Key == Key.W) LeaveWorld(null);
+                else return;
+                e.Handled = true;
+                return;
+            }
+            if (e.Key == Key.W && !ctl && Keyboard.Modifiers == ModifierKeys.None) { EnterWorld(); e.Handled = true; return; }
             if (Map.IsScaling)
             {
                 if (e.Key == Key.Escape) Map.CancelScale();
@@ -988,31 +1015,7 @@ namespace HallownestEditor
         private void EditGateTarget(Node g)
         {
             if (doc == null || g.gate == null) return;
-            var win = new Window { Title = $"Transition {g.name}", Width = 440, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = new SolidColorBrush(Color.FromRgb(35, 38, 58)), ResizeMode = ResizeMode.NoResize };
-            var panel = new StackPanel { Margin = new Thickness(12) };
-            TextBlock L(string t) => new() { Text = t, Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 8, 0, 2), TextWrapping = TextWrapping.Wrap };
-            var rooms = RoomNames.All.Where(s => s != doc.SceneName).ToList();
-            var target = new ComboBox { IsEditable = true, ItemsSource = rooms, Text = g.gate.targetScene ?? "" };
-            var entry = new ComboBox { IsEditable = true, Text = g.gate.entryPoint ?? "" };
-            void Gates()
-            {
-                var names = Neighbors.Load(target.Text)?.objects.Where(o => o.gate != null).Select(o => o.name).ToList() ?? new List<string>();
-                if (Document.ReadEdits().rooms.TryGetValue(target.Text, out var re) && re?.edits != null)
-                    names.AddRange(re.edits.Where(o => o.op == "gate").Select(o => o.name));
-                entry.ItemsSource = names.Distinct().OrderBy(x => x).ToList();
-            }
-            target.SelectionChanged += (_, _) => Dispatcher.BeginInvoke(new Action(Gates));
-            target.LostFocus += (_, _) => Gates();
-            Gates();
-            panel.Children.Add(new TextBlock { Text = $"{g.name} in {doc.SceneName} now leads to {g.gate.targetScene} : {g.gate.entryPoint}", Foreground = Brushes.Gray });
-            panel.Children.Add(L("Leads to room (every room of the game, and your new rooms - type to search):")); panel.Children.Add(target);
-            panel.Children.Add(L("Arrives at gate there:")); panel.Children.Add(entry);
-            var ok = new Button { Content = "Apply", IsDefault = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
-            ok.Click += (_, _) => { if (CheckDestination(win, target, entry, allowNewGate: false)) win.DialogResult = true; };
-            panel.Children.Add(ok);
-            win.Content = panel;
-            if (win.ShowDialog() != true || string.IsNullOrWhiteSpace(target.Text)) return;
-            string t = target.Text.Trim(), en = entry.Text.Trim();
+            if (AskDestination(this, $"Transition {g.name}", $"{g.name} in {doc.SceneName} now leads to {g.gate.targetScene} : {g.gate.entryPoint}", doc.SceneName, g.gate.targetScene, g.gate.entryPoint) is not (string t, string en)) return;
             var made = g.CloneId != null ? doc.Ops.FirstOrDefault(o => o.op == "gate" && o.id == g.CloneId) : null;
             if (made != null)
             {
@@ -1026,6 +1029,36 @@ namespace HallownestEditor
             }
             else AddOp(new EditOp { op = "retarget", path = g.path, target = t, entry = en });
             StatusText.Text = $"{g.name} now leads to {t} : {en}  (not saved yet)";
+        }
+
+        // The "where does this transition lead" dialog (room view and world map): only existing rooms and gates.
+        internal static (string target, string entry)? AskDestination(Window owner, string title, string info, string fromScene, string curTarget, string curEntry)
+        {
+            var win = new Window { Title = title, Width = 440, SizeToContent = SizeToContent.Height, Owner = owner, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = new SolidColorBrush(Color.FromRgb(35, 38, 58)), ResizeMode = ResizeMode.NoResize };
+            var panel = new StackPanel { Margin = new Thickness(12) };
+            TextBlock L(string t) => new() { Text = t, Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 8, 0, 2), TextWrapping = TextWrapping.Wrap };
+            var rooms = RoomNames.All.Where(s => s != fromScene).ToList();
+            var target = new ComboBox { IsEditable = true, ItemsSource = rooms, Text = curTarget ?? "" };
+            var entry = new ComboBox { IsEditable = true, Text = curEntry ?? "" };
+            void Gates()
+            {
+                var names = Neighbors.Load(target.Text)?.objects.Where(o => o.gate != null).Select(o => o.name).ToList() ?? new List<string>();
+                if (Document.ReadEdits().rooms.TryGetValue(target.Text, out var re) && re?.edits != null)
+                    names.AddRange(re.edits.Where(o => o.op == "gate").Select(o => o.name));
+                entry.ItemsSource = names.Distinct().OrderBy(x => x).ToList();
+            }
+            target.SelectionChanged += (_, _) => win.Dispatcher.BeginInvoke(new Action(Gates));
+            target.LostFocus += (_, _) => Gates();
+            Gates();
+            panel.Children.Add(new TextBlock { Text = info, Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap });
+            panel.Children.Add(L("Leads to room (every room of the game, and your new rooms - type to search):")); panel.Children.Add(target);
+            panel.Children.Add(L("Arrives at gate there:")); panel.Children.Add(entry);
+            var ok = new Button { Content = "Apply", IsDefault = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
+            ok.Click += (_, _) => { if (CheckDestination(win, target, entry, allowNewGate: false)) win.DialogResult = true; };
+            panel.Children.Add(ok);
+            win.Content = panel;
+            if (win.ShowDialog() != true || string.IsNullOrWhiteSpace(target.Text)) return null;
+            return (target.Text.Trim(), entry.Text.Trim());
         }
 
         // ---------- new rooms ----------
@@ -1254,8 +1287,62 @@ namespace HallownestEditor
             return true;
         }
 
-        private void Undo_Click(object sender, RoutedEventArgs e) => doc?.Undo();
-        private void Redo_Click(object sender, RoutedEventArgs e) => doc?.Redo();
+        private void Undo_Click(object sender, RoutedEventArgs e)
+        {
+            if (InWorld) { StatusText.Text = WorldEdits.Undo(); World.Refresh(); return; }
+            doc?.Undo();
+        }
+        private void Redo_Click(object sender, RoutedEventArgs e)
+        {
+            if (InWorld) { StatusText.Text = WorldEdits.Redo(); World.Refresh(); return; }
+            doc?.Redo();
+        }
+
+        // ---------- world map mode ----------
+
+        private bool InWorld => World.Visibility == Visibility.Visible;
+        private string worldStamp;
+        private string HintRoom;
+        private const string HintWorld = "Wheel: zoom · drag empty space / right-drag: pan · drag a room: move it on the map (Shift: whole units) · drag from a gate onto another: connect both ways (Shift: one way) · double-click a gate: type its destination · right-click a gate: reset / go to · double-click a room: edit it · Ctrl+Z / Ctrl+Y: undo / redo · F: fit · Esc: cancel a drag · W or the World map button: back to the room";
+
+        private static string Stamp(string path) => File.Exists(path) ? File.GetLastWriteTimeUtc(path).Ticks + ":" + new FileInfo(path).Length : "-";
+        private static string WorldStamp() => Stamp(Paths.EditsFile) + "|" + Stamp(Paths.PinsFile);
+
+        private void World_Click(object sender, RoutedEventArgs e)
+        {
+            if (WorldButton.IsChecked == true) EnterWorld(); else LeaveWorld(null);
+        }
+
+        private void EnterWorld()
+        {
+            if (InWorld) return;
+            if (!ConfirmLeave()) { WorldButton.IsChecked = false; return; }   // the room's unsaved edits: save or drop them first
+            WorldButton.IsChecked = true;
+            worldStamp = WorldStamp();
+            HintRoom ??= HintText.Text;
+            HintText.Text = HintWorld;
+            World.Visibility = Visibility.Visible;
+            World.Refresh();
+            bool first = World.Tag == null;
+            World.Tag = "seen";
+            Dispatcher.BeginInvoke(new Action(() => { if (first && doc != null) World.Focus(doc.SceneName); World.Focus(); }), System.Windows.Threading.DispatcherPriority.Loaded);
+            StatusText.Text = $"World map: {MapLayout.Rooms.Count} rooms. Changes here are saved right away (undo with Ctrl+Z).";
+        }
+
+        // Back to the room editor; `open` = a room to edit (else the one that was open). The room is loaded again if
+        // the world map changed the edits or positions, so its view and its next save include those changes.
+        private void LeaveWorld(string open)
+        {
+            if (!InWorld) return;
+            World.CancelDrag();
+            World.Visibility = Visibility.Collapsed;
+            WorldButton.IsChecked = false;
+            if (HintRoom != null) HintText.Text = HintRoom;
+            bool changed = WorldStamp() != worldStamp;
+            if (open != null && open != doc?.SceneName) SceneBox.SelectedItem = open;
+            else if (changed && doc != null) OpenScene(doc.SceneName);
+            Map.Focus();
+        }
 
         private void Save_Click(object sender, RoutedEventArgs e)
         {

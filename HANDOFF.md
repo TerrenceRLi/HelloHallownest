@@ -67,6 +67,17 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   - Click an item's outline or label to select it: a white outline with 8 handles.
   - Drag a handle to resize it, or the outline to move it (snap 0.1 unit, Shift 0.5).
   - Arrows nudge it, Del removes it, Esc deselects. Double-click (or double-click its change-log line) opens its settings dialog.
+- **World map** (top bar button or W; `WorldView.cs`, `WorldEdits.cs`): all rooms from `MapLayout` with every
+  transition (green two-way, orange one-way, red nowhere; blue = changed/made gates). Drag rooms (pins), drag
+  gate → gate to connect both ways (Shift one way), double-click a gate for the destination dialog
+  (`MainWindow.AskDestination`, shared with the room view), right-click: back to the game's own / go to.
+  Writes the edits file and `map-pins.json` **immediately**; `WorldEdits` keeps before/after copies of both
+  for undo/redo and refuses (clears its history) if the files changed elsewhere since. Entering asks to save
+  the open room; leaving reloads it if anything changed. `MapLayout` now caches the exports' gates
+  (`v2`, with `path` and game destination) and lays the edits over them each time (fast after a change).
+  Room-view room drags go into the room's undo history (`Document.PushAction`).
+- With `--edits FILE`, the map positions file is `map-pins.json` next to FILE (`Paths.PinsFile`), so tests
+  never move the user's rooms.
 - **Opacity slider** in the object's properties (0-100 %): live preview while dragging, one `transform` op with
   `alpha` (0..1) on release. The mod multiplies every SpriteRenderer/tk2d colour under the object and the
   material's `_Color` (property block, needed for `Sprites/Lit`); hitboxes stay. Real rooms pack it as `alpha`.
@@ -470,4 +481,9 @@ Use this format:
 - Fix: packed pictures carry the copy id (`art|LAYER|ORDER|ID`, `RoomBuilder.cs` + `RealRoomBuilder` spec `id`); `SetRoomBuilt` stores `builtAt`; the mod un-bakes copies edited after the build (`CustomRooms.Unbake`, called from `EditorEdits.Apply`). `tools/hk-start.sh` accepts `LAYOUT_WIN`.
 - Verified with fixture `editor/snap/unbake`: packed `a4` inactive, live `HHEdit a4` at the new place, log "1 packed copies edited since the build are built live: a4". User edits/save unchanged.
 - The user's room was built before this change, so it needs **one rebuild** (Room > Build as real room); after that, edits show in game right away.
+
+### 2026-11-29: Claude (Opus 5.5), world map mode
+- Asked: a mode to see and change all rooms' connections at once (not one room with its neighbours), with undo/redo for room moves too.
+- Did: `WorldView.cs` (drawing, drag room / gate-to-gate link, menus, lazy room pictures), `WorldEdits.cs` (retarget/gate ops like the room view, snapshot undo/redo), MainWindow World button/W key/undo routing/reload, `AskDestination` extracted from `EditGateTarget`, `MapLayout` base cache + edits overlay + pin snapshots, `Document.PushAction` for room-view room drags, `Paths.PinsFile`, `--worldshot`, `WorldSelfTest` (runs only with `--edits`).
+- Verified: selftest with fixture `editor/snap/world` (copy of the user's edits and pins): 8 world checks OK (connect both ways, undo to identical text, redo, reset to game removes the reroute, move room + undo/redo, refused undo after an outside change); 38 OK + known `maproom`. `--worldshot` of all 43 rooms looks right (the custom room's links are one-way orange, Crossroads_22 → missing `bot2` red). User's edits and pins hashes unchanged. Mouse dragging itself wasn't driven (no script hook); it calls the same `WorldEdits` functions the test uses.
 
