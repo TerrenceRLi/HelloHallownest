@@ -36,7 +36,7 @@ Read this whole file before doing anything. **When you finish a piece of work, a
 - Reads exported rooms from `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\HelloHallownest_export\<Scene>\`.
 - Writes `editor-edits.json` at the repo root; the mod applies it.
 - Self-checks with no window:
-  - `HallownestEditor.exe --selftest Tutorial_01 OUT.txt` (30 OK + 1 known `maproom` WRONG: the user pinned King's
+  - `HallownestEditor.exe --selftest Tutorial_01 OUT.txt` (51 OK + 1 known `maproom` WRONG: the user pinned King's
     Pass on the map, so the test's "King's Pass follows Town" assumption is false. Not a regression)
   - `--snapshot SCENE OUT.png [--hitboxes --neighbors --perspective --view CX CY ZOOM --size W H]`
   - `--snapshot ... --select-item ID` draws that item selected, with its handles.
@@ -184,7 +184,7 @@ Pitfalls that cost time before (more in the skill's references):
 ## 4. Where things stand (2026-11-29, see `git log` for the latest commit)
 
 The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor is published in
-`editor/dist`. The game and the editor were closed at handoff.
+`editor/dist` (19:35, matches commit `94460e1`). The game was closed at handoff; the user had the editor open (21:48).
 
 **Editor items** (ops in `editor-edits.json`, rectangle in `x0..y1`):
 
@@ -236,7 +236,8 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
 - Retargets to a room the game can't load are skipped (Codex's `CanLoadDestination`), so a typo keeps the old destination
   instead of freezing the transition.
 
-**State of the user's own file** (checked 2026-11-29 ~19:40; file hash `79eb3d091c7e`, `map-pins.json` `35a92b39126f`):
+**State of the user's own file** (checked 2026-11-29 ~19:40; file hash `79eb3d091c7e`; `map-pins.json`, which lives in `HelloHallownest_export\`, not the repo, is `cd1f2dc12e87` since
+19:36, changed in the editor (Town and King's Pass pins moved slightly); it was `35a92b39126f`):
 - The new room is now **`Crossroads_1a_custom`**, renamed from `Crossroads_1a_custum` at the user's request. A backup
   of the file and the map pins from before the rename is in `editor/snap/rename-backup/`.
 - It has host Crossroads_03, 40 × 80, and was **rebuilt by the user at 19:21:53** (`builtAt` set, picture names
