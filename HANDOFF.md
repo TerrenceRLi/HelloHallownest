@@ -52,12 +52,17 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   - Areas: Shade, Darkness, Camera limit.
 - **Room ▾** holds:
   - **Build as real room (Unity)** (new rooms only; game closed): `RealRoomBuilder.cs`, see section 4;
+  - **Rename room…** (new rooms only): `Document.RenameCustomRoom` renames it in the edits file (entry, edits,
+    transitions and copies pointing at it), its export folder and its map pin; a built room is rebuilt under the new
+    name (the name is part of the Unity scene). CLI `--renameroom OLD NEW OUT.txt`;
   - **New room…**;
   - **Built-ins → editable** (Dirtmouth: tunnel shade/darkness/camera; King's Pass: cave and tunnel walls, shade and camera settings);
   - Re-export (refused for new rooms);
   - Reset room.
 - Double-click a transition (its rectangle or label) to change where it leads: it adds a `retarget` op, or edits the
-  gate op for transitions made in the editor.
+  gate op for transitions made in the editor. Both transition dialogs only accept existing rooms (`RoomNames.cs`:
+  the game's 498 scenes read from `hollow_knight_Data/globalgamemanagers`, plus new rooms; case is corrected) and,
+  when the room's gates are known, an existing arrival gate.
 - Working with items:
   - Click an item's outline or label to select it: a white outline with 8 handles.
   - Drag a handle to resize it, or the outline to move it (snap 0.1 unit, Shift 0.5).
@@ -190,16 +195,15 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
 - Retargets to a room the game can't load are skipped (Codex's `CanLoadDestination`), so a typo keeps the old destination
   instead of freezing the transition.
 
-**State of the user's own file** (re-checked read-only after `ba4f687`; last saved 08:29):
-- Town 411 edits (73 copies, 4 shade, 1 camera, 1 retarget), King's Pass 79 (the converted cave/tunnel walls,
-  shades and cameras), Crossroads_01 2 retargets, and the new room `Crossroads_1a_custum` (host Crossroads_03,
-  40 × 80) with 22 rock, 2 gates and 49 copies.
-- `Crossroads_1a_custum` is built as a real room (`bundle` true), but its `baked` list is **empty**: it was built
-  before its copies were added. It needs **Build as real room** again for its art to be packed; until then the
-  mod builds the copies at runtime, which also works.
-- Town `bot1` → **`Crossroads_1`** (a typo of `Crossroads_1a_custum`), so the mod skips it and the well keeps its
-  vanilla destination. Crossroads_01 `top1` → Town:bot1 and `top2` → `Crossroads_1a_custum`:bot1. The user can fix
-  `bot1` by double-clicking it in Dirtmouth. Don't edit their file for them.
+**State of the user's own file** (after the user-requested rename, 2026-11-29 ~17:30):
+- The new room is now **`Crossroads_1a_custom`**, renamed from `Crossroads_1a_custum` at the user's request. A backup
+  of the file and the map pins from before the rename is in `editor/snap/rename-backup/`.
+- It has host Crossroads_03, 40 × 80, 22 rock, 2 gates and 49 copies, and it is **built**: 48 copies packed
+  (`baked`), in a 15.5 MB `Rooms/crossroads_1a_custom.room`.
+- Town has 411 edits (73 copies, 4 shade, 1 camera, 1 retarget); King's Pass has 79 (converted cave/tunnel items).
+- Crossroads_01: `top1` → Town:bot1, and `top2` → `Crossroads_1a_custom`:bot1.
+- Town `bot1` still → **`Crossroads_1`** (a typo from before the dialog checks), so the mod skips it and the well keeps
+  its vanilla destination. The user can fix it by double-clicking `bot1` in Dirtmouth. Don't edit it for them.
 
 **Save file:** it changes between our sessions (the user playing); the current hash is `f217c08767c3`. Compare
 hashes before and after your own session, not against older notes.
@@ -215,8 +219,6 @@ hashes before and after your own session, not against older notes.
   - Climbing the whole starter shaft is untested (no jump input from the bridge); only the arrival hop was tested.
   - There's no "delete room" button. To remove a room by hand, delete `customRooms[NAME]`, `rooms[NAME]`, the reroutes in Town and Crossroads_01, and the export folder.
   - New rooms have no map entry of their own.
-  - The transition dialog accepts any typed room name (that's how `Crossroads_1` got in). Validating against
-    the room list would prevent it; only if the user asks.
   - Real rooms: the **Build as real room** button was only exercised through `--buildroom` (same code). Packed art
     is stored uncompressed (a few MB per room) and drawn with Sprites/Default instead of the game's materials
     (looked the same in testing).
@@ -402,3 +404,19 @@ Use this format:
 - `EditorEdits.cs` now skips a retarget if `CustomRooms.CanLoadDestination` cannot resolve its room. The gate keeps its prior destination and the rejected edit is reported in `ModLog.txt`. Built-in scenes, loaded room bundles, and custom rooms with valid hosts are accepted.
 - Reproduced by entering the real `bot1` trigger at (185, −1.5) with the invalid retarget in `editor/snap/bot1-check/`. Before the fix, Town stayed active with input locked. After the fix the same trigger reached `Crossroads_01` and rendered normally. Also verified valid retargets to `Crossroads_1a_custum` as a bundle and to a fixture using `Crossroads_03` as a host.
 - Repeated the fix check with a copy of the user's whole layout in `editor/snap/bot1-full-layout-check/` on the installed 1.5.78.11833 / API v77 build. The DLL is installed, the game was closed, and each session restored the settings and verified the user edits and save hashes. The saved editor route still contains the typo and can be corrected through the `bot1` transition dialog.
+
+### 2026-11-29: Claude (Opus 5.5)
+- Asked: make the transition dialog only accept existing room names; rename `Crossroads_1a_custum` to `Crossroads_1a_custom`.
+- Did:
+  - `RoomNames.cs`: the game's scene list from `globalgamemanagers` plus new rooms (`Resolve`, `Gates`, `Suggest`).
+  - Both transition dialogs now validate the room (case fixed, suggestions shown) and, when the gates are known, the arrival gate.
+  - **Room ▾ → Rename room…** and the `--renameroom` command-line option.
+  - Ran the rename on the user's file (requested), after backing it up to `editor/snap/rename-backup/`.
+- Verified:
+  - Selftest 27 OK plus the known `maproom`. The new `room names` check: 498 rooms, `crossroads_01` → `Crossroads_01`, `Crossroads_1` rejected.
+  - After the rename the edits file is identical to the backup apart from the name, the summaries and the new build list. The old name appears nowhere; the export folder and the map pin were renamed.
+  - The room was rebuilt (48 of 49 copies packed). In the game (with a copy of the file) it loads as `Crossroads_1a_custom` with its art and the host's scene settings. Save unchanged.
+- Left open:
+  - Town `bot1` → `Crossroads_1` (the typo) is still the user's to fix.
+  - Old Unity assets `Assets/Rooms/Crossroads_1a_custum*` in the (git-ignored) Unity project are unused leftovers.
+
