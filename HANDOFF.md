@@ -104,7 +104,9 @@ Read this whole file before doing anything. **When you finish a piece of work, a
     Room_mapper, Room_Ouiji, Room_Jinn, Room_temple, Grimm_Divine, Grimm_Main_Tent
   - Howling Cliffs: Cliffs_01..06, Room_nailmaster, Fungus1_28
   - 40 Crossroads rooms
-  - Raw sprites of all of them: `HelloHallownest_export/sprites/` (1715, mod command `sprites`)
+  - Greenpath (2026-11-29 23:09): 33 `Fungus1_*` rooms + Room_Slug_Shrine, Room_nailmaster_02. Not exported:
+    Fungus1_23 / Fungus1_24 (Queen's Gardens side, no link from Greenpath's rooms) and Fungus1_04_boss (boss variant)
+  - Raw sprites of all of them: `HelloHallownest_export/sprites/` (2076, mod command `sprites`)
 - **Library** (top bar; `Library.cs`, `LibraryWindow.cs`): pictures (plain sprites, one per sprite name) and special
   objects (everything else, one per name stem + kind), in categories (guessed by `Library.GuessPicture` /
   `SpecialKind`; the user's choices and notes in `object-library.json` next to the edits file, git-ignored, the user's
@@ -579,3 +581,15 @@ Use this format:
     same code as `--reskin`/snapshots. tk2d mesh art, animated and particle objects can't be reskinned yet.
   - Imported pictures in the game weren't tested (same loading path as library pictures).
   - Editor published to `editor/dist` at 22:51 after the user closed it (smoke test: `--library` from the published exe).
+
+### 2026-11-29: Claude (Opus 5.5), Greenpath export
+- Asked: export Greenpath (the user kept the editor open meanwhile).
+- Did: `tools/export-rooms.sh` got `FOLLOW=REGEX` (walks transitions to matching rooms) and `SPRITES=all` (sprites of
+  skipped rooms too; `SPRITES=1` now only for rooms exported in the run). Ran
+  `SPRITES=1 FOLLOW='^(Fungus1_|Room_nailmaster_02$|Room_Slug_Shrine$)' tools/export-rooms.sh Fungus1_01:right1 Fungus1_20_v02:right1`:
+  35 rooms, no failures, 23 min; sprites 1715 -> 2076. Overview pictures made for 32 of them (3 already existed).
+- Verified: export log (each export reported its own room), world map screenshot (Greenpath laid out left/below
+  Crossroads; it overlaps Howling Cliffs/Crossroads in places and some links are long - the user can drag rooms).
+  Save `e022d182241e` unchanged. The user's edits file changed during the run (`f829ea8d5950`, their own editing; a
+  new room `Crossroads_39a_custom` appeared) - nothing here writes it.
+- Left open: Fungus1_23/24 (reach them from Queen's Gardens), Fungus1_04_boss.
