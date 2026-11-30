@@ -45,6 +45,7 @@ namespace HelloHallownest
         static string loadedFrom;
         static DateTime loadedAt;
         static readonly Dictionary<string, Sprite> cache = new();
+        static readonly Dictionary<string, Texture2D> textures = new();
         // what we changed, to undo before re-applying (Layout.Revert)
         static readonly List<(SpriteRenderer r, Sprite sprite, Vector3 localPos, Vector3 localScale, bool fx, bool fy)> changed = new();
 
@@ -58,8 +59,9 @@ namespace HelloHallownest
             {
                 data = JsonConvert.DeserializeObject<FileData>(File.ReadAllText(f)) ?? new FileData();
                 loadedFrom = f; loadedAt = t;
-                foreach (var s in cache.Values) if (s) { UnityEngine.Object.Destroy(s.texture); UnityEngine.Object.Destroy(s); }
-                cache.Clear();
+                foreach (var s in cache.Values) if (s) UnityEngine.Object.Destroy(s);
+                foreach (var tx in textures.Values) if (tx) UnityEngine.Object.Destroy(tx);
+                cache.Clear(); textures.Clear();
             }
             catch (Exception e) { log.LogWarn("reskin.json: " + e.Message); data = null; }
         }
@@ -77,10 +79,16 @@ namespace HelloHallownest
             string f = Path.Combine(Dir, FileName(key));
             if (m != null && File.Exists(f))
             {
-                var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                if (tex.LoadImage(File.ReadAllBytes(f)))
+                // one texture per picture: every crop/edit of it is a sprite pointing into the same texture
+                if (!textures.TryGetValue(key, out var tex))
                 {
-                    tex.wrapMode = TextureWrapMode.Clamp;
+                    tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                    if (tex.LoadImage(File.ReadAllBytes(f))) tex.wrapMode = TextureWrapMode.Clamp;
+                    else { UnityEngine.Object.Destroy(tex); tex = null; }
+                    textures[key] = tex;
+                }
+                if (tex != null)
+                {
                     // a crop keeps the pivot where it was in the whole picture (the pivot may fall outside the cropped part)
                     var full = new Rect(0, 0, tex.width, tex.height);
                     var r = crop is { Length: 4 } ? Rect.MinMaxRect(Mathf.Clamp01(crop[0]) * tex.width, Mathf.Clamp01(crop[1]) * tex.height, Mathf.Clamp01(crop[2]) * tex.width, Mathf.Clamp01(crop[3]) * tex.height) : full;

@@ -779,3 +779,11 @@ Use this format:
   bounds differ by <= 0.009 units (bridge `reskin` vs `--reskinbounds`). Selftest 51 OK + known `maproom`. Save unchanged;
   the user's edits file changed during the session (03:27, their own editing; `aa778e20666c`).
 - Not driven by script: the mouse drags themselves (they call the same geometry the screenshots and bounds use).
+
+### 2026-11-30: Claude (Opus 5.5), mapped objects reference the original picture
+- Asked: make sure a matched object with rotation/scale refers to the original object with arguments, not a new object.
+- Confirmed: a cell is `{key: original sprite name, rot, sx, sy, dx, dy, crop}`; the rule keeps the same key and
+  arguments; one PNG per original is installed. Fixed the one exception: the mod loaded the PNG again for every
+  different crop of the same picture - `Reskin.cs` now keeps one texture per picture (`textures`), sprites for each
+  crop point into it.
+- Verified: same game-vs-editor test as before: 11 pictures, <= 0.009 units. Save unchanged.
