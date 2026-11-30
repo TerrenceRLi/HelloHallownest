@@ -115,6 +115,7 @@ namespace HallownestEditor
                 BuildTags();
                 OnDocChanged();
                 LoadNeighbors();
+                FillStyleBox();
                 Dispatcher.BeginInvoke(new Action(Map.FitRoom), System.Windows.Threading.DispatcherPriority.Loaded);
                 StatusText.Text = $"{scene}: {doc.Nodes.Count} objects, exported {doc.Scene.exportedAt}";
                 ShowProps(null);
@@ -1342,6 +1343,29 @@ namespace HallownestEditor
 
         private static string Stamp(string path) => File.Exists(path) ? File.GetLastWriteTimeUtc(path).Ticks + ":" + new FileInfo(path).Length : "-";
         private static string WorldStamp() => Stamp(Paths.EditsFile) + "|" + Stamp(Paths.PinsFile);
+
+        // ---------- reskin this room to a style ----------
+        private bool fillingStyle;
+        private void FillStyleBox()
+        {
+            fillingStyle = true;
+            StyleBox.ItemsSource = new[] { StyleMap.Original }.Concat(StyleMap.ReadStyleNames()).ToList();
+            StyleBox.SelectedItem = StyleMap.ReadApplied(doc?.SceneName) ?? StyleMap.Original;
+            fillingStyle = false;
+        }
+        private void StyleBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (fillingStyle || doc == null || StyleBox.SelectedItem is not string style) return;
+            Cursor = Cursors.Wait;
+            try
+            {
+                StatusText.Text = StyleMap.ReskinRoom(doc.SceneName, style);
+                Reskin.Load();
+                Map.InvalidateVisual();
+            }
+            catch (Exception ex) { StatusText.Text = "Couldn't reskin: " + ex.Message; }
+            finally { Cursor = null; }
+        }
 
         private LibraryWindow library;
         private void Library_Click(object sender, RoutedEventArgs e)

@@ -44,6 +44,8 @@
                     </Border>
                 </Popup>
                 <Button Content="Library" Margin="2,4" Padding="10,2" FontWeight="SemiBold" Click="Library_Click" ToolTip="Every picture and special object of all exported rooms, in categories: export/import pictures and replace pictures by others (reskin)"/>
+                <TextBlock Text="Style" Foreground="#CCD" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                <ComboBox x:Name="StyleBox" Width="130" Margin="0,4,6,4" SelectionChanged="StyleBox_SelectionChanged" ToolTip="Reskin this room: every picture that isn't in the chosen style becomes its counterpart in that style (Library &gt; Style mapping); pictures without one stay. Original = the room as exported plus your edits - the reskin is a layer on top and never changes them."/>
                 <ToggleButton x:Name="WorldButton" Content="World map" Margin="2,4" Padding="10,2" FontWeight="SemiBold" Click="World_Click" ToolTip="All rooms and every transition between them: drag rooms to move them, drag from one gate to another to connect them (W)"/>
                 <ToggleButton x:Name="RoomMenuButton" Content="Room ▾" Margin="2,4" Padding="10,2"/>
                 <Popup IsOpen="{Binding IsChecked, ElementName=RoomMenuButton, Mode=TwoWay}" PlacementTarget="{Binding ElementName=RoomMenuButton}" StaysOpen="False" AllowsTransparency="True">

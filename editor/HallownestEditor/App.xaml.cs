@@ -148,6 +148,12 @@ namespace HallownestEditor
                 return;
                 static double F(string x) => double.Parse(x, CultureInfo.InvariantCulture);
             }
+            if (a.Length >= 4 && a[0] == "--reskinroom")   // --reskinroom ROOM STYLE|Original OUT.txt: as the room view's Style list
+            {
+                File.WriteAllText(a[3], StyleMap.ReskinRoom(a[1], a[2]));
+                Shutdown(0);
+                return;
+            }
             if (a.Length >= 2 && a[0] == "--stylereskin")   // --stylereskin OUT.txt: style-map.json's "Reskin rooms" -> reskin.json, installed (as the dialog's Apply)
             {
                 Library.Scan(); StyleMap.Load();
@@ -194,6 +200,7 @@ namespace HallownestEditor
                         // map tab test hooks (env): HH_MAP_STYLES=LEFT|RIGHT, HH_MAP_WHERE=row index
                         if (Environment.GetEnvironmentVariable("HH_MAP_STYLES") is string ms && ms.Contains('|')) w.Map?.TestStyles(ms.Split('|')[0], ms.Split('|')[1]);
                         if (int.TryParse(Environment.GetEnvironmentVariable("HH_MAP_WHERE"), out var wi)) w.Map?.TestWhere(wi);
+                        if (double.TryParse(Environment.GetEnvironmentVariable("HH_WHERE_ZOOM"), NumberStyles.Float, CultureInfo.InvariantCulture, out var wz)) w.Map?.TestZoom(wz, Environment.GetEnvironmentVariable("HH_WHERE_HIDE") == "1");
                         string pick = a.Length >= 4 ? a[3] : a.Length >= 3 && !named ? a[2] : null;
                         if (pick != null) w.SelectName(pick);
                         var t2 = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
@@ -269,7 +276,7 @@ namespace HallownestEditor
                         Save((FrameworkElement)popup.Child, Path.ChangeExtension(a[2], null) + "_view.png");
                     }
                     catch (Exception ex) { File.WriteAllText(a[2] + ".error.txt", ex.ToString()); }
-                    Shutdown(0);
+                    Environment.Exit(0);   // not Shutdown: closing the window could ask "unsaved edits, quit anyway?" with nobody to answer
                 };
                 timer.Start();
                 return;

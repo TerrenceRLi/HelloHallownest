@@ -186,10 +186,13 @@ A Windows app to view and edit rooms outside the game: `editor/dist/HallownestEd
   itself. Click a cell to pick a picture (from the column's style by default, or any style / imported; filters for
   category, "not in the mapping yet", a region of a room; Import a PNG), then the edit screen shows it over the other
   column's picture (opacity slider) to rotate, scale and crop it. *Where used* lists the rooms where the left picture is
-  visible and marks it on the room's overview. *Delete from style* takes a picture out of the left style; *New style* /
-  *Delete style* (added styles only); *Show* filters rows with / without a right-hand picture. **Reskin rooms…**: pick a
-  target style and rooms - every picture there that isn't in the target style becomes its row's target picture (none:
-  unchanged), with the cell edits; written as reskin rules (tagged with the style) and installed for the game.
+  visible, in region folders ("Crossroads (18 rooms, 212×)"), and marks it on the room's overview (zoom ＋/－/fit, hide
+  the red boxes). *Delete from style* takes a picture out of the left style; *New style* / *Delete style* (added styles
+  only); *Show* filters rows with / without a right-hand picture.
+  **Style (top bar of the room view):** Original or a style. A style reskins the room: every picture that isn't in that
+  style becomes its row's picture in it (none: unchanged), with the cell edits - written as reskin rules (tagged with
+  the style) and installed for the game. Switching styles or back to Original never touches the room's export or your
+  edits: the reskin is a layer on top.
   Saved in `style-map.json` (version 3) next to `editor-edits.json`.
   **Library, Pictures / Special objects tabs:** every object of all exported rooms. *Pictures* are plain sprites, one entry per
   sprite however often it's placed (with uses, rooms and depth); *Special objects* are everything else

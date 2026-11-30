@@ -120,14 +120,17 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   Greenpath (Fungus1_* + Room_nailmaster_02 + Room_Slug_Shrine), Fog Canyon (scene.json `mapZone` FOG_CANYON; exports
   have mapZone since 2026-11-30). A style's pictures = visible in its rooms (`Library.AllPictures`, incl. sprites inside
   special objects) + added - removed. `Ensure()`: every picture of every style is in a row; an identical picture joins
-  the row that has it in another style. v1/v2 files are converted on load. Reskin rooms -> `StyleMap.Rules()`: in the
+  the row that has it in another style. v1/v2 files are converted on load. Reskinning a room: the room view's **Style**
+  list (top bar; `MainWindow.StyleBox`, `StyleMap.ReskinRoom(room, style|Original)`; no longer in the Library). `StyleMap.Rules()`: in the
   rooms of an `apply`, a picture not in the target style with a target cell in its row becomes that picture (fit keep,
   rot/scale = target edit relative to source, crop) -> reskin rules with `style` set (`WriteReskin` replaces them). A
   picture that is also in the target style is kept (by design: the user deletes it from that style to have it replaced).
   Mod `Reskin.cs`: crop via `Sprite.Create` rect (pivot kept), rotation added to the transform (sign flipped for mirrored
   objects; the editor's `ImageToWorld` does the same). CLI: `--libshot OUT map` (env HH_MAP_STYLES=L|R, HH_MAP_WHERE=n),
   `--pickshot OUT STYLE [ROOM X0 Y0 X1 Y1]` (env HH_PICK_FROM), `--editshot OUT KEY [UNDERKEY] [ROT SX SY X0 Y0 X1 Y1]`,
-  `--stylereskin OUT.txt`. Thumbnails load through `Thumb` (UI-thread queue).
+  `--stylereskin OUT.txt`, `--reskinroom ROOM STYLE|Original OUT.txt`. Thumbnails load through `Thumb` (UI-thread queue).
+  Where-used: `TreeView` of region folders (`LibraryWindow.Area`), `RoomOverview` zoom up to 4x the overview's own
+  resolution (overviews are 6 px/unit, so it gets blocky), hide marks.
 - **Reskin**: rules `{from, to, rooms, fit box|keep, sx, sy, dx, dy, flipX, flipY}` in `reskin.json` next to the edits
   file (git-ignored, the user's work); `Reskin.Save/Install` copies it with the pictures to `Mods/HelloHallownest/Reskin/`
   (or `<fixture dir>/Reskin` with `--edits`); MapView previews (`DrawReskinned`, same maths as the mod); mod
@@ -750,3 +753,15 @@ Use this format:
 - Did: section 4 checked at 02:41: edits `7ba982bbf93a`, save `1cc1b1e08b84`, map pins `a557dc37009c` unchanged since
   00:35; the user's style-map.json is still the restored v2 file; game and editor closed; editor published from
   `76e83eb`.
+
+### 2026-11-30: Claude (Opus 5.5), where-used folders, Style list in the room view
+- Asked: where-used with region folders + counts, zoom in, hide the red boxes; reskinning out of the Library; per room:
+  pick a style to reskin, another style to switch, always able to go back to the original.
+- Did: where-used tree + zoom + hide marks; `ReskinRoomsWindow` removed; room view top bar **Style** list (Original +
+  styles) -> `StyleMap.ReskinRoom`; `--reskinroom`; `--uishot` now ends with `Environment.Exit` (it hung on the
+  invisible "unsaved edits, quit anyway?" prompt - also with the previously published exe).
+- Verified (fixture `editor/snap/stylemap3`): where-used screenshot (Crossroads folder 18 rooms, 300% zoom, marks);
+  round trip Crossroads_01 Original -> Greenpath (1 rule, picture differs) -> Fog Canyon (0 rules: nothing mapped) ->
+  Original (0 rules): Original snapshots before/after identical (sha256), edits file and the room's export unchanged.
+  Window screenshot shows the Style list ("Greenpath" for Crossroads_01). Selftest 51 OK + known `maproom`.
+- Not published: the user had the editor open (02:56). Publish when they close it.

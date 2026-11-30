@@ -255,6 +255,53 @@ namespace HallownestEditor
             return Reskin.Save();
         }
         public static Apply ApplyFor(string room) => Data.apply.FirstOrDefault(a => a.rooms.Contains(room));
+        public const string Original = "Original";
+
+        // The room view's Style list: names and the room's current style straight from the file (no library scan).
+        public static List<string> ReadStyleNames()
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(FilePath));
+                if (doc.RootElement.TryGetProperty("styles", out var st) && st.ValueKind == JsonValueKind.Array && st.GetArrayLength() > 0)
+                    return st.EnumerateArray().Select(x => x.GetProperty("name").GetString()).ToList();
+            }
+            catch { }
+            return Library.Styles.ToList();
+        }
+        public static string ReadApplied(string room)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(FilePath));
+                if (doc.RootElement.TryGetProperty("apply", out var ap) && ap.ValueKind == JsonValueKind.Array)
+                    foreach (var a in ap.EnumerateArray())
+                        if (a.TryGetProperty("rooms", out var rs) && rs.EnumerateArray().Any(r => r.GetString() == room)) return a.GetProperty("style").GetString();
+            }
+            catch { }
+            return null;
+        }
+
+        // Reskins one room to a style, or back to the original (style = Original). The room's own data (export, edits) is
+        // never changed: a reskin is only rules applied on top, so the original is always one choice away.
+        public static string ReskinRoom(string room, string style)
+        {
+            if (Library.AllPictures.Count == 0) Library.Scan();
+            Load();
+            foreach (var a in Data.apply) a.rooms.Remove(room);
+            if (style != Original && Def(style) != null)
+            {
+                var mine = Data.apply.FirstOrDefault(a => a.style == style);
+                if (mine == null) Data.apply.Add(mine = new Apply { style = style });
+                mine.rooms.Add(room);
+            }
+            Data.apply.RemoveAll(a => a.rooms.Count == 0);
+            Save();
+            WriteReskin();
+            int n = Reskin.File_.rules.Count(r => r.style != null && r.rooms != null && r.rooms.Contains(room));
+            return style == Original ? $"{room} is back to its original pictures."
+                 : $"{room} reskinned to {style}: {n} kinds of pictures replaced (pictures without a {style} counterpart stay). The game shows it on the next room entry.";
+        }
 
         // ---------- helpers ----------
         static readonly Dictionary<string, string> Singular = new()
@@ -379,7 +426,7 @@ namespace HallownestEditor
             if (f == null || !File.Exists(f) || !Library.RoomSizes.TryGetValue(room, out size)) { img.Source = null; Width = Height = 0; return false; }
             var b = new BitmapImage(); b.BeginInit(); b.UriSource = new Uri(f); b.CacheOption = BitmapCacheOption.OnLoad; b.EndInit(); b.Freeze();
             img.Source = b;
-            double scale = Math.Min(1.0, MaxW / b.PixelWidth);
+            double scale = Math.Min(4.0, MaxW / b.PixelWidth);   // up to 4x the overview's own resolution
             Width = b.PixelWidth * scale; Height = b.PixelHeight * scale;
             overlay.Width = Width; overlay.Height = Height;
             return true;
@@ -476,8 +523,13 @@ namespace HallownestEditor
         readonly TextBlock status = new() { Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), TextWrapping = TextWrapping.Wrap };
         // where used
         readonly StackPanel wherePanel = new() { Margin = new Thickness(8) };
-        readonly ListBox whereRooms = new() { MaxHeight = 220, Margin = new Thickness(0, 6, 0, 6) };
+        readonly TreeView whereRooms = new() { MaxHeight = 260, Margin = new Thickness(0, 6, 0, 6) };
         readonly RoomOverview whereMap = new(360);
+        readonly ScrollViewer whereScroll = new() { Height = 330, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Background = Brushes.Black };
+        readonly CheckBox hideMarks = new() { Content = "Hide the red boxes", Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+        readonly TextBlock zoomText = new() { Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
+        double whereZoom = 1;
+        string whereRoom;
         readonly TextBlock whereTitle = new() { Foreground = Brushes.White, FontSize = 14, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
         string whereKey;
         List<RowVM> rows = new();
@@ -497,7 +549,6 @@ namespace HallownestEditor
             bar.Children.Add(B("＋ Add object", (_, _) => AddObject()));
             bar.Children.Add(B("＋ New style…", (_, _) => NewStyle()));
             bar.Children.Add(B("Delete style…", (_, _) => DeleteStyle()));
-            bar.Children.Add(B("Reskin rooms…", (_, _) => { new ReskinRoomsWindow(owner).ShowDialog(); Changed?.Invoke(); UpdateStatus(); }));
             SetDock(bar, Dock.Top); Children.Add(bar);
             SetDock(status, Dock.Bottom); status.Margin = new Thickness(10, 4, 10, 6); Children.Add(status);
 
@@ -513,12 +564,22 @@ namespace HallownestEditor
             SetDock(head, Dock.Top); Children.Add(head);
 
             // where-used panel on the right
-            var side = new ScrollViewer { Content = wherePanel, Width = 390, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Background = new SolidColorBrush(Color.FromRgb(22, 24, 36)) };
+            var side = new ScrollViewer { Content = wherePanel, Width = 420, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Background = new SolidColorBrush(Color.FromRgb(22, 24, 36)) };
             wherePanel.Children.Add(whereTitle);
             wherePanel.Children.Add(whereRooms);
-            wherePanel.Children.Add(whereMap);
+            var zoomBar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
+            Button Z(string t, string tip, Action a) { var b = new Button { Content = t, Width = 30, ToolTip = tip, Margin = new Thickness(0, 0, 4, 0) }; b.Click += (_, _) => a(); return b; }
+            zoomBar.Children.Add(Z("＋", "Zoom in", () => SetWhereZoom(whereZoom * 1.5)));
+            zoomBar.Children.Add(Z("－", "Zoom out", () => SetWhereZoom(whereZoom / 1.5)));
+            zoomBar.Children.Add(Z("⤢", "Fit the room in the panel", () => SetWhereZoom(1)));
+            zoomBar.Children.Add(zoomText);
+            zoomBar.Children.Add(hideMarks);
+            hideMarks.Click += (_, _) => ShowWhereRoom();
+            wherePanel.Children.Add(zoomBar);
+            whereScroll.Content = whereMap;
+            wherePanel.Children.Add(whereScroll);
             whereTitle.Text = "Click \"Where used\" on a row (or select a row) to see the rooms where its picture is visible.";
-            whereRooms.SelectionChanged += (_, _) => ShowWhereRoom();
+            whereRooms.SelectedItemChanged += (_, e) => { if (e.NewValue is TreeViewItem t && t.Tag is string room) { whereRoom = room; ShowWhereRoom(); } };
             SetDock(side, Dock.Right); Children.Add(side);
 
             list.ItemTemplate = (DataTemplate)XamlReader.Parse(RowXaml);
@@ -705,19 +766,41 @@ namespace HallownestEditor
             whereKey = key;
             var p = StyleMap.Pic(key);
             var uses = p?.Uses.Where(u => u.visible).ToList() ?? new();
-            whereTitle.Text = $"{rowName}: {StyleMap.Label(key)}\n" + (uses.Count == 0 ? "not visible in any exported room" : $"visible {uses.Count}× in {uses.Select(u => u.room).Distinct().Count()} rooms - pick a room:");
-            whereRooms.ItemsSource = uses.GroupBy(u => u.room).OrderBy(g => Library.StyleOf(g.Key) == LeftStyle ? 0 : 1).ThenByDescending(g => g.Count())
-                                         .Select(g => $"{g.Key}  ({g.Count()})  {Library.StyleOf(g.Key) ?? ""}").ToList();
-            if (whereRooms.Items.Count > 0) whereRooms.SelectedIndex = 0; else whereMap.Show(null);
+            whereTitle.Text = $"{rowName}: {StyleMap.Label(key)}\n" + (uses.Count == 0 ? "not visible in any exported room" : $"visible {uses.Count}× in {uses.Select(u => u.room).Distinct().Count()} rooms - open a region and pick a room:");
+            whereRooms.Items.Clear();
+            TreeViewItem first = null;
+            // folders by region (the left style's regions first), rooms inside with their count
+            foreach (var region in uses.GroupBy(u => LibraryWindow.Area(u.room)).OrderBy(g => g.Any(u => Library.StyleOf(u.room) == LeftStyle) ? 0 : 1).ThenByDescending(g => g.Count()))
+            {
+                var rooms = region.GroupBy(u => u.room).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).ToList();
+                var folder = new TreeViewItem { Header = $"{region.Key} ({rooms.Count} room{(rooms.Count == 1 ? "" : "s")}, {region.Count()}×)", FontWeight = FontWeights.SemiBold };
+                foreach (var g in rooms)
+                {
+                    var item = new TreeViewItem { Header = $"{g.Key}  ({g.Count()})", Tag = g.Key, FontWeight = FontWeights.Normal };
+                    folder.Items.Add(item);
+                    first ??= item;
+                }
+                whereRooms.Items.Add(folder);
+            }
+            if (first != null) { ((TreeViewItem)first.Parent).IsExpanded = true; first.IsSelected = true; }
+            else { whereRoom = null; whereMap.Show(null); }
+        }
+        void SetWhereZoom(double z)
+        {
+            whereZoom = Math.Clamp(z, 1, 12);
+            ShowWhereRoom();
         }
         void ShowWhereRoom()
         {
-            if (whereRooms.SelectedItem is not string item || whereKey == null) return;
-            string room = item.Split("  ")[0];
-            if (!whereMap.Show(room)) { whereTitle.Text += $"\n({room} has no overview picture yet)"; return; }
-            foreach (var u in StyleMap.Pic(whereKey)?.Uses.Where(u => u.visible && u.room == room) ?? Enumerable.Empty<Library.Use>()) whereMap.Mark(u.rect);
+            if (whereRoom == null || whereKey == null) return;
+            whereMap.MaxW = 380 * whereZoom;
+            if (!whereMap.Show(whereRoom)) { zoomText.Text = $"{whereRoom} has no overview picture yet"; return; }
+            zoomText.Text = $"{whereZoom * 100:0}%";
+            if (hideMarks.IsChecked != true)
+                foreach (var u in StyleMap.Pic(whereKey)?.Uses.Where(u => u.visible && u.room == whereRoom) ?? Enumerable.Empty<Library.Use>()) whereMap.Mark(u.rect);
         }
         public void TestWhere(int rowIndex) { if (list.Items.Count > rowIndex && list.Items[rowIndex] is RowVM vm && vm.Left != null) { list.SelectedItem = vm; ShowWhere(vm.Left.key, vm.Row.name); } }
+        public void TestZoom(double z, bool hide) { hideMarks.IsChecked = hide; SetWhereZoom(z); }
         public void TestStyles(string left, string right) { FillStyles(left, right); Rows(); }
     }
 
@@ -1014,74 +1097,6 @@ namespace HallownestEditor
             {
                 Children = { new TranslateTransform(-pivX, -pivY), new ScaleTransform(c.sx, c.sy), new RotateTransform(-c.rot), new TranslateTransform(canvas.ActualWidth / 2, canvas.ActualHeight / 2) },
             };
-        }
-    }
-
-    // ---------- Reskin rooms ----------
-    // Chooses the rooms reskinned to a style. A room is reskinned to one style at most.
-    public class ReskinRoomsWindow : Window
-    {
-        readonly ComboBox target = new() { Width = 180, Margin = new Thickness(4, 0, 10, 0) };
-        readonly ListBox rooms = new() { SelectionMode = SelectionMode.Multiple, Height = 430 };
-        readonly TextBlock info = new() { Foreground = Brushes.Gainsboro, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
-        public ReskinRoomsWindow(Window owner)
-        {
-            Owner = owner; Title = "Reskin rooms"; Width = 620; SizeToContent = SizeToContent.Height; WindowStartupLocation = WindowStartupLocation.CenterOwner;
-            Background = new SolidColorBrush(Color.FromRgb(35, 38, 58));
-            var sp = new StackPanel { Margin = new Thickness(12), Background = Background };
-            sp.Children.Add(new TextBlock { Text = "In the rooms ticked below, every picture that isn't in the target style becomes its row's picture in that style. Pictures without one stay as they are.", Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
-            var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
-            head.Children.Add(new TextBlock { Text = "Target style", Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center });
-            head.Children.Add(target);
-            var areas = new ComboBox { Width = 170, ToolTip = "Tick every room of an area" };
-            var allRooms = Library.RoomSizes.Keys.Concat(Library.CustomRoomNames).Distinct().OrderBy(r => Library.CustomRoomNames.Contains(r) ? 0 : 1).ThenBy(r => r).ToList();
-            areas.ItemsSource = new[] { "Tick an area…", "New rooms" }.Concat(allRooms.Select(r => LibraryWindow.Area(r)).Distinct().OrderBy(a => a)).ToList();
-            areas.SelectedIndex = 0;
-            areas.SelectionChanged += (_, _) =>
-            {
-                if (areas.SelectedIndex <= 0) return;
-                string a = (string)areas.SelectedItem;
-                foreach (var r in allRooms.Where(r => a == "New rooms" ? Library.CustomRoomNames.Contains(r) : LibraryWindow.Area(r) == a)) rooms.SelectedItems.Add(r);
-                areas.SelectedIndex = 0;
-            };
-            head.Children.Add(areas);
-            var none = new Button { Content = "Untick all", Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(6, 0, 0, 0) };
-            none.Click += (_, _) => rooms.SelectedItems.Clear();
-            head.Children.Add(none);
-            sp.Children.Add(head);
-            rooms.ItemsSource = allRooms;
-            rooms.ItemTemplate = (DataTemplate)XamlReader.Parse(@"<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'><CheckBox Content='{Binding}' IsChecked='{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}'/></DataTemplate>");
-            sp.Children.Add(rooms);
-            sp.Children.Add(info);
-            var ok = new Button { Content = "Apply", IsDefault = true, Padding = new Thickness(18, 3, 18, 3), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
-            ok.Click += (_, _) => { Apply(); DialogResult = true; };
-            sp.Children.Add(ok);
-            Content = sp;
-            target.ItemsSource = StyleMap.StyleNames.ToList();
-            target.SelectionChanged += (_, _) => Select();
-            target.SelectedItem = StyleMap.Data.apply.FirstOrDefault(a => a.rooms.Count > 0)?.style ?? "Greenpath";
-        }
-        void Select()
-        {
-            rooms.SelectedItems.Clear();
-            var a = StyleMap.Data.apply.FirstOrDefault(x => x.style == target.SelectedItem as string);
-            foreach (var r in a?.rooms ?? new()) if (rooms.Items.Contains(r)) rooms.SelectedItems.Add(r);
-            var others = StyleMap.Data.apply.Where(x => x.style != target.SelectedItem as string && x.rooms.Count > 0).Select(x => $"{x.rooms.Count} to {x.style}");
-            info.Text = others.Any() ? "Also reskinned: " + string.Join(", ", others) + " (ticking a room here moves it to this style)." : "";
-        }
-        void Apply()
-        {
-            string style = target.SelectedItem as string;
-            if (style == null) return;
-            var picked = rooms.SelectedItems.Cast<string>().ToList();
-            foreach (var a in StyleMap.Data.apply) a.rooms.RemoveAll(picked.Contains);
-            var mine = StyleMap.Data.apply.FirstOrDefault(a => a.style == style);
-            if (mine == null) StyleMap.Data.apply.Add(mine = new StyleMap.Apply { style = style });
-            mine.rooms = picked;
-            StyleMap.Data.apply.RemoveAll(a => a.rooms.Count == 0);
-            StyleMap.Save();
-            string result = StyleMap.WriteReskin();
-            MessageBox.Show(this, $"{picked.Count} room(s) reskinned to {style}.\n{result}\nOpen rooms show it after a redraw; the game on the next room entry.", "Reskin rooms");
         }
     }
 }
