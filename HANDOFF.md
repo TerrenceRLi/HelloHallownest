@@ -221,7 +221,7 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
 - Retargets to a room the game can't load are skipped (Codex's `CanLoadDestination`), so a typo keeps the old destination
   instead of freezing the transition.
 
-**State of the user's own file** (checked 2026-11-29 evening; file hash `0460c4af4406`):
+**State of the user's own file** (checked 2026-11-29 ~19:00; file hash `abefe55c090d`, `map-pins.json` `35a92b39126f`):
 - The new room is now **`Crossroads_1a_custom`**, renamed from `Crossroads_1a_custum` at the user's request. A backup
   of the file and the map pins from before the rename is in `editor/snap/rename-backup/`.
 - It has host Crossroads_03, 40 × 80, and is **built**; the user has kept adding copies (156 clone ops, 48 of them
@@ -249,6 +249,15 @@ hashes before and after your own session, not against older notes. (It was `95fa
   - Real rooms: the **Build as real room** button was only exercised through `--buildroom` (same code). Packed art
     is stored uncompressed (a few MB per room) and drawn with Sprites/Default instead of the game's materials
     (looked the same in testing).
+- World map:
+  - Mouse dragging, the right-click menu and the destination dialog weren't driven by a script; only the `WorldEdits`
+    functions they call (selftest). The user should be told if something feels off there.
+  - Rooms without a `flat.png` get one made in the background (one editor process per room, slow the first time).
+  - Its undo history is separate from each room's history and lives only while the app runs.
+  - Data issues it shows (not bugs of the editor): Crossroads_22 → missing gate `bot2`, Town `bot1` → `Crossroads_1`
+    (typo, red stub), and links to rooms that aren't exported (red stubs at the map's edges).
+- Real room `Crossroads_1a_custom` must be **rebuilt once** (Room > Build as real room) so its packed pictures carry
+  copy ids; until then edits to its 48 packed copies don't show in game (the mod logs a hint).
 - Opacity: checked at 0 and 0.3 on a `Sprites/Lit` platform; tk2d sprites go through reflection (`color`) and are
   untested. Light glows that are particle systems or meshes without a sprite renderer aren't faded.
 - Scale handles on a rotated object stretch along its own axes (like the game's localScale).
