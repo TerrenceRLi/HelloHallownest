@@ -824,3 +824,14 @@ Use this format:
   - The 46 genuinely unmatched objects (Infected Crossroads orange blobs, Black Egg Temple/Dreamer masks, unique NPC/boss/shop
     items, Stag reliefs) are listed in `style-map-unmatched.md` for the user to review.
   - Fixtures in `editor/snap/gp-reskin-test/` and `editor/snap/final-stylemap-test/` (git-ignored) hold the verification snapshots.
+
+### 2026-11-30: Claude (Opus 5.5), Antigravity's mapping checked in the editor
+- Asked: check the handoff (Antigravity mapped many objects) and update the mapping in the user's editor.
+- Found: Antigravity wrote the user's own `style-map.json` directly (`293582b2f686`, v3, 1598 rows; Crossroads 1266 with
+  207 `removed`; Greenpath +3 `added`; Greenpath 1140 / Fog Canyon 1124 of the Crossroads rows filled; 937 / 1053 cells
+  with edits; `apply` empty). Nothing to copy: the editor reads that file when the Library opens.
+- Verified: loaded through the published editor's code in a copy (`editor/snap/ag-map-check`): no row's mapping changed
+  (only defaults written out: dx/dy 0); one row added by `Ensure()`, "Plant AK" = Greenpath `fung_FG_03` (in Greenpath's
+  `added` but in no row). Library screenshot: "1266 of 1266 Crossroads objects · 1140 have a Greenpath picture".
+  The user's file was not modified by this check.
+- Note: the published editor (`ccb1e20`) already supports the cells' dx/dy (move) that Antigravity used.
