@@ -236,7 +236,7 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
 - Retargets to a room the game can't load are skipped (Codex's `CanLoadDestination`), so a typo keeps the old destination
   instead of freezing the transition.
 
-**State of the user's own file** (checked 2026-11-29 ~19:40; file hash `79eb3d091c7e`; `map-pins.json`, which lives in `HelloHallownest_export\`, not the repo, is `cd1f2dc12e87` since
+**State of the user's own file** (checked 2026-11-29 ~19:40; file hash `40d137386542` after the bot1 fix below; `map-pins.json`, which lives in `HelloHallownest_export\`, not the repo, is `cd1f2dc12e87` since
 19:36, changed in the editor (Town and King's Pass pins moved slightly); it was `35a92b39126f`):
 - The new room is now **`Crossroads_1a_custom`**, renamed from `Crossroads_1a_custum` at the user's request. A backup
   of the file and the map pins from before the rename is in `editor/snap/rename-backup/`.
@@ -245,8 +245,8 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
   show in game without a rebuild.
 - Town has 411 edits (73 copies, 4 shade, 1 camera, 1 retarget); King's Pass has 79 (converted cave/tunnel items).
 - Crossroads_01: `top1` → Town:bot1, and `top2` → `Crossroads_1a_custom`:bot1.
-- Town `bot1` still → **`Crossroads_1`** (a typo from before the dialog checks), so the mod skips it and the well keeps
-  its vanilla destination. The user can fix it by double-clicking `bot1` in Dirtmouth. Don't edit it for them.
+- Town `bot1` → `Crossroads_01`:top1 (the old typo `Crossroads_1` was fixed at the user's request on 2026-11-29;
+  file hash now `40d137386542`, backup in `editor/snap/bot1-typo-backup/`).
 
 **Save file:** it changes between our sessions (the user playing); the current hash is `e022d182241e`. Compare
 hashes before and after your own session, not against older notes. (It was `95fa797282ff` on 2026-11-29 evening.)
@@ -274,8 +274,7 @@ hashes before and after your own session, not against older notes. (It was `95fa
     A missing file is copied from the old place (`export/ROOM/flat.png`) or made. Renaming a room renames its file.
     Before this, the room view remade every neighbour's picture after each save (all 43 between 19:21 and 19:30).
   - Its undo history is separate from each room's history and lives only while the app runs.
-  - Data issues it shows (not bugs of the editor): Crossroads_22 → missing gate `bot2`, Town `bot1` → `Crossroads_1`
-    (typo, red stub), and links to rooms that aren't exported (red stubs at the map's edges).
+  - Data issues it shows (not bugs of the editor): Crossroads_22 → missing gate `bot2`, and links to rooms that aren't exported (red stubs at the map's edges).
 - Rock shapes:
   - Merging only joins rock on the whole-tile grid with straight sides; once a point is moved off the grid that rock
     stays separate. There's no rock eraser (Carve cuts the game's own hitboxes, not editor rock): reshape with points
@@ -539,3 +538,8 @@ Use this format:
 - Did: `Neighbors.OverviewDir`/`FlatPath`/`HasOverview` (asset folder, migration from export `flat.png`), no staleness check (the room view no longer remakes neighbour pictures after saves), rename moves the file, world map reads via `HasOverview`, `--overviews OUT.txt [all]`. `editor/.gitignore`: `assets/overviews/`.
 - Verified: `--overviews` moved all 43 pictures (4.8 MB); `--flat` on one room changed only that file; world map screenshot shows every room's picture (Crossroads_50/04/48 included); selftest 51 OK + known `maproom`.
 
+### 2026-11-29: Claude (Opus 5.5), Town bot1 typo
+- Asked: "fix the Town bot1 typo for me".
+- Did: in the user's `editor-edits.json`, Town retarget `t1` (`_Transition Gates/bot1`) target `Crossroads_1` → `Crossroads_01` (entry `top1`, summary updated). Only those two lines changed (CRLF kept). Backup: `editor/snap/bot1-typo-backup/`.
+- Verified: diff = 2 lines; `Crossroads_01` export has gate `top1`. Not run in game again: Codex already tested this exact route (bot1 → Crossroads_01) on 2026-11-29.
+- Note: the editor was open during the change; it rereads the file before each write, but saving a Town view opened before the fix would write the old retarget back.
