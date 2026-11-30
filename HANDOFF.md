@@ -835,3 +835,19 @@ Use this format:
   `added` but in no row). Library screenshot: "1266 of 1266 Crossroads objects · 1140 have a Greenpath picture".
   The user's file was not modified by this check.
 - Note: the published editor (`ccb1e20`) already supports the cells' dx/dy (move) that Antigravity used.
+
+### 2026-11-30: Claude (Opus 5.5), the user's editor was reading the Mods folder
+- Asked: why the editor doesn't show Antigravity's mapping (Library showed 1473 rows / 270 matched).
+- Cause: GlobalSettings `LayoutPath` was "" (since ~03:35). The editor derives every user file from it
+  (`Paths.LayoutFile` -> edits, style-map.json, overviews): with "" it used `Mods/HelloHallownest/`, made a fresh
+  `style-map.json` there (04:55) and overview pictures in `Mods/HelloHallownest/editor/assets` (03:47 - why the selftest's
+  `--flat` children were slow). Who emptied it: `tools/hk-stop.sh` restored *defaults* (LayoutPath "") when there was no
+  settings backup - which happens when `hk-start.sh` refuses to run (game already open) and a test's EXIT trap still
+  calls hk-stop; it would also have closed the user's game. Most likely Claude's failed run at ~03:35.
+- Fixed: LayoutPath set back to the repo's `layout.json`; the stray Mods-folder `style-map.json` and `editor/` moved to
+  `editor/snap/stray-mods-folder-copies/`; `hk-stop.sh` now does nothing without the backup hk-start.sh leaves (game and
+  settings untouched) and never writes a LayoutPath it didn't save.
+- Verified: hk-stop without a session: settings hash unchanged; a full start/stop keeps LayoutPath = repo layout.json.
+  The user's `style-map.json` (`293582b2f686`) and edits (`aa778e20666c`) untouched.
+- Rule for agents: **check `LayoutPath` in HelloHallownest.GlobalSettings.json before and after game sessions**; it
+  must point at the repo's layout.json.

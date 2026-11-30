@@ -152,3 +152,8 @@ fingerprint (`sha256sum user1.dat`) before/after; the dev scripts restore settin
 - Before publishing (`dotnet publish ... -o ../dist`), check the exe isn't running. If it is, ask the user to close it.
 - Preload lists from several features can repeat a (scene, path): return `names.Distinct()`.
 
+## The settings file is the user's too
+- `HelloHallownest.GlobalSettings.json` `LayoutPath` tells the mod AND the editor where the user's files are (layout,
+  editor-edits.json, style-map.json, overviews). A test script that "restores defaults" emptied it once, and the user's
+  editor silently switched to `Mods/HelloHallownest/` (an empty mapping, no edits). `hk-stop.sh` now only undoes a session
+  `hk-start.sh` started (its settings backup); check LayoutPath before and after sessions.
