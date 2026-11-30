@@ -26,7 +26,7 @@ Read this whole file before doing anything. **When you finish a piece of work, a
 | `SecretTunnel.cs` | King's Pass: hidden dark tunnel to the Fury chest room (two hidden breakable walls, shades, Deepnest darkness, drips) |
 | `TownTunnel.cs` | Bottom-left Dirtmouth tunnel. The King's Pass breakable plank (only breaks from below, like the original) covers the opening. The built-in shade conceals it from the surface; inside, darkness is level 1 and the camera stops at the live `left2` gate, **sideways only** (the user didn't want the height fixed), eased in and out. **Shade, darkness and camera step aside when Town has editor shade/camera items** |
 | `EditorFeatures.cs` | Editor items `shade` / `camera` / `breakable` in any room (see section 4). For King's Pass it also holds the settings items of HiddenCave/SecretTunnel (groups `hidden cave`, `secret tunnel`) and builds their walls (ids `cave-wall`, `tunnel-left`, `tunnel-right`, which keep the old save ids) |
-| `CustomRooms.cs` | New rooms made in the editor: a transition to a custom room's name loads its host room, which is emptied (except `_SceneManager` and the `TileMap` object) and resized (`RefreshTilemapInfo`, `CameraController.SceneInit` hooks), then built from the edits under the new name. Save ids get the room's name so they don't clash with the host's |
+| `CustomRooms.cs` | New rooms made in the editor. **Real rooms**: `Rooms/*.room` bundles loaded at startup, used while `customRooms[NAME].bundle` is true (its host lends its `_SceneManager`; `baked` copies are skipped; a missing file falls back to the host). **Host rooms**: a transition to a custom room's name loads its host room, which is emptied (except `_SceneManager` and the `TileMap` object) and resized (`RefreshTilemapInfo`, `CameraController.SceneInit` hooks), then built from the edits under the new name. Save ids get the room's name so they don't clash with the host's |
 | `EditorEdits.cs` | Applies `editor-edits.json` (made by the editor app): move/delete/clone (also from other rooms)/hitbox/split/carve/gate ops, then calls `EditorFeatures.Build` for the shade/camera/breakable ops |
 | `Layout.cs` + `layout.json` | Applies layout and editor edits. `hideAfterEdits` hides specific Dirtmouth rocks by original clone identity or, for a native rock, by a point in the shaft carve |
 | `DevBridge.cs`, `DevCommands.cs`, `DevExport.cs`, `DevPhotoTour.cs`, `DevSafety.cs` | Dev tools: commands from files, screenshots, room export for the editor, no saving during dev sessions |
@@ -41,13 +41,17 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   - `--snapshot SCENE OUT.png [--hitboxes --neighbors --perspective --view CX CY ZOOM --size W H]`
   - `--snapshot ... --select-item ID` draws that item selected, with its handles.
   - `--uishot SCENE OUT.png`: a picture of the whole window (and `OUT_view.png`, the View menu), to check layout changes.
+  - `--newroom NAME W H HOST [between]` and `--buildroom NAME OUT.txt` do what **New room…** and **Build as real room** do.
   - **`--edits FILE`** (anywhere on the command line) makes it use a test edits file instead of the user's.
-    Always pass it for self-tests and snapshots of test fixtures.
+    Always pass it for self-tests, snapshots and `--newroom`/`--buildroom` on test fixtures. `--newroom` also
+    writes `HelloHallownest_export/NAME` and `--buildroom` installs `Mods/HelloHallownest/Rooms/name.room`:
+    delete both after a test.
 - Editor layout: a top bar (room, undo/redo, save, **View ▾** and **Room ▾** menus) and a tool panel left of the map:
   - Edit: Select.
   - Terrain: Carve (C), Transition (T), Rock (R), Breakable.
   - Areas: Shade, Darkness, Camera limit.
 - **Room ▾** holds:
+  - **Build as real room (Unity)** (new rooms only; game closed): `RealRoomBuilder.cs`, see section 4;
   - **New room…**;
   - **Built-ins → editable** (Dirtmouth: tunnel shade/darkness/camera; King's Pass: cave and tunnel walls, shade and camera settings);
   - Re-export (refused for new rooms);
@@ -114,12 +118,18 @@ cd editor/HallownestEditor
 "/mnt/c/Program Files/dotnet/dotnet.exe" publish -nologo -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o ../dist
 # export a whole area for the editor (game runs unattended for a while; FRESH=1 = as in a new game)
 tools/export-area.sh PREFIX START_SCENE GATE
+# real rooms: the editor's Room > Build as real room (or --buildroom). tools/build-room.sh NAME [EDITS] is the older
+# script version (rock only, no art). Unity 2020.3.48f1: C:\Program Files\Unity\Hub\Editor\2020.3.48f1\Editor\Unity.exe
 ```
 
-Existing fixtures (all git-ignored, under `editor/snap/`):
+Existing fixtures (all git-ignored, under `editor/snap/`; most are older copies of the user's file):
 - `features-test/`: Dirtmouth with the converted tunnel plus two test walls.
 - `kp-builtins/`: King's Pass converted; `editor-edits-changed.json` has changed settings.
-- `town-camera-check/`: Codex's Dirtmouth camera fixture, which uses the LayoutPath method.
+- `custom-room/`: host room `HH_TestWell` between the well and Crossroads_01.
+- `real-room/`: real room `HH_Real1` (rock only). `art-room/`: real room `HH_ArtTest` with 4 picture copies and one copy
+  with a hitbox; `editor-edits-host.json` is the same room as a host room.
+- `user-room/`: a copy of the user's file with their room `Crossroads_1a_custum`.
+- `town-camera-check/`, `bot1-check/`, `bot1-full-layout-check/`: Codex's fixtures (`LayoutPath` method).
 
 A test script pattern that worked (start, `editortest … keep`, `goto`, `tp`/`attack`/`shot`, stop in an EXIT
 trap, hashes before/after) is in the work log entries of 2026-11-29.
@@ -160,20 +170,39 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
 - If the user moves a tunnel wall far away, the cut and the art won't follow.
 
 **New rooms** (`CustomRooms.cs`):
-- `"customRooms": { NAME: { host, width, height } }` in `editor-edits.json`, plus an empty export `HelloHallownest_export/NAME/scene.json` for the editor.
-- A transition to NAME loads the host. The mod empties the host, resizes it and applies `rooms[NAME]`.
+- `"customRooms": { NAME: { host, width, height, bundle, baked } }` in `editor-edits.json`, plus an empty export
+  `HelloHallownest_export/NAME/scene.json` for the editor. Their edits are in `rooms[NAME]`.
+- **Host room** (`bundle` false): a transition to NAME loads the host; the mod empties it, resizes it and applies
+  `rooms[NAME]`. To the game it's still the host (music, map, and a shade from dying there appears in the host).
+  The host room itself is never changed.
+- **Real room** (`bundle` true, after **Build as real room**):
+  - `Rooms/name.room` is a Unity scene built by Unity 2020.3.48f1 in the background. The game's own 2020.2.2 can't
+    be licensed any more (see `tools/unity-licensing.sh`).
+  - The editor rewrites the bundle to UnityFS format 6, uncompressed (`BundleDowngrade`), or the game can't read it.
+  - Packed into it: the rock, and the art of picture-only copies (`baked` ids), as sprites named `art|LAYER|ORDER`.
+  - Built by the mod as usual: copies with hitboxes/scripts, gates (from a preloaded plain gate, Crossroads_01
+    `top2`), and items.
+  - Uses the host's `_SceneManager` (music, ambience). If the file is missing, the host version is used.
+  - **Rebuild after changing the room:** the built file doesn't follow later edits of its rock or packed copies.
 - The "between Dirtmouth's well and Crossroads_01" starter, as tested:
   - Town bot1 → NAME:top1, and Crossroads_01 top1/top2 → NAME:bot1;
   - a 6-wide shaft with ledges at y 1 on both sides (the Knight hops out ~2 units coming up) and zig-zag ledges every 4 units.
-- To the game it's still the host (music, map, and a shade from dying there appears in the host).
+- Retargets to a room the game can't load are skipped (Codex's `CanLoadDestination`), so a typo keeps the old destination
+  instead of freezing the transition.
 
-**State of the user's own file** (re-checked read-only during the `bot1` investigation): Town has 411 edits
-including shade and camera items. King's Pass has 79 edits including the converted breakables, shades,
-and cameras. The real room `Crossroads_1a_custum` has 251 edits. `Crossroads_01` has two retargets.
-Town's saved `bot1` points at `Crossroads_1`, so the runtime falls back to `Crossroads_01[top1]`.
-In the editor, double-click `bot1` and select the exact room name and its `top1` gate to update the saved route.
+**State of the user's own file** (re-checked read-only after `ba4f687`; last saved 08:29):
+- Town 411 edits (73 copies, 4 shade, 1 camera, 1 retarget), King's Pass 79 (the converted cave/tunnel walls,
+  shades and cameras), Crossroads_01 2 retargets, and the new room `Crossroads_1a_custum` (host Crossroads_03,
+  40 × 80) with 22 rock, 2 gates and 49 copies.
+- `Crossroads_1a_custum` is built as a real room (`bundle` true), but its `baked` list is **empty**: it was built
+  before its copies were added. It needs **Build as real room** again for its art to be packed; until then the
+  mod builds the copies at runtime, which also works.
+- Town `bot1` → **`Crossroads_1`** (a typo of `Crossroads_1a_custum`), so the mod skips it and the well keeps its
+  vanilla destination. Crossroads_01 `top1` → Town:bot1 and `top2` → `Crossroads_1a_custum`:bot1. The user can fix
+  `bot1` by double-clicking it in Dirtmouth. Don't edit their file for them.
 
-**Save file:** it changed between our sessions (the user playing); its current hash is `30b1a6f9a9e8`. Compare hashes before and after your own session, not against older notes.
+**Save file:** it changes between our sessions (the user playing); the current hash is `f217c08767c3`. Compare
+hashes before and after your own session, not against older notes.
 
 **Open items** (only work on these if the user asks for them)
 - The plank in Dirtmouth only breaks from below (vanilla Hero Range check). The user said not to change that.
@@ -186,6 +215,11 @@ In the editor, double-click `bot1` and select the exact room name and its `top1`
   - Climbing the whole starter shaft is untested (no jump input from the bridge); only the arrival hop was tested.
   - There's no "delete room" button. To remove a room by hand, delete `customRooms[NAME]`, `rooms[NAME]`, the reroutes in Town and Crossroads_01, and the export folder.
   - New rooms have no map entry of their own.
+  - The transition dialog accepts any typed room name (that's how `Crossroads_1` got in). Validating against
+    the room list would prevent it; only if the user asks.
+  - Real rooms: the **Build as real room** button was only exercised through `--buildroom` (same code). Packed art
+    is stored uncompressed (a few MB per room) and drawn with Sprites/Default instead of the game's materials
+    (looked the same in testing).
 - Exports take about 1 GB. Only King's Pass was exported "fresh"; the user said the others don't need it.
 
 ## 5. Work log (newest at the bottom; every agent adds an entry)
