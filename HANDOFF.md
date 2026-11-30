@@ -242,7 +242,6 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
 - It has host Crossroads_03, 40 × 80, and was **rebuilt by the user at 19:21:53** (`builtAt` set, picture names
   carry copy ids): 159 copies packed, 22 rock (built live now), 2 gates, 696 edits. Later edits to packed copies
   show in game without a rebuild.
-- Other rooms: Town 411 edits, King's Pass 79, Crossroads_01 5 (2 retargets into the new room).
 - Town has 411 edits (73 copies, 4 shade, 1 camera, 1 retarget); King's Pass has 79 (converted cave/tunnel items).
 - Crossroads_01: `top1` → Town:bot1, and `top2` → `Crossroads_1a_custom`:bot1.
 - Town `bot1` still → **`Crossroads_1`** (a typo from before the dialog checks), so the mod skips it and the well keeps
