@@ -216,7 +216,7 @@ Pitfalls that cost time before (more in the skill's references):
 ## 4. Where things stand (2026-11-30 02:41, see `git log` for the latest commit)
 
 The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor is published in
-`editor/dist` (2026-11-30 ~02:25, matches commit `76e83eb`). The game and the editor were closed at handoff.
+`editor/dist` (2026-11-30, matches commit `bae6d95`). The game and the editor were closed at handoff.
 
 **Editor items** (ops in `editor-edits.json`, rectangle in `x0..y1`):
 
@@ -764,4 +764,4 @@ Use this format:
   round trip Crossroads_01 Original -> Greenpath (1 rule, picture differs) -> Fog Canyon (0 rules: nothing mapped) ->
   Original (0 rules): Original snapshots before/after identical (sha256), edits file and the room's export unchanged.
   Window screenshot shows the Style list ("Greenpath" for Crossroads_01). Selftest 51 OK + known `maproom`.
-- Not published: the user had the editor open (02:56). Publish when they close it.
+- Published after the user closed the editor (matches `bae6d95`).
