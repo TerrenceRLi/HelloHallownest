@@ -68,6 +68,12 @@ namespace HallownestEditor
         }
 
         public static int PinCount => Pins.Count;
+
+        public static void RenamePin(string oldName, string newName)
+        {
+            if (Pins.TryGetValue(oldName, out var p)) { Pins.Remove(oldName); Pins[newName] = p; SavePins(); }
+            ResetCache();
+        }
         public static bool IsPinned(string scene) => Pins.ContainsKey(scene);
 
         public static void ResetCache() { pins = null; positions = null; }

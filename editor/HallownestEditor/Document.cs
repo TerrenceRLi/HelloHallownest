@@ -122,6 +122,47 @@ namespace HallownestEditor
 
         public static EditsFile ReadEdits() => ReadEditsFile();
 
+        // Renames a new room everywhere its name is used: its entry and edits, transitions in any room leading to
+        // it, copies taken from it, its export folder and its map position. A built (real) room's Unity scene carries
+        // the old name, so it's marked unbuilt and its old file removed - returns true if it needs building again.
+        public static bool RenameCustomRoom(string oldName, string newName)
+        {
+            var f = ReadEditsFile();
+            if (!f.customRooms.TryGetValue(oldName, out var def)) throw new Exception($"{oldName} is not a new room");
+            if (!System.Text.RegularExpressions.Regex.IsMatch(newName, "^[A-Za-z0-9_]+$")) throw new Exception("use letters, digits and _ only");
+            if (RoomNames.All.Contains(newName)) throw new Exception($"{newName} is already a room");
+            bool wasBuilt = def.bundle;
+            f.customRooms.Remove(oldName);
+            def.bundle = false; def.baked = null;
+            f.customRooms[newName] = def;
+            if (f.rooms.TryGetValue(oldName, out var r)) { f.rooms.Remove(oldName); f.rooms[newName] = r; }
+            foreach (var room in f.rooms.Values)
+                foreach (var op in room?.edits ?? new List<EditOp>())
+                {
+                    if (op.target == oldName) { op.target = newName; op.summary = Summary(op); }
+                    if (op.fromScene == oldName) { op.fromScene = newName; op.summary = Summary(op); }
+                }
+            File.WriteAllText(Paths.EditsFile, JsonSerializer.Serialize(f, Json.Write));
+
+            string from = Path.Combine(Paths.ExportRoot, oldName), to = Path.Combine(Paths.ExportRoot, newName);
+            if (Directory.Exists(from) && !Directory.Exists(to))
+            {
+                Directory.Move(from, to);
+                string sj = Path.Combine(to, "scene.json");
+                if (File.Exists(sj))
+                {
+                    var scene = JsonSerializer.Deserialize<SceneFile>(File.ReadAllText(sj), Json.Read);
+                    scene.scene = newName;
+                    File.WriteAllText(sj, JsonSerializer.Serialize(scene, Json.Write));
+                }
+                File.Delete(Path.Combine(to, "flat.png"));
+            }
+            MapLayout.RenamePin(oldName, newName);
+            OtherRooms.Remove(oldName);
+            if (File.Exists(RealRoomBuilder.RoomFile(oldName))) File.Delete(RealRoomBuilder.RoomFile(oldName));
+            return wasBuilt;
+        }
+
         // After Room > Build as real room: the room loads from its Unity file; `baked` copies are packed in it.
         public static void SetRoomBuilt(string name, List<string> baked)
         {

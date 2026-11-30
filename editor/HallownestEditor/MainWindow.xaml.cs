@@ -931,13 +931,37 @@ namespace HallownestEditor
 
         // ---------- transitions: where they lead ----------
 
+        // Only existing rooms: the typed name must be a room of the game or a new room (exact spelling is filled in
+        // when only the case differs). When the room's gates are known, the arrival gate must be one of them
+        // (or the one about to be created there).
+        private static bool CheckDestination(Window owner, ComboBox target, ComboBox entry, bool allowNewGate)
+        {
+            string typed = target.Text.Trim();
+            var room = RoomNames.Resolve(typed);
+            if (room == null)
+            {
+                MessageBox.Show(owner, $"There is no room called '{typed}'. {RoomNames.Suggest(typed)}", "Unknown room", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return false;
+            }
+            target.Text = room;
+            string gate = entry.Text.Trim();
+            if (gate.Length == 0) { MessageBox.Show(owner, "Pick the gate the Knight arrives at.", "Arrival gate", MessageBoxButton.OK, MessageBoxImage.Warning); return false; }
+            var gates = RoomNames.Gates(room);
+            if (!allowNewGate && gates != null && gates.Count > 0 && !gates.Contains(gate))
+            {
+                MessageBox.Show(owner, $"{room} has no gate '{gate}'. Its gates: {string.Join(", ", gates)}.", "Unknown gate", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return false;
+            }
+            return true;
+        }
+
         private void EditGateTarget(Node g)
         {
             if (doc == null || g.gate == null) return;
             var win = new Window { Title = $"Transition {g.name}", Width = 440, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = new SolidColorBrush(Color.FromRgb(35, 38, 58)), ResizeMode = ResizeMode.NoResize };
             var panel = new StackPanel { Margin = new Thickness(12) };
             TextBlock L(string t) => new() { Text = t, Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 8, 0, 2), TextWrapping = TextWrapping.Wrap };
-            var rooms = Paths.ExportedScenes.Where(s => s != doc.SceneName).ToList();
+            var rooms = RoomNames.All.Where(s => s != doc.SceneName).ToList();
             var target = new ComboBox { IsEditable = true, ItemsSource = rooms, Text = g.gate.targetScene ?? "" };
             var entry = new ComboBox { IsEditable = true, Text = g.gate.entryPoint ?? "" };
             void Gates()
@@ -951,10 +975,10 @@ namespace HallownestEditor
             target.LostFocus += (_, _) => Gates();
             Gates();
             panel.Children.Add(new TextBlock { Text = $"{g.name} in {doc.SceneName} now leads to {g.gate.targetScene} : {g.gate.entryPoint}", Foreground = Brushes.Gray });
-            panel.Children.Add(L("Leads to room (new rooms are listed too):")); panel.Children.Add(target);
+            panel.Children.Add(L("Leads to room (every room of the game, and your new rooms - type to search):")); panel.Children.Add(target);
             panel.Children.Add(L("Arrives at gate there:")); panel.Children.Add(entry);
             var ok = new Button { Content = "Apply", IsDefault = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
-            ok.Click += (_, _) => win.DialogResult = true;
+            ok.Click += (_, _) => { if (CheckDestination(win, target, entry, allowNewGate: false)) win.DialogResult = true; };
             panel.Children.Add(ok);
             win.Content = panel;
             if (win.ShowDialog() != true || string.IsNullOrWhiteSpace(target.Text)) return;
@@ -990,6 +1014,45 @@ namespace HallownestEditor
             try { StatusText.Text = await RealRoomBuilder.Build(doc, s => Dispatcher.Invoke(() => StatusText.Text = s)); }
             catch (Exception ex) { StatusText.Text = "Build failed: " + ex.Message; }
             finally { BuildRoomButton.IsEnabled = true; }
+        }
+
+        private async void RenameRoom_Click(object sender, RoutedEventArgs e)
+        {
+            RoomMenuButton.IsChecked = false;
+            if (doc == null) return;
+            string old = doc.SceneName;
+            if (!Document.IsCustomRoom(old)) { StatusText.Text = "Only new rooms (Room > New room) can be renamed - the game's rooms keep their names."; return; }
+            if (!ConfirmLeave()) return;
+            var win = new Window { Title = "Rename room", Width = 400, SizeToContent = SizeToContent.Height, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = new SolidColorBrush(Color.FromRgb(35, 38, 58)), ResizeMode = ResizeMode.NoResize };
+            var panel = new StackPanel { Margin = new Thickness(12) };
+            var name = new TextBox { Text = old };
+            panel.Children.Add(new TextBlock { Text = $"New name for {old}:", Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 0, 0, 4) });
+            panel.Children.Add(name);
+            var ok = new Button { Content = "Rename", IsDefault = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
+            ok.Click += (_, _) =>
+            {
+                string n = name.Text.Trim();
+                if (n == old) { win.DialogResult = false; return; }
+                if (!System.Text.RegularExpressions.Regex.IsMatch(n, "^[A-Za-z0-9_]+$")) { MessageBox.Show(win, "Use letters, digits and _ only."); return; }
+                if (RoomNames.All.Contains(n)) { MessageBox.Show(win, $"{n} is already a room."); return; }
+                win.DialogResult = true;
+            };
+            panel.Children.Add(ok);
+            win.Content = panel;
+            if (win.ShowDialog() != true) return;
+            string nn = name.Text.Trim();
+            bool rebuild;
+            try { rebuild = Document.RenameCustomRoom(old, nn); }
+            catch (Exception ex) { StatusText.Text = "Rename failed: " + ex.Message; return; }
+            var scenes = Paths.ExportedScenes.ToList();
+            SceneBox.ItemsSource = scenes;
+            SceneBox.SelectedItem = nn;
+            StatusText.Text = $"Renamed {old} to {nn}.";
+            if (rebuild && doc != null && doc.SceneName == nn)
+            {
+                try { StatusText.Text = $"Renamed {old} to {nn}. " + await RealRoomBuilder.Build(doc, s => Dispatcher.Invoke(() => StatusText.Text = s)); }
+                catch (Exception ex) { StatusText.Text = $"Renamed {old} to {nn}, but building it as a real room failed: {ex.Message} - use Room > Build as real room."; }
+            }
         }
 
         private void NewRoom_Click(object sender, RoutedEventArgs e)
@@ -1066,7 +1129,7 @@ namespace HallownestEditor
             var panel = new StackPanel { Margin = new Thickness(12) };
             TextBlock L(string t) => new() { Text = t, Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 8, 0, 2) };
             var name = new TextBox { Text = NextName(takenHere, side) };
-            var target = new ComboBox { IsEditable = true, ItemsSource = Paths.ExportedScenes.Where(s => s != doc.SceneName).ToList(), Text = nb?.Scene ?? "" };
+            var target = new ComboBox { IsEditable = true, ItemsSource = RoomNames.All.Where(s => s != doc.SceneName).ToList(), Text = nb?.Scene ?? "" };
             var entry = new ComboBox { IsEditable = true };
             var pair = new CheckBox { Foreground = Brushes.Gainsboro, IsChecked = true, Margin = new Thickness(0, 10, 0, 0) };
             void RefreshTarget()
@@ -1092,7 +1155,7 @@ namespace HallownestEditor
             panel.Children.Add(L("Arrives at gate there:")); panel.Children.Add(entry);
             panel.Children.Add(pair);
             var ok = new Button { Content = "Create", IsDefault = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-            ok.Click += (_, _) => win.DialogResult = true;
+            ok.Click += (_, _) => { if (CheckDestination(win, target, entry, allowNewGate: pair.IsChecked == true)) win.DialogResult = true; };
             panel.Children.Add(ok);
             win.Content = panel;
             if (win.ShowDialog() != true) return;

@@ -55,6 +55,20 @@ namespace HallownestEditor
                 Shutdown(0);
                 return;
             }
+            if (a.Length >= 4 && a[0] == "--renameroom")   // --renameroom OLD NEW OUT.txt: what Room > Rename room does (use with --edits)
+            {
+                string result;
+                try
+                {
+                    bool rebuild = Document.RenameCustomRoom(a[1], a[2]);
+                    result = $"renamed {a[1]} -> {a[2]}";
+                    if (rebuild) result += "; " + RealRoomBuilder.Build(Document.Load(a[2]), s => { }).GetAwaiter().GetResult();
+                }
+                catch (Exception ex) { result = "FAILED: " + ex.Message; }
+                File.WriteAllText(a[3], result);
+                Shutdown(0);
+                return;
+            }
             if (a.Length >= 3 && a[0] == "--buildroom")   // --buildroom NAME OUT.txt: what Room > Build as real room does (use with --edits)
             {
                 string result;
@@ -308,6 +322,10 @@ namespace HallownestEditor
             }
             log.Append(RotationSelfTest(doc));
             log.Append(ItemDragSelfTest(doc));
+            {
+                bool known = RoomNames.All.Count > 400 && RoomNames.Resolve("crossroads_01") == "Crossroads_01" && RoomNames.Resolve("Crossroads_1") == null && RoomNames.Resolve("Town") == "Town";
+                log.AppendLine($"room names: {RoomNames.All.Count} rooms, 'crossroads_01' -> {RoomNames.Resolve("crossroads_01")}, 'Crossroads_1' -> {RoomNames.Resolve("Crossroads_1") ?? "rejected"}" + (known ? "   OK" : "   WRONG"));
+            }
             return log.ToString();
         }
 
