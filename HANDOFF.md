@@ -193,10 +193,11 @@ Pitfalls that cost time before (more in the skill's references):
   that abut it, not overlap it.
 - **`SceneManager`:** the game has its own class by that name. Write `UnityEngine.SceneManagement.SceneManager` in full.
 
-## 4. Where things stand (2026-11-30 00:20, see `git log` for the latest commit)
+## 4. Where things stand (2026-11-30 00:35, see `git log` for the latest commit)
 
 The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor is published in
-`editor/dist` (2026-11-30 00:29, matches commit `44aeced`). The game and the editor were closed at handoff.
+`editor/dist` (2026-11-30 00:29, matches commit `44aeced`). At handoff the game was closed and the user had the
+editor open (rule 7: ask before publishing).
 
 **Editor items** (ops in `editor-edits.json`, rectangle in `x0..y1`):
 
@@ -248,24 +249,27 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
 - Retargets to a room the game can't load are skipped (Codex's `CanLoadDestination`), so a typo keeps the old destination
   instead of freezing the transition.
 
-**State of the user's own file** (checked 2026-11-30 00:20; `editor-edits.json` `b219ba607d42`; `map-pins.json`, which
+**State of the user's own file** (checked 2026-11-30 00:35; `editor-edits.json` `7ba982bbf93a`; `map-pins.json`, which
 lives in `HelloHallownest_export\`, not the repo, `a557dc37009c` - the user moves rooms on the world map, so it changes):
 - Two new rooms, both built as real rooms (`bundle` true):
   - **`Crossroads_1a_custom`**: host Crossroads_03, 40 × 80, 696 edits (159 copies, 22 rock, 2 gates). Between
     Dirtmouth's well and Crossroads_01: its `top1` → Town:bot1, `bot1` → Crossroads_01:top1; Crossroads_01 `top2` →
     it. (Renamed from `Crossroads_1a_custum`; backup of that time in `editor/snap/rename-backup/`.)
-  - **`Crossroads_39a_custom`**: host Crossroads_49, 82 × 35, 1200 edits (371 copies, 2 rock, 2 gates). Between
+  - **`Crossroads_39a_custom`**: host Crossroads_49, 82 × 35, 1201 edits (371 copies, 2 rock, 2 gates). Between
     Crossroads_02 and Crossroads_39: its `left1` ↔ Crossroads_02:right1, `right1` ↔ Crossroads_39:left1 (both rerouted).
-  - Room files in `Mods/HelloHallownest/Rooms/`: `crossroads_1a_custom.room` 221 KB and `crossroads_39a_custom.room`
-    301 KB, rebuilt 2026-11-30 00:14-00:16 from a copy of the user's file (original sprites, DXT5, LZ4; same packed
-    ids as the file lists). The user's file still has the `builtAt` of their own builds (19:21:53 and 23:45:45):
-    copies edited after those times are built live and their packed picture hidden, as designed. The next Build by
-    the user sets new times. `hh_arttest.room` (7 MB, old format) is a test room; its export folder is gone.
+  - Room files in `Mods/HelloHallownest/Rooms/` (all original sprites, DXT5, LZ4):
+    - `crossroads_39a_custom.room` 301 KB, **built by the user** with the new editor at 00:22:39 (`builtAt` matches).
+    - `crossroads_1a_custom.room` 221 KB, rebuilt by Claude at 00:16 from a copy of the user's file (same packed ids).
+      The user's file still has `builtAt` 19:21:53 for it: copies edited after that are built live and their packed
+      picture hidden, as designed; the user's next Build sets a new time.
+    - `hh_arttest.room` (7 MB, old format) is a test room; its export folder is gone.
 - Town has 411 edits (73 copies, 4 shade, 1 camera, the left2 gate, bot1 → Crossroads_01:top1 - the old typo was
   fixed at the user's request; backup in `editor/snap/bot1-typo-backup/`); King's Pass has 79 (converted cave/tunnel items).
+- Copies come from Crossroads_01, Crossroads_02, Crossroads_39 and Tutorial_01 (all preloaded at startup; sources added
+  later load on room entry via `LatePreloads`).
 - The user has no `object-library.json` / `reskin.json` yet (no categories changed, no pictures replaced).
 
-**Save file:** it changes between our sessions (the user playing); the current hash is `8731295baa19`. Compare
+**Save file:** it changes between our sessions (the user playing); the current hash is `1cc1b1e08b84`. Compare
 hashes before and after your own session, not against older notes.
 
 **Open items** (only work on these if the user asks for them)
@@ -666,3 +670,9 @@ Use this format:
   (they changed before it: the user worked in between).
 - Not tested: sources whose root object is huge (e.g. a whole `_Scenery`) - same path, just a bigger bundle.
 - Editor published 2026-11-30 00:29 (after the user closed it).
+
+### 2026-11-30: Claude (Opus 5.5), handoff refresh
+- Asked: update the handoff.
+- Did: section 4 brought up to date (checked 00:35): edits `7ba982bbf93a` (1201 edits in Crossroads_39a_custom), the
+  user's own rebuild of Crossroads_39a_custom at 00:22:39 (301 KB, new format), save `1cc1b1e08b84`, map pins
+  `a557dc37009c`, copy source rooms, editor open at handoff.
