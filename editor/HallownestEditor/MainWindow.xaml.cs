@@ -299,7 +299,7 @@ namespace HallownestEditor
                 lockBox.Click += (_, _) => { l.Locked = lockBox.IsChecked == true; Map.InvalidateVisual(); };
                 DockPanel.SetDock(lockBox, Dock.Right);
                 row.Children.Add(lockBox);
-                l.Count = doc.Nodes.Count(n => Map.Layer(n) == l);
+                l.Count = l.IsRock ? doc.Features.Count(f => f.op == "solid") : doc.Nodes.Count(n => Map.Layer(n) == l);
                 var vis = new CheckBox { Content = l.Label, IsChecked = l.Visible };
                 vis.Click += (_, _) => { l.Visible = vis.IsChecked == true; Map.InvalidateVisual(); };
                 row.Children.Add(vis);

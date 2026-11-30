@@ -231,6 +231,24 @@ namespace HelloHallownest
             Set(self, "yLimit", Mathf.Max(8.3f, d.height - 8.3f));
         }
 
+        // Every frame in a new room: the room's size and camera limits. The game sets them once per room from its
+        // tile map; a real room has none, so the camera kept the previous room's limits (it stopped following the
+        // Knight half way up Crossroads_1a_custom, at Crossroads_01's height).
+        private static readonly System.Reflection.FieldInfo xLimitField = typeof(CameraController).GetField("xLimit", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+        private static readonly System.Reflection.FieldInfo yLimitField = typeof(CameraController).GetField("yLimit", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+        public static void Update()
+        {
+            if (Current == null || !defs.TryGetValue(Current, out var d)) return;
+            var gm = GameManager.instance;
+            var cam = GameCameras.instance != null ? GameCameras.instance.cameraController : null;
+            if (gm == null || cam == null) return;
+            float xl = Mathf.Max(CaveCamera.VanillaMinX, d.width - CaveCamera.VanillaMinX), yl = Mathf.Max(8.3f, d.height - 8.3f);
+            if (xLimitField != null && !Mathf.Approximately((float)xLimitField.GetValue(cam), xl)) xLimitField.SetValue(cam, xl);
+            if (yLimitField != null && !Mathf.Approximately((float)yLimitField.GetValue(cam), yl)) yLimitField.SetValue(cam, yl);
+            if (!Mathf.Approximately(gm.sceneWidth, d.width)) Set(gm, "sceneWidth", d.width);
+            if (!Mathf.Approximately(gm.sceneHeight, d.height)) Set(gm, "sceneHeight", d.height);
+        }
+
         private static Def SizeFor(string scene)
         {
             if (scene != null && bundleScenes.Contains(scene)) { Load(); return defs.TryGetValue(scene, out var r) ? r : null; }

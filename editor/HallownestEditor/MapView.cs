@@ -17,6 +17,7 @@ namespace HallownestEditor
         public bool Locked { get; set; }
         public int Count { get; set; }
         public Func<Node, bool> Contains;
+        public bool IsRock;   // the Rock tool's blocks (items, not objects of the room)
         public string Label => $"{Name}  ({Count})";
 
         public static List<DepthLayer> Create() => new()
@@ -26,6 +27,7 @@ namespace HallownestEditor
             new() { Name = "Background (z 2 to 10)", Contains = n => Z(n) > 2 && Z(n) <= 10, Locked = true },
             new() { Name = "Near background (z 0.05 to 2)", Contains = n => Z(n) > 0.05 && Z(n) <= 2 },
             new() { Name = "Tile map (solid rock)", Contains = n => n.IsTileMap },
+            new() { Name = "Rock (Rock tool, z 0)", Contains = n => false, IsRock = true },
             new() { Name = "Gameplay plane (z ≈ 0)", Contains = n => !n.IsTileMap && Math.Abs(Z(n)) <= 0.05 },
             new() { Name = "Foreground (z -2 to -0.05)", Contains = n => Z(n) < -0.05 && Z(n) >= -2 },
             new() { Name = "Near foreground (z < -2)", Contains = n => Z(n) < -2 },
@@ -51,6 +53,16 @@ namespace HallownestEditor
         public bool ShowPerspective;
 
         public enum Tool { Select, Carve, Gate, Shade, Camera, Breakable, Darkness, Rock }
+        public DepthLayer RockLayer => Layers.FirstOrDefault(l => l.IsRock);
+
+        // Rock blocks, black like the game's rock, at depth 0: drawn in the art pass between what's behind z 0 and
+        // what's in front of it, so foreground decorations show over them (as in the game).
+        private void DrawRockFill(DrawingContext dc)
+        {
+            if (RockLayer?.Visible == false) return;
+            var fill = new SolidColorBrush(Color.FromArgb(240, 6, 6, 9));
+            foreach (var f in Doc.Features.Where(x => x.op == "solid")) dc.DrawRectangle(fill, null, FeatureScreenRect(f));
+        }
         public event Action<Node> GateOpened;               // double-click on a transition
         public event Action<EditOp> FeatureOpened;          // double-click on a shade / camera limit / breakable
         public event Action<EditOp> FeatureSelected;        // click on an item's outline or label
@@ -324,8 +336,9 @@ namespace HallownestEditor
             var sr = FeatureScreenRect(f);
             if (f.op == "solid")
             {
-                // solid rock: black like the game's rock, its hitbox outlined
-                dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(235, 6, 6, 9)), ShowHitboxes ? new Pen(new SolidColorBrush(col), 1.5) : null, sr);
+                // solid rock: filled in the art pass (DrawRockFill); here its hitbox outline and handles
+                if (RockLayer?.Visible == false) return;
+                if (ShowHitboxes) dc.DrawRectangle(null, new Pen(new SolidColorBrush(col), 1.5), sr);
                 if (f == SelectedFeature)
                 {
                     dc.DrawRectangle(null, new Pen(Brushes.White, 1.5), sr);
@@ -436,6 +449,7 @@ namespace HallownestEditor
             if (Doc == null) return null;
             foreach (var f in Doc.Features.AsEnumerable().Reverse())
             {
+                if (f.op == "solid" && (RockLayer?.Visible == false || RockLayer?.Locked == true)) continue;
                 var sr = FeatureScreenRect(f);
                 var label = f.op == "solid" ? Rect.Empty : f.op == "breakable" ? new Rect(sr.X, sr.Y - 15, 260, 15) : new Rect(sr.X, sr.Y, Math.Min(Math.Max(sr.Width, 120), 300), 16);
                 var outer = sr; outer.Inflate(5, 5);
@@ -472,9 +486,11 @@ namespace HallownestEditor
                 carveClip = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(view), holes);
             }
 
+            bool rocksDrawn = !ShowImages;
             if (ShowImages)
                 foreach (var n in drawList)
                 {
+                    if (!rocksDrawn && DepthLayer.Z(n) < -0.001) { DrawRockFill(dc); rocksDrawn = true; }   // only art nearer than z 0 covers rock
                     if (!Shown(n) || !HasVisibleArt(n)) continue;
                     var m = ImageToScreen(n, true);
                     var r = n.renderer.rect;
@@ -490,6 +506,7 @@ namespace HallownestEditor
                     dc.Pop();
                     if (clip) dc.Pop();
                 }
+            if (!rocksDrawn) DrawRockFill(dc);
 
             // Connected rooms, on top of this room's black border panels (the game frames every room with
             // black just outside its edges), but never over the room itself.
@@ -555,7 +572,8 @@ namespace HallownestEditor
             }
 
             // rock is part of the room's look (also in the flat pictures of neighbouring rooms); other items are overlays
-            foreach (var f in Doc.Features.Where(x => x.op == "solid" || ShowOverlays).OrderBy(x => x.op == "solid" ? 0 : 1)) DrawFeature(dc, f);
+            if (ShowOverlays)
+                foreach (var f in Doc.Features.OrderBy(x => x.op == "solid" ? 0 : 1)) DrawFeature(dc, f);
 
             if (mode2From is Point rf)
             {

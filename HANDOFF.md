@@ -420,3 +420,14 @@ Use this format:
   - Town `bot1` → `Crossroads_1` (the typo) is still the user's to fix.
   - Old Unity assets `Assets/Rooms/Crossroads_1a_custum*` in the (git-ignored) Unity project are unused leftovers.
 
+### 2026-11-29: Claude (Opus 5.5)
+- Asked: rock (and its hitboxes) isn't in any layer and covers foreground objects in the editor; in the game the camera stops following the Knight half way up `Crossroads_1a_custom`.
+- Did:
+  - Mod: `CustomRooms.Update()` (from the hero update) keeps `CameraController.xLimit/yLimit` and `GameManager.sceneWidth/Height` at the new room's values every frame. A real room has no tile map, so the camera kept the previous room's limits (Crossroads_01: 42 high → stuck at y 33.7).
+  - Editor: a **Rock** layer (show/hide, lock; locked rock can't be picked). Rock is filled in the art pass at z 0, before the first art nearer than z 0 (`DepthLayer.Z < -0.001`), so foreground art covers it as in the game. Outlines and handles are still drawn on top.
+- Verified:
+  - Game (copy of the user's file): camera y follows the Knight 8.3 → 71.7 (the room's top limit); before the fix it stopped at 33.7.
+  - Editor snapshot: the user's foreground eggs (z −1.3 to −3) now show over the rock.
+  - Selftest OK. User edits/save unchanged.
+- Note: `cd_room_beam_glow` (z −0.06, 56 tall) in the user's room is in front of the rock. It's additive in the game (the ledges show through faintly), but drawn as a plain picture in the editor, so the ledges look hidden under it there.
+

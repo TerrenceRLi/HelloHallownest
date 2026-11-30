@@ -183,6 +183,7 @@ namespace HelloHallownest
                 secretTunnel?.Update(HeroController.instance);
             townTunnel?.Update(HeroController.instance);
             EditorFeatures.Update(HeroController.instance);
+            CustomRooms.Update();
 
             if (!UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.P))
                 return;
