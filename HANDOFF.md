@@ -593,3 +593,20 @@ Use this format:
   Save `e022d182241e` unchanged. The user's edits file changed during the run (`f829ea8d5950`, their own editing; a
   new room `Crossroads_39a_custom` appeared) - nothing here writes it.
 - Left open: Fungus1_23/24 (reach them from Queen's Gardens), Fungus1_04_boss.
+
+### 2026-11-29: Claude (Opus 5.5), Crossroads_02 right exit "leads nowhere"
+- Asked: entering Crossroads_02's right transition (rerouted to the user's new room `Crossroads_39a_custom`, host
+  Crossroads_49) leads nowhere; fix it, and the editor if it's an editor defect.
+- Cause: the game was started at 23:44:43 while the editor's Unity build ran; the room file was installed at
+  23:45:45, so the game didn't have it and used the host room. In host mode the game found the arrival gate `left1`
+  by name among the host's own (switched-off) gates: Crossroads_49's `left1` is at y 161 → the Knight fell forever
+  at x -0.27 (bridge state showed y going -17, -38, ... and back). The data in the edits file was correct.
+- Fixed (mod): `CustomRooms.Blank` renames host gates to `HHHost <name>` (MakeGate's template choice ignores the
+  prefix); `CustomRooms.LoadLate` loads a room file that appeared after startup on first entry. Editor:
+  `RealRoomBuilder` checks again at install time - a running game gets a message (new room: loads on entry; rebuilt
+  room: restart; file in use: close and rebuild). New bridge command `fields PATH TYPE` (reflection).
+- Verified (fixture `editor/snap/c39a-check`, copy of the user's file; `editor-edits-host.json` = same with
+  bundle false): host mode before the fix: endless fall; after: Knight at (3.32, 4.41) idle in the room, art shown.
+  Real room: (3.32, 4.41). Late room: `hh_arttest.room` moved out before startup and back after → "built after the game
+  started - loading it now", Knight in HH_ArtTest. User edits `b219ba607d42`, save `8731295baa19` unchanged.
+- Note: `crossroads_39a_custom.room` is 300 MB (371 packed pictures, uncompressed) - loads at every startup.

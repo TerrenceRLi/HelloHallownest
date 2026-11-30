@@ -132,10 +132,19 @@ namespace HallownestEditor
             progress("Converting the room file for the game...");
             BundleDowngrade.Rewrite(built);
             Directory.CreateDirectory(Path.GetDirectoryName(RoomFile(name)));
-            File.Copy(built, RoomFile(name), true);
+            // The game may have been started while Unity was building (the check above was minutes ago). A running game
+            // loads a new room file when the room is first entered; a room file it already loaded stays in use.
+            bool running = Process.GetProcessesByName("hollow_knight").Length > 0;
+            bool existed = File.Exists(RoomFile(name));
+            try { File.Copy(built, RoomFile(name), true); }
+            catch (IOException) when (running)
+            {
+                throw new Exception("Hollow Knight was started during the build and is using the old room file. Close it and build again.");
+            }
             Document.SetRoomBuilt(name, baked);
             return $"Built {name} as a real room: {spec.rocks.Count} rocks, {spec.sprites.Count} pictures packed ({baked.Count} copies); " +
-                   $"{new FileInfo(RoomFile(name)).Length / 1024} KB installed. Start the game to use it.";
+                   $"{new FileInfo(RoomFile(name)).Length / 1024} KB installed. " +
+                   (!running ? "Start the game to use it." : existed ? "Restart the game: it still has the previous build loaded." : "The running game loads it when you enter the room.");
         }
     }
 

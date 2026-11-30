@@ -87,14 +87,30 @@ namespace HelloHallownest
             if (preloaded.TryGetValue(GateScene, out var b) && b.TryGetValue(GatePath, out var g)) GateTemplate = g;
         }
 
+        private static string roomsDir;
+        private static readonly HashSet<string> loadedFiles = new(System.StringComparer.OrdinalIgnoreCase);
         public static void LoadBundles(string modDir)
         {
-            string dir = Path.Combine(modDir, "Rooms");
+            string dir = roomsDir = Path.Combine(modDir, "Rooms");
             if (!Directory.Exists(dir)) return;
-            foreach (var file in Directory.GetFiles(dir, "*.room"))
+            foreach (var file in Directory.GetFiles(dir, "*.room")) LoadBundle(file);
+        }
+
+        // A room built while the game is running (its file appeared after startup): load it on first use instead of
+        // falling back to its host room.
+        private static void LoadLate(string scene)
+        {
+            if (roomsDir == null || bundleScenes.Contains(scene)) return;
+            string file = Path.Combine(roomsDir, scene.ToLowerInvariant() + ".room");
+            if (File.Exists(file) && !loadedFiles.Contains(file)) { log?.Log($"Real room: {scene} was built after the game started - loading it now"); LoadBundle(file); }
+        }
+
+        private static void LoadBundle(string file)
+        {
             {
+                loadedFiles.Add(file);
                 var bundle = AssetBundle.LoadFromFile(file);
-                if (bundle == null) { log?.LogWarn($"Real room: could not load {file}"); continue; }
+                if (bundle == null) { log?.LogWarn($"Real room: could not load {file}"); return; }
                 foreach (var path in bundle.GetAllScenePaths())
                 {
                     bundleScenes.Add(Path.GetFileNameWithoutExtension(path));
@@ -147,6 +163,7 @@ namespace HelloHallownest
         public static void Redirect(GameManager.SceneLoadInfo info)
         {
             Load();
+            if (info.SceneName != null && defs.TryGetValue(info.SceneName, out var wanted) && wanted.bundle) LoadLate(info.SceneName);
             // a built room is used only while the edits file says so (Room > Build as real room sets "bundle")
             if (info.SceneName != null && bundleScenes.Contains(info.SceneName) && (!defs.TryGetValue(info.SceneName, out var real) || real.bundle))
             {
@@ -225,6 +242,7 @@ namespace HelloHallownest
         // Switch off everything the host contains, except its scene manager (music, environment) and the
         // tile map object the game reads the room's data from. Its transitions stay as inactive templates
         // for the new room's own (EditorEdits.MakeGate copies one).
+        public const string HostGatePrefix = "HHHost ";
         private static void Blank(UScene scene)
         {
             foreach (var root in scene.GetRootGameObjects())
@@ -233,8 +251,14 @@ namespace HelloHallownest
                 if (root.name == "TileMap") { foreach (var c in root.GetComponentsInChildren<Collider2D>(true)) c.enabled = false; continue; }
                 if (root.GetComponentsInChildren<TransitionPoint>(true).Any())
                 {
-                    // keep the parent active, switch off each gate (templates for new ones)
-                    foreach (var tp in root.GetComponentsInChildren<TransitionPoint>(true)) tp.gameObject.SetActive(false);
+                    // keep the parent active, switch off each gate (templates for new ones). Rename them too: the game
+                    // finds the arrival gate by name, and would put the Knight at the host's own "left1" (Crossroads_49's
+                    // is 160 units up) instead of the new room's gate of the same name.
+                    foreach (var tp in root.GetComponentsInChildren<TransitionPoint>(true))
+                    {
+                        tp.gameObject.SetActive(false);
+                        if (!tp.name.StartsWith(HostGatePrefix)) tp.gameObject.name = HostGatePrefix + tp.name;
+                    }
                     foreach (Transform child in root.transform) if (!child.GetComponentsInChildren<TransitionPoint>(true).Any()) child.gameObject.SetActive(false);
                     foreach (var c in root.GetComponents<Component>()) if (c is Renderer r) r.enabled = false;
                     continue;

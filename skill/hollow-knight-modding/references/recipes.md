@@ -236,3 +236,10 @@ Ops in `editor-edits.json` (rectangle `x0..y1`), built at the end of `EditorEdit
   `localPosition += localRotation * Scale(offset mirrored by flipX/Y, localScale)`. Keep the originals and undo
   before re-applying (Layout.Revert). Skip sprites you created (`HHReskin ` names) when dumping.
 - Not plain pictures (tk2d meshes, animators, particles, swaying grass) need their own handling; list them separately.
+
+## Host rooms: rename the host's own gates - `CustomRooms.Blank`
+- The game finds the arrival gate **by name** and still finds a host gate that was only switched off. A new room's
+  `left1` in host Crossroads_49 put the Knight at the host's `left1` (160 units up, outside the 35-high room): endless
+  fall + hazard respawn, "the transition leads nowhere". Rename host gates (`HHHost left1`) when blanking the host.
+- Rooms (`Rooms/*.room`) are loaded at startup; one built while the game runs is loaded on first entry
+  (`CustomRooms.LoadLate`). A game started during a Unity build is the usual way to hit that.

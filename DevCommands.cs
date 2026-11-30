@@ -142,6 +142,18 @@ namespace HelloHallownest
 
                     case "inspect": return Inspect(Need(scene, a[1]));
 
+                    case "fields":   // fields PATH TYPE: public fields/properties of one component (reflection), e.g. "fields left1 TransitionPoint"
+                    {
+                        var go = Need(scene, a[1]);
+                        var comp = go.GetComponents<Component>().FirstOrDefault(c => c != null && c.GetType().Name == a[2]);
+                        if (comp == null) return Err($"{a[1]} has no {a[2]}");
+                        var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+                        var vals = new Dictionary<string, string>();
+                        foreach (var f in comp.GetType().GetFields(flags))
+                            try { var v = f.GetValue(comp); vals[f.Name] = v is UnityEngine.Object uo ? (uo ? uo.name : "null") : v?.ToString(); } catch { }
+                        return new { ok = true, path = SceneQuery.UniquePath(go.transform), pos = new[] { go.transform.position.x, go.transform.position.y }, fields = vals };
+                    }
+
                     case "attack":   // a real nail swing: "attack side|up|down" (down only works in the air)
                     {
                         var hero = HeroController.instance;

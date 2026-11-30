@@ -426,7 +426,8 @@ namespace HelloHallownest
             var gates = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<TransitionPoint>(true))
                 .Where(g => !g.isADoor && !g.name.StartsWith("HHEdit")).ToList();
             string side = new[] { "left", "right", "top", "bot" }.FirstOrDefault(s => (e.name ?? "").StartsWith(s)) ?? "left";
-            var template = gates.FirstOrDefault(g => g.name.StartsWith(side)) ?? gates.FirstOrDefault();
+            string Bare(string n) => n.StartsWith(CustomRooms.HostGatePrefix) ? n.Substring(CustomRooms.HostGatePrefix.Length) : n;
+            var template = gates.FirstOrDefault(g => Bare(g.name).StartsWith(side)) ?? gates.FirstOrDefault();
             // a real room built in Unity has no transitions of the game's own to copy: use a preloaded one
             var templateGo = template != null ? template.gameObject : CustomRooms.GateTemplate;
             if (templateGo == null) return null;
