@@ -15,7 +15,7 @@ using UnityEngine;
 public static class RoomBuilder
 {
     [Serializable] public class Rock { public float x0, y0, x1, y1; }
-    [Serializable] public class Art { public string png; public float[] p0, px, py; public float z; public string layer; public int order; }
+    [Serializable] public class Art { public string png; public float[] p0, px, py; public float z; public string layer; public int order; public float alpha = 1; }
     [Serializable] public class Spec { public string name; public float width, height; public Rock[] rocks = new Rock[0]; public Art[] sprites = new Art[0]; }
 
     public static void Build()
@@ -63,6 +63,7 @@ public static class RoomBuilder
             go.transform.SetParent(artRoot.transform, false);
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sprites[i];
+            sr.color = new Color(1, 1, 1, a.alpha);   // opacity set in the editor
             // the sprite is w x h units with its pivot bottom-left; map its edges onto the given corners
             float w = sr.sprite.rect.width / sr.sprite.pixelsPerUnit, h = sr.sprite.rect.height / sr.sprite.pixelsPerUnit;
             var p0 = new Vector2(a.p0[0], a.p0[1]);

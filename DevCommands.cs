@@ -541,6 +541,8 @@ namespace HelloHallownest
                     kind = r.GetType().Name, enabled = r.enabled, order = r.sortingOrder, layer = r.sortingLayerName,
                     material = r.sharedMaterial ? r.sharedMaterial.name : null, queue = r.sharedMaterial ? r.sharedMaterial.renderQueue : 0,
                     sprite = r is SpriteRenderer sr && sr.sprite ? sr.sprite.name : null,
+                    alpha = r is SpriteRenderer sa ? (float?)Math.Round(sa.color.a, 2) : null,
+                    shader = r.sharedMaterial && r.sharedMaterial.shader ? r.sharedMaterial.shader.name : null,
                 }).ToList(),
                 colliders = go.GetComponents<Collider2D>().Select(c => new
                 {

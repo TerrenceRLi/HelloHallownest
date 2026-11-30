@@ -67,6 +67,9 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   - Click an item's outline or label to select it: a white outline with 8 handles.
   - Drag a handle to resize it, or the outline to move it (snap 0.1 unit, Shift 0.5).
   - Arrows nudge it, Del removes it, Esc deselects. Double-click (or double-click its change-log line) opens its settings dialog.
+- **Opacity slider** in the object's properties (0-100 %): live preview while dragging, one `transform` op with
+  `alpha` (0..1) on release. The mod multiplies every SpriteRenderer/tk2d colour under the object and the
+  material's `_Color` (property block, needed for `Sprites/Lit`); hitboxes stay. Real rooms pack it as `alpha`.
 - Selected objects get 8 gold **scale handles** (`MapView.Scale.cs`): a corner zooms evenly from the opposite corner
   (Shift: free), an edge stretches one way, Alt scales from the centre, Esc cancels. Writes `transform` ops with
   `x, y, sx, sy` (world scale; the mod turns it into localScale, so hitboxes and children follow). One undo step.
@@ -441,4 +444,10 @@ Use this format:
   - Selftest 30 OK + the known `maproom`: corner ×2 even with the top-left fixed, edge stretches one way, undo ×2 restores.
   - Game vs editor with fixture `editor/snap/scale-test` (King's Pass `plat_float_05` doubled, scale −2.25/2): same hitbox 5.32 × 1.34 at the same place. User edits/save unchanged.
 - Note: non-uniform stretch of a *rotated* object stretches its own axes, not the screen's (same as the game's localScale).
+
+### 2026-11-29: Claude (Opus 5.5), opacity + missing art in the real room
+- Asked: an opacity slider (for scenery lights), and why `Crossroads_1a_custom` lacked foreground art, especially bottom-left.
+- Cause of the missing art: copies made *from a packed (baked) copy* (`@e3`, `@e4`...) were skipped, because the packed source isn't spawned in a bundle room. Also some copies were listed before their source copy (old redo appended at the end), so `@e99` wasn't made yet.
+- Fix (mod `EditorEdits`): a clone whose source is baked copies the source's own original and inherits its rot/scale/z edits; `SourcesFirst` orders clone ops so sources come first (editor `Document.SourcesFirst` too). Editor redo now puts a replaced entry back in its place.
+- Verified: ModLog for the user's room went from many "not found" to `editor: 613 edits` with no problems; the left wall art at the bottom-left now shows in game (fixture copy). Opacity: `plat_float_05` at 0.3 and 0 in a fixture; `inspect` shows `alpha` and `shader`; at 0 the platform is invisible and still solid. Selftest 30 OK + known `maproom`. User edits/save hashes unchanged.
 

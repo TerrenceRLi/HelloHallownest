@@ -387,6 +387,30 @@ namespace HallownestEditor
             Field("sy", "Scale Y", n.EffSy);
             Field("rot", "Rotation°", n.EffRot);
             Props.Children.Add(grid);
+            // opacity: live preview while dragging, one edit when released
+            var opRow = new DockPanel { Margin = new Thickness(0, 4, 0, 2) };
+            var opLabel = new TextBlock { Text = $"Opacity {Math.Round(n.EffAlpha * 100)}%", Width = 90, VerticalAlignment = VerticalAlignment.Center };
+            var slider = new Slider { Minimum = 0, Maximum = 100, Value = Math.Round(n.EffAlpha * 100), SmallChange = 1, LargeChange = 10, IsSnapToTickEnabled = true, TickFrequency = 1,
+                                      ToolTip = "Opacity of this object (and what's under it) - e.g. to tone down scenery lights" };
+            DockPanel.SetDock(opLabel, Dock.Left);
+            opRow.Children.Add(opLabel); opRow.Children.Add(slider);
+            Props.Children.Add(opRow);
+            double startAlpha = n.EffAlpha;
+            slider.ValueChanged += (_, _) =>
+            {
+                opLabel.Text = $"Opacity {slider.Value:0}%";
+                foreach (var m in doc.Subtree(n)) m.EffAlpha = slider.Value / 100.0;
+                Map.InvalidateVisual();
+            };
+            void CommitAlpha()
+            {
+                float a = (float)Math.Round(slider.Value / 100.0, 2);
+                if (Math.Abs(a - startAlpha) < 0.005) return;
+                startAlpha = a;
+                AddOp(new EditOp { op = "transform", path = n.path, alpha = a });
+            }
+            slider.PreviewMouseLeftButtonUp += (_, _) => Dispatcher.BeginInvoke(new Action(CommitAlpha));
+            slider.KeyUp += (_, _) => CommitAlpha();
             var buttons = new WrapPanel();
             var apply = new Button { Content = "Apply (Enter)" }; apply.Click += (_, _) => ApplyFields(n, fields);
             var flip = new Button { Content = "Flip X" }; flip.Click += (_, _) => AddOp(new EditOp { op = "transform", path = n.path, sx = MapView.R(-n.EffSx) });

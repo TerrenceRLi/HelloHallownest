@@ -44,6 +44,7 @@ namespace HallownestEditor
         [JsonIgnore] public bool ArtHiddenByLayout;
         [JsonIgnore] public Point EffPos;
         [JsonIgnore] public double EffZ, EffRot, EffSx, EffSy;
+        [JsonIgnore] public double EffAlpha = 1;
         [JsonIgnore] public Dictionary<int, Point[]> ColliderOverride = new();   // in the base frame
         [JsonIgnore] public Dictionary<int, string> ColliderShape = new();       // box hitboxes turned into polygons
         [JsonIgnore] public GateInfo BaseGate;                                    // as exported (a "retarget" op changes `gate`)
@@ -77,6 +78,7 @@ namespace HallownestEditor
             EffRot = rot;
             EffSx = scale[0];
             EffSy = scale[1];
+            EffAlpha = 1;
         }
 
         // Current world points of a collider (base export points moved by this node's edits).
@@ -145,6 +147,7 @@ namespace HallownestEditor
         public float? sx { get; set; }
         public float? sy { get; set; }
         public float? rot { get; set; }
+        public float? alpha { get; set; }                  // transform: opacity 0..1 (multiplies the object's own, children too)
         public int index { get; set; }
         public int at { get; set; }                        // split: the point where a line hitbox breaks
         public float? x0 { get; set; }                     // carve / gate: the rectangle

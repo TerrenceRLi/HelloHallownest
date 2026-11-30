@@ -348,7 +348,10 @@ namespace HallownestEditor
 
         private void Apply(HistoryStep act)
         {
+            // a replaced entry (edited item) goes back where the old one was, not to the end
+            int at = act.Removed.Count == 1 && act.Added.Count == 1 ? Ops.IndexOf(act.Removed[0].op) : -1;
             foreach (var (_, op) in act.Removed) Ops.Remove(op);
+            if (at >= 0 && !Ops.Contains(act.Added[0])) { Ops.Insert(Math.Min(at, Ops.Count), act.Added[0]); return; }
             Ops.AddRange(act.Added.Where(o => !Ops.Contains(o)));
         }
 
@@ -364,6 +367,31 @@ namespace HallownestEditor
 
         public void ClearOps() => RemoveOps(Ops.ToList());
 
+        // A copy of a copy is applied after its source copy even if the list has it earlier (same rule as the mod's
+        // EditorEdits.SourcesFirst).
+        public static List<EditOp> SourcesFirst(List<EditOp> ops)
+        {
+            var list = ops.ToList();
+            for (int guard = 0; guard < 1000; guard++)
+            {
+                bool moved = false;
+                for (int i = 0; i < list.Count && !moved; i++)
+                {
+                    var e = list[i];
+                    if (e.op != "clone" || e.from == null || !e.from.StartsWith("@")) continue;
+                    string sid = e.from.Substring(1).Split('/')[0];
+                    int j = list.FindIndex(o => o.op == "clone" && o.id == sid);
+                    if (j <= i) continue;
+                    var src = list[j];
+                    list.RemoveAt(j);
+                    list.Insert(i, src);
+                    moved = true;
+                }
+                if (!moved) break;
+            }
+            return list;
+        }
+
         public static string Summary(EditOp op)
         {
             string F(float? v) => v?.ToString("0.##", CultureInfo.InvariantCulture);
@@ -375,6 +403,7 @@ namespace HallownestEditor
                     if (op.z != null) parts.Add($"z {F(op.z)}");
                     if (op.sx != null || op.sy != null) parts.Add($"scale ({F(op.sx)}, {F(op.sy)})");
                     if (op.rot != null) parts.Add($"rotation {F(op.rot)}°");
+                    if (op.alpha != null) parts.Add($"opacity {Math.Round(op.alpha.Value * 100)}%");
                     return "moved " + string.Join(", ", parts);
                 case "delete": return "deleted";
                 case "clone": return string.IsNullOrEmpty(op.fromScene) ? $"cloned as @{op.id} at ({F(op.x)}, {F(op.y)})" : $"copied from {op.fromScene} as @{op.id} at ({F(op.x)}, {F(op.y)})";
@@ -409,7 +438,7 @@ namespace HallownestEditor
             Index();
             CarveRects.Clear();
             Features.Clear();
-            foreach (var op in Ops)
+            foreach (var op in SourcesFirst(Ops))
             {
                 op.Problem = null;
                 try { ApplyOp(op); }
@@ -719,6 +748,7 @@ namespace HallownestEditor
             double dz = (op.z ?? n.EffZ) - n.EffZ;
             foreach (var m in Subtree(n))
             {
+                if (op.alpha != null) m.EffAlpha = Math.Clamp(op.alpha.Value, 0, 1);
                 m.Delta = m.Delta * d;
                 m.EffZ += dz;
                 if (m == n) { m.EffPos = newPos; m.EffRot = newRot; m.EffSx = newSx; m.EffSy = newSy; }

@@ -502,7 +502,10 @@ namespace HallownestEditor
                     bool clip = n.IsTileMap && carveClip != null;
                     if (clip) dc.PushClip(carveClip);
                     dc.PushTransform(new MatrixTransform(m));
+                    bool faded = n.EffAlpha < 0.999;
+                    if (faded) dc.PushOpacity(n.EffAlpha);
                     dc.DrawImage(bmp, new Rect(0, 0, w, h));
+                    if (faded) dc.Pop();
                     dc.Pop();
                     if (clip) dc.Pop();
                 }

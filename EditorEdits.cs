@@ -45,7 +45,7 @@ namespace HelloHallownest
         public class Op
         {
             public string op, path, from, fromScene, id, time, summary, shape;
-            public float? x, y, z, sx, sy, rot;
+            public float? x, y, z, sx, sy, rot, alpha;
             public int index, at;
             public float? x0, y0, x1, y1;
             public string name, target, entry;
@@ -194,7 +194,7 @@ namespace HelloHallownest
             var problems = new List<string>();
             var carves = new List<Rect>();
             var features = new List<Op>();
-            foreach (var e in room.edits)
+            foreach (var e in SourcesFirst(room.edits))
             {
                 // a real room has these copies' pictures packed in (Room > Build as real room)
                 if (e.op == "clone" && CustomRooms.IsBaked(e.id)) continue;
@@ -219,8 +219,25 @@ namespace HelloHallownest
                         }
                         case "clone":
                         {
-                            bool other = !string.IsNullOrEmpty(e.fromScene) && e.fromScene != roomName;
-                            var src = other ? FromOtherRoom(e.fromScene, e.from) : SceneQuery.Find(scene, e.from);
+                            // A copy of a copy whose source is packed into this real room (so not built here):
+                            // copy that source's own original instead, then give it the source's rotation, scale
+                            // and depth edits, as the editor shows it.
+                            string from = e.from, fromScene = e.fromScene;
+                            var inherited = new List<Op>();
+                            for (int guard = 0; guard < 20 && from != null && from.StartsWith("@"); guard++)
+                            {
+                                string sid = from.Substring(1).Split('/')[0];
+                                if (!CustomRooms.IsBaked(sid)) break;
+                                var srcOp = room.edits.FirstOrDefault(o => o.op == "clone" && o.id == sid);
+                                if (srcOp == null) break;
+                                int before = room.edits.IndexOf(e);
+                                inherited.InsertRange(0, room.edits.Take(before).Where(o => o.op == "transform" && o.path == "@" + sid && (o.rot != null || o.sx != null || o.sy != null || o.z != null)));
+                                if (srcOp.rot != null || srcOp.sx != null || srcOp.sy != null || srcOp.z != null) inherited.Insert(0, srcOp);
+                                from = srcOp.from + from.Substring(1 + sid.Length);
+                                fromScene = srcOp.fromScene;
+                            }
+                            bool other = !string.IsNullOrEmpty(fromScene) && fromScene != roomName;
+                            var src = other ? FromOtherRoom(fromScene, from) : SceneQuery.Find(scene, from);
                             if (src == null)
                             {
                                 problems.Add(other ? $"clone: '{e.from}' from {e.fromScene} isn't loaded - restart the game (objects from other rooms load at startup)"
@@ -236,7 +253,9 @@ namespace HelloHallownest
                                 pbi.persistentBoolData.sceneName = scene.name;
                             }
                             Spawned.Add(go);
-                            if (!string.IsNullOrEmpty(e.id)) { ById[e.id] = go; Sources[e.id] = (e.from, other ? e.fromScene : roomName, e.time); }
+                            if (!string.IsNullOrEmpty(e.id)) { ById[e.id] = go; Sources[e.id] = (from, other ? fromScene : roomName, e.time); }
+                            foreach (var t in inherited)
+                                SetTransform(go.transform, new Op { rot = t.rot, sx = t.sx, sy = t.sy, z = t.z }, remember: false);
                             SetTransform(go.transform, e, remember: false);
                             go.SetActive(true);
                             break;
@@ -339,9 +358,42 @@ namespace HelloHallownest
             return report;
         }
 
+        // Copies of copies must be made after their source copy. The edits file can list them earlier (an earlier
+        // editor's redo appended entries at the end), so move each source copy's clone op up to just before its first
+        // dependant. Everything else keeps its order.
+        internal static List<Op> SourcesFirst(List<Op> edits)
+        {
+            var list = edits.ToList();
+            for (int guard = 0; guard < 1000; guard++)
+            {
+                bool moved = false;
+                for (int i = 0; i < list.Count && !moved; i++)
+                {
+                    var e = list[i];
+                    if (e.op != "clone" || e.from == null || !e.from.StartsWith("@")) continue;
+                    string sid = e.from.Substring(1).Split('/')[0];
+                    int j = list.FindIndex(o => o.op == "clone" && o.id == sid);
+                    if (j <= i) continue;
+                    var src = list[j];
+                    list.RemoveAt(j);
+                    list.Insert(i, src);
+                    moved = true;
+                }
+                if (!moved) break;
+            }
+            return list;
+        }
+
         public static void Revert()
         {
             EditorFeatures.Clear();
+            foreach (var kv in AlphaUndo)
+            {
+                if (!kv.Key) continue;
+                if (kv.Key is SpriteRenderer sr) { sr.color = kv.Value; FadeMaterial(sr, 1); }
+                else kv.Key.GetType().GetProperty("color")?.SetValue(kv.Key, kv.Value, null);
+            }
+            AlphaUndo.Clear();
             foreach (var (tp, target, entry) in Retargeted) if (tp) { tp.targetScene = target; tp.entryPoint = entry; }
             Retargeted.Clear();
             foreach (var c in Added) if (c) UnityEngine.Object.DestroyImmediate(c);
@@ -506,8 +558,43 @@ namespace HelloHallownest
             return result;
         }
 
+        // Opacity edits: each renderer's alpha = its own (as built) x the edit. Originals restored on re-apply.
+        private static readonly Dictionary<Component, Color> AlphaUndo = new();
+        private static void SetAlpha(Transform t, float alpha)
+        {
+            alpha = Mathf.Clamp01(alpha);
+            foreach (var sr in t.GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                if (!AlphaUndo.ContainsKey(sr)) AlphaUndo[sr] = sr.color;
+                var c = AlphaUndo[sr]; sr.color = new Color(c.r, c.g, c.b, c.a * alpha);
+                FadeMaterial(sr, alpha);
+            }
+            foreach (var mb in t.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (mb == null || !mb.GetType().Name.StartsWith("tk2d") || !mb.GetType().Name.Contains("Sprite")) continue;
+                var prop = mb.GetType().GetProperty("color");
+                if (prop == null || prop.PropertyType != typeof(Color)) continue;
+                if (!AlphaUndo.ContainsKey(mb)) AlphaUndo[mb] = (Color)prop.GetValue(mb, null);
+                var c = AlphaUndo[mb]; prop.SetValue(mb, new Color(c.r, c.g, c.b, c.a * alpha), null);
+            }
+        }
+
+        // Shaders like Sprites/Lit ignore the sprite colour's alpha: also scale the material's _Color alpha, per
+        // renderer (property block), so other objects sharing the material stay as they are.
+        private static void FadeMaterial(Renderer r, float alpha)
+        {
+            var m = r.sharedMaterial;
+            if (!m || !m.HasProperty("_Color")) return;
+            var block = new MaterialPropertyBlock();
+            r.GetPropertyBlock(block);
+            var c = m.GetColor("_Color");
+            if (alpha >= 0.999f) block.Clear(); else block.SetColor("_Color", new Color(c.r, c.g, c.b, c.a * alpha));
+            r.SetPropertyBlock(block);
+        }
+
         private static void SetTransform(Transform t, Op e, bool remember = true)
         {
+            if (e.alpha is float alpha) SetAlpha(t, alpha);
             if (remember && !Moved.ContainsKey(t)) Moved[t] = (t.position, t.rotation, t.localScale);
             Vector3 p = t.position;
             t.position = new Vector3(e.x ?? p.x, e.y ?? p.y, e.z ?? p.z);
