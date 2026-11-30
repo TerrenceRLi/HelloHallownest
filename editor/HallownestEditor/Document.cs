@@ -170,6 +170,7 @@ namespace HallownestEditor
             if (!f.customRooms.TryGetValue(name, out var def)) return;
             def.bundle = true;
             def.baked = baked;
+            def.builtAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
             File.WriteAllText(Paths.EditsFile, JsonSerializer.Serialize(f, Json.Write));
         }
         public static bool IsCustomRoom(string scene) => scene != null && ReadEditsFile().customRooms.ContainsKey(scene);

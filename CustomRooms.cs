@@ -1,3 +1,4 @@
+using DateTime = System.DateTime;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -19,10 +20,42 @@ namespace HelloHallownest
     // after dying there appears in the host room).
     public static class CustomRooms
     {
-        public class Def { public string host; public float width = 40, height = 30; public bool bundle; public List<string> baked = new(); }
+        public class Def { public string host; public float width = 40, height = 30; public bool bundle; public List<string> baked = new(); public string builtAt; }
 
-        // copies (clone op ids) whose pictures are packed into the current real room: not built again
-        public static bool IsBaked(string cloneId) => CurrentIsBundle && cloneId != null && defs.TryGetValue(Current, out var d) && d.baked != null && d.baked.Contains(cloneId);
+        // copies (clone op ids) whose pictures are packed into the current real room: not built again -
+        // unless they were edited after the build (Unbake), then the packed picture is hidden and the copy is built live
+        public static bool IsBaked(string cloneId) => CurrentIsBundle && cloneId != null && !unbaked.Contains(cloneId) && defs.TryGetValue(Current, out var d) && d.baked != null && d.baked.Contains(cloneId);
+        private static readonly HashSet<string> unbaked = new();
+        private static readonly Dictionary<string, DateTime> bundleTimes = new();
+
+        // When the current real room was built: the editor's builtAt, else the room file's time.
+        public static DateTime? BuiltAt()
+        {
+            if (!CurrentIsBundle || Current == null) return null;
+            if (defs.TryGetValue(Current, out var d) && DateTime.TryParse(d.builtAt, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var t)) return t;
+            return bundleTimes.TryGetValue(Current, out var ft) ? ft : (DateTime?)null;
+        }
+
+        // Packed copies with edits newer than the build: build them live and hide their packed pictures (named
+        // "art|LAYER|ORDER|ID"). Rooms built before ids were in the names can't hide them, so they stay packed.
+        public static string Unbake(IEnumerable<string> ids)
+        {
+            unbaked.Clear();
+            var want = new HashSet<string>(ids);
+            if (want.Count == 0) return null;
+            var art = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(g => g.name == "_Art");
+            var pics = art == null ? new List<GameObject>() : art.GetComponentsInChildren<SpriteRenderer>(true).Select(r => r.gameObject).ToList();
+            if (!pics.Any(p => p.name.Split('|').Length >= 4))
+                return $"{want.Count} packed copies were edited after the room was built - rebuild the room (Room > Build as real room) to see those edits";
+            foreach (var p in pics)
+            {
+                var parts = p.name.Split('|');
+                if (parts.Length >= 4 && want.Contains(parts[3])) p.SetActive(false);
+            }
+            unbaked.UnionWith(want);
+            log?.Log($"Real room: {want.Count} packed copies edited since the build are built live: {string.Join(", ", want.Take(12).ToArray())}");
+            return null;
+        }
 
         // ---- real rooms: Unity scenes built by tools/build-room.sh, loaded from Mods/HelloHallownest/Rooms/*.room ----
         // The game loads them by name like its own rooms. What a game room needs and a bundle can't hold (the game's
@@ -65,6 +98,7 @@ namespace HelloHallownest
                 foreach (var path in bundle.GetAllScenePaths())
                 {
                     bundleScenes.Add(Path.GetFileNameWithoutExtension(path));
+                    bundleTimes[Path.GetFileNameWithoutExtension(path)] = File.GetLastWriteTime(file);
                     log?.Log($"Real room: {Path.GetFileNameWithoutExtension(path)} from {Path.GetFileName(file)}");
                 }
             }

@@ -13,7 +13,7 @@ mkdir -p "$BRIDGE"
 rm -f "$BRIDGE"/ready.json "$BRIDGE"/out-*.json "$BRIDGE"/cmd-*.txt
 cp "$SETTINGS" "$BACKUP"
 set_options "DevBridge=true" "AutoLoadSlot=$SLOT" "PhotoTour=false" "QuitAfterTour=false" \
-            "LayoutPath=$(python3 -I -c 'import json,sys;print(json.dumps(sys.argv[1]))' "$REPO_WIN\\layout.json")"
+            "LayoutPath=$(python3 -I -c 'import json,sys;print(json.dumps(sys.argv[1]))' "${LAYOUT_WIN:-$REPO_WIN\\layout.json}")"   # LAYOUT_WIN = a fixture's layout.json (its editor-edits.json is read at startup)
 
 echo "== launching Hollow Knight"
 (cd /mnt/c && "$STEAM" -applaunch 367520 >/dev/null 2>&1 &)

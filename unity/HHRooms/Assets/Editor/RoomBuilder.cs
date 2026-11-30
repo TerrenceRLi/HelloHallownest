@@ -15,7 +15,7 @@ using UnityEngine;
 public static class RoomBuilder
 {
     [Serializable] public class Rock { public float x0, y0, x1, y1; }
-    [Serializable] public class Art { public string png; public float[] p0, px, py; public float z; public string layer; public int order; public float alpha = 1; }
+    [Serializable] public class Art { public string png; public float[] p0, px, py; public float z; public string layer; public int order; public float alpha = 1; public string id; }
     [Serializable] public class Spec { public string name; public float width, height; public Rock[] rocks = new Rock[0]; public Art[] sprites = new Art[0]; }
 
     public static void Build()
@@ -59,7 +59,7 @@ public static class RoomBuilder
         {
             var a = spec.sprites[i];
             if (sprites[i] == null) continue;
-            var go = new GameObject($"art|{a.layer}|{a.order}");
+            var go = new GameObject($"art|{a.layer}|{a.order}|{a.id}");
             go.transform.SetParent(artRoot.transform, false);
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sprites[i];

@@ -189,6 +189,7 @@ namespace HallownestEditor
         public float height { get; set; }
         public bool bundle { get; set; }                   // built as a real Unity scene (Rooms/NAME.room)
         public List<string> baked { get; set; }            // clone ids whose art is packed into it (the mod skips them)
+        public string builtAt { get; set; }                // when it was built ("yyyy-MM-dd HH:mm:ss"): packed copies edited later are built live
     }
     public class EditsFile
     {

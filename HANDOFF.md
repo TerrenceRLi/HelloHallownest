@@ -140,6 +140,7 @@ Existing fixtures (all git-ignored, under `editor/snap/`; most are older copies 
 - `real-room/`: real room `HH_Real1` (rock only). `art-room/`: real room `HH_ArtTest` with 4 picture copies and one copy
   with a hitbox; `editor-edits-host.json` is the same room as a host room.
 - `user-room/`: a copy of the user's file (refreshed 2026-11-29 evening) with their room `Crossroads_1a_custom`.
+- `unbake/`: `HH_ArtTest` rebuilt with ids, plus a later move of `@a4`; run with `LAYOUT_WIN=<its layout.json> tools/hk-start.sh` (reads the fixture at startup).
 - `scale-test/`: King's Pass `plat_float_05` doubled. `alpha-test/`: the same platform at opacity 0 (`inspect` shows `alpha`/`shader`).
 - `town-camera-check/`, `bot1-check/`, `bot1-full-layout-check/`: Codex's fixtures (`LayoutPath` method).
 
@@ -197,7 +198,10 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
   - A copy *of a packed copy* is made from that copy's own original, with its rotation/scale/depth edits
     (`EditorEdits`, clone case). Clone ops are applied sources-first (`SourcesFirst`, in the mod and the editor),
     because older files list some copies before their source.
-  - Opacity is packed as `alpha` per sprite; changing the opacity of a packed copy needs a rebuild.
+  - Packed pictures are named `art|LAYER|ORDER|ID` and the def has `builtAt`. A packed copy with an edit newer than
+    the build (op `time` > `builtAt`, else the room file's time) is built live and its packed picture hidden
+    (`CustomRooms.Unbake`), so edits show without a rebuild. Rooms built before the ids existed can't do this: the mod
+    logs "rebuild the room" instead. Rebuilding packs the current state again.
   - Uses the host's `_SceneManager` (music, ambience). If the file is missing, the host version is used.
   - **Rebuild after changing the room:** the built file doesn't follow later edits of its rock or packed copies.
 - The "between Dirtmouth's well and Crossroads_01" starter, as tested:
@@ -459,4 +463,11 @@ Use this format:
 - Cause of the missing art: copies made *from a packed (baked) copy* (`@e3`, `@e4`...) were skipped, because the packed source isn't spawned in a bundle room. Also some copies were listed before their source copy (old redo appended at the end), so `@e99` wasn't made yet.
 - Fix (mod `EditorEdits`): a clone whose source is baked copies the source's own original and inherits its rot/scale/z edits; `SourcesFirst` orders clone ops so sources come first (editor `Document.SourcesFirst` too). Editor redo now puts a replaced entry back in its place.
 - Verified: ModLog for the user's room went from many "not found" to `editor: 613 edits` with no problems; the left wall art at the bottom-left now shows in game (fixture copy). Opacity: `plat_float_05` at 0.3 and 0 in a fixture; `inspect` shows `alpha` and `shader`; at 0 the platform is invisible and still solid. Selftest 30 OK + known `maproom`. User edits/save hashes unchanged.
+
+### 2026-11-29: Claude (Opus 5.5), edits not showing in the real room
+- Asked: why changes apply in Crossroads_01 but not in `Crossroads_1a_custom`.
+- Cause: the room was built at 17:27 with 48 copies packed; the mod skips every op on a packed copy, so 190 later edits (moves, scale, opacity) were ignored until a rebuild.
+- Fix: packed pictures carry the copy id (`art|LAYER|ORDER|ID`, `RoomBuilder.cs` + `RealRoomBuilder` spec `id`); `SetRoomBuilt` stores `builtAt`; the mod un-bakes copies edited after the build (`CustomRooms.Unbake`, called from `EditorEdits.Apply`). `tools/hk-start.sh` accepts `LAYOUT_WIN`.
+- Verified with fixture `editor/snap/unbake`: packed `a4` inactive, live `HHEdit a4` at the new place, log "1 packed copies edited since the build are built live: a4". User edits/save unchanged.
+- The user's room was built before this change, so it needs **one rebuild** (Room > Build as real room); after that, edits show in game right away.
 

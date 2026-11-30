@@ -45,6 +45,7 @@ namespace HallownestEditor
             public string layer { get; set; }
             public int order { get; set; }
             public float alpha { get; set; } = 1;
+            public string id { get; set; }                 // the copy it belongs to (the mod hides it if the copy was edited later)
         }
 
         // Copies whose whole object tree is pictures only.
@@ -99,7 +100,7 @@ namespace HallownestEditor
                     var p0 = P(r[0], r[1]); var px = P(r[2], r[1]); var py = P(r[0], r[3]);
                     spec.sprites.Add(new Art
                     {
-                        png = doc.ImagePath(n), z = (float)n.EffZ, alpha = (float)n.EffAlpha, layer = n.renderer.sortingLayer ?? "Default", order = n.renderer.sortingOrder,
+                        id = id, png = doc.ImagePath(n), z = (float)n.EffZ, alpha = (float)n.EffAlpha, layer = n.renderer.sortingLayer ?? "Default", order = n.renderer.sortingOrder,
                         p0 = new[] { (float)p0.X, (float)p0.Y }, px = new[] { (float)px.X, (float)px.Y }, py = new[] { (float)py.X, (float)py.Y },
                     });
                 }

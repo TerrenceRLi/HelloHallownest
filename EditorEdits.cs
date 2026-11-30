@@ -194,6 +194,16 @@ namespace HelloHallownest
             var problems = new List<string>();
             var carves = new List<Rect>();
             var features = new List<Op>();
+            if (CustomRooms.BuiltAt() is DateTime builtAt)
+            {
+                // packed copies edited after the build are built live (their packed picture is hidden)
+                var culture = System.Globalization.CultureInfo.InvariantCulture;
+                bool Newer(Op o) => DateTime.TryParse(o.time, culture, System.Globalization.DateTimeStyles.None, out var t) && t > builtAt;
+                var edited = room.edits.Where(o => o.op != "clone" && o.path != null && o.path.StartsWith("@") && Newer(o))
+                                       .Select(o => o.path.Substring(1).Split('/')[0]).Where(CustomRooms.IsBaked).Distinct().ToList();
+                if (CustomRooms.Unbake(edited) is string hint) problems.Add(hint);
+            }
+            else CustomRooms.Unbake(new string[0]);
             foreach (var e in SourcesFirst(room.edits))
             {
                 // a real room has these copies' pictures packed in (Room > Build as real room)
