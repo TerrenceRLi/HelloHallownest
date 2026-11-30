@@ -203,7 +203,7 @@ Pitfalls that cost time before (more in the skill's references):
 ## 4. Where things stand (2026-11-30 00:35, see `git log` for the latest commit)
 
 The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor is published in
-`editor/dist` (2026-11-30 00:29, matches commit `44aeced`). At handoff the game was closed and the user had the
+`editor/dist` (2026-11-30, matches commit `f09a2a0`). At handoff the game was closed and the user had the
 editor open (rule 7: ask before publishing).
 
 **Editor items** (ops in `editor-edits.json`, rectangle in `x0..y1`):
