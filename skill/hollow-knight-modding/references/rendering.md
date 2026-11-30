@@ -26,4 +26,7 @@ renderQueue; `box X0 Y0 X1 Y1 sprites` lists everything drawn in an area. Then s
 | Square blocks appear while room art fades | The leafy art hides the tile mesh's square corners | Direction-dependent fades: entering, fade the room art late (under the darkness); leaving, bring it back first and fade your own art out first |
 | "Darkest" still too bright | Darkness level 2 is the game's maximum and keeps a lit circle | Add a large radial dim disc (Sprites/Default, queue 5000) that follows the Knight, ~55% at the centre |
 | A neighbouring secret room's mask darkens part of your area | Its shade sprites overlap it | Disable them only while your area is fully revealed (earlier exposes that room) |
+| Sprite with `color.a` 0.3 still looks solid | Some game materials (`Sprites/Lit`, e.g. `Crossroads_Material`) don't fade by the sprite colour alone | Also set `_Color` alpha with a `MaterialPropertyBlock` on that renderer |
+| Generated mesh (any shape) should look like the room's rock | — | `Sprites/Default`, black vertex colours, z 0, sorting layer/order copied from the game's black filler sprite |
+| `look X Y` screenshot is all black in King's Pass | Unknown - not the room fade-in (still black 12 s after entry, around x 145 y 21) | Teleport the Knight next to the target and shoot with the normal camera |
 | Element missing only in some camera positions | You only checked a few fixed shots | `survey` the whole area (contact sheet) |

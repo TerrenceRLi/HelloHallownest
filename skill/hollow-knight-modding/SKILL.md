@@ -84,7 +84,7 @@ bridge/photo tour enable it: no `SaveGame`, no damage, no extra enemies). Saves 
 |---|---|
 | `references/setup.md` | New machine/project, game crashes on launch, API install, csproj, logs, saves |
 | `references/api-patterns.md` | Writing mod code: Mod class, settings, menus, hooks, preloads, ModTerminal, DebugMod |
-| `references/recipes.md` | Spawning enemies, platforms, doors/transitions, breakable walls/floors, chests, carving terrain, copying scenery, camera limits, shades, darkness, data-driven items |
+| `references/recipes.md` | Spawning enemies, platforms, doors/transitions, breakable walls/floors, chests, carving terrain, terrain of any shape, fading objects, copying scenery, camera limits, shades, darkness, data-driven items, real Unity rooms |
 | `references/rendering.md` | Something looks wrong: depth, draw order, masks, borders, parallax, textures |
 | `references/dev-loop.md` | Testing: bridge commands, fixtures, real nail swings, camera traces, layout.json, photo tour, survey, room editor CLI, safety |
 | `references/data-sources.md` | Finding object paths, gate names, enemy locations, existing mods to reuse |

@@ -192,8 +192,38 @@ Ops in `editor-edits.json` (rectangle `x0..y1`), built at the end of `EditorEdit
     them in the mod.
 - **Only pack copies that are pictures only.** Anything with colliders, FSMs or animators stays a copy the mod
   builds, so its behaviour survives.
+- **Packed art goes stale the moment the user edits it again.** The mod used to skip every edit to a packed copy, so
+  moves/scale/opacity made after the build silently did nothing in game (190 ignored edits before anyone noticed).
+  - Name each packed sprite with its copy id (`art|LAYER|ORDER|ID`) and record the build time (`builtAt`; else
+    the room file's write time - `File.Copy` keeps it).
+  - On entry, a packed copy with an edit newer than the build gets its packed sprite switched off and is built
+    live like any copy.
+- **Copies of packed copies:** the source copy isn't spawned in the bundle room, so `@id` lookups fail
+  ("clone: '@e3' not found"). Copy the source's own original instead and apply the source's rot/scale/z edits first.
+- **Edit order isn't creation order.** Old files can list a copy before the copy it was made from: sort clone ops
+  so each source comes first (in the mod and in the editor), or later copies silently vanish.
+- **Keep editable things out of the bundle.** Rock packed into the bundle can't follow later edits; building it
+  live from the edits on entry (and switching off an old build's `_Rock` root) avoids rebuilds.
 - **Driving Unity from a WPF app:**
   - `await process.WaitForExitAsync().ConfigureAwait(false)`, or a CLI path that blocks on the task deadlocks the UI thread.
   - Unity hands over to another process that keeps the `-logFile` open: wait for "Exiting batchmode" and read
     the log with `FileShare.ReadWrite`.
+
+## Terrain of any shape - `EditorFeatures.BuildRockShape`
+- Hitbox: a child on layer 8 (Terrain) with a `PolygonCollider2D` whose `points` are the outline (world
+  coordinates, root at the origin). The Knight stands on it like on the game's own terrain (his centre lands
+  1.41 above the top edge).
+- Art: a `MeshFilter` + `MeshRenderer` with the outline triangulated (ear clipping, either winding; simple
+  polygons only), black vertex colours, `Sprites/Default` material, z 0, and the sorting layer/order copied
+  from the game's black filler sprite (`Town/black_solid 413`) so foreground art still draws over it.
+- In the editor, paint it on the whole-tile grid and merge touching blocks by tracing the tile set's outline
+  (edges with the inside on the left; reject a corner shared by two pieces and more than one loop, i.e. holes).
+  Keep the bounding box in the op as well, so existing move/resize/select code keeps working.
+
+## Fade an object (opacity) - `EditorEdits.SetAlpha`
+- Multiply every `SpriteRenderer.color` alpha under the object (remember the originals to undo), tk2d sprites
+  through their `color` property (reflection).
+- Also scale the material's `_Color` alpha per renderer with a `MaterialPropertyBlock` (shared materials stay
+  untouched): with only the sprite colour, a `Sprites/Lit` platform at alpha 0.3 still looked solid.
+- Colliders are untouched: an invisible platform is still solid.
 

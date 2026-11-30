@@ -50,6 +50,9 @@ renderers with material/queue/order, collider points, FSM states, children), `tp
   2. `hk-start`, then your steps;
   3. stop the game in an `EXIT` trap;
   4. hash again.
+- A fixture with **new cross-room sources or new rooms** must be read at startup: `LAYOUT_WIN="<windows path of the
+  fixture's layout.json>" tools/hk-start.sh` (copy the repo's `layout.json` next to the fixture's edits file).
+- `inspect PATH` also prints each renderer's `alpha` and `shader` - check those before trusting a screenshot.
 - To prove a refactor changed nothing, run the same steps twice (built-in vs data-driven) and diff the
   states, camera numbers and screenshots.
 Paths are hierarchy paths in the active room (quote ones with spaces); `@id` = a layout clone.
@@ -119,6 +122,19 @@ fingerprint (`sha256sum user1.dat`) before/after; the dev scripts restore settin
   `HelloHallownest_export/NAME`, which would show up in the user's room list.
 - Writing C# through a Python script: write `\\n` in the Python source so the C# file gets `\n` inside strings. A real line break in a C# string
   is a compile error.
+- `--worldshot OUT.png [CX CY ZOOM] [--size W H]` renders the world map (all rooms and transitions).
+- With `--edits FILE`, room map positions (`map-pins.json`) live next to FILE too (`Paths.PinsFile`). Anything else a
+  test creates outside the fixture (an export folder for a new room) must be removed by the test, and cleanup code
+  must only touch what *that* step made: a "delete editor-made exports not in the file" sweep would delete the
+  user's own new rooms when run against a fixture.
+- **Undo for actions outside a room's edits** (moving rooms on the map): a history step with undo/redo callbacks
+  (`Document.PushAction`). **Undo for changes written straight to files** (world map): keep before/after copies of
+  the files, and refuse (clear the history) if the current files don't match the step's "after" - something else
+  saved in between, and restoring would throw it away.
+- Derived data over many big files (gates of every exported room): cache the slow part keyed by the exports'
+  timestamps, and lay the small, often-changing edits over it each time, or every edit rereads everything.
+- In mod files, `using System;` next to `using UnityEngine;` makes `Object` ambiguous: alias just what you need
+  (`using DateTime = System.DateTime;`).
 - Before publishing (`dotnet publish ... -o ../dist`), check the exe isn't running. If it is, ask the user to close it.
 - Preload lists from several features can repeat a (scene, path): return `names.Distinct()`.
 
