@@ -934,3 +934,17 @@ Use this format:
   editor published to `editor/dist` (user's editor closed) and the same check run on the published exe.
   `style-map.json` `25487b269bb6` and `editor-edits.json` `aa778e20666c` unchanged. The mouse double-click itself
   is not scripted (only the jump behind it).
+
+### 2026-11-30: Claude (Opus 5.5), edit a mapped picture in place; Hitboxes switch hides shade/camera/darkness
+- Asked: edit an object in the style mapping instead of replacing it (to match it to the layered counterpart); the
+  room view's Hitboxes switch should also show/hide shades, camera limits and darkness areas.
+- Did: `✎ Edit` button on every filled cell (both columns, `editleft`/`editright` in `StyleMapView.OnClick`): opens
+  `PngEditWindow` on a copy of the cell, the other column underlaid; OK -> `SetCell`. Clicking the cell itself still
+  picks another picture. Note: a cell's edits apply where it is the reskin *target*; as a source only its
+  rot/scale/offset count (`Rules()` combines them), its crop/parts don't. `MapView.FeatureShown`: shade, camera and
+  darkness outlines draw and take clicks only with Hitboxes on, or while their own tool is active; turning Hitboxes
+  off deselects a hidden one. Rock, breakables and transitions unchanged.
+- Verified: Library screenshot with the Edit buttons; Tutorial_01 snapshot with/without `--hitboxes` (shades and
+  camera limits gone, breakables and gates kept); selftest 52 OK; editor published (user's editor closed), smoke-tested.
+  The Edit button click and the checkbox click themselves are not scripted. User files unchanged
+  (`style-map.json` 25487b269bb6, `editor-edits.json` aa778e20666c).

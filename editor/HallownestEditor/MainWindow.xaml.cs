@@ -364,6 +364,7 @@ namespace HallownestEditor
             Map.ShowPerspective = PerspectiveBox.IsChecked == true;
             Map.ShowHitboxes = HitboxBox.IsChecked == true;
             Map.ShowTriggers = TriggerBox.IsChecked == true;
+            if (Map.SelectedFeature != null && !Map.FeatureShown(Map.SelectedFeature)) Map.SelectedFeature = null;   // hidden with the hitboxes
             Map.ShowGrid = GridBox.IsChecked == true;
             if (NeighborBox.IsChecked == true) LoadNeighbors(); else Map.NeighborRooms = new List<Neighbor>();
             Map.InvalidateVisual();

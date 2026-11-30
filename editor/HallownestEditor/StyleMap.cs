@@ -481,6 +481,7 @@ namespace HallownestEditor
             public string RightTip => Right == null ? $"Pick the {View.RightStyle} object" : Tip(Right, View.RightStyle);
             public string Category => StyleMap.CategoryOf(Left?.key) ?? "";
             public Visibility ClearVisible => Right == null ? Visibility.Hidden : Visibility.Visible;
+            public Visibility LeftEditVisible => Left == null ? Visibility.Collapsed : Visibility.Visible;
             static Transform EditTransform(StyleMap.Cell c) => c == null || c.rot == 0 && c.sx == 1 && c.sy == 1 ? Transform.Identity
                 : new TransformGroup { Children = { new ScaleTransform(c.sx, c.sy), new RotateTransform(-c.rot) } };
             static string Tip(StyleMap.Cell c, string style)
@@ -495,9 +496,9 @@ namespace HallownestEditor
                     if (p.SpecialKinds.Count > 0) s += "\nPart of special objects: " + string.Join(", ", p.SpecialKinds) + (p.SpecialKinds.Contains("Animated") ? " - an animation may put its own picture back" : "");
                 }
                 if (!StyleMap.InStyle(c.key, style)) s += $"\n(not one of {style}'s own pictures)";
-                return s + "\nClick to change";
+                return s + "\nClick to pick another picture (✎ Edit adjusts this one)";
             }
-            public void Refresh() { foreach (var n in new[] { nameof(Name), nameof(LeftImage), nameof(RightImage), nameof(LeftEdit), nameof(RightEdit), nameof(RightText), nameof(LeftTip), nameof(RightTip), nameof(Category), nameof(ClearVisible) }) Raise(n); }
+            public void Refresh() { foreach (var n in new[] { nameof(Name), nameof(LeftImage), nameof(RightImage), nameof(LeftEdit), nameof(RightEdit), nameof(RightText), nameof(LeftTip), nameof(RightTip), nameof(Category), nameof(ClearVisible), nameof(LeftEditVisible) }) Raise(n); }
             void Raise(string n) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
             public event PropertyChangedEventHandler PropertyChanged;
         }
@@ -512,10 +513,12 @@ namespace HallownestEditor
     <Button Grid.Column='1' Tag='left' Background='#464A60' BorderBrush='#889' ToolTip='{Binding LeftTip, Mode=OneWay}' ClipToBounds='True'>
       <Image Source='{Binding LeftImage, Mode=OneWay}' Stretch='Uniform' Margin='3' RenderTransformOrigin='0.5,0.5' RenderTransform='{Binding LeftEdit, Mode=OneWay}'/>
     </Button>
+    <Button Grid.Column='1' Tag='editleft' Content='✎ Edit' FontSize='11' Padding='5,0' HorizontalAlignment='Right' VerticalAlignment='Top' Margin='0,3,3,0' Visibility='{Binding LeftEditVisible, Mode=OneWay}' ToolTip='Edit this picture (move, rotate, scale, crop, join more pictures) over its counterpart, without replacing it'/>
     <TextBlock Grid.Column='2' Text='→' Foreground='#778' HorizontalAlignment='Center' VerticalAlignment='Center'/>
     <Button Grid.Column='3' Tag='right' Background='#3F5248' BorderBrush='#8A9' ToolTip='{Binding RightTip, Mode=OneWay}' ClipToBounds='True'>
       <Grid><Image Source='{Binding RightImage, Mode=OneWay}' Stretch='Uniform' Margin='3' RenderTransformOrigin='0.5,0.5' RenderTransform='{Binding RightEdit, Mode=OneWay}'/><TextBlock Text='{Binding RightText, Mode=OneWay}' Foreground='#CDC' FontSize='15' TextDecorations='Underline' HorizontalAlignment='Center' VerticalAlignment='Center'/></Grid>
     </Button>
+    <Button Grid.Column='3' Tag='editright' Content='✎ Edit' FontSize='11' Padding='5,0' HorizontalAlignment='Right' VerticalAlignment='Top' Margin='0,3,3,0' Visibility='{Binding ClearVisible, Mode=OneWay}' ToolTip='Edit this picture (move, rotate, scale, crop, join more pictures) over its counterpart, without replacing it'/>
     <Button Grid.Column='4' Tag='clear' Content='✕' Margin='3,28' Visibility='{Binding ClearVisible, Mode=OneWay}' ToolTip='Take this picture out of the row (right column)'/>
     <StackPanel Grid.Column='5' Orientation='Horizontal' VerticalAlignment='Center' Margin='6,0'>
       <Button Tag='where' Content='Where used' Padding='8,2' Margin='0,0,6,0' ToolTip='Show the rooms where the left picture is visible'/>
@@ -687,6 +690,20 @@ namespace HallownestEditor
                     if (edit.ShowDialog() != true) return;
                     StyleMap.SetCell(vm.Row, style, edit.Result);
                     if (!right) { Rows(); return; }   // the left picture changed: rows may have merged
+                    break;
+                }
+                case "editleft":
+                case "editright":
+                {
+                    // edit the picture already in the cell, over the other column's picture - no picker, no replacing
+                    bool right = tag == "editright";
+                    string style = right ? RightStyle : LeftStyle;
+                    var cur = right ? vm.Right : vm.Left;
+                    if (style == null || cur == null) return;
+                    var edit = new PngEditWindow(owner, cur.Copy(), style, right ? vm.Left : vm.Right, right ? LeftStyle : RightStyle);
+                    if (edit.ShowDialog() != true) return;
+                    StyleMap.SetCell(vm.Row, style, edit.Result);
+                    if (!right && edit.Result.key != cur.key) { Rows(); return; }
                     break;
                 }
                 case "clear": StyleMap.ClearCell(vm.Row, RightStyle); break;

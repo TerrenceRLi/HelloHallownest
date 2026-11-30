@@ -189,7 +189,7 @@ A Windows app to view and edit rooms outside the game: `editor/dist/HallownestEd
   around the red pivot, Shift: 15° steps; crop by the gold box's edges/corners); wheel zooms at the cursor, right/middle
   drag pans, arrows nudge; sliders and numbers for exact values. **Pictures in this cell**: ＋ Add picture… joins more
   pictures (each with its own move/rotate/scale/crop; click one to select it; ▲/▼ drawing order) - the cell refers to
-  the original pictures, and in the game the extra ones are added as companion sprites of the replaced object. Double-click an object in the room view to open the Library at its row (in the room's style, or the first style that has it; that room shown first in *Where used*). *Where used* lists the rooms where the left picture is
+  the original pictures, and in the game the extra ones are added as companion sprites of the replaced object. Each filled cell has a **✎ Edit** button: it opens the edit screen on the picture already there (over its counterpart), to adjust it without picking a replacement. Double-click an object in the room view to open the Library at its row (in the room's style, or the first style that has it; that room shown first in *Where used*). *Where used* lists the rooms where the left picture is
   visible, in region folders ("Crossroads (18 rooms, 212×)"), and marks it on the room's overview (zoom ＋/－/fit, hide
   the red boxes). *Delete from style* takes a picture out of the left style; *New style* / *Delete style* (added styles
   only); *Show* filters rows with / without a right-hand picture.

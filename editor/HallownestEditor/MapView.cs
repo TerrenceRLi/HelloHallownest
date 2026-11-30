@@ -346,6 +346,8 @@ namespace HallownestEditor
             _ => Color.FromRgb(255, 120, 70),
         };
 
+        // shade / camera limit / darkness outlines go with the Hitboxes switch (still shown while their own tool is on)
+        public bool FeatureShown(EditOp f) => !(f.op is "shade" or "camera" or "darkness") || ShowHitboxes || Mode == FeatureTool(f);
         private static Tool FeatureTool(EditOp f) => f.op switch { "shade" => Tool.Shade, "camera" => Tool.Camera, "darkness" => Tool.Darkness, "solid" => Tool.Rock, _ => Tool.Breakable };
 
         public static string FeatureLabel(EditOp f) => f.op switch
@@ -480,6 +482,7 @@ namespace HallownestEditor
             if (Doc == null) return null;
             foreach (var f in Doc.Features.AsEnumerable().Reverse())
             {
+                if (!FeatureShown(f)) continue;   // hidden: not clickable either
                 if (f.op == "solid" && (RockLayer?.Visible == false || RockLayer?.Locked == true)) continue;
                 if (f.op == "solid") { if (RockEdgeAt(f, screen) != null) return f; continue; }   // along its outline
                 var sr = FeatureScreenRect(f);
@@ -610,7 +613,7 @@ namespace HallownestEditor
 
             // rock is part of the room's look (also in the flat pictures of neighbouring rooms); other items are overlays
             if (ShowOverlays)
-                foreach (var f in Doc.Features.OrderBy(x => x.op == "solid" ? 0 : 1)) DrawFeature(dc, f);
+                foreach (var f in Doc.Features.Where(FeatureShown).OrderBy(x => x.op == "solid" ? 0 : 1)) DrawFeature(dc, f);
 
             if (mode2From is Point rf)
             {
