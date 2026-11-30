@@ -253,3 +253,11 @@ Ops in `editor-edits.json` (rectangle `x0..y1`), built at the end of `EditorEdit
 - Better still: pack each copy's *original sprite* once and place it per copy (corners from pos/rot/lossy scale
   around the pivot, plus tint as the SpriteRenderer colour) instead of per-copy snapshots: 335 copies -> 36 images,
   301 KB (`RealRoomBuilder.OriginalSprite`).
+
+## Preload objects while the game runs - `LatePreloads.cs`
+- The Modding API's preloader uses `Modding.UnitySceneRepacker` (internal, in Assembly-CSharp; native
+  `unityscenerepacker.dll`): `Repack(bundleName, Application.dataPath, json {scene: [rootPaths]}, Mode.AssetBundle)`
+  returns `(byte[] bundle, RepackStats)`. Call it by reflection in `Task.Run`, `AssetBundle.LoadFromMemoryAsync`,
+  `LoadAssetAsync<GameObject>($"{scene}/{path}.prefab")`, instantiate under an inactive parent, `DontDestroyOnLoad`,
+  keep inactive, `bundle.Unload(false)`. Bundle names must be unique while loaded. ~0.1 s for a couple of objects;
+  nothing of the source room runs.

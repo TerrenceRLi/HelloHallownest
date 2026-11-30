@@ -125,9 +125,8 @@ Read this whole file before doing anything. **When you finish a piece of work, a
    `editor/snap/<name>/` (git-ignored).
    - Simplest: copy the user's file with python, add your test ops, start the game normally, then run
      `tools/hk.sh "editortest <windows path of fixture> keep"` before `goto`.
-   - Preloads for cross-room clones come from the user's file at startup. Any clone the user already
-     has is therefore loaded. If your fixture needs new cross-room sources, point GlobalSettings `LayoutPath`
-     at a fixture `layout.json` before startup and restore it after quitting.
+   - Preloads for cross-room clones come from the user's file at startup; sources a fixture adds are loaded when
+     the room is entered (`LatePreloads`, ~0.1 s, then the room is built again), so no `LayoutPath` trick is needed.
    - Built-in King's Pass/Dirtmouth features build on room entry, so `goto` the room *after* `editortest`.
    - Record `sha256sum editor-edits.json` and the save's hash before and after; they must match.
 3. **Never leave the game running idle.** Start it, do the work, and stop it in the same command
@@ -653,3 +652,16 @@ Use this format:
 - Did: deleted the five old `.room` backups and `art-edits.backup.json` (318 MB); kept `user/` (the copy of the
   user's edits used for the rebuilds) and two build logs. Installed room files untouched. Section 4 rewritten with
   the current state (hashes, both new rooms, room files, editor published at 00:17).
+
+### 2026-11-30: Claude (Opus 5.5), copy sources load without a restart
+- Asked: make the game load new copy sources (objects copied from other rooms) without restarting.
+- Did: `LatePreloads.cs` calls the Modding API's internal scene repacker (reflection, background thread,
+  AssetBundle mode) for sources the edits file needs but the startup preload didn't load, instantiates them inactive
+  (DontDestroyOnLoad) and hands them to `EditorEdits.AddPreloaded`. `EditorEdits.Apply` requests all missing sources of
+  the file on room entry and, if the current room needed some, applies the room again when they're in. Failed sources
+  are reported with "restart the game". Editor paste message no longer says to restart.
+- Verified: fixture `editor/snap/late-preload` = user's edits + 2 Town copies from Fungus1_01 (not preloaded at
+  startup): log "Late preload: 2/2 loaded in 0.1s", then "editor: 413 edits" with no problems; screenshot shows the
+  Greenpath bush and rocks in Dirtmouth. User edits `7ba982bbf93a` and save `1cc1b1e08b84` unchanged in the session
+  (they changed before it: the user worked in between).
+- Not tested: sources whose root object is huge (e.g. a whole `_Scenery`) - same path, just a bigger bundle.

@@ -639,7 +639,7 @@ namespace HallownestEditor
             AddOps(ops, "paste");
             Map.SetSelection(ids.Select(id => doc.Find("@" + id)));
             if (ops.Any(o => o.fromScene != null))
-                StatusText.Text = $"Pasted {ops.Count} object(s) from {ops.First(o => o.fromScene != null).fromScene}. After saving, restart the game once: objects from other rooms are loaded when it starts.";
+                StatusText.Text = $"Pasted {ops.Count} object(s) from {ops.First(o => o.fromScene != null).fromScene}. After saving, the game loads them from that room on the next room entry (no restart needed).";
         }
 
         private void MoveSelectedBy(Vector d, string kind = "move")

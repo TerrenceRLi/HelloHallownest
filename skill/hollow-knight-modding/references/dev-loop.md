@@ -43,8 +43,8 @@ renderers with material/queue/order, collider points, FSM states, children), `tp
 - Copy their `editor-edits.json` into `editor/snap/<name>/` (git-ignored) with Python and add your test ops.
 - Start the game normally, run `editortest "<windows path>" keep`, **then** `goto` the room. Built-in
   features build on room entry.
-- Cross-room clone preloads come from the user's file at startup. A fixture that needs new sources must
-  point GlobalSettings `LayoutPath` at a fixture `layout.json` before launch, and restore it afterwards.
+- Cross-room clone preloads come from the user's file at startup; anything else (a fixture's new sources, copies
+  the user added after starting the game) is loaded on room entry by `LatePreloads` (log "Late preload: ...").
 - One script per session:
   1. hash the user's edits file and save;
   2. `hk-start`, then your steps;

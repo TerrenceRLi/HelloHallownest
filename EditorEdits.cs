@@ -134,6 +134,22 @@ namespace HelloHallownest
             return names.Distinct().ToList();
         }
 
+        public static void AddPreloaded(string scene, string path, GameObject go) { if (go != null) Preloaded[(scene, path)] = go; }
+
+        // Sources of copies (in any room of the edits file) that aren't loaded: loaded now in the background
+        // (LatePreloads); if this room needed some, it is built again once they're in.
+        private static void LoadMissingSources(UScene scene, bool thisRoomNeedsThem, Modding.Loggable log)
+        {
+            var missing = PreloadNames().Where(p => !Preloaded.TryGetValue(p, out var go) || go == null).ToList();
+            if (missing.Count == 0) return;
+            string room = scene.name;
+            LatePreloads.Request(missing, () =>
+            {
+                var now = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+                if (thisRoomNeedsThem && now.name == room && HeroController.instance != null) Layout.Apply(now, log);
+            }, log);
+        }
+
         public static void SetPreloaded(Dictionary<string, Dictionary<string, GameObject>> preloaded)
         {
             foreach (var scene in preloaded)
@@ -192,6 +208,7 @@ namespace HelloHallownest
                 return "editor: no edits for " + roomName;
 
             var problems = new List<string>();
+            int missingHere = 0;   // copies whose source from another room isn't loaded yet
             var carves = new List<Rect>();
             var features = new List<Op>();
             if (CustomRooms.BuiltAt() is DateTime builtAt)
@@ -250,8 +267,10 @@ namespace HelloHallownest
                             var src = other ? FromOtherRoom(fromScene, from) : SceneQuery.Find(scene, from);
                             if (src == null)
                             {
-                                problems.Add(other ? $"clone: '{e.from}' from {e.fromScene} isn't loaded - restart the game (objects from other rooms load at startup)"
-                                                   : $"clone: '{e.from}' not found");
+                                if (other) missingHere++;
+                                problems.Add(!other ? $"clone: '{e.from}' not found"
+                                    : Split(from).preload is string p && LatePreloads.Failed(fromScene, p) ? $"clone: '{e.from}' from {fromScene} couldn't be loaded - restart the game"
+                                    : $"clone: '{e.from}' from {fromScene} isn't loaded yet - loading it in the background, the room is built again when it's in");
                                 break;
                             }
                             var go = other ? CloneFromOtherRoom(src) : UnityEngine.Object.Instantiate(src, src.transform.parent);
@@ -363,6 +382,7 @@ namespace HelloHallownest
             Physics2D.SyncTransforms();
             try { EditorFeatures.Build(scene, features, problems, log); }
             catch (Exception ex) { problems.Add("features: " + ex.Message); }
+            LoadMissingSources(scene, missingHere > 0, log);
             string report = $"editor: {room.edits.Count} edits" + (problems.Count > 0 ? " | " + string.Join("; ", problems) : "");
             log.Log(report);
             return report;
