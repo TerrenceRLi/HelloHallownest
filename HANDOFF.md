@@ -139,7 +139,8 @@ Existing fixtures (all git-ignored, under `editor/snap/`; most are older copies 
 - `custom-room/`: host room `HH_TestWell` between the well and Crossroads_01.
 - `real-room/`: real room `HH_Real1` (rock only). `art-room/`: real room `HH_ArtTest` with 4 picture copies and one copy
   with a hitbox; `editor-edits-host.json` is the same room as a host room.
-- `user-room/`: a copy of the user's file with their room `Crossroads_1a_custum`.
+- `user-room/`: a copy of the user's file (refreshed 2026-11-29 evening) with their room `Crossroads_1a_custom`.
+- `scale-test/`: King's Pass `plat_float_05` doubled. `alpha-test/`: the same platform at opacity 0 (`inspect` shows `alpha`/`shader`).
 - `town-camera-check/`, `bot1-check/`, `bot1-full-layout-check/`: Codex's fixtures (`LayoutPath` method).
 
 A test script pattern that worked (start, `editortest … keep`, `goto`, `tp`/`attack`/`shot`, stop in an EXIT
@@ -193,6 +194,10 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
   - Packed into it: the rock, and the art of picture-only copies (`baked` ids), as sprites named `art|LAYER|ORDER`.
   - Built by the mod as usual: copies with hitboxes/scripts, gates (from a preloaded plain gate, Crossroads_01
     `top2`), and items.
+  - A copy *of a packed copy* is made from that copy's own original, with its rotation/scale/depth edits
+    (`EditorEdits`, clone case). Clone ops are applied sources-first (`SourcesFirst`, in the mod and the editor),
+    because older files list some copies before their source.
+  - Opacity is packed as `alpha` per sprite; changing the opacity of a packed copy needs a rebuild.
   - Uses the host's `_SceneManager` (music, ambience). If the file is missing, the host version is used.
   - **Rebuild after changing the room:** the built file doesn't follow later edits of its rock or packed copies.
 - The "between Dirtmouth's well and Crossroads_01" starter, as tested:
@@ -201,18 +206,19 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
 - Retargets to a room the game can't load are skipped (Codex's `CanLoadDestination`), so a typo keeps the old destination
   instead of freezing the transition.
 
-**State of the user's own file** (after the user-requested rename, 2026-11-29 ~17:30):
+**State of the user's own file** (checked 2026-11-29 evening; file hash `0460c4af4406`):
 - The new room is now **`Crossroads_1a_custom`**, renamed from `Crossroads_1a_custum` at the user's request. A backup
   of the file and the map pins from before the rename is in `editor/snap/rename-backup/`.
-- It has host Crossroads_03, 40 × 80, 22 rock, 2 gates and 49 copies, and it is **built**: 48 copies packed
-  (`baked`), in a 15.5 MB `Rooms/crossroads_1a_custom.room`.
+- It has host Crossroads_03, 40 × 80, and is **built**; the user has kept adding copies (156 clone ops, 48 of them
+  packed). The game applies all 613 edits with no problems (ModLog `editor: 613 edits`). Copies added after the
+  last build are live objects, not packed; a rebuild would pack the picture-only ones.
 - Town has 411 edits (73 copies, 4 shade, 1 camera, 1 retarget); King's Pass has 79 (converted cave/tunnel items).
 - Crossroads_01: `top1` → Town:bot1, and `top2` → `Crossroads_1a_custom`:bot1.
 - Town `bot1` still → **`Crossroads_1`** (a typo from before the dialog checks), so the mod skips it and the well keeps
   its vanilla destination. The user can fix it by double-clicking `bot1` in Dirtmouth. Don't edit it for them.
 
 **Save file:** it changes between our sessions (the user playing); the current hash is `f217c08767c3`. Compare
-hashes before and after your own session, not against older notes.
+hashes before and after your own session, not against older notes. (It was `95fa797282ff` on 2026-11-29 evening.)
 
 **Open items** (only work on these if the user asks for them)
 - The plank in Dirtmouth only breaks from below (vanilla Hero Range check). The user said not to change that.
@@ -228,6 +234,9 @@ hashes before and after your own session, not against older notes.
   - Real rooms: the **Build as real room** button was only exercised through `--buildroom` (same code). Packed art
     is stored uncompressed (a few MB per room) and drawn with Sprites/Default instead of the game's materials
     (looked the same in testing).
+- Opacity: checked at 0 and 0.3 on a `Sprites/Lit` platform; tk2d sprites go through reflection (`color`) and are
+  untested. Light glows that are particle systems or meshes without a sprite renderer aren't faded.
+- Scale handles on a rotated object stretch along its own axes (like the game's localScale).
 - Exports take about 1 GB. Only King's Pass was exported "fresh"; the user said the others don't need it.
 
 ## 5. Work log (newest at the bottom; every agent adds an entry)
