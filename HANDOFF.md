@@ -236,18 +236,19 @@ The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor
 - Retargets to a room the game can't load are skipped (Codex's `CanLoadDestination`), so a typo keeps the old destination
   instead of freezing the transition.
 
-**State of the user's own file** (checked 2026-11-29 ~19:00; file hash `abefe55c090d`, `map-pins.json` `35a92b39126f`):
+**State of the user's own file** (checked 2026-11-29 ~19:40; file hash `79eb3d091c7e`, `map-pins.json` `35a92b39126f`):
 - The new room is now **`Crossroads_1a_custom`**, renamed from `Crossroads_1a_custum` at the user's request. A backup
   of the file and the map pins from before the rename is in `editor/snap/rename-backup/`.
-- It has host Crossroads_03, 40 × 80, and is **built**; the user has kept adding copies (156 clone ops, 48 of them
-  packed). The game applies all 613 edits with no problems (ModLog `editor: 613 edits`). Copies added after the
-  last build are live objects, not packed; a rebuild would pack the picture-only ones.
+- It has host Crossroads_03, 40 × 80, and was **rebuilt by the user at 19:21:53** (`builtAt` set, picture names
+  carry copy ids): 159 copies packed, 22 rock (built live now), 2 gates, 696 edits. Later edits to packed copies
+  show in game without a rebuild.
+- Other rooms: Town 411 edits, King's Pass 79, Crossroads_01 5 (2 retargets into the new room).
 - Town has 411 edits (73 copies, 4 shade, 1 camera, 1 retarget); King's Pass has 79 (converted cave/tunnel items).
 - Crossroads_01: `top1` → Town:bot1, and `top2` → `Crossroads_1a_custom`:bot1.
 - Town `bot1` still → **`Crossroads_1`** (a typo from before the dialog checks), so the mod skips it and the well keeps
   its vanilla destination. The user can fix it by double-clicking `bot1` in Dirtmouth. Don't edit it for them.
 
-**Save file:** it changes between our sessions (the user playing); the current hash is `f217c08767c3`. Compare
+**Save file:** it changes between our sessions (the user playing); the current hash is `e022d182241e`. Compare
 hashes before and after your own session, not against older notes. (It was `95fa797282ff` on 2026-11-29 evening.)
 
 **Open items** (only work on these if the user asks for them)
@@ -278,8 +279,6 @@ hashes before and after your own session, not against older notes. (It was `95fa
     or delete.
   - Shapes must not cross themselves; the mod's ear clipping leaves such a shape partly unfilled (hitbox still there).
   - `unity/HHRooms/.../RoomBuilder.cs` still accepts `rocks` but the editor sends none now.
-- Real room `Crossroads_1a_custom` must be **rebuilt once** (Room > Build as real room) so its packed pictures carry
-  copy ids; until then edits to its 48 packed copies don't show in game (the mod logs a hint).
 - Opacity: checked at 0 and 0.3 on a `Sprites/Lit` platform; tk2d sprites go through reflection (`color`) and are
   untested. Light glows that are particle systems or meshes without a sprite renderer aren't faded.
 - Scale handles on a rotated object stretch along its own axes (like the game's localScale).
