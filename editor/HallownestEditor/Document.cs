@@ -108,6 +108,7 @@ namespace HallownestEditor
             string path = Paths.EditsFile;
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllText(path, JsonSerializer.Serialize(f, Json.Write));
+            MapLayout.Invalidate();
             foreach (var op in Ops) op.Saved = true;
             Changed?.Invoke();
         }
@@ -126,6 +127,7 @@ namespace HallownestEditor
             string path = Paths.EditsFile;
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllText(path, JsonSerializer.Serialize(f, Json.Write));
+            MapLayout.Invalidate();
         }
 
         public static EditsFile ReadEdits() => ReadEditsFile();
@@ -151,6 +153,7 @@ namespace HallownestEditor
                     if (op.fromScene == oldName) { op.fromScene = newName; op.summary = Summary(op); }
                 }
             File.WriteAllText(Paths.EditsFile, JsonSerializer.Serialize(f, Json.Write));
+            MapLayout.Invalidate();
 
             string from = Path.Combine(Paths.ExportRoot, oldName), to = Path.Combine(Paths.ExportRoot, newName);
             if (Directory.Exists(from) && !Directory.Exists(to))
@@ -180,6 +183,7 @@ namespace HallownestEditor
             def.baked = baked;
             def.builtAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
             File.WriteAllText(Paths.EditsFile, JsonSerializer.Serialize(f, Json.Write));
+            MapLayout.Invalidate();
         }
         public static bool IsCustomRoom(string scene) => scene != null && ReadEditsFile().customRooms.ContainsKey(scene);
 
@@ -208,6 +212,7 @@ namespace HallownestEditor
             }
             Directory.CreateDirectory(Path.GetDirectoryName(Paths.EditsFile));
             File.WriteAllText(Paths.EditsFile, JsonSerializer.Serialize(f, Json.Write));
+            MapLayout.Invalidate();
             string dir = Path.Combine(Paths.ExportRoot, name);
             Directory.CreateDirectory(dir);
             var scene = new SceneFile { scene = name, exportedAt = now, modVersion = "new room (editor)", sceneSize = new[] { def.width, def.height }, ppu = 64 };

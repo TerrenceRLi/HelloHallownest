@@ -29,6 +29,7 @@ namespace HallownestEditor
             var had = Document.ReadEdits().customRooms.Keys.ToList();
             if (s.Edits == null) { if (File.Exists(Paths.EditsFile)) File.Delete(Paths.EditsFile); }
             else File.WriteAllText(Paths.EditsFile, s.Edits);
+            MapLayout.Invalidate();
             MapLayout.RestorePins(s.Pins);
             // a room created (or undone) by this step: its empty export comes and goes with it
             var has = Document.ReadEdits().customRooms.Keys.ToList();
@@ -116,6 +117,7 @@ namespace HallownestEditor
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(Paths.EditsFile)));
             File.WriteAllText(Paths.EditsFile, JsonSerializer.Serialize(f, Json.Write));
+            MapLayout.Invalidate();
         }
 
         private static EditOp Clone(EditOp op) => JsonSerializer.Deserialize<EditOp>(JsonSerializer.Serialize(op, Json.Write), Json.Read);

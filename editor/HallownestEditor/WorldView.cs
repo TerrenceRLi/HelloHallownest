@@ -45,7 +45,7 @@ namespace HallownestEditor
         private Vector dragBy;
         private (string scene, MapLayout.GateRect g) linkFrom;
         private (string scene, MapLayout.GateRect g)? hoverGate;
-        private string hoverRoom;
+        private string hoverRoom, hoverRefresh;
         private const double DragThreshold = 5;
 
         private readonly Dictionary<string, BitmapSource> flats = new();
@@ -68,13 +68,13 @@ namespace HallownestEditor
 
         private Point RoomPos(string scene)
         {
-            var p = MapLayout.Positions.TryGetValue(scene, out var pos) ? pos : new Point();
+            var p = P.TryGetValue(scene, out var pos) ? pos : new Point();
             return scene == dragRoom && dragging ? p + dragBy : p;
         }
 
         private Rect RoomWorldRect(string scene)
         {
-            var r = MapLayout.Room(scene);
+            var r = R.GetValueOrDefault(scene);
             var p = RoomPos(scene);
             return new Rect(p.X, p.Y, Math.Max(1, r?.w ?? 1), Math.Max(1, r?.h ?? 1));
         }
@@ -96,8 +96,27 @@ namespace HallownestEditor
         }
 
         // big rooms first, so smaller ones overlapping them stay visible and clickable
-        private List<string> DrawOrder() =>
-            MapLayout.Rooms.Values.Where(r => MapLayout.Positions.ContainsKey(r.scene)).OrderByDescending(r => r.w * r.h).ThenBy(r => r.scene).Select(r => r.scene).ToList();
+        // The map as of the last Reload: asking MapLayout for every room and gate on each frame and mouse move
+        // checked all export files each time (675 ms per mouse move with 46 rooms).
+        private IReadOnlyDictionary<string, MapLayout.RoomInfo> rooms = new Dictionary<string, MapLayout.RoomInfo>();
+        private Dictionary<string, Point> positions = new();
+        private List<string> order = new();
+        private IReadOnlyDictionary<string, MapLayout.RoomInfo> R { get { if (!loaded) Reload(); return rooms; } }
+        private Dictionary<string, Point> P { get { if (!loaded) Reload(); return positions; } }
+        private bool loaded;
+
+        // Takes the map again (after a change: a move, a connection, undo/redo, a new room).
+        public void Reload()
+        {
+            MapLayout.Invalidate();
+            rooms = MapLayout.Rooms;
+            positions = new Dictionary<string, Point>(MapLayout.Positions);
+            loaded = true;
+            order = rooms.Values.Where(r => positions.ContainsKey(r.scene)).OrderByDescending(r => r.w * r.h).ThenBy(r => r.scene).Select(r => r.scene).ToList();
+            hoverGate = null; hoverRoom = null;
+        }
+
+        private List<string> DrawOrder() { if (!loaded) Reload(); return order; }
 
         public void Fit()
         {
@@ -113,7 +132,7 @@ namespace HallownestEditor
         // Look at one room (zoomed so it fills about a third of the view).
         public void Focus(string scene)
         {
-            if (!MapLayout.Positions.ContainsKey(scene) || ActualWidth < 10) return;
+            if (!P.ContainsKey(scene) || ActualWidth < 10) return;
             var r = RoomWorldRect(scene);
             center = new Point(r.Left + r.Width / 2, r.Top + r.Height / 2);
             zoom = Math.Max(0.05, Math.Min(ActualWidth / (r.Width * 3), ActualHeight / (r.Height * 3)));
@@ -121,21 +140,24 @@ namespace HallownestEditor
             InvalidateVisual();
         }
 
-        public void Refresh() => InvalidateVisual();
+        public void Refresh() { Reload(); InvalidateVisual(); }
 
         public void LookAt(Point worldCenter, double pxPerUnit) { center = worldCenter; zoom = pxPerUnit; fitted = true; InvalidateVisual(); }
 
         // ---------- pictures of the rooms ----------
 
+        private readonly HashSet<string> flatRequested = new(), flatMaking = new();
+        private static readonly System.Threading.SemaphoreSlim oneAtATime = new(1, 1);
+
+        // Only pictures that exist are shown (made earlier by the room view, or with a room's ⟳ button); they're
+        // loaded off the UI thread, at most 1024 px wide.
         private BitmapSource Flat(string scene)
         {
             if (flats.TryGetValue(scene, out var b)) return b;
-            if (Synchronous)
-            {
-                flats[scene] = LoadExisting(scene);
-                return flats[scene];
-            }
-            if (!flatTried.Contains(scene) && !flatQueue.Contains(scene)) { flatQueue.Enqueue(scene); PumpFlats(); }
+            if (Synchronous) return flats[scene] = LoadExisting(scene);
+            if (flatRequested.Add(scene))
+                System.Threading.Tasks.Task.Run(() => LoadExisting(scene)).ContinueWith(t =>
+                    Dispatcher.BeginInvoke(new Action(() => { flats[scene] = t.Result; InvalidateVisual(); })));
             return null;
         }
 
@@ -150,6 +172,11 @@ namespace HallownestEditor
                 bi.CacheOption = BitmapCacheOption.OnLoad;
                 bi.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
                 bi.UriSource = new Uri(path);
+                using (var f = File.OpenRead(path))
+                {
+                    var frame = BitmapDecoder.Create(f, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
+                    if (frame.PixelWidth > 1024) bi.DecodePixelWidth = 1024;
+                }
                 bi.EndInit();
                 bi.Freeze();
                 return bi;
@@ -157,24 +184,37 @@ namespace HallownestEditor
             catch { return null; }
         }
 
-        // One room at a time, in the background. An existing picture is used even if it's older than the latest
-        // edits (transitions don't change the pictures); a missing one is made like the room view's neighbours.
-        private async void PumpFlats()
+        // ⟳ on a room: make its picture again (with its saved edits), in a separate process like the room view does.
+        public async void RefreshPicture(string scene)
         {
-            if (flatBusy) return;
-            flatBusy = true;
+            if (!flatMaking.Add(scene)) return;
+            InvalidateVisual();
+            Hint?.Invoke($"Waiting to make the picture of {scene}...");
+            await oneAtATime.WaitAsync();   // each picture is a whole room loaded in another process: one at a time
             try
             {
-                while (flatQueue.Count > 0)
-                {
-                    var scene = flatQueue.Dequeue();
-                    flatTried.Add(scene);
-                    var img = LoadExisting(scene) ?? await Neighbors.FlatImage(scene);
-                    if (img != null) { flats[scene] = img; InvalidateVisual(); }
-                }
+                Hint?.Invoke($"Making the picture of {scene}...");
+                await Neighbors.RemakeFlat(scene);
+                var img = await System.Threading.Tasks.Task.Run(() => LoadExisting(scene));
+                flats[scene] = img;
+                Hint?.Invoke(img != null ? $"Picture of {scene} updated." : $"Couldn't make the picture of {scene}.");
             }
-            catch { }
-            finally { flatBusy = false; }
+            finally { oneAtATime.Release(); flatMaking.Remove(scene); InvalidateVisual(); }
+        }
+
+        // the ⟳ button in a room's top-right corner (screen), when the room is big enough on screen
+        private Rect RefreshButton(Rect roomScreen) => roomScreen.Width < 50 || roomScreen.Height < 24 ? Rect.Empty : new Rect(roomScreen.Right - 20, roomScreen.Top + 2, 18, 18);
+
+        private string RefreshButtonAt(Point s)
+        {
+            var order = DrawOrder();
+            for (int i = order.Count - 1; i >= 0; i--)
+            {
+                var r = ScreenRect(RoomWorldRect(order[i]));
+                if (RefreshButton(r).Contains(s)) return order[i];
+                if (r.Contains(s)) return null;
+            }
+            return null;
         }
 
         // ---------- drawing ----------
@@ -219,19 +259,30 @@ namespace HallownestEditor
                 var r = ScreenRect(RoomWorldRect(scene));
                 if (!r.IntersectsWith(view)) continue;
                 dc.DrawRectangle(RoomFill, null, r);
-                if (ShowPictures && r.Width > 40 && Flat(scene) is BitmapSource img) dc.DrawImage(img, r);
+                var img = ShowPictures && r.Width > 40 ? Flat(scene) : null;
+                if (img != null) dc.DrawImage(img, r);
                 dc.DrawRectangle(null, scene == hoverRoom || scene == dragRoom && dragging ? RoomHoverPen : RoomPen, r);
+                var rb = RefreshButton(r);
+                if (!rb.IsEmpty)
+                {
+                    bool making = flatMaking.Contains(scene);
+                    dc.DrawRoundedRectangle(LabelBack, RoomPen, rb, 3, 3);
+                    var t = Text(making ? "…" : "⟳", 12, scene == hoverRefresh ? Brushes.White : Label);
+                    dc.DrawText(t, new Point(rb.X + (rb.Width - t.Width) / 2, rb.Y + (rb.Height - t.Height) / 2));
+                    if (ShowPictures && img == null && flats.ContainsKey(scene) && !making && r.Width > 160)
+                        Tag(dc, new Point(r.Left + 3, r.Top + 20), "no picture yet - ⟳ makes it", Brushes.Gray, 10);
+                }
             }
 
             // transitions
-            var rooms = MapLayout.Rooms;
+            var rooms = R;
             foreach (var scene in order)
             {
                 foreach (var g in rooms[scene].gates)
                 {
                     if (string.IsNullOrEmpty(g.target)) continue;
                     var a = S(GateCenter(scene, g));
-                    if (!rooms.TryGetValue(g.target, out var dst) || !MapLayout.Positions.ContainsKey(g.target))
+                    if (!rooms.TryGetValue(g.target, out var dst) || !P.ContainsKey(g.target))
                     {
                         Stub(dc, a, g, $"→ {g.target}:{g.entry}");
                         continue;
@@ -356,7 +407,7 @@ namespace HallownestEditor
             var order = DrawOrder();
             for (int i = order.Count - 1; i >= 0; i--)
             {
-                foreach (var g in MapLayout.Rooms[order[i]].gates)
+                foreach (var g in R[order[i]].gates)
                 {
                     var r = ScreenRect(GateWorldRect(order[i], g));
                     r.Inflate(Math.Max(4, (8 - r.Width) / 2), Math.Max(4, (8 - r.Height) / 2));
@@ -374,10 +425,10 @@ namespace HallownestEditor
             return null;
         }
 
-        private static string Describe(string scene, MapLayout.GateRect g)
+        private string Describe(string scene, MapLayout.GateRect g)
         {
             string where = $"{scene}:{g.name} → {g.target}:{g.entry}";
-            var rooms = MapLayout.Rooms;
+            var rooms = R;
             string kind = !rooms.TryGetValue(g.target ?? "", out var dst) ? "  (room not exported - not on this map)"
                         : dst.gates.FirstOrDefault(x => x.name == g.entry) is not MapLayout.GateRect b ? "  (no such gate there)"
                         : b.target == scene && b.entry == g.name ? "  (two-way)" : $"  (one-way: {g.entry} leads to {b.target}:{b.entry})";
@@ -414,8 +465,15 @@ namespace HallownestEditor
                 e.Handled = true;
                 return;
             }
+            if (e.ChangedButton == MouseButton.Left && RefreshButtonAt(s) is string refresh) { RefreshPicture(refresh); e.Handled = true; return; }
             var gate = GateAt(s);
             var room = gate == null ? RoomAt(s) : null;
+            if (e.ChangedButton == MouseButton.Right && gate == null && room != null)
+            {
+                ShowRoomMenu(room);
+                e.Handled = true;
+                return;
+            }
             if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2)
             {
                 drag = DragKind.None;
@@ -468,16 +526,19 @@ namespace HallownestEditor
             var gate = drag is DragKind.Pan or DragKind.Room && dragging ? null : GateAt(s);
             if (drag == DragKind.Link && gate is { } same && same.scene == linkFrom.scene && same.g == linkFrom.g) gate = null;
             string room = gate == null && drag != DragKind.Link ? RoomAt(s) : null;
-            bool changed = !Equals(gate, hoverGate) || room != hoverRoom;
+            string refresh = drag == DragKind.None ? RefreshButtonAt(s) : null;
+            bool changed = !Equals(gate, hoverGate) || room != hoverRoom || refresh != hoverRefresh;
+            hoverRefresh = refresh;
             hoverGate = gate; hoverRoom = drag == DragKind.Room && dragging ? dragRoom : room;
             if (drag == DragKind.None && changed)
-                Hint?.Invoke(gate is { } h ? Describe(h.scene, h.g) + "   ·  drag to another gate: connect · double-click: type destination · right-click: more"
-                            : room != null ? $"{room}  ·  drag: move it on the map · double-click: edit the room" : "");
+                Hint?.Invoke(refresh != null ? $"Make the picture of {refresh} again (with its saved edits)"
+                            : gate is { } h ? Describe(h.scene, h.g) + "   ·  drag to another gate: connect · double-click: type destination · right-click: more"
+                            : room != null ? $"{room}  ·  drag: move it on the map · double-click: edit the room · right-click: more" : "");
             if (drag == DragKind.Link && dragging)
                 Hint?.Invoke(gate is { } t ? $"Release: {linkFrom.scene}:{linkFrom.g.name} ⇄ {t.scene}:{t.g.name}" + (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? " (one way)" : " (both ways; Shift: one way)")
                                            : "Drop on another gate to connect · Esc: cancel");
-            Cursor = drag == DragKind.Pan && dragging ? Cursors.ScrollAll : gate != null || drag == DragKind.Link ? Cursors.Cross : room != null || drag == DragKind.Room ? Cursors.SizeAll : Cursors.Arrow;
-            InvalidateVisual();
+            Cursor = drawRoom ? Cursors.Cross : refresh != null ? Cursors.Hand : drag == DragKind.Pan && dragging ? Cursors.ScrollAll : gate != null || drag == DragKind.Link ? Cursors.Cross : room != null || drag == DragKind.Room ? Cursors.SizeAll : Cursors.Arrow;
+            if (changed || dragging) InvalidateVisual();   // a still picture needs no redraw
         }
 
         protected override void OnMouseUp(MouseButtonEventArgs e)
@@ -498,7 +559,7 @@ namespace HallownestEditor
                 Changed?.Invoke(WorldEdits.Connect(linkFrom.scene, linkFrom.g, to.scene, to.g, bothWays: !shift));
             else if (drag == DragKind.Room && dragging && dragBy.Length > 1e-6)
             {
-                var from = MapLayout.Positions[dragRoom];
+                var from = P[dragRoom];
                 Changed?.Invoke(WorldEdits.MoveRoom(dragRoom, from + dragBy));
             }
             EndDrag();
@@ -520,6 +581,21 @@ namespace HallownestEditor
             InvalidateVisual();
         }
 
+        private void ShowRoomMenu(string scene)
+        {
+            var menu = new ContextMenu();
+            menu.Items.Add(new MenuItem { Header = scene, IsEnabled = false });
+            menu.Items.Add(new Separator());
+            var pic = new MenuItem { Header = "Refresh picture" }; pic.Click += (_, _) => RefreshPicture(scene); menu.Items.Add(pic);
+            var open = new MenuItem { Header = "Edit room" }; open.Click += (_, _) => RoomOpened?.Invoke(scene); menu.Items.Add(open);
+            menu.IsOpen = true;
+        }
+
+        public void MakeMissingPictures()
+        {
+            foreach (var scene in DrawOrder().Where(sc => !File.Exists(Neighbors.FlatPath(sc))).ToList()) RefreshPicture(scene);
+        }
+
         private void ShowGateMenu(string scene, MapLayout.GateRect g)
         {
             var menu = new ContextMenu();
@@ -530,13 +606,15 @@ namespace HallownestEditor
             reset.Click += (_, _) => Changed?.Invoke(WorldEdits.ResetToGame(scene, g));
             var open = new MenuItem { Header = $"Edit room {scene}" };
             open.Click += (_, _) => RoomOpened?.Invoke(scene);
-            var go = new MenuItem { Header = $"Go to {g.target}", IsEnabled = MapLayout.Positions.ContainsKey(g.target ?? "") };
+            var go = new MenuItem { Header = $"Go to {g.target}", IsEnabled = P.ContainsKey(g.target ?? "") };
             go.Click += (_, _) => Focus(g.target);
             menu.Items.Add(head); menu.Items.Add(new Separator()); menu.Items.Add(edit); menu.Items.Add(reset); menu.Items.Add(go); menu.Items.Add(open);
             menu.IsOpen = true;
         }
 
         // ---------- tests ----------
+
+        internal void TestHover(Point s) { var g = GateAt(s); if (g == null) RoomAt(s); }
 
         public BitmapSource RenderTo(int w, int h)
         {

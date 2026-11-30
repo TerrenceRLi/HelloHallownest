@@ -89,6 +89,14 @@ namespace HallownestEditor
                    (!File.Exists(Paths.LayoutFile) || t > File.GetLastWriteTimeUtc(Paths.LayoutFile));
         }
 
+        // Makes the flat picture again, whatever its age (the world map's refresh button).
+        public static async Task RemakeFlat(string scene)
+        {
+            var psi = new ProcessStartInfo(Environment.ProcessPath, $"--flat \"{scene}\" \"{FlatPath(scene)}\"") { UseShellExecute = false, CreateNoWindow = true };
+            using var p = Process.Start(psi);
+            await p.WaitForExitAsync().ConfigureAwait(false);
+        }
+
         // Loads the flat picture, making it first (in a separate process of this app) if it's missing or old.
         public static async Task<BitmapSource> FlatImage(string scene)
         {

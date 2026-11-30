@@ -1374,6 +1374,7 @@ namespace HallownestEditor
         }
 
         private void WorldFit_Click(object sender, RoutedEventArgs e) => World.Fit();
+        private void WorldPictures_Click(object sender, RoutedEventArgs e) => World.MakeMissingPictures();
 
         // A rectangle drawn with the New room tool: name, host and size, then the room is made there.
         private void NewRoomDrawn(Rect r)

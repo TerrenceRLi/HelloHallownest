@@ -89,7 +89,18 @@ namespace HallownestEditor
                     if (a.Length >= 5 && a[2] != "--size") v.LookAt(new Point(double.Parse(a[2], CultureInfo.InvariantCulture), double.Parse(a[3], CultureInfo.InvariantCulture)), double.Parse(a[4], CultureInfo.InvariantCulture));
                     else v.Fit();
                     var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(v.RenderTo(w, h)));
-                    using var f = File.Create(a[1]); enc.Save(f);
+                    using (var f = File.Create(a[1])) enc.Save(f);
+                    if (Array.IndexOf(a, "--bench") > 0)
+                    {
+                        // frames and mouse moves (hover hit tests) per second, as the app does them
+                        var sw = System.Diagnostics.Stopwatch.StartNew();
+                        for (int i = 0; i < 20; i++) v.RenderTo(w, h);
+                        double frame = sw.Elapsed.TotalMilliseconds / 20;
+                        sw.Restart();
+                        for (int i = 0; i < 200; i++) v.TestHover(new Point(w * (i % 20) / 20.0, h * (i / 20) / 10.0));
+                        double hover = sw.Elapsed.TotalMilliseconds / 200;
+                        File.WriteAllText(a[1] + ".bench.txt", $"frame {frame:0.0} ms, mouse move {hover:0.00} ms");
+                    }
                 }
                 catch (Exception ex) { File.WriteAllText(a[1] + ".error.txt", ex.ToString()); }
                 Shutdown(0);

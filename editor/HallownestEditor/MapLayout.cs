@@ -97,7 +97,9 @@ namespace HallownestEditor
         // Places one room by hand (rooms placed through it follow).
         public static void SetPin(string scene, Point at) { Pins[scene] = at; SavePins(); }
 
-        public static void ResetCache() { pins = null; positions = null; baseRooms = null; }
+        public static void ResetCache() { pins = null; positions = null; baseRooms = null; lastCheck = 0; }
+        public static void Invalidate() => lastCheck = 0;   // the edits file or exports changed: check them on the next use
+        private static long lastCheck;
         private static Dictionary<string, RoomInfo> rooms, baseRooms;
         private static string fingerprint, baseFingerprint;
 
@@ -119,6 +121,10 @@ namespace HallownestEditor
 
         private static void Ensure()
         {
+            // checking the files means a timestamp per exported room: at most once a second (writes made through this app
+            // call Invalidate, so they show at once)
+            if (positions != null && rooms != null && Environment.TickCount64 - lastCheck < 1000) return;
+            lastCheck = Environment.TickCount64;
             string fp = Fingerprint();
             if (positions != null && rooms != null && fp == fingerprint) return;
             if (fp != fingerprint || rooms == null)

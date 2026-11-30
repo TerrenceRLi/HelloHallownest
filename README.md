@@ -170,7 +170,9 @@ A Windows app to view and edit rooms outside the game: `editor/dist/HallownestEd
   gates are changed or made in the editor. Drag a room to move it (Shift: whole units); drag from one
   gate onto another to connect them both ways (Shift: one way); double-click a gate to type its
   destination; right-click a gate to put back the game's own destination or jump to where it leads;
-  double-click a room to edit it. **＋ Draw new room (N):** drag a rectangle on the map - pick a name and
+  double-click a room to edit it. Room pictures aren't remade automatically: each room's ⟳ button
+  (top-right corner, or right-click → Refresh picture) makes it again; *Make missing pictures* does the
+  rooms without one, one at a time. **＋ Draw new room (N):** drag a rectangle on the map - pick a name and
   host room - and a new room of that size is made right there (with a rock floor and walls as one shape,
   if you like). Changes are saved right away and have their own undo/redo (Ctrl+Z /
   Ctrl+Y). Moving a room next to the room you edit (in the room view) can be undone too.
