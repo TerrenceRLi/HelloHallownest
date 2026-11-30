@@ -96,6 +96,20 @@ fingerprint (`sha256sum user1.dat`) before/after; the dev scripts restore settin
 ## Room editor app (editor/HallownestEditor, WPF .NET 9)
 
 - Export a room: `tools/hk.sh "goto SCENE GATE"` then `tools/hk.sh "export"` (TIMEOUT=400 for big rooms).
+- Rooms with mixed names (Dirtmouth's houses, `Grimm_*`, `Fungus1_28`): `tools/export-rooms.sh ROOM:GATE[,GATE2] ...`
+  (`ROOM+fresh:GATE` = fresh for that room; `SPRITES=1` also runs `sprites` per room, visiting already exported rooms).
+  **The Knight can fall or walk into the next room during the wait before the export** (Cliffs_02 via right1 dropped
+  into King's Pass and overwrote *its* export): the script checks the scene right before and after and refuses; retry
+  through another gate. Big fresh exports can take > 600 s of bridge timeout only if the export coroutine died: check
+  Player.log - an object destroyed while the coroutine yielded (`t.gameObject` on a dead Transform) used to kill it.
+- Dirtmouth's house doors have **no targetScene** (their FSM picks it): the destination only shows on the house side
+  (`Room_shop left1 -> Town:door_sly`). Room names: `Room_shop, Room_Sly_Storeroom (top1), Room_Bretta (right1),
+  Room_Bretta_Basement (top1), Room_Town_Stag_Station, Room_mapper, Room_Ouiji, Room_Jinn, Room_temple, Grimm_Divine,
+  Grimm_Main_Tent` (left1); Howling Cliffs: `Cliffs_01..06, Room_nailmaster, Fungus1_28` (Cliffs_02 via left1).
+- `sprites` (bridge): every SpriteRenderer's sprite once, drawn alone with its material and white tint at its own pixel
+  size -> `HelloHallownest_export/sprites/<name>.png` + `index.json` (texture, w, h, ppu, pivot, rooms). Exports
+  record `flipX/flipY`. The editor's Library (`--library OUT.txt`, `--libshot OUT.png`) groups pictures and special
+  objects; `--reskin OUT.txt` installs reskin.json next to the (test) edits file.
   Per renderer, a spare-layer orthographic camera renders just that object to a PNG (works for
   SpriteRenderer, tk2d and tile-map meshes alike); scene.json has unique paths (`name#k`), transforms,
   tags, colliders (world points), FSMs. King's Pass: 4167 objects, 2851 images, ~150 MB.

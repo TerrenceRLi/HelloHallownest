@@ -98,10 +98,21 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   (Shift: free), an edge stretches one way, Alt scales from the centre, Esc cancels. Writes `transform` ops with
   `x, y, sx, sy` (world scale; the mod turns it into localScale, so hitboxes and children follow). One undo step.
 - A press only becomes a drag after the mouse moves **6 px** (`MapView.DragThreshold`). This applies to objects, hitbox points and items.
-- Exported so far:
-  - Tutorial_01 (King's Pass, exported "fresh", i.e. as in a new game)
-  - Town (Dirtmouth)
+- Exported so far (60 rooms + the user's new room):
+  - Tutorial_01 (King's Pass, exported "fresh", i.e. as in a new game; re-exported fresh 2026-11-29 22:40)
+  - Dirtmouth: Town, Room_shop, Room_Sly_Storeroom, Room_Bretta, Room_Bretta_Basement, Room_Town_Stag_Station,
+    Room_mapper, Room_Ouiji, Room_Jinn, Room_temple, Grimm_Divine, Grimm_Main_Tent
+  - Howling Cliffs: Cliffs_01..06, Room_nailmaster, Fungus1_28
   - 40 Crossroads rooms
+  - Raw sprites of all of them: `HelloHallownest_export/sprites/` (1715, mod command `sprites`)
+- **Library** (top bar; `Library.cs`, `LibraryWindow.cs`): pictures (plain sprites, one per sprite name) and special
+  objects (everything else, one per name stem + kind), in categories (guessed by `Library.GuessPicture` /
+  `SpecialKind`; the user's choices and notes in `object-library.json` next to the edits file, git-ignored, the user's
+  work). Export PNG + json (w, h, ppu, pivot), import PNGs to `editor/assets/imported/` (+ `imported.json`).
+- **Reskin**: rules `{from, to, rooms, fit box|keep, sx, sy, dx, dy, flipX, flipY}` in `reskin.json` next to the edits
+  file (git-ignored, the user's work); `Reskin.Save/Install` copies it with the pictures to `Mods/HelloHallownest/Reskin/`
+  (or `<fixture dir>/Reskin` with `--edits`); MapView previews (`DrawReskinned`, same maths as the mod); mod
+  `Reskin.cs` applies after the editor edits in `Layout.Apply`, reverted in `Layout.Revert`. Bridge `reskin` = state.
 
 ## 2. Rules (the user set these; don't break them)
 
@@ -543,3 +554,28 @@ Use this format:
 - Did: in the user's `editor-edits.json`, Town retarget `t1` (`_Transition Gates/bot1`) target `Crossroads_1` → `Crossroads_01` (entry `top1`, summary updated). Only those two lines changed (CRLF kept). Backup: `editor/snap/bot1-typo-backup/`.
 - Verified: diff = 2 lines; `Crossroads_01` export has gate `top1`. Not run in game again: Codex already tested this exact route (bot1 → Crossroads_01) on 2026-11-29.
 - Note: the editor was open during the change; it rereads the file before each write, but saving a Town view opened before the fix would write the old retarget back.
+
+### 2026-11-29: Claude (Opus 5.5), object library, reskin, Dirtmouth + Howling Cliffs exports
+- Asked: organise all objects into a list (categories like walls, floors, other) so pictures can be mapped to other
+  areas' pictures ("reskin"), with image import/export; the non-picture objects defined and categorised in a separate
+  list; export all Dirtmouth and Howling Cliffs rooms before Greenpath. The user maps the pictures themselves.
+- Did (commit `47540ff`): `tools/export-rooms.sh`; 19 rooms exported; mod `DevSprites.cs` (`sprites`), `Reskin.cs`,
+  export flips, export crash fix (objects destroyed mid-export); editor Library window, reskin preview, `--library`,
+  `--libshot`, `--reskin`; world map doors (MapLayout v3: door gates, Dirtmouth doors filled from the house side,
+  rooms behind doors above them without overlap). README and skill updated.
+- Incident: the first export run's Cliffs_02 export landed in King's Pass's folder (the Knight fell into Tutorial_01
+  during the wait) and overwrote its fresh export; the overwritten file is in `editor/snap/kp-overwritten/`, and
+  King's Pass was re-exported fresh. The script now refuses in that case.
+- Verified:
+  - Library report: 1454 pictures (40,374 uses), 1711 sprite files, 1014 special objects. Window screenshots looked at.
+  - Reskin (fixture `editor/snap/library-test`, 4 rules incl. box/keep/scale/flip): editor snapshot of Dirtmouth and
+    the game (`editortest ... keep`, 24 pictures replaced) match: the lamp post becomes the Cliffs wall piece in the
+    lamp's rectangle (bounds 8.2 x 11.8 = the original); `editortest off` puts the originals back.
+  - World map screenshot: houses above their doors, two-way links; selftest 51 OK + known `maproom`.
+  - User edits `40d137386542` and save `e022d182241e` unchanged. `map-pins.json` became `401a4e6d395f` at 22:49 (all
+    42 old rooms pinned) - not written by these tests (all used `--edits`); most likely the user's open editor.
+- Not verified / left open:
+  - The Library window's mouse flows (Replace with…, pickers, import dialogs) weren't clicked through; they call the
+    same code as `--reskin`/snapshots. tk2d mesh art, animated and particle objects can't be reskinned yet.
+  - Imported pictures in the game weren't tested (same loading path as library pictures).
+  - **Editor not published**: the user had `HallownestEditor.exe` open. Publish after they close it (rule 7).

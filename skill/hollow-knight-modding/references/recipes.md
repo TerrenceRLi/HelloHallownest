@@ -227,3 +227,12 @@ Ops in `editor-edits.json` (rectangle `x0..y1`), built at the end of `EditorEdit
   untouched): with only the sprite colour, a `Sprites/Lit` platform at alpha 0.3 still looked solid.
 - Colliders are untouched: an invisible platform is still solid.
 
+## Reskin: swap one picture for another everywhere - `Reskin.cs`, editor `Library.cs`
+- Scenery is SpriteRenderers sharing sprites (60 rooms: ~40k placed pictures, ~1.7k distinct sprites). Swapping
+  `sr.sprite` keeps the object's transform, flips, tint and material; only the new texture costs memory.
+- Replacement from a PNG: `Texture2D.LoadImage` + `Sprite.Create(tex, rect, pivot01, ppu, 0, SpriteMeshType.FullRect)`.
+- Fit "box" (new picture fills the old one's rectangle): k = old.bounds.size / new.bounds.size per axis,
+  offset = old.bounds.center - new.bounds.center * k (pivot space); `localScale *= k`,
+  `localPosition += localRotation * Scale(offset mirrored by flipX/Y, localScale)`. Keep the originals and undo
+  before re-applying (Layout.Revert). Skip sprites you created (`HHReskin ` names) when dumping.
+- Not plain pictures (tk2d meshes, animators, particles, swaying grass) need their own handling; list them separately.
