@@ -624,4 +624,9 @@ Use this format:
 - Verified in game (fixture): entering from Crossroads_02 right1 -> Knight (3.16, 4.41); screenshots at the left,
   middle (40, 6.4) and right (66.9, 6.4) look the same with the old and the new file (only drifting particles
   differ); no texture/bundle warnings in Player.log. Edits `b219ba607d42` and save `8731295baa19` unchanged.
-- Left open: `crossroads_1a_custom.room` (21 MB) is still the old format; it shrinks on its next Build.
+- Then rebuilt `Crossroads_1a_custom` the same way (asked): 21 MB -> 0.5 MB, same 159 baked ids, bottom of the
+  shaft looks the same with old/new file in game. Backup `editor/snap/shrink/crossroads_1a_custom.before.room`.
+- Why they were big (measured): packing stores each copy's *export capture* (the picture already rotated/scaled, up to
+  2048 px), one per distinct transform: 39a = 335 copies of only 38 different sprites but 232 captures. Packing the
+  38 raw sprites (`HelloHallownest_export/sprites`, 11.7 MB raw) and placing them with each copy's transform would be
+  smaller still and sharper - not done, offered to the user.
