@@ -180,7 +180,14 @@ A Windows app to view and edit rooms outside the game: `editor/dist/HallownestEd
   Every change is listed in the change log (undo, remove entries); *Save to game* writes
   `editor-edits.json` next to `layout.json`, and the mod applies it on entering the room (live with
   the dev bridge on). *Reset room to game* removes all edits of the room.
-  **Library (top bar):** every object of all exported rooms. *Pictures* are plain sprites, one entry per
+  **Library (top bar), Style mapping tab:** a table of replaceable objects - an editable name, the object in the
+  Crossroads style (Crossroads, Howling Cliffs, King's Pass, Dirtmouth) and its counterpart in the Greenpath style
+  (the style column's chooser; Greenpath is the only one for now). It starts with the objects used unchanged in both
+  styles (matched to themselves, named Wall A, Floor A, ...). *＋ Add row*, *Remove row*, click a cell to pick or
+  change its object, ✕ to clear it. The picker filters by category, by "not in the mapping yet" and by a region (pick
+  a room, drag a rectangle on its overview picture); the Greenpath picker can import a PNG. Saved in `style-map.json`
+  next to `editor-edits.json`. Not applied to rooms yet.
+  **Library, Pictures / Special objects tabs:** every object of all exported rooms. *Pictures* are plain sprites, one entry per
   sprite however often it's placed (with uses, rooms and depth); *Special objects* are everything else
   (animated, particles, swaying grass, breakables, enemies, NPCs, triggers...), one entry per kind with
   what it is. Both are sorted into categories (guessed from names/components; change them, several at

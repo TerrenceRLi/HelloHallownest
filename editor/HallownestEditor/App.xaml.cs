@@ -118,7 +118,36 @@ namespace HallownestEditor
                 Shutdown(0);
                 return;
             }
-            if (a.Length >= 2 && a[0] == "--libshot")   // --libshot OUT.png [special] [NAME]: the Library window (NAME selected)
+            if (a.Length >= 3 && a[0] == "--pickshot")   // --pickshot OUT.png STYLE [ROOM X0 Y0 X1 Y1]: the object picker (with a region)
+            {
+                Library.Scan(); StyleMap.Load();
+                var inMap = new HashSet<string>(StyleMap.Data.rows.Select(r => r.from).Where(k => k != null));
+                var w = new ObjectPicker(null, a[2], inMap, null, null, a[2] != StyleMap.Source) { Width = 1280, Height = 800 };
+                w.Show();
+                var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(double.TryParse(Environment.GetEnvironmentVariable("HH_SHOT_WAIT"), out var ww) ? ww : 3) };
+                int step = 0;
+                timer.Tick += (_, _) =>
+                {
+                    try
+                    {
+                        if (step++ == 0 && a.Length >= 8) { w.TestRegion(a[3], F(a[4]), F(a[5]), F(a[6]), F(a[7])); return; }
+                        timer.Stop();
+                        var el = (FrameworkElement)w.Content;
+                        el.UpdateLayout();
+                        var bmp = new RenderTargetBitmap((int)el.ActualWidth, (int)el.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                        bmp.Render(el);
+                        var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(bmp));
+                        using (var f = File.Create(a[1])) enc.Save(f);
+                        File.WriteAllText(a[1] + ".thumbs.txt", w.ThumbState);
+                        Shutdown(0);
+                    }
+                    catch (Exception ex) { File.WriteAllText(a[1] + ".error.txt", ex.ToString()); Shutdown(1); }
+                };
+                timer.Start();
+                return;
+                static double F(string x) => double.Parse(x, CultureInfo.InvariantCulture);
+            }
+            if (a.Length >= 2 && a[0] == "--libshot")   // --libshot OUT.png [map|pictures|special] [NAME]: the Library window (NAME selected)
             {
                 var w = new LibraryWindow(null, null) { Width = 1280, Height = 820 };
                 w.Show();
@@ -128,8 +157,10 @@ namespace HallownestEditor
                     timer.Stop();
                     try
                     {
-                        if (a.Length >= 3 && a[2] == "special") w.ShowTab(1);
-                        string pick = a.Length >= 4 ? a[3] : a.Length >= 3 && a[2] != "special" ? a[2] : null;
+                        string[] tabsNames = { "map", "pictures", "special" };
+                        bool named = a.Length >= 3 && tabsNames.Contains(a[2]);
+                        w.ShowTab(named ? Array.IndexOf(tabsNames, a[2]) : 1);
+                        string pick = a.Length >= 4 ? a[3] : a.Length >= 3 && !named ? a[2] : null;
                         if (pick != null) w.SelectName(pick);
                         var t2 = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
                         t2.Tick += (_, _) =>

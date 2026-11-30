@@ -30,7 +30,57 @@ namespace HallownestEditor
             "Mesh art (tk2d)", "Audio", "Other scripted",
         };
 
-        public class Use { public string room, path; public double z; }
+        public class Use { public string room, path; public double z; public float[] rect; }   // rect: drawn bounds in the room (x0, y0, x1, y1)
+
+        // Map styles: rooms drawn in the same art. "Crossroads" = Crossroads, Howling Cliffs, King's Pass, Dirtmouth.
+        public static readonly string[] Styles = { "Crossroads", "Greenpath" };
+        public static string StyleOf(string room)
+        {
+            if (room == null || CustomRoomNames.Contains(room)) return null;
+            if (room is "Room_nailmaster_02" or "Room_Slug_Shrine" || room.StartsWith("Fungus1_") && room != "Fungus1_28") return "Greenpath";
+            if (room.StartsWith("Crossroads") || room.StartsWith("Cliffs") || room.StartsWith("Tutorial") || room == "Town" ||
+                room.StartsWith("Room_") || room.StartsWith("Grimm_") || room == "Fungus1_28") return "Crossroads";
+            return null;
+        }
+        public static HashSet<string> CustomRoomNames = new();
+        public static Dictionary<string, float[]> RoomSizes = new();
+        public static bool InStyle(Picture p, string style) => p.Uses.Any(u => StyleOf(u.room) == style);
+
+        // Asks for PNG files and imports them (a .json from Export next to a PNG gives its pixels per unit and pivot;
+        // a resized picture keeps its size in the world). Returns the imported names.
+        public static List<string> ImportPngs(Window owner, SpriteMeta like, out string problem)
+        {
+            problem = null;
+            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "PNG pictures|*.png", Multiselect = true, Title = "Import pictures" };
+            if (dlg.ShowDialog(owner) != true) return new();
+            Directory.CreateDirectory(ImportDir);
+            var names = new List<string>();
+            foreach (var f in dlg.FileNames)
+            {
+                string name = Path.GetFileNameWithoutExtension(f);
+                string key = new string(name.Select(c => char.IsLetterOrDigit(c) || c == '_' || c == '-' || c == '.' ? c : '_').ToArray());
+                int w = 1, h = 1;
+                try { var b = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri(f), System.Windows.Media.Imaging.BitmapCreateOptions.DelayCreation, System.Windows.Media.Imaging.BitmapCacheOption.None); w = b.PixelWidth; h = b.PixelHeight; }
+                catch { problem = "not a readable PNG: " + f; continue; }
+                var m = new SpriteMeta { key = key, name = name, w = w, h = h, ppu = like?.ppu ?? 64, pivot = like != null ? (float[])like.pivot.Clone() : new[] { 0.5f, 0.5f } };
+                string side = Path.ChangeExtension(f, ".json");
+                if (File.Exists(side))
+                    try
+                    {
+                        using var doc = JsonDocument.Parse(File.ReadAllText(side));
+                        if (doc.RootElement.TryGetProperty("ppu", out var p)) m.ppu = p.GetSingle();
+                        if (doc.RootElement.TryGetProperty("pivot", out var pv)) m.pivot = pv.EnumerateArray().Select(x => x.GetSingle()).ToArray();
+                        if (doc.RootElement.TryGetProperty("w", out var ow) && ow.GetInt32() > 0 && ow.GetInt32() != w) m.ppu = m.ppu * w / ow.GetInt32();
+                    }
+                    catch { }
+                string dst = Path.Combine(ImportDir, key + ".png");
+                if (!string.Equals(Path.GetFullPath(f), Path.GetFullPath(dst), StringComparison.OrdinalIgnoreCase)) File.Copy(f, dst, true);
+                Imported[name] = m;
+                names.Add(name);
+            }
+            SaveImported();
+            return names;
+        }
 
         public class Picture
         {
@@ -152,6 +202,8 @@ namespace HallownestEditor
             LoadSprites();
             var pics = new Dictionary<string, Picture>();
             var specs = new Dictionary<string, Special>();
+            try { CustomRoomNames = new HashSet<string>(Document.ReadEdits().customRooms.Keys); } catch { CustomRoomNames = new(); }
+            RoomSizes = new();
             foreach (var room in Paths.ExportedScenes.ToList())
             {
                 progress?.Invoke(room);
@@ -159,12 +211,13 @@ namespace HallownestEditor
                 try { scene = JsonSerializer.Deserialize<SceneFile>(File.ReadAllText(Path.Combine(Paths.ExportRoot, room, "scene.json")), Json.Read); }
                 catch { continue; }
                 if (scene?.objects == null) continue;
+                if (scene.sceneSize != null) RoomSizes[room] = scene.sceneSize;
                 foreach (var n in scene.objects)
                 {
                     if (n.path.Contains("TileMap Render Data") || n.tags.Contains("modded")) continue;
                     string img = n.renderer?.image != null ? Path.Combine(Paths.ExportRoot, room, n.renderer.image.Replace('/', Path.DirectorySeparatorChar)) : null;
                     if (img != null && !File.Exists(img)) img = Path.Combine(Paths.ExportRoot, n.renderer.image.Replace('/', Path.DirectorySeparatorChar));
-                    var use = new Use { room = room, path = n.path, z = n.pos[2] };
+                    var use = new Use { room = room, path = n.path, z = n.pos[2], rect = n.renderer?.rect };
                     string what = SpecialKind(n);
                     if (what == null)
                     {

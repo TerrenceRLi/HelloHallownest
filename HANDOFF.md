@@ -111,6 +111,13 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   objects (everything else, one per name stem + kind), in categories (guessed by `Library.GuessPicture` /
   `SpecialKind`; the user's choices and notes in `object-library.json` next to the edits file, git-ignored, the user's
   work). Export PNG + json (w, h, ppu, pivot), import PNGs to `editor/assets/imported/` (+ `imported.json`).
+- **Style mapping** (Library's first tab; `StyleMap.cs`: `StyleMap`, `StyleMapView`, `ObjectPicker`): rows
+  `{name, from, to: {Greenpath: key}}` in `style-map.json` next to the edits file (git-ignored, the user's work).
+  Styles by room (`Library.StyleOf`): Crossroads = Crossroads/Cliffs/King's Pass/Dirtmouth (+ houses, Grimm, Fungus1_28),
+  Greenpath = Fungus1_* + Room_nailmaster_02 + Room_Slug_Shrine. A new file starts with the plain pictures used in
+  both styles (258), matched to themselves. Not yet turned into reskin rules (ask the user which rooms get Greenpath).
+  `--pickshot OUT.png STYLE [ROOM X0 Y0 X1 Y1]` = picture of the picker (with a region); `--libshot OUT.png map`.
+  Thumbnails load through `Thumb` (UI-thread queue, background priority; thread-pool decoding stalled 6-10 s).
 - **Reskin**: rules `{from, to, rooms, fit box|keep, sx, sy, dx, dy, flipX, flipY}` in `reskin.json` next to the edits
   file (git-ignored, the user's work); `Reskin.Save/Install` copies it with the pictures to `Mods/HelloHallownest/Reskin/`
   (or `<fixture dir>/Reskin` with `--edits`); MapView previews (`DrawReskinned`, same maths as the mod); mod
@@ -676,3 +683,18 @@ Use this format:
 - Did: section 4 brought up to date (checked 00:35): edits `7ba982bbf93a` (1201 edits in Crossroads_39a_custom), the
   user's own rebuild of Crossroads_39a_custom at 00:22:39 (301 KB, new format), save `1cc1b1e08b84`, map pins
   `a557dc37009c`, copy source rooms, editor open at handoff.
+
+### 2026-11-30: Claude (Opus 5.5), style mapping table
+- Asked (with a sketch): the object library as a table - a fixed Crossroads-style column, a selectable style column
+  (Greenpath only), an editable name per row; pre-match only objects that are exactly the same in both styles; add/
+  remove rows and objects; for adding: pick from a selected region, filter "not in the mapping yet", filter by category,
+  import a PNG.
+- Did: `StyleMap.cs` (data, table view, object picker with region on the room overview), Library's first tab,
+  `Library.StyleOf/InStyle/RoomSizes/ImportPngs` (shared), picture uses keep their rects, `Thumb` loader for the
+  picker, table and Pictures list.
+- Verified (fixture `editor/snap/stylemap`): initial file 258 rows (all matched to themselves; names Floor A.., Wall
+  A..); screenshots of the table, the Crossroads picker with a region in Crossroads_01 (32 objects, not mapped yet) and
+  the Greenpath picker (307 of 565 not mapped, Import a PNG); thumbnails load in < 2 s; Pictures tab unchanged;
+  selftest 51 OK + known `maproom`. No same-pixels-different-name pairs exist (checked by file hash).
+- Not driven by script: clicking cells, adding/removing rows, editing names (they call the same code the screenshots
+  exercise). The mapping isn't applied to any room yet.

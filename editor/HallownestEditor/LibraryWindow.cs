@@ -28,28 +28,9 @@ namespace HallownestEditor
             public string Category { get; set; }
             public string Info { get; set; }
             public string Replaced { get; set; }
-            BitmapSource thumb; bool loading;
-            public BitmapSource Thumb
-            {
-                get
-                {
-                    if (thumb != null || loading || ImagePath == null) return thumb;
-                    loading = true;
-                    string p = ImagePath;
-                    Task.Run(() =>
-                    {
-                        try
-                        {
-                            var b = new BitmapImage();
-                            b.BeginInit(); b.UriSource = new Uri(p); b.DecodePixelHeight = 44; b.CacheOption = BitmapCacheOption.OnLoad; b.EndInit(); b.Freeze();
-                            thumb = b;
-                        }
-                        catch { }
-                        Application.Current?.Dispatcher.BeginInvoke(() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Thumb))));
-                    });
-                    return null;
-                }
-            }
+            readonly Thumb t = new();
+            public Row() { t.Changed = () => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Thumb))); }
+            public BitmapSource Thumb { get { t.Path = ImagePath; return t.Image; } }
             public void Refresh() { foreach (var n in new[] { nameof(Name), nameof(Category), nameof(Info), nameof(Replaced) }) PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n)); }
             public event PropertyChangedEventHandler PropertyChanged;
         }
@@ -112,9 +93,15 @@ namespace HallownestEditor
             roomFilter.SelectionChanged += (_, _) => Filter();
             onlyReplaced.Click += (_, _) => Filter();
 
-            tabs.Items.Add(new TabItem { Header = "Pictures", Content = picList });
-            if (!pick) tabs.Items.Add(new TabItem { Header = "Special objects", Content = specList });
-            tabs.SelectionChanged += (s, e) => { if (e.Source == tabs) { FillCategories(); Filter(); ShowDetail(); } };
+            if (!pick)
+            {
+                map = new StyleMapView(this) { };
+                map.Changed = () => Changed?.Invoke();
+                tabs.Items.Add(mapTab = new TabItem { Header = "Style mapping", Content = map });
+            }
+            tabs.Items.Add(picTab = new TabItem { Header = "Pictures", Content = picList });
+            if (!pick) tabs.Items.Add(specTab = new TabItem { Header = "Special objects", Content = specList });
+            tabs.SelectionChanged += (s, e) => { if (e.Source == tabs) { Layout(); if (!OnMap) { FillCategories(); Filter(); ShowDetail(); } } };
             tabs.Background = Panel;
 
             var bottom = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 8, 8) };
@@ -142,17 +129,31 @@ namespace HallownestEditor
             Grid.SetRow(tabs, 1); grid.Children.Add(tabs);
             if (!pick)
             {
-                var sv = new ScrollViewer { Content = detail, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Background = Panel, Margin = new Thickness(6, 0, 0, 0) };
+                var sv = detailScroll = new ScrollViewer { Content = detail, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Background = Panel, Margin = new Thickness(6, 0, 0, 0) };
                 Grid.SetRow(sv, 1); Grid.SetColumn(sv, 1); grid.Children.Add(sv);
             }
             Grid.SetRow(bottom, 2); Grid.SetColumnSpan(bottom, 2); grid.Children.Add(bottom);
             Content = grid;
 
             KeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
-            Loaded += (_, _) => { Reload(Library.Pictures.Count == 0); if (pickCategory != null) catFilter.SelectedItem = pickCategory; };
+            topBar = top; bottomBar = bottom;
+            Loaded += (_, _) => { Reload(Library.Pictures.Count == 0); if (pickCategory != null) catFilter.SelectedItem = pickCategory; map?.Reload(); Layout(); };
         }
 
         public void ShowTab(int i) { tabs.SelectedIndex = i; }
+        TabItem mapTab, picTab, specTab;
+        StyleMapView map;
+        UIElement topBar, bottomBar, detailScroll;
+        bool OnMap => mapTab != null && tabs.SelectedItem == mapTab;
+        // the style mapping has its own bar and takes the whole width; the lists have the filter bar and detail panel
+        void Layout()
+        {
+            if (topBar == null) return;
+            var v = OnMap ? Visibility.Collapsed : Visibility.Visible;
+            topBar.Visibility = v; if (detailScroll != null) detailScroll.Visibility = v;
+            foreach (UIElement c in ((Panel)bottomBar).Children) if (c != status) c.Visibility = v;
+            Grid.SetColumnSpan(tabs, OnMap ? 2 : 1);
+        }
         public void SelectName(string name)
         {
             var rows = (List.ItemsSource as IEnumerable<Row>)?.ToList();
@@ -163,7 +164,7 @@ namespace HallownestEditor
 
         static TextBlock Label(string t) => new() { Text = t, Foreground = Fg, VerticalAlignment = VerticalAlignment.Center };
         static Button Btn(string t, RoutedEventHandler h) { var b = new Button { Content = t, Margin = new Thickness(0, 0, 6, 0), Padding = new Thickness(10, 3, 10, 3) }; b.Click += h; return b; }
-        bool OnPictures => tabs.SelectedIndex <= 0;
+        bool OnPictures => tabs.SelectedItem == picTab || tabs.SelectedItem == null;
         ListBox List => OnPictures ? picList : specList;
         IEnumerable<Row> Selected() => List.SelectedItems.Cast<Row>();
 
@@ -246,8 +247,8 @@ namespace HallownestEditor
                 (r.ImportedName != null ? room == "All rooms" : RoomOk(r.Pic?.Rooms ?? r.Spec.Rooms)) &&
                 (onlyReplaced.IsChecked != true || r.Replaced?.Length > 0)).ToList();
             List.ItemsSource = rows;
-            ((TabItem)tabs.Items[0]).Header = $"Pictures ({(OnPictures ? rows.Count : picRows.Count)})";
-            if (tabs.Items.Count > 1) ((TabItem)tabs.Items[1]).Header = $"Special objects ({(!OnPictures ? rows.Count : specRows.Count)})";
+            picTab.Header = $"Pictures ({(OnPictures ? rows.Count : picRows.Count)})";
+            if (specTab != null) specTab.Header = $"Special objects ({(!OnPictures ? rows.Count : specRows.Count)})";
         }
 
         // ---------- the detail panel ----------
@@ -450,37 +451,11 @@ namespace HallownestEditor
             status.Text = $"exported {n} pictures to {dlg.FolderName}" + (raw < n ? $" ({n - raw} without a sprite file: as captured in the room, with its rotation/scale)" : "") + ". Each .json holds its size, pixels per unit and pivot; keep it next to the PNG for importing.";
         }
 
-        // Import PNGs (with an optional .json from Export next to them). Returns the imported names.
+        // Import PNGs (Library.ImportPngs), then save/install and refresh.
         List<string> ImportFiles(Library.SpriteMeta like = null)
         {
-            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "PNG pictures|*.png", Multiselect = true, Title = "Import pictures" };
-            if (dlg.ShowDialog(this) != true) return new();
-            Directory.CreateDirectory(Library.ImportDir);
-            var names = new List<string>();
-            foreach (var f in dlg.FileNames)
-            {
-                string name = Path.GetFileNameWithoutExtension(f);
-                string key = new string(name.Select(c => char.IsLetterOrDigit(c) || c == '_' || c == '-' || c == '.' ? c : '_').ToArray());
-                int w = 1, h = 1;
-                try { var b = BitmapFrame.Create(new Uri(f), BitmapCreateOptions.DelayCreation, BitmapCacheOption.None); w = b.PixelWidth; h = b.PixelHeight; } catch { status.Text = "not a readable PNG: " + f; continue; }
-                var m = new Library.SpriteMeta { key = key, name = name, w = w, h = h, ppu = like?.ppu ?? 64, pivot = like != null ? (float[])like.pivot.Clone() : new[] { 0.5f, 0.5f } };
-                string side = Path.ChangeExtension(f, ".json");
-                if (File.Exists(side))
-                    try
-                    {
-                        using var doc = JsonDocument.Parse(File.ReadAllText(side));
-                        if (doc.RootElement.TryGetProperty("ppu", out var p)) m.ppu = p.GetSingle();
-                        if (doc.RootElement.TryGetProperty("pivot", out var pv)) m.pivot = pv.EnumerateArray().Select(x => x.GetSingle()).ToArray();
-                        // the picture may have been resized: keep its size in the world
-                        if (doc.RootElement.TryGetProperty("w", out var ow) && ow.GetInt32() > 0 && ow.GetInt32() != w) m.ppu = m.ppu * w / ow.GetInt32();
-                    }
-                    catch { }
-                string dst = Path.Combine(Library.ImportDir, key + ".png");
-                if (!string.Equals(Path.GetFullPath(f), Path.GetFullPath(dst), StringComparison.OrdinalIgnoreCase)) File.Copy(f, dst, true);
-                Library.Imported[name] = m;
-                names.Add(name);
-            }
-            Library.SaveImported();
+            var names = Library.ImportPngs(this, like, out string problem);
+            if (problem != null) status.Text = problem;
             if (names.Count > 0) { SaveRules(); Reload(); }
             return names;
         }
