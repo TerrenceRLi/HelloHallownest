@@ -276,8 +276,8 @@ hashes before and after your own session, not against older notes. (It was `95fa
   - There's no "delete room" button. To remove a room by hand, delete `customRooms[NAME]`, `rooms[NAME]`, the reroutes in Town and Crossroads_01, and the export folder.
   - New rooms have no map entry of their own.
   - Real rooms: the **Build as real room** button was only exercised through `--buildroom` (same code). Packed art
-    is stored uncompressed (a few MB per room) and drawn with Sprites/Default instead of the game's materials
-    (looked the same in testing).
+    is DXT5 in LZ4 chunks since 2026-11-30 (rooms built before are uncompressed until rebuilt) and drawn with
+    Sprites/Default instead of the game's materials (looked the same in testing).
 - World map:
   - Mouse dragging, the right-click menu, the New room drawing/dialog and the destination dialog weren't driven by a script; only the `WorldEdits`
     functions they call (selftest). The user should be told if something feels off there.
@@ -610,3 +610,18 @@ Use this format:
   Real room: (3.32, 4.41). Late room: `hh_arttest.room` moved out before startup and back after → "built after the game
   started - loading it now", Knight in HH_ArtTest. User edits `b219ba607d42`, save `8731295baa19` unchanged.
 - Note: `crossroads_39a_custom.room` is 300 MB (371 packed pictures, uncompressed) - loads at every startup.
+
+### 2026-11-30: Claude (Opus 5.5), smaller room files
+- Asked: shrink `crossroads_39a_custom.room` (300 MB).
+- Cause: 232 packed pictures as raw RGBA32 (299 MB) and the bundle rewritten uncompressed.
+- Did: `RoomBuilder.cs` pads each PNG to a multiple of 4 (`CopyPadded`, `<png>.size` keeps the real size; sprite =
+  Multiple mode with one rect of the real size, pivot bottom-left) and imports it as DXT5 (Standalone override);
+  bundles are built with ChunkBasedCompression. `BundleDowngrade` keeps the LZ4 blocks as they are (checks each
+  decodes) and only rewrites header + blocks info as format 6.
+- Rebuilt the user's room from a copy of their edits (`editor/snap/shrink/user`, same baked set of 335, the user's
+  file untouched): **300 MB -> 4.7 MB**, installed. The old file is kept in
+  `editor/snap/shrink/crossroads_39a_custom.before.room` (300 MB; delete when no longer needed).
+- Verified in game (fixture): entering from Crossroads_02 right1 -> Knight (3.16, 4.41); screenshots at the left,
+  middle (40, 6.4) and right (66.9, 6.4) look the same with the old and the new file (only drifting particles
+  differ); no texture/bundle warnings in Player.log. Edits `b219ba607d42` and save `8731295baa19` unchanged.
+- Left open: `crossroads_1a_custom.room` (21 MB) is still the old format; it shrinks on its next Build.

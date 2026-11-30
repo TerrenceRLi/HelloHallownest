@@ -243,3 +243,9 @@ Ops in `editor-edits.json` (rectangle `x0..y1`), built at the end of `EditorEdit
   fall + hazard respawn, "the transition leads nowhere". Rename host gates (`HHHost left1`) when blanking the host.
 - Rooms (`Rooms/*.room`) are loaded at startup; one built while the game runs is loaded on first entry
   (`CustomRooms.LoadLate`). A game started during a Unity build is the usual way to hit that.
+
+## Small real-room bundles - `unity/HHRooms/Assets/Editor/RoomBuilder.cs`, `BundleDowngrade`
+- Raw RGBA32 pictures made a 300 MB room. DXT5 (the game's own texture format) needs sizes that are multiples of 4:
+  pad the PNG with transparent pixels and keep the real size as the sprite rect (Multiple mode, one rect). Build with
+  `BuildAssetBundleOptions.ChunkBasedCompression`; the game's 2020.2 reads LZ4 chunks once the header is format 6
+  (copy the compressed blocks unchanged). Result: 4.7 MB, looks the same in game.

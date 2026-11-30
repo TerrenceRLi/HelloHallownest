@@ -149,7 +149,9 @@ namespace HallownestEditor
     }
 
     // Unity 2020.3 writes UnityFS format 8 (blocks info padded, flag 0x200); the game's 2020.2 can't read it
-    // ("Unable to read header", then "Failed to decompress data"). Rewrite as format 6, uncompressed.
+    // ("Unable to read header", then "Failed to decompress data"). Rewrite as format 6. The data blocks (LZ4 chunks
+    // when built with ChunkBasedCompression, which 2020.2 reads) are kept as they are; only the header and the
+    // blocks info are rewritten (blocks info uncompressed).
     public static class BundleDowngrade
     {
         public static void Rewrite(string path, string version = "2020.2.2f1")
@@ -171,17 +173,22 @@ namespace HallownestEditor
             int Be32(byte[] a, int at) => a[at] << 24 | a[at + 1] << 16 | a[at + 2] << 8 | a[at + 3];
             int nblocks = Be32(info, q); q += 4;
             var data = new MemoryStream();
+            var blocks = new List<(int u, int c, int f)>();
             for (int i = 0; i < nblocks; i++)
             {
                 int bu = Be32(info, q), bc = Be32(info, q + 4), bf = info[q + 8] << 8 | info[q + 9]; q += 10;
-                var block = Unpack(b.AsSpan(p, bc).ToArray(), bf & 0x3F, bu); p += bc;
-                data.Write(block);
+                int kind = bf & 0x3F;
+                if (kind != 0 && kind != 2 && kind != 3) throw new Exception($"compression {kind} not handled (build uncompressed or LZ4)");
+                if (kind != 0) Unpack(b.AsSpan(p, bc).ToArray(), kind, bu);   // checks the block decodes; kept compressed
+                data.Write(b, p, bc); p += bc;
+                blocks.Add((bu, bc, bf));
             }
             var nodes = info.AsSpan(q).ToArray();
             var newInfo = new MemoryStream();
             newInfo.Write(info, 0, 16);
             void W32(Stream s, long v) { s.WriteByte((byte)(v >> 24)); s.WriteByte((byte)(v >> 16)); s.WriteByte((byte)(v >> 8)); s.WriteByte((byte)v); }
-            W32(newInfo, 1); W32(newInfo, data.Length); W32(newInfo, data.Length); newInfo.WriteByte(0); newInfo.WriteByte(0);
+            W32(newInfo, blocks.Count);
+            foreach (var (bu, bc, bf) in blocks) { W32(newInfo, bu); W32(newInfo, bc); newInfo.WriteByte((byte)(bf >> 8)); newInfo.WriteByte((byte)bf); }
             newInfo.Write(nodes);
             var head = new MemoryStream();
             head.Write(System.Text.Encoding.ASCII.GetBytes("UnityFS\0"));

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -11,7 +12,8 @@ using UnityEngine;
 //   sprites-> the export's PNG of an object, placed so its bottom-left / bottom-right / top-left corners land on
 //             p0 / px / py at depth z. Named "art|LAYER|ORDER" - the mod sets the sorting layer and order (the
 //             game's sorting layer ids aren't known here).
-// Builds Assets/Rooms/NAME.unity and DIR/<name>.room (uncompressed; the editor rewrites it for the game's Unity 2020.2).
+// Builds Assets/Rooms/NAME.unity and DIR/<name>.room (LZ4 chunks; the editor rewrites the header for the game's
+// Unity 2020.2). Pictures are DXT5 (like the game's own art; 4x smaller than raw pixels), padded to a multiple of 4.
 public static class RoomBuilder
 {
     [Serializable] public class Rock { public float x0, y0, x1, y1; }
@@ -81,13 +83,14 @@ public static class RoomBuilder
         if (!EditorSceneManager.SaveScene(scene, path)) throw new Exception("could not save " + path);
         Directory.CreateDirectory(outDir);
         var bundle = new AssetBundleBuild { assetBundleName = spec.name.ToLowerInvariant() + ".room", assetNames = new[] { path } };
-        var manifest = BuildPipeline.BuildAssetBundles(outDir, new[] { bundle }, BuildAssetBundleOptions.UncompressedAssetBundle, BuildTarget.StandaloneWindows64);
+        var manifest = BuildPipeline.BuildAssetBundles(outDir, new[] { bundle }, BuildAssetBundleOptions.ChunkBasedCompression, BuildTarget.StandaloneWindows64);
         if (manifest == null) throw new Exception("bundle build failed");
         Debug.Log($"RoomBuilder: done {Path.Combine(outDir, bundle.assetBundleName)} ({placed} sprites placed)");
     }
 
     // Copies each PNG into Assets/Rooms/NAME/Art (by file name: the export names them by content hash) and
-    // imports it as a sprite with its pivot at the bottom-left.
+    // imports it as a sprite with its pivot at the bottom-left. DXT5 needs sizes that are multiples of 4: the copy
+    // gets transparent pixels added on the right/top and the sprite keeps the original rectangle.
     private static Sprite[] ImportArt(Spec spec)
     {
         string dir = $"Assets/Rooms/{spec.name}/Art";
@@ -101,7 +104,7 @@ public static class RoomBuilder
                 var src = spec.sprites[i].png;
                 if (string.IsNullOrEmpty(src) || !File.Exists(src)) { Debug.LogWarning("RoomBuilder: missing " + src); continue; }
                 paths[i] = $"{dir}/{Path.GetFileName(src)}";
-                if (!File.Exists(paths[i])) File.Copy(src, paths[i]);
+                if (!File.Exists(paths[i]) || !File.Exists(paths[i] + ".size")) CopyPadded(src, paths[i]);
             }
         }
         finally { AssetDatabase.StopAssetEditing(); }
@@ -112,26 +115,55 @@ public static class RoomBuilder
             if (paths[i] == null) continue;
             var imp = (TextureImporter)AssetImporter.GetAtPath(paths[i]);
             if (imp == null) continue;
-            var st = new TextureImporterSettings();
-            imp.ReadTextureSettings(st);
-            if (imp.textureType != TextureImporterType.Sprite || st.spriteAlignment != (int)SpriteAlignment.BottomLeft || imp.mipmapEnabled || imp.maxTextureSize != 8192)
+            var size = File.ReadAllText(paths[i] + ".size").Split(' ');
+            int w = int.Parse(size[0]), h = int.Parse(size[1]);
+            var ps = imp.GetPlatformTextureSettings("Standalone");
+            bool ok = imp.textureType == TextureImporterType.Sprite && imp.spriteImportMode == SpriteImportMode.Multiple && imp.spritesheet.Length == 1 &&
+                      imp.spritesheet[0].rect == new Rect(0, 0, w, h) && !imp.mipmapEnabled && imp.maxTextureSize == 8192 &&
+                      ps.overridden && ps.format == TextureImporterFormat.DXT5;
+            if (!ok)
             {
                 imp.textureType = TextureImporterType.Sprite;
-                imp.spriteImportMode = SpriteImportMode.Single;
+                imp.spriteImportMode = SpriteImportMode.Multiple;
+                imp.spritesheet = new[] { new SpriteMetaData { name = Path.GetFileNameWithoutExtension(paths[i]), rect = new Rect(0, 0, w, h), alignment = (int)SpriteAlignment.BottomLeft, pivot = Vector2.zero } };
+                var st = new TextureImporterSettings();
                 imp.ReadTextureSettings(st);
-                st.spriteAlignment = (int)SpriteAlignment.BottomLeft;
                 st.spriteMeshType = SpriteMeshType.FullRect;
                 imp.SetTextureSettings(st);
                 imp.spritePixelsPerUnit = 100;
                 imp.mipmapEnabled = false;
                 imp.alphaIsTransparency = true;
+                imp.npotScale = TextureImporterNPOTScale.None;
                 imp.maxTextureSize = 8192;
-                imp.textureCompression = TextureImporterCompression.Uncompressed;   // the game's Unity reads these as-is
+                imp.textureCompression = TextureImporterCompression.Compressed;
+                ps.overridden = true;
+                ps.maxTextureSize = 8192;
+                ps.format = TextureImporterFormat.DXT5;   // the game's own textures are DXT5 too
+                imp.SetPlatformTextureSettings(ps);
                 imp.SaveAndReimport();
             }
-            result[i] = AssetDatabase.LoadAssetAtPath<Sprite>(paths[i]);
+            result[i] = AssetDatabase.LoadAllAssetsAtPath(paths[i]).OfType<Sprite>().FirstOrDefault();
         }
         return result;
+    }
+
+    // The PNG with transparent pixels added up to a multiple of 4 each way; "<path>.size" keeps the original size.
+    private static void CopyPadded(string src, string dst)
+    {
+        var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        tex.LoadImage(File.ReadAllBytes(src));
+        int w = tex.width, h = tex.height, pw = (w + 3) / 4 * 4, ph = (h + 3) / 4 * 4;
+        if (pw == w && ph == h) File.Copy(src, dst, true);
+        else
+        {
+            var padded = new Texture2D(pw, ph, TextureFormat.RGBA32, false);
+            padded.SetPixels32(new Color32[pw * ph]);
+            padded.SetPixels32(0, 0, w, h, tex.GetPixels32());
+            File.WriteAllBytes(dst, padded.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(padded);
+        }
+        UnityEngine.Object.DestroyImmediate(tex);
+        File.WriteAllText(dst + ".size", $"{w} {h}");
     }
 
     // A 4x4 black texture as a 1x1-unit sprite (pivot centre), stretched per rock.
