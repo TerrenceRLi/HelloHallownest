@@ -1,118 +1,178 @@
-# Style Map — Unmatched Crossroads Objects (for manual review)
+# Unmatched Objects Review List (v2 — No-Stretch / Multi-Part Pass)
 
-These are the **46** non-black Crossroads-style objects that have no natural counterpart in **Greenpath** (plus **4** additional objects that exist in Greenpath but have no counterpart in **Fog Canyon**).
+These objects were intentionally left unmatched rather than force-stretching or swapping them onto mismatched art (such as Dirtmouth houses or Black Egg Temple seals). Grouped by theme and sprite family so you can review everything quickly without sifting through individual layer filenames.
 
-- All **207** foreign connector-room sprites (Greenpath, Fog Canyon, Fungal Wastes, Crystal Peak, Blue Lake/Resting Grounds, Upper Tram, City Elevator) were removed from `Crossroads`.
+- **Crossroads -> Greenpath**: 478 unmatched across 7 groups (out of 1,139 non-black Crossroads objects)
+- **Crossroads -> Fog Canyon**: 491 unmatched across 8 groups (out of 1,139 non-black Crossroads objects)
+- **Complete-black fill sprites** are skipped automatically across all styles.
 
-- All **80** complete-black fill/mask/silhouette sprites were skipped as requested.
+## 1. Unmatched in Both Greenpath and Fog Canyon
 
-- All remaining **938** unmatched non-black Crossroads objects were mapped to **Greenpath** (and **1,053** to **Fog Canyon**) with tuned rotation, scale, and pivot offset.
+### Infected Crossroads orange infection (17 sprites in 5 families)
+- `small_blob_*` — 7 pieces (Crossroads_22)
+- `vine_*` — 4 pieces (Crossroads_21, Crossroads_22)
+- `large_blob_*` — 3 pieces (Crossroads_21, Crossroads_22)
+- `floor_goop_*` — 2 pieces (Crossroads_22)
+- `orange_drip_020000` (Crossroads_22)
 
+### Black Egg Temple & Dreamer seals (30 sprites in 12 families)
+- `tmpl_right_*` — 6 pieces (Room_temple)
+- `outside_arena_*` — 5 pieces (Crossroads_06)
+- `tmpl_left_*` — 4 pieces (Room_temple)
+- `boss_door_pieces_*` — 3 pieces (Room_temple)
+- `temple_ext_BG_*` — 3 pieces (Crossroads_02)
+- `temple_ext_floor_*` — 2 pieces (Room_temple)
+- `temple_int_*` — 2 pieces (Room_temple)
+- `boss_door` (Room_temple)
+- `templ_lamp_01` (Room_temple)
+- `temple_ext_01` (Crossroads_02)
+- `temple_lamp_03` (Room_temple)
+- `temple_plat_wall_01` (Room_temple)
 
-## Infected Crossroads orange blobs & goop (14)
+### Grimm Troupe tent & props (35 sprites in 17 families)
+- `Grimm_Main_tent_*` — 8 pieces (Grimm_Main_Tent)
+- `Grimm_lantern_*` — 6 pieces (Cliffs_01, Cliffs_06)
+- `Divine_Room_*` — 4 pieces (Grimm_Divine)
+- `Main_tent_*` — 2 pieces (Grimm_Main_Tent)
+- `grimm_curtain_*` — 2 pieces (Grimm_Main_Tent)
+- `grimm_pole_*` — 2 pieces (Grimm_Main_Tent)
+- `Grimm_sleep_heartbeat0002` (Grimm_Main_Tent)
+- `Grimm_town_signs_0000_2` (Room_Town_Stag_Station)
+- `Grimm_u_chart_extra` (Grimm_Main_Tent)
+- `Main_tent_chain_02` (Grimm_Main_Tent)
+- `grimm_curtain` (Grimm_Main_Tent)
+- `grimm_fader` (Grimm_Main_Tent)
+- `grimm_lantern_rag` (Cliffs_06)
+- `grimm_rag_main_tent` (Grimm_Main_Tent)
+- `grimm_sycophant` (Cliffs_06)
+- `grimm_tent_beam` (Grimm_Main_Tent)
+- `grimm_wallpaper` (Grimm_Main_Tent)
 
-| Row | Sprite | Uses | Rooms | Why unmatched |
-|---|---|---:|---|---|
-| `Object B` | `large_blob_030000` | 79 | Crossroads_21, Crossroads_22 | Infected Crossroads orange infection blob |
-| `Object E` | `small_blob_010000` | 57 | Crossroads_22 | Infected Crossroads orange infection blob |
-| `Object G` | `small_blob_020000` | 38 | Crossroads_22 | Infected Crossroads orange infection blob |
-| `Object Y` | `small_blob_030000` | 18 | Crossroads_22 | Infected Crossroads orange infection blob |
-| `Object AI` | `small_blob_020004` | 10 | Crossroads_22 | Infected Crossroads orange infection blob |
-| `Object AZ` | `large_blob_020000` | 6 | Crossroads_22 | Infected Crossroads orange infection blob |
-| `Object BF` | `large_blob_010000` | 5 | Crossroads_22 | Infected Crossroads orange infection blob |
-| `Object CP` | `small_blob_010004` | 3 | Crossroads_22 | Infected Crossroads orange infection blob |
-| `Black fill R` | `dark_blob_02` | 2 | Crossroads_22 | Infected Crossroads orange infection blob |
-| `Water Y` | `floor_goop_01` | 2 | Crossroads_22 | Infected Crossroads orange floor goop |
-| `Object DZ` | `small_blob_030004` | 2 | Crossroads_22 | Infected Crossroads orange infection blob |
-| `Water AA` | `floor_goop_02` | 1 | Crossroads_22 | Infected Crossroads orange floor goop |
-| `Water AC` | `orange_drip_020000` | 1 | Crossroads_22 | Infected Crossroads orange infection puddle |
-| `Object GZ` | `small_blob_030003` | 1 | Crossroads_22 | Infected Crossroads orange infection blob |
+### Unique Dirtmouth buildings, Town skyline, Mine Entrance & King's Pass gates (117 sprites in 25 families)
+- `town_*` — 28 pieces (Town)
+- `Hallownest_Gate_*` — 15 pieces (Room_Town_Stag_Station, Town)
+- `mine_entrance_*` — 13 pieces (Cliffs_03, Crossroads_07, Town)
+- `windy_fabric_*` — 7 pieces (Cliffs_01)
+- `fall_BG_*` — 6 pieces (Tutorial_01)
+- `Town_BG_*` — 5 pieces (Town)
+- `fall_top_*` — 5 pieces (Tutorial_01)
+- `break_door_large_piece_*` — 4 pieces (Town)
+- `crossroads_false_door_*` — 4 pieces (Crossroads_03, Crossroads_21)
+- `roll_rock_*` — 3 pieces (Cliffs_01, Cliffs_02)
+- `town_buildings_left_*` — 3 pieces (Town)
+- `town_well_*` — 3 pieces (Town)
+- `tramway_*` — 3 pieces (Cliffs_03, Crossroads_37, Crossroads_46 (+2))
+- `tunnel_FG_*` — 3 pieces (Cliffs_03, Crossroads_47, Room_Town_Stag_Station)
+- `tut_door_large_*` — 3 pieces (Town, Tutorial_01)
+- `caustic_small_*` — 2 pieces (Crossroads_30, Crossroads_50)
+- `cd_room_BG_*` — 2 pieces (Crossroads_04, Crossroads_10)
+- `1505-0@2x` (Town)
+- `room_in_ext` (Town)
+- `station_BG_tunnel` (Cliffs_03, Crossroads_47, Room_Town_Stag_Station)
+- `station_BG_tunnel_02` (Cliffs_03, Crossroads_47, Room_Town_Stag_Station)
+- `station_FG_tunnel_02` (Cliffs_03, Crossroads_47, Room_Town_Stag_Station)
+- `town_MID_left_02` (Town)
+- `town_mine_elev_cage000` (Town)
+- `town_tmp_BG` (Town)
 
-## Black Egg Temple facade & Dreamer masks (5)
+### Unique NPC, shop, boss, lifeblood & shrine interiors/props (219 sprites in 57 families)
+- `Sly_Storeroom_*` — 25 pieces (Room_Sly_Storeroom)
+- `stag_depot_*` — 25 pieces (Cliffs_03)
+- `grub_homes_*` — 19 pieces (Cliffs_03, Crossroads_07, Crossroads_38)
+- `Ouiji_Cave_*` — 11 pieces (Room_Jinn, Room_Ouiji, Town)
+- `cd_dead_guardians_*` — 8 pieces (Crossroads_09)
+- `nail_cliff_bench_room_bits_*` — 8 pieces (Room_nailmaster)
+- `stag_eggs_*` — 7 pieces (Cliffs_03)
+- `u_chart_*` — 7 pieces (Grimm_Main_Tent)
+- `Mighty_Zote_*` — 6 pieces (Room_Bretta_Basement)
+- `abyss_*` — 6 pieces (Cliffs_04, Cliffs_05)
+- `gome_fossil_*` — 6 pieces (Crossroads_52)
+- `stag_door_side_*` — 5 pieces (Cliffs_02, Cliffs_03)
+- `Corpse_Candle_*` — 4 pieces (Cliffs_01, Cliffs_02, Cliffs_04 (+1))
+- `Jinn_room_*` — 4 pieces (Room_Jinn)
+- `Mapper_home_*` — 4 pieces (Room_mapper)
+- `break_candles_*` — 4 pieces (Room_Ouiji, Room_Sly_Storeroom)
+- `bretta_*` — 4 pieces (Room_Bretta)
+- `cd_egg_guard_corpse_*` — 4 pieces (Crossroads_09, Crossroads_36)
+- `storeroom_shrunk_*` — 4 pieces (Crossroads_10)
+- `BG_bug_corpse_*` — 3 pieces (Cliffs_01)
+- `blue_door_*` — 3 pieces (Cliffs_04, Cliffs_05)
+- `cd_lift_*` — 3 pieces (Crossroads_07, Crossroads_33)
+- `central_elev_*` — 3 pieces (Cliffs_03, Room_Town_Stag_Station)
+- `health_plant_*` — 3 pieces (Cliffs_04)
+- `joni_plinth_*` — 3 pieces (Cliffs_05)
+- *...and 32 more single-room interior/prop pieces*
 
-| Row | Sprite | Uses | Rooms | Why unmatched |
-|---|---|---:|---|---|
-| `Building EV` | `boss_door` | 1 | Room_temple | Black Egg Temple sealed boss door |
-| `Black fill U` | `boss_door_pieces_0000_mask_teacher` | 1 | Room_temple | Dreamer mask (Monomon) on Black Egg door |
-| `Black fill V` | `boss_door_pieces_0001_mask_beast` | 1 | Room_temple | Dreamer mask (Herrah) on Black Egg door |
-| `Black fill W` | `boss_door_pieces_0002_mask_watcher` | 1 | Room_temple | Dreamer mask (Lurien) on Black Egg door |
-| `Object HB` | `temple_ext_01` | 1 | Crossroads_02 | Black Egg Temple exterior vessel head landmark |
+### Lights, glows, flames & ambient effects (20 sprites in 19 families)
+- `torch_glow_*` — 2 pieces (Crossroads_06, Grimm_Divine, Grimm_Main_Tent)
+- `brazier_flame0000` (Crossroads_06)
+- `break_candle_glow` (Room_Ouiji, Room_Sly_Storeroom)
+- `candle_flame0000` (Room_Ouiji, Room_Sly_Storeroom)
+- `candle_flame0001` (Room_Ouiji)
+- `candle_flame0002` (Room_Ouiji)
+- `candle_flame0003` (Room_Ouiji)
+- `candle_flame0004` (Room_Ouiji)
+- `candle_flame0005` (Room_Ouiji)
+- `central light` (Room_Town_Stag_Station)
+- `cliffs_moths_0019_Layer-10` (Cliffs_01)
+- `door_glow_01` (Tutorial_01)
+- `hot_spring_layers_0033_water_glow` (Crossroads_30)
+- `incense_083` (Grimm_Divine)
+- `torch0000` (Crossroads_06)
+- `torch0001` (Crossroads_06)
+- `torch0003` (Crossroads_06)
+- `torch0005` (Crossroads_06)
+- `white_fader` (Cliffs_05, Crossroads_22)
 
-## Unique story / NPC / boss landmarks & collectibles (12)
+## 2. Fog Canyon-Only Unmatched (Matched in Greenpath, No Clean Fog Canyon Counterpart)
 
-| Row | Sprite | Uses | Rooms | Why unmatched |
-|---|---|---:|---|---|
-| `Object CK` | `nail` | 3 | Cliffs_02 | Embedded nail weapon prop |
-| `Object FD` | `Grimm_sleep_heartbeat0002` | 1 | Grimm_Main_Tent | Sleeping Grimm cocoon in Grimm Tent |
-| `Object FH` | `Heart_Piece_01` | 1 | Room_Bretta | Mask Shard collectible icon |
-| `Object FR` | `Mighty_Zote_0021_2` | 1 | Room_Bretta_Basement | Grey Prince Zote statue in Bretta basement |
-| `Object EM` | `bell0000` | 1 | Cliffs_03 | Stag station bell |
-| `Object EN` | `bell_appear_broken` | 1 | Cliffs_03 | Stag station broken bell |
-| `Decoration DB` | `blue_child_joni_corpse` | 1 | Cliffs_05 | Joni Lifeblood corpse landmark |
-| `Object ER` | `bretta_0005_doll_01` | 1 | Room_Bretta | Bretta Knight/Zote doll |
-| `Decoration DN` | `giant_hatcher_corpse0002` | 1 | Crossroads_22 | Gruz Mother infected corpse |
-| `Object FF` | `grimm_sycophant` | 1 | Cliffs_06 | Grimm Troupe corpse in Howling Cliffs |
-| `Building GF` | `map_shop_closed_sign` | 1 | Town | Iselda map shop closed sign |
-| `Wall DY` | `nail_cliff_bench_room_bits_0007_5` | 1 | Room_nailmaster | Nailmaster Mato wall mask trophy |
+### Unique NPC, shop, boss, lifeblood & shrine interiors/props (21 sprites)
+- `nailmaster_hut_*` — 7 pieces (Room_nailmaster)
+- `vessel_plinth_*` — 3 pieces (Crossroads_13, Crossroads_37)
+- `ghost_shrines_*` — 2 pieces (Cliffs_01, Cliffs_02, Crossroads_01)
+- `nailmaster_hut_EXT_*` — 2 pieces (Cliffs_02)
+- `blue_door_0004_blue_vine_06` (Cliffs_05)
+- `direction_sign_breakable_0003_ciity` (Crossroads_18, Crossroads_43)
+- `health_plant_separate000` (Cliffs_05)
+- `nail_cliff_bench_room1` (Room_nailmaster)
+- `nailmaster_03_cloth` (Room_Sly_Storeroom, Room_nailmaster)
+- `tollbooth_b3_0000_03` (Crossroads_03)
+- `tollbooth_bottom_03` (Crossroads_03)
 
-## Stag Nest stag beetle reliefs & directional sign icons (9)
+### No clean no-stretch Fog Canyon match (8 sprites)
+- `shop_lamp_*` — 2 pieces (Crossroads_03, Crossroads_14, Crossroads_38 (+1))
+- `03005` (Town)
+- `cd_arch_01` (Crossroads_01)
+- `cliffs_pole` (Cliffs_01)
+- `hot_spring_layers_0026_Layer-13` (Crossroads_30)
+- `pole_02_base` (Crossroads_43)
+- `stagdoor_0004_Color-Balance-1-copy-16` (Crossroads_06)
 
-| Row | Sprite | Uses | Rooms | Why unmatched |
-|---|---|---:|---|---|
-| `Building AM` | `stag_depot_0010_a` | 9 | Cliffs_03 | Stag Nest stag head relief |
-| `Building BY` | `stag_depot_0000_a` | 4 | Cliffs_03 | Stag Nest stag beetle statue |
-| `Building BZ` | `stag_depot_0005_a` | 4 | Cliffs_03 | Stag Nest stag beetle statue |
-| `Building CY` | `stag_depot_0006_a` | 3 | Cliffs_03 | Stag Nest stag beetle statue |
-| `Building DM` | `direction_sign_breakable_0005_tramway` | 2 | Crossroads_15, Crossroads_27 | Directional sign tramway icon |
-| `Building DY` | `stag_depot_0003_a` | 2 | Cliffs_03 | Stag Nest stag beetle statue |
-| `Building DZ` | `stag_depot_0004_a` | 2 | Cliffs_03 | Stag Nest stag beetle statue |
-| `Decoration DH` | `direction_sign_breakable_0006_Layer-0_hot_spring` | 1 | Crossroads_08 | Directional sign hot spring icon |
-| `Building GO` | `stag_depot_0007_a` | 1 | Cliffs_03 | Stag Nest stag beetle statue |
+### Crossroads props without Fog Canyon equivalent (carts, barrels, benches, signs) (7 sprites)
+- `sign_post_*` — 4 pieces (Crossroads_01, Crossroads_03, Crossroads_10 (+3))
+- `brk_cart_*` — 2 pieces (Crossroads_01, Crossroads_04, Crossroads_05 (+2))
+- `brk_barrel_04` (Cliffs_03, Crossroads_04, Crossroads_05 (+7))
 
-## Unique Dirtmouth shop interiors & Grimm banners (6)
+## 3. Greenpath-Only Unmatched (Could Not Fit Without Ugly Stretching)
 
-| Row | Sprite | Uses | Rooms | Why unmatched |
-|---|---|---:|---|---|
-| `Wall CT` | `grimm_wallpaper` | 9 | Grimm_Main_Tent | Grimm Troupe red emblem wallpaper |
-| `Building BS` | `Grimm_Main_tent_0004_8` | 4 | Grimm_Main_Tent | Grimm Troupe red circus valance banner |
-| `Building FM` | `Grimm_town_signs_0000_2` | 1 | Room_Town_Stag_Station | Grimm Troupe red lantern sign |
-| `Building GE` | `Mapper_home_0003_a_02` | 1 | Room_mapper | Iselda/Cornifer map shop interior background |
-| `Building GM` | `Shop Counter` | 1 | Room_shop | Sly shop counter prop |
-| `Building GK` | `room_shop_BG` | 1 | Room_shop | Sly shop interior background with wares |
+### No clean no-stretch Greenpath match (22 sprites)
+- `hot_spring_*` — 11 pieces (Cliffs_03, Crossroads_03, Crossroads_04 (+6))
+- `ancient_wall_pieces_*` — 2 pieces (Cliffs_02, Crossroads_36, Crossroads_45)
+- `927-0@2x_top` (Crossroads_08, Crossroads_16, Crossroads_25 (+5))
+- `bell0000` (Cliffs_03)
+- `bg_highway_bridge_0002_3` (Crossroads_01, Crossroads_05, Crossroads_10 (+2))
+- `cd_pillar_03` (Crossroads_21)
+- `rocks_right_left3_BG_04` (Cliffs_01, Cliffs_02, Town)
+- `rocks_right_left_BG_02` (Cliffs_02, Town)
+- `ruins_resting_extra_bits_0058_Layer-160` (Crossroads_14)
+- `town_grave_cross_bits_01_0029_Layer-25` (Town)
+- `vil_floor_01` (Crossroads_04)
 
-## Fog Canyon only — additional unmatched (4)
+### Unique NPC, shop, boss, lifeblood & shrine interiors/props (1 sprites)
+- `health_plant_0005_base1` (Cliffs_04, Cliffs_05)
 
-*(Already shared between Crossroads and Greenpath, so only unmatched in Fog Canyon.)*
+## 4. Style-Specific Unique Landmarks (Greenpath / Fog Canyon Rooms)
 
-| Row | Sprite | Uses | Rooms | Why unmatched |
-|---|---|---:|---|---|
-| `Object DE` | `Heart_piece_02` | 1 | Crossroads_13 | Mask Shard collectible icon |
-| `Light BD` | `Mini_Soul_Orb_Collect` | 2 | Cliffs_03, Crossroads_37 | Soul Orb collectible icon |
-| `Decoration CB` | `direction_sign_breakable_0003_ciity` | 2 | Crossroads_18, Crossroads_43 | Directional sign City of Tears icon |
-| `Decoration BP` | `rancid_egg_standard_base` | 3 | Crossroads_50 | Rancid Egg pickup nest |
-
-## Connector-room sprites removed from Crossroads (207)
-
-Added to Greenpath (`added`): `cd_archway_04_r`, `fung_FG_03`, `pilgrim_path_sign`.
-
-| Count | Connector group |
-|---:|---|
-| 39 | GP/FC connector (Crossroads_11_alt) |
-| 33 | Crystal Peak connector (Crossroads_45) |
-| 29 | Fungal Wastes connector (Crossroads_18) |
-| 25 | Blue Lake / Resting Grounds connector (Crossroads_50) |
-| 24 | Tram connector (Crossroads_46) |
-| 16 | GP/FC connector (Crossroads_35) |
-| 11 | GP/FC connector (Crossroads_11_alt,Crossroads_35) |
-| 8 | City Elevator connector (Crossroads_49) |
-| 4 | Crystal Peak connector (Crossroads_14) |
-| 4 | Crystal Peak connector (Crossroads_45,Town) |
-| 4 | GP/FC connector (Fungus1_28) |
-| 3 | Crystal Peak connector (Crossroads_14,Crossroads_45) |
-| 1 | GP/FC connector (Cliffs_03,Crossroads_11_alt,Crossroads_35) |
-| 1 | GP/FC connector (Crossroads_11_alt,Crossroads_49) |
-| 1 | GP/FC connector (Crossroads_11_alt,Fungus1_28) |
-| 1 | GP/FC connector (Crossroads_11_alt,Crossroads_35,Fungus1_28) |
-| 1 | Crystal Peak connector (Town) |
-| 1 | Crystal Peak connector (Crossroads_14,Crossroads_45,Town) |
-| 1 | Crystal Peak connector (Crossroads_45,Crossroads_50) |
+Kept unchanged when reskinning Greenpath or Fog Canyon rooms into other styles:
+- **Greenpath**: Lake of Unn shrine backdrop (`Slug_Shrine_0000_a`), No Eyes temple shell & plinth (`No_eyes_temple_0000_6`, `no_eyes_plinth`), Sheo's hut/paintings (`nailmaster_*`, `painting_*`, `modelling_table`), Hunter's Journal lair teeth (`hunter_scenery_*`), green acid surfaces/waterfalls (`acid_top_*`, `acid_waterfall*`), orange-thorn vines (`fungd_spikes_*`, `Spike_BGs_*`, `thorn_*`), Mothwing Cloak corpse (`dash_cloak_corpse0000`), Ghost shrine corpses, white bokeh orbs (`fung_BG_v08`).
+- **Fog Canyon**: Teacher's Archives brown wooden/bronze interior & glowing green doorway (`Fung_Temple_*`, `window_glows`), Overgrown Mound (`Shaman_Hut_Ruin*`), Shade Gate (`shade_gate_*`), Queen's Gardens corpses (`royal_corpse_*`, `fung_cross_guard_corpse*`), Millibelle's bank sign (`direction_sign_breakable_0003_bank`), Geo/UI & non-raw `tk2d` props (`HUD_coin_v020004`, `jelly_lamp0000`).

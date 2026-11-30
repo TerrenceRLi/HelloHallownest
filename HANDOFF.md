@@ -213,10 +213,10 @@ Pitfalls that cost time before (more in the skill's references):
   that abut it, not overlap it.
 - **`SceneManager`:** the game has its own class by that name. Write `UnityEngine.SceneManagement.SceneManager` in full.
 
-## 4. Where things stand (2026-11-30 02:41, see `git log` for the latest commit)
+## 4. Where things stand (2026-11-30, see `git log` for the latest commit)
 
 The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor is published in
-`editor/dist` (2026-11-30, matches commit `ccb1e20`). The game and the editor were closed at handoff.
+`editor/dist` (2026-11-30, matches commit `17d0633` with `StyleMap.Cell.parts` multi-picture joining). The game and the editor were closed at handoff.
 
 **Editor items** (ops in `editor-edits.json`, rectangle in `x0..y1`):
 
@@ -866,3 +866,55 @@ Use this format:
   game: 11 replaced + 22 parts; re-applying the edits: bounds drift 0.0, parts identical; `editortest off`: 0 replaced,
   0 parts. Editor vs game: main <= 0.009, parts <= 0.006 units. Selftest 51 OK + known `maproom`. Save `1cc1b1e08b84`
   unchanged; LayoutPath still the repo's.
+
+### 2026-11-30: Antigravity (Gemini), style mapping v2 — zero-stretch, multi-part (`parts`), all-3-style cleanup & full 113-room inspection
+- Asked: fix heavy/uneven scaling & stretching from Pass 1 (especially Fog Canyon stretched bubbles & forced Town props),
+  use `StyleMap.Cell.parts` multi-object joining for long/wide/tall objects instead of stretching, fix `Fungus1_22`
+  reskinning in both directions (barely changed in Fog Canyon; kept too many green plants in Crossroads), put truly
+  unmatchable items cleanly in the unmatched list, and check every room visually when done.
+- Did:
+  - **Cleaned connector-room & foreign-biome leaks across ALL 3 styles** (in `style-map.json`, backup of Pass 1 user
+    copy saved at `editor/snap/style-map-backup/style-map.pass1-after-user.json`):
+    - **Crossroads**: 208 removed (Pass 1's 207 + `lift_bushes` from `Crossroads_07`) -> 1,139 non-black objects.
+    - **Greenpath**: 121 removed (Crossroads connector leaks from `Fungus1_20_v02`/`Fungus1_01`/`Fungus1_03`/
+      `Fungus1_16_alt` such as `cd_big_roof_*`, `roof_FG_rock_*`, `wall_01/02_r/07/08`, `plat_float_*`,
+      `floor_layered_*` non-green, `cd_archway_*`, `highway_*`, `brk_barrel_*`, `brk_cart_*`, `Mines_Layered_*`,
+      `tut_BG_set_*`, `town_layered_0027_10`, plus Fog Canyon leaks `fog_canyon_bush_mid`, `fungd_rock_05/07_*`);
+      6 added (`cd_archway_04_r`, `fung_FG_03`, `pilgrim_path_sign`, `fungd_vine_02`, `fung_new_0081_Layer-272`,
+      `fung_new_0082_Layer-271`).
+    - **Fog Canyon**: 189 removed (Crossroads connector leaks + pure-Greenpath lush emerald foliage, mossy floors/roofs,
+      emerald grass, bright-green vines, and `greenpath_fog`); 2 neutral light beams added (`cd_room_beam_glow`,
+      `mask_beam`). Fog Canyon is now defined cleanly by its authentic lavender/purple bubble rocks, dark teal fronds,
+      pink-bulb spore stalks, carved dark canyon slate, and purple `fungus_fog`.
+  - **Rebuilt `style-map.json` (`39cd1088ff1c`, v3, 1,628 rows, `apply: []`) with strict no-stretch & multi-part `parts`**:
+    - **Zero stretching**: across all 1,970 rules in all 6 directions (`CR↔GP`, `CR↔FC`, `GP↔FC`), global scale stays
+      in `[0.646, 1.547]` with max aspect ratio `1.220` (**0** scale/stretch violations; strict `sx == sy` on all
+      bubbles, rocks, walls, roofs, foliage, and architecture).
+    - **258 multi-part (`parts`) joined cells**: wide ceilings (`cd_big_roof_*`, `fung_big_roof_*`), wide floors/walkways
+      (`front_stones`, `hot_spring_layers_*`, `floor_FG_rock_*`, `Mines_Layered_*`), tall walls (`tut_wall_*`), and long
+      chains/ropes (`cd_chain`, `weight_*`) tile 2–6 unstretched pieces edge-to-edge with slight overlap instead of
+      stretching a single sprite.
+    - **5-block hijack-free row ordering** (canonical 1:1 symmetric triplets -> extra CR anchors -> remaining GP/FC vocab
+      anchors -> CR-primary -> GP-primary -> FC-primary -> black/neutral): ensures all 6 reskin directions emit the exact
+      intended rules (`CR`: 392, `GP`: 683, `FC`: 895) with **0** missing raw PNGs (`jelly_lamp0000` removed).
+    - **Atmosphere & biome fidelity**: `town_layered_0027_10` ↔ `greenpath_fog` ↔ `fungus_fog` 1:1 triplet; `Greenpath →
+      Crossroads` and `Fog Canyon → Crossroads` map all lush foliage/grass/moss to barren blue-grey stone, rubble,
+      stalactites, and chains (zero green plants); banned `Fung_Temple_0013_8`, `Fung_Temple_0039_34`, and orange thorns
+      from generic Fog Canyon replacements; left unique Dirtmouth buildings, Black Egg Temple, Grimm Troupe, Infected
+      Crossroads, and NPC/shop interiors cleanly in the grouped review list (`style-map-unmatched.md`).
+  - **Published `editor/dist/HallownestEditor.exe`** from `HEAD` (`17d0633`) while editor/game were closed so the user's
+    published editor includes `StyleMap.Cell.parts` support (previously `editor/dist/` predated `17d0633`). Flushed stale
+    Pass 1 style-tagged rules from `reskin.json` (`0` rules; manual rules: 0) via published `--stylereskin`.
+- Verified (isolated fixture `editor/snap/v2-stylemap-test/` + published `editor/dist/HallownestEditor.exe`):
+  - Rendered and visually inspected **ALL 113 exported rooms** across all 6 reskin directions (**226** room-style renders
+    packed into 26 contact sheets in `editor/snap/v2-stylemap-test/all_sheets_v21/` + 13 full-res hero snapshots in
+    `hero_snaps_v21/`), fixing every spotted defect across two visual iteration passes (`cd_room_beam_glow` well shaft,
+    `cd_FG_rock_20` Greenpath pattern, `Fungus3_24 → CR` roof shells, `Room_shop`/`Room_Town_Stag_Station`/`Room_temple`
+    interiors, `Crossroads_15`, `Cliffs_05` Lifeblood flora, and remaining Greenpath/Fog Canyon minor sprites), then
+    re-rendered and visually verified all 9 fixed rooms (`verify_v22/v22_fix_verification.png`).
+  - Inspected Library Style mapping tab (`map_CR_GP.png`, `map_CR_FC.png`, `map_GP_FC.png`); confirmed `StyleMap.Load()` /
+    `Ensure()` in published `editor/dist/HallownestEditor.exe` adds **0** rows (`1628 -> 1628`) and preserves all **258**
+    `parts` cells.
+  - Editor `--selftest Tutorial_01` on fixture: all tests **OK**.
+  - `editor-edits.json` (`aa778e20666c`), save `user1.dat` (`1cc1b1e08b84`), and `GlobalSettings.json` `LayoutPath`
+    (repo `layout.json`) all unchanged; editor and game closed.
