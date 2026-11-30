@@ -287,10 +287,11 @@ lives in `HelloHallownest_export\`, not the repo, `a557dc37009c` - the user move
 - Copies come from Crossroads_01, Crossroads_02, Crossroads_39 and Tutorial_01 (all preloaded at startup; sources added
   later load on room entry via `LatePreloads`).
 - The user has no `object-library.json` / `reskin.json` (no categories changed, no pictures replaced, no rooms reskinned).
-- The user's `style-map.json` (`fac628980c9f`) is the **version-2 starting file** (1473 Crossroads rows, 270 matched to
-  Greenpath), restored at their request at 01:43 after they had renamed/removed rows (that edited file is backed up in
-  `editor/snap/style-map-backup/style-map.0143.json`). It converts to version 3 (3 styles incl. Fog Canyon) the next
-  time they open the Library with the editor published at ~02:25.
+- The user's `style-map.json` (`293582b2f686`, backup before this pass in `editor/snap/style-map-backup/style-map.0410.json`)
+  is version 3 with **1266 Crossroads rows** (207 foreign connector-room sprites removed from Crossroads; 3 Greenpath-connector
+  sprites added to Greenpath): **1140/1266** matched to **Greenpath** (202 shared + 938 newly matched with `rot`/`sx`/`sy`/`dx`/`dy`),
+  **1124/1266** matched to **Fog Canyon** (71 shared + 1053 newly matched), 80 complete-black Crossroads sprites skipped, and
+  46 genuinely unmatched objects (+4 Fog Canyon-only) saved in `style-map-unmatched.md`. `apply` is empty (`[]`).
 - Exports: 113 rooms (King's Pass, Dirtmouth + houses, Howling Cliffs, Crossroads, Greenpath, Fog Canyon and two
   neighbours) + the 2 new rooms; 2268 sprites saved.
 
@@ -787,3 +788,39 @@ Use this format:
   different crop of the same picture - `Reskin.cs` now keeps one texture per picture (`textures`), sprites for each
   crop point into it.
 - Verified: same game-vs-editor test as before: 11 pictures, <= 0.009 units. Save unchanged.
+
+### 2026-11-30: Antigravity (Gemini 4 Neon), style mapping cleanup & Crossroads -> Greenpath / Fog Canyon matching
+- Asked: clean up the Crossroads style by removing sprites that only appear in 1-2 connector rooms (e.g. grass-covered
+  tiles in `Crossroads_11_alt` belong to Greenpath instead), then map Crossroads objects to Greenpath (and other styles)
+  with tuned rotation/scale/offset, skip complete-black objects, and keep a concise list of genuinely unmatched objects.
+- Did:
+  - Backed up `style-map.json` (`c481536ea900`) to `editor/snap/style-map-backup/style-map.0410.json`.
+  - Audited all 61 Crossroads-style rooms and removed **207** foreign connector-room sprites from `Crossroads` (`Crossroads_11_alt`
+    Greenpath connector, `Crossroads_35` Fog Canyon connector, `Fungus1_28` Cliffs/Greenpath connector, `Crossroads_18` Fungal
+    Wastes connector, `Crossroads_45`/`Crossroads_14`/`Town` mine exit Crystal Peak connector, `Crossroads_50` Blue Lake/Resting
+    Grounds connector, `Crossroads_46` Upper Tram, `Crossroads_49` City Elevator), and added 3 Greenpath-connector sprites
+    (`cd_archway_04_r`, `fung_FG_03`, `pilgrim_path_sign`) to `Greenpath`. Crossroads went from 1473 -> **1266** objects.
+  - Visually inspected all 548 non-black Greenpath sprites, all 344 non-black Fog Canyon sprites, and all 984 unmatched
+    non-black Crossroads sprites via contact sheets; skipped **80** complete-black fill/mask/silhouette sprites.
+  - Matched **938** non-black Crossroads objects to **Greenpath** (202 already shared -> **1140/1266** filled; 199 distinct
+    Greenpath sprites used; median silhouette IoU 0.709, median scale 0.98×0.97) and **1053** to **Fog Canyon** (71 already
+    shared -> **1124/1266** filled; 143 distinct Fog Canyon sprites used; median IoU 0.679) using semantic matching +
+    anchor-aware geometric alignment (`rot`, `sx`, `sy`, `dx`, `dy`, `crop`).
+  - Wrote the updated `style-map.json` (`293582b2f686`, `apply: []`, 1598 rows) and saved the concise review list of **46**
+    truly unmatched objects (+4 Fog Canyon-only) in `style-map-unmatched.md`.
+- Verified (isolated fixtures `editor/snap/gp-reskin-test/` and `editor/snap/final-stylemap-test/`):
+  - Inspected `PngEditWindow`-style overlay comparison sheets (top 64 most-used + 32 outliers) and refined fences
+    (`ruin_add_girderpiece`), wall-facing orientations (`grass_break_wall` / `fungd_wall_rock_03_*`), hanging lamps, drapes,
+    lampposts, `Cliffs_01` boulder variety, `Crossroads_01` foreground moss beds, and Fog Canyon `floor_layered_*` slabs.
+  - Rendered and inspected full reskinned room snapshots via `HallownestEditor.exe --reskinroom` + `--snapshot`:
+    `Crossroads_01`, `Crossroads_07`, `Tutorial_01`, `Cliffs_01`, and `Town` in **Greenpath** (938 kinds replaced), plus
+    `Crossroads_01`, `Cliffs_01`, and `Town` in **Fog Canyon** (1160 kinds replaced).
+  - Rendered and inspected `--libshot` for both `Crossroads|Greenpath` and `Crossroads|Fog Canyon` (1266 rows shown cleanly).
+  - Editor `--selftest Tutorial_01` on the fixture: **52 OK, 0 issues**.
+  - `editor-edits.json` (`aa778e20666c`) and save `user1.dat` (`1cc1b1e08b84`) unchanged; game and editor closed.
+- Left open / notes for the next agent:
+  - In-game verification of a full reskinned room wasn't run (editor preview math matches the game to <=0.009 units per
+    `ccb1e20`/`7aaecba`, and `apply` is left empty so the user picks which rooms to reskin via the room view's **Style** list).
+  - The 46 genuinely unmatched objects (Infected Crossroads orange blobs, Black Egg Temple/Dreamer masks, unique NPC/boss/shop
+    items, Stag reliefs) are listed in `style-map-unmatched.md` for the user to review.
+  - Fixtures in `editor/snap/gp-reskin-test/` and `editor/snap/final-stylemap-test/` (git-ignored) hold the verification snapshots.
