@@ -115,7 +115,7 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   work). Export PNG + json (w, h, ppu, pivot), import PNGs to `editor/assets/imported/` (+ `imported.json`).
 - **Style mapping** (Library's first tab; `StyleMap.cs`: `StyleMap` data, `StyleMapView`, `ObjectPicker`, `PngEditWindow`,
   `RoomOverview`, `ReskinRoomsWindow`). `style-map.json` v3 (git-ignored, the user's work): `styles` [{name, fromRooms,
-  added, removed}], `rows` [{name, cells: {style: {key, rot, sx, sy, crop}}}], `apply` [{style, rooms}]. Styles from rooms
+  added, removed}], `rows` [{name, cells: {style: {key, rot, sx, sy, dx, dy, crop}}}], `apply` [{style, rooms}]. Styles from rooms
   (`Library.Styles`, `Library.StyleOf`): Crossroads (Crossroads/Cliffs/King's Pass/Dirtmouth + houses, Grimm, Fungus1_28),
   Greenpath (Fungus1_* + Room_nailmaster_02 + Room_Slug_Shrine), Fog Canyon (scene.json `mapZone` FOG_CANYON; exports
   have mapZone since 2026-11-30). A style's pictures = visible in its rooms (`Library.AllPictures`, incl. sprites inside
@@ -765,3 +765,17 @@ Use this format:
   Original (0 rules): Original snapshots before/after identical (sha256), edits file and the room's export unchanged.
   Window screenshot shows the Style list ("Greenpath" for Crossroads_01). Selftest 51 OK + known `maproom`.
 - Published after the user closed the editor (matches `bae6d95`).
+
+### 2026-11-30: Claude (Opus 5.5), hands-on edit screen
+- Asked: make the edit screen freer: move, zoom, rotate and crop with the mouse.
+- Did: `PngEditWindow` rewritten: modes Move/Rotate/Scale/Crop (buttons, M/R/S/C), drag on the canvas (scale keeps
+  the grabbed point under the mouse; crop by 8 handles of a box that follows the picture; cut-off part shown faintly),
+  wheel zoom at the cursor, right/middle drag pan, arrow nudges, Fit view; sliders and numbers kept. New cell edit
+  `dx, dy` (move, room units) -> rule dx/dy. `Reskin.ImageToWorld` reordered to the mod's order (offset in the object's
+  frame, not turned by the extra rotation). CLI `--reskinbounds ROOM OUT.txt` (editor-side bounds of replaced pictures);
+  `--editshot` env HH_EDIT_MODE / HH_EDIT_MOVE.
+- Verified: crop-mode screenshot (box + handles follow rotation, pivot at the move). Game vs editor (fixture
+  `editor/snap/stylemap3`, well_bricks_r -> bush with move 0.5/0.3, rot 20, scale 1.3, crop): 11 replaced pictures,
+  bounds differ by <= 0.009 units (bridge `reskin` vs `--reskinbounds`). Selftest 51 OK + known `maproom`. Save unchanged;
+  the user's edits file changed during the session (03:27, their own editing; `aa778e20666c`).
+- Not driven by script: the mouse drags themselves (they call the same geometry the screenshots and bounds use).

@@ -31,8 +31,10 @@ namespace HallownestEditor
             public float sx { get; set; } = 1;
             public float sy { get; set; } = 1;
             public float[] crop { get; set; }               // x0, y0, x1, y1 (0..1 from the bottom-left); null = whole picture
-            public bool HasEdit => rot != 0 || sx != 1 || sy != 1 || crop != null;
-            public Cell Copy() => new() { key = key, rot = rot, sx = sx, sy = sy, crop = (float[])crop?.Clone() };
+            public float dx { get; set; }                    // move (room units, before the object's own rotation/scale)
+            public float dy { get; set; }
+            public bool HasEdit => rot != 0 || sx != 1 || sy != 1 || crop != null || dx != 0 || dy != 0;
+            public Cell Copy() => new() { key = key, rot = rot, sx = sx, sy = sy, dx = dx, dy = dy, crop = (float[])crop?.Clone() };
         }
         public class Row
         {
@@ -239,6 +241,7 @@ namespace HallownestEditor
                         {
                             from = from.key, to = to.key, rooms = a.rooms.ToList(), fit = "keep", style = a.style,
                             rot = to.rot - from.rot, sx = to.sx / (from.sx == 0 ? 1 : from.sx), sy = to.sy / (from.sy == 0 ? 1 : from.sy),
+                            dx = to.dx - from.dx, dy = to.dy - from.dy,
                             crop = to.crop, note = row.name,
                         });
                     }
@@ -479,7 +482,7 @@ namespace HallownestEditor
                 if (c == null) return null;
                 var p = StyleMap.Pic(c.key);
                 string s = StyleMap.Label(c.key);
-                if (c.HasEdit) s += $"\nedited: rotation {c.rot:0.#}°, scale {c.sx:0.##} × {c.sy:0.##}" + (c.crop != null ? ", cropped" : "");
+                if (c.HasEdit) s += $"\nedited: rotation {c.rot:0.#}°, scale {c.sx:0.##} × {c.sy:0.##}" + (c.dx != 0 || c.dy != 0 ? $", moved {c.dx:0.##}, {c.dy:0.##}" : "") + (c.crop != null ? ", cropped" : "");
                 if (p != null)
                 {
                     s += "\n" + string.Join(", ", Library.Styles.Select(st => (st, n: p.Uses.Where(u => u.visible && Library.StyleOf(u.room) == st).Select(u => u.room).Distinct().Count())).Where(x => x.n > 0).Select(x => $"visible in {x.n} {x.st} room{(x.n == 1 ? "" : "s")}")) + $" · {p.Category}";
@@ -971,75 +974,119 @@ namespace HallownestEditor
     }
 
     // ---------- the edit screen after picking ----------
-    // The picked picture over the other column's picture (if any, with an opacity slider); rotate, scale and crop the
-    // picked one. Both are drawn with their pivot at the centre, as the game places them (reskin "keep").
+    // The picked picture over the other column's picture (if any). Both are drawn with their pivot at the origin, as the
+    // game places them (reskin "keep"); the picked one can be moved, rotated, scaled and cropped with the mouse:
+    //   Move (M): drag it · Rotate (R): drag around its pivot (Shift: 15° steps) · Scale (S): drag away from / towards
+    //   the pivot (unlocked x/y: along the picture's own axes) · Crop (C): drag the crop box's edges or corners.
+    //   Wheel: zoom at the cursor · right/middle drag: pan · arrows: nudge (Shift: 10x) · sliders and numbers too.
     public class PngEditWindow : Window
     {
         public StyleMap.Cell Result;
-        readonly StyleMap.Cell cell;
+        readonly string key;
         readonly Canvas canvas = new() { ClipToBounds = true };
-        readonly Image top = new(), under = new();
-        readonly Slider opacity = S(0, 1, 0.5), rot = S(-180, 180, 0), sx = S(0.1, 4, 1), sy = S(0.1, 4, 1), zoom = S(0.2, 8, 1),
+        readonly Image top = new(), ghost = new() { Opacity = 0.25, IsHitTestVisible = false }, under = new() { IsHitTestVisible = false };
+        readonly Polygon cropBox = new() { Stroke = Brushes.Gold, StrokeThickness = 1.5, StrokeDashArray = new DoubleCollection { 4, 3 }, IsHitTestVisible = false };
+        readonly Ellipse pivotMark = new() { Width = 9, Height = 9, Stroke = Brushes.White, StrokeThickness = 1.5, Fill = Brushes.OrangeRed, IsHitTestVisible = false };
+        readonly List<Rectangle> handles = new();
+        readonly Slider opacity = S(0, 1, 0.6), rot = S(-180, 180, 0), sx = S(0.05, 8, 1), sy = S(0.05, 8, 1),
                         cl = S(0, 1, 0), cr = S(0, 1, 1), cb = S(0, 1, 0), ct = S(0, 1, 1);
+        readonly TextBox dxBox = new() { Width = 60 }, dyBox = new() { Width = 60 };
         readonly CheckBox lockScale = new() { Content = "same x and y", IsChecked = true, Foreground = Brushes.Gainsboro };
+        readonly TextBlock hint = new() { Foreground = Brushes.Gainsboro, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        readonly Dictionary<string, ToggleButton> modeButtons = new();
         readonly Library.SpriteMeta meta, underMeta;
         readonly StyleMap.Cell underCell;
+        double dx, dy;                  // offset in room units
+        double zoom = 1;                // screen pixels per room unit = 64 * zoom
+        Vector pan;                     // screen offset of the origin from the canvas centre
+        string mode = "move";
         bool syncing;
+        // dragging
+        enum Drag { None, Pan, Move, Rotate, Scale, Crop }
+        Drag drag; Point dragStart; double startA, startB, startC, startD; int cropEdge;   // edges: bit 1 left, 2 right, 4 bottom, 8 top
 
-        static Slider S(double min, double max, double v) => new() { Minimum = min, Maximum = max, Value = v, Width = 220, Margin = new Thickness(4, 0, 4, 0) };
+        static Slider S(double min, double max, double v) => new() { Minimum = min, Maximum = max, Value = v, Width = 200, Margin = new Thickness(4, 0, 4, 0) };
 
         public PngEditWindow(Window owner, StyleMap.Cell start, string style, StyleMap.Cell other, string otherStyle)
         {
             Owner = owner; Title = $"{style}: {StyleMap.Label(start.key)}" + (other != null ? $"  (over {otherStyle}: {StyleMap.Label(other.key)})" : "");
-            Width = 1100; Height = 760; WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Width = 1200; Height = 800; WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Background = new SolidColorBrush(Color.FromRgb(35, 38, 58));
-            cell = start.Copy();
-            meta = StyleMap.Meta(cell.key);
+            key = start.key;
+            meta = StyleMap.Meta(key) ?? new Library.SpriteMeta { key = key, w = 64, h = 64 };
             underCell = other; underMeta = other != null ? StyleMap.Meta(other.key) : null;
-
-            Load(top, StyleMap.ImageFor(cell.key));
+            Load(top, StyleMap.ImageFor(key)); Load(ghost, StyleMap.ImageFor(key));
             if (other != null && underMeta != null) Load(under, StyleMap.ImageFor(other.key));
             canvas.Background = Checker();
-            canvas.Children.Add(under); canvas.Children.Add(top);
+            canvas.Children.Add(under); canvas.Children.Add(ghost); canvas.Children.Add(top); canvas.Children.Add(cropBox); canvas.Children.Add(pivotMark);
+            for (int i = 0; i < 8; i++) { var h = new Rectangle { Width = 9, Height = 9, Fill = Brushes.Gold, Stroke = Brushes.Black, IsHitTestVisible = false }; handles.Add(h); canvas.Children.Add(h); }
             canvas.SizeChanged += (_, _) => Draw();
+            canvas.MouseDown += Down; canvas.MouseMove += MoveMouse; canvas.MouseUp += Up; canvas.MouseWheel += Wheel;
+            canvas.Focusable = true;
 
-            rot.Value = cell.rot; sx.Value = cell.sx; sy.Value = cell.sy;
-            if (cell.crop is { Length: 4 } c) { cl.Value = c[0]; cb.Value = c[1]; cr.Value = c[2]; ct.Value = c[3]; }
-            lockScale.IsChecked = Math.Abs(cell.sx - cell.sy) < 1e-4;
-            // fit both pictures in view
-            double units = Math.Max(Size(meta), Size(underMeta));
-            zoom.Value = Math.Clamp(500 / Math.Max(0.5, units * 64) , 0.2, 8);
+            rot.Value = start.rot; sx.Value = start.sx; sy.Value = start.sy; dx = start.dx; dy = start.dy;
+            if (start.crop is { Length: 4 } c) { cl.Value = c[0]; cb.Value = c[1]; cr.Value = c[2]; ct.Value = c[3]; }
+            lockScale.IsChecked = Math.Abs(start.sx - start.sy) < 1e-4;
+            double units = Math.Max(Size(meta) * Math.Max(start.sx, start.sy), Size(underMeta));
+            zoom = Math.Clamp(520 / Math.Max(0.5, units * 64), 0.05, 40);
 
-            var panel = new StackPanel { Margin = new Thickness(10), Width = 330 };
-            void Row(string label, FrameworkElement e, string tip = null) { var sp = new StackPanel { Margin = new Thickness(0, 4, 0, 4) }; sp.Children.Add(new TextBlock { Text = label, Foreground = Brushes.Gainsboro, ToolTip = tip }); sp.Children.Add(e); panel.Children.Add(sp); }
+            // toolbar
+            var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 8, 10, 0) };
+            foreach (var (m, label, tip) in new[] { ("move", "Move (M)", "Drag the picture"), ("rotate", "Rotate (R)", "Drag around the red pivot; Shift: 15° steps"),
+                                                    ("scale", "Scale (S)", "Drag away from / towards the pivot"), ("crop", "Crop (C)", "Drag the edges or corners of the gold box") })
+            {
+                var b = new ToggleButton { Content = label, ToolTip = tip, Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 4, 0) };
+                b.Click += (_, _) => SetMode(m);
+                modeButtons[m] = b; bar.Children.Add(b);
+            }
+            var fit = new Button { Content = "Fit view", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(8, 0, 0, 0) };
+            fit.Click += (_, _) => { pan = default; zoom = Math.Clamp(520 / Math.Max(0.5, Math.Max(Size(meta) * Math.Max(sx.Value, sy.Value), Size(underMeta)) * 64), 0.05, 40); Draw(); };
+            bar.Children.Add(fit); bar.Children.Add(hint);
+
+            // side panel: exact values
+            var panel = new StackPanel { Margin = new Thickness(10), Width = 320 };
+            void Row(string label, FrameworkElement e) { var sp = new StackPanel { Margin = new Thickness(0, 3, 0, 3) }; sp.Children.Add(new TextBlock { Text = label, Foreground = Brushes.Gainsboro }); sp.Children.Add(e); panel.Children.Add(sp); }
             panel.Children.Add(new TextBlock { Text = other != null ? $"Underneath: the {otherStyle} picture of this row" : $"Nothing underneath (the {otherStyle} cell is empty)", Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) });
             if (other != null) Row("Opacity of the picture on top", opacity);
-            Row("Rotate (degrees)", WithValue(rot, "0"));
+            var move = new StackPanel { Orientation = Orientation.Horizontal };
+            move.Children.Add(new TextBlock { Text = "x ", Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center }); move.Children.Add(dxBox);
+            move.Children.Add(new TextBlock { Text = "  y ", Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center }); move.Children.Add(dyBox);
+            Row("Move (room units)", move);
+            Row("Rotate (degrees)", WithValue(rot, "0.#"));
             Row("Scale x", WithValue(sx, "0.00")); Row("Scale y", WithValue(sy, "0.00")); panel.Children.Add(lockScale);
-            panel.Children.Add(new TextBlock { Text = "Crop (part of the picture kept)", Foreground = Brushes.White, Margin = new Thickness(0, 10, 0, 0) });
+            panel.Children.Add(new TextBlock { Text = "Crop (part of the picture kept, 0..1)", Foreground = Brushes.White, Margin = new Thickness(0, 10, 0, 0) });
             Row("Left edge", WithValue(cl, "0.00")); Row("Right edge", WithValue(cr, "0.00")); Row("Bottom edge", WithValue(cb, "0.00")); Row("Top edge", WithValue(ct, "0.00"));
-            Row("View zoom", zoom);
             var reset = new Button { Content = "Reset", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
-            reset.Click += (_, _) => { syncing = true; rot.Value = 0; sx.Value = sy.Value = 1; cl.Value = cb.Value = 0; cr.Value = ct.Value = 1; syncing = false; Draw(); };
+            reset.Click += (_, _) => { syncing = true; rot.Value = 0; sx.Value = sy.Value = 1; cl.Value = cb.Value = 0; cr.Value = ct.Value = 1; dx = dy = 0; syncing = false; Draw(); };
             panel.Children.Add(reset);
-            var okRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
+            panel.Children.Add(new TextBlock { Text = "Mouse wheel: zoom · right or middle drag: pan · arrow keys: nudge in the current mode (Shift: 10x) · Esc: cancel · Enter: OK",
+                                                Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) });
+            var okRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
             var ok = new Button { Content = "OK", IsDefault = true, Padding = new Thickness(18, 3, 18, 3), Margin = new Thickness(0, 0, 6, 0) };
             ok.Click += (_, _) => { Result = Current(); DialogResult = true; };
             var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = new Thickness(12, 3, 12, 3) };
             okRow.Children.Add(ok); okRow.Children.Add(cancel);
             panel.Children.Add(okRow);
 
-            foreach (var s in new[] { opacity, rot, cl, cr, cb, ct, zoom }) s.ValueChanged += (_, _) => Draw();
+            foreach (var s in new[] { opacity, rot, cl, cr, cb, ct }) s.ValueChanged += (_, _) => Draw();
             sx.ValueChanged += (_, _) => { if (!syncing && lockScale.IsChecked == true) { syncing = true; sy.Value = sx.Value; syncing = false; } Draw(); };
             sy.ValueChanged += (_, _) => { if (!syncing && lockScale.IsChecked == true) { syncing = true; sx.Value = sy.Value; syncing = false; } Draw(); };
+            void Num(TextBox tb, Action<double> set) { void Apply() { if (double.TryParse(tb.Text, out var v)) { set(v); Draw(); } } tb.LostFocus += (_, _) => Apply(); tb.KeyDown += (_, e) => { if (e.Key == Key.Enter) Apply(); }; }
+            Num(dxBox, v => dx = v); Num(dyBox, v => dy = v);
 
             var grid = new Grid { Background = Background };
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition());
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.Children.Add(new Border { Child = canvas, Margin = new Thickness(10), BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1) });
+            grid.Children.Add(bar);
+            var border = new Border { Child = canvas, Margin = new Thickness(10), BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1) };
+            Grid.SetRow(border, 1); grid.Children.Add(border);
             var sv = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-            Grid.SetColumn(sv, 1); grid.Children.Add(sv);
+            Grid.SetRow(sv, 0); Grid.SetRowSpan(sv, 2); Grid.SetColumn(sv, 1); grid.Children.Add(sv);
             Content = grid;
+            PreviewKeyDown += Key_;
+            SetMode("move");
         }
 
         static double Size(Library.SpriteMeta m) => m == null ? 0 : Math.Max(m.w, m.h) / Math.Max(1, m.ppu);
@@ -1067,36 +1114,221 @@ namespace HallownestEditor
             return new DrawingBrush(g) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 20, 20), ViewportUnits = BrushMappingMode.Absolute };
         }
 
-        StyleMap.Cell Current()
+        void SetMode(string m)
         {
-            var c = new StyleMap.Cell { key = cell.key, rot = (float)Math.Round(rot.Value, 1), sx = (float)Math.Round(sx.Value, 3), sy = (float)Math.Round(sy.Value, 3) };
+            mode = m;
+            foreach (var kv in modeButtons) kv.Value.IsChecked = kv.Key == m;
+            hint.Text = m switch
+            {
+                "move" => "Drag the picture to move it",
+                "rotate" => "Drag around the red pivot to turn it (Shift: 15° steps)",
+                "scale" => lockScale.IsChecked == true ? "Drag away from / towards the red pivot" : "Drag: x and y along the picture's own axes",
+                _ => "Drag the gold box's edges or corners (the cut-off part is shown faintly)",
+            };
+            canvas.Cursor = m switch { "move" => Cursors.SizeAll, "crop" => Cursors.Cross, _ => Cursors.Hand };
+            Draw();
+        }
+
+        public StyleMap.Cell Current()
+        {
+            var c = new StyleMap.Cell { key = key, rot = (float)Math.Round(rot.Value, 1), sx = (float)Math.Round(sx.Value, 3), sy = (float)Math.Round(sy.Value, 3), dx = (float)Math.Round(dx, 3), dy = (float)Math.Round(dy, 3) };
             float x0 = (float)Math.Min(cl.Value, cr.Value), x1 = (float)Math.Max(cl.Value, cr.Value), y0 = (float)Math.Min(cb.Value, ct.Value), y1 = (float)Math.Max(cb.Value, ct.Value);
             if (x0 > 0.001 || y0 > 0.001 || x1 < 0.999 || y1 < 0.999) c.crop = new[] { (float)Math.Round(x0, 4), (float)Math.Round(y0, 4), (float)Math.Round(x1, 4), (float)Math.Round(y1, 4) };
             return c;
         }
 
+        // ---------- geometry ----------
+        double Ppu => 64 * zoom;
+        Point Origin => new(canvas.ActualWidth / 2 + pan.X, canvas.ActualHeight / 2 + pan.Y);
+        Point ToScreen(double x, double y) => new(Origin.X + x * Ppu, Origin.Y - y * Ppu);
+        Vector ToUnits(Vector screen) => new(screen.X / Ppu, -screen.Y / Ppu);
+        // a point of the picked picture (u, v = 0..1 from its bottom-left) in room units
+        Point PicToRoom(double u, double v)
+        {
+            double w = meta.w / Math.Max(1, meta.ppu), h = meta.h / Math.Max(1, meta.ppu);
+            double x = (u - meta.pivot[0]) * w * sx.Value, y = (v - meta.pivot[1]) * h * sy.Value;
+            double a = rot.Value * Math.PI / 180, c = Math.Cos(a), s = Math.Sin(a);
+            return new Point(x * c - y * s + dx, x * s + y * c + dy);
+        }
+        Point RoomToPic(Point p)
+        {
+            double w = meta.w / Math.Max(1, meta.ppu), h = meta.h / Math.Max(1, meta.ppu);
+            double a = -rot.Value * Math.PI / 180, c = Math.Cos(a), s = Math.Sin(a);
+            double x = p.X - dx, y = p.Y - dy;
+            double rx = x * c - y * s, ry = x * s + y * c;
+            return new Point(rx / (w * sx.Value) + meta.pivot[0], ry / (h * sy.Value) + meta.pivot[1]);
+        }
+        Point ScreenToRoom(Point s) => new((s.X - Origin.X) / Ppu, -(s.Y - Origin.Y) / Ppu);
+
         void Draw()
         {
             if (canvas.ActualWidth <= 0) return;
             var c = Current();
-            Place(top, meta, c);
-            if (underCell != null && underMeta != null) { Place(under, underMeta, underCell); top.Opacity = opacity.Value; }
+            Place(top, meta, c, true);
+            ghost.Visibility = mode == "crop" && c.crop != null ? Visibility.Visible : Visibility.Collapsed;
+            if (ghost.Visibility == Visibility.Visible) Place(ghost, meta, new StyleMap.Cell { key = key, rot = c.rot, sx = c.sx, sy = c.sy, dx = c.dx, dy = c.dy }, false);
+            if (underCell != null && underMeta != null) { Place(under, underMeta, underCell, true); top.Opacity = opacity.Value; }
+            var pv = ToScreen(dx, dy);
+            Canvas.SetLeft(pivotMark, pv.X - 4.5); Canvas.SetTop(pivotMark, pv.Y - 4.5);
+            // crop box and its handles (always shown in crop mode; elsewhere only the box when cropped)
+            double x0 = Math.Min(cl.Value, cr.Value), x1 = Math.Max(cl.Value, cr.Value), y0 = Math.Min(cb.Value, ct.Value), y1 = Math.Max(cb.Value, ct.Value);
+            var corners = new[] { PicToRoom(x0, y0), PicToRoom(x1, y0), PicToRoom(x1, y1), PicToRoom(x0, y1) }.Select(p => ToScreen(p.X, p.Y)).ToList();
+            cropBox.Points = new PointCollection(corners);
+            cropBox.Visibility = mode == "crop" || c.crop != null ? Visibility.Visible : Visibility.Collapsed;
+            var hp = HandlePoints(x0, x1, y0, y1);
+            for (int i = 0; i < 8; i++)
+            {
+                handles[i].Visibility = mode == "crop" ? Visibility.Visible : Visibility.Collapsed;
+                Canvas.SetLeft(handles[i], hp[i].pt.X - 4.5); Canvas.SetTop(handles[i], hp[i].pt.Y - 4.5);
+            }
+            if (!dxBox.IsFocused) dxBox.Text = dx.ToString("0.00");
+            if (!dyBox.IsFocused) dyBox.Text = dy.ToString("0.00");
+        }
+        // crop handles: corners and edge middles with the edges they move
+        List<(Point pt, int edges)> HandlePoints(double x0, double x1, double y0, double y1)
+        {
+            double xm = (x0 + x1) / 2, ym = (y0 + y1) / 2;
+            var list = new (double u, double v, int e)[] { (x0, y0, 1 | 4), (x1, y0, 2 | 4), (x1, y1, 2 | 8), (x0, y1, 1 | 8), (xm, y0, 4), (x1, ym, 2), (xm, y1, 8), (x0, ym, 1) };
+            return list.Select(t => { var p = PicToRoom(t.u, t.v); return (ToScreen(p.X, p.Y), t.e); }).ToList();
         }
 
-        // the picture's pivot at the canvas centre, then its scale and rotation, cropped
-        void Place(Image img, Library.SpriteMeta m, StyleMap.Cell c)
+        // the picture's pivot at the offset point, then its scale and rotation, cropped
+        void Place(Image img, Library.SpriteMeta m, StyleMap.Cell c, bool clip)
         {
             if (m == null || img.Source == null) return;
-            double px = 64 * zoom.Value / Math.Max(1, m.ppu);   // screen pixels per picture pixel
+            double px = Ppu / Math.Max(1, m.ppu);
             double w = m.w * px, h = m.h * px;
             img.Width = w; img.Height = h;
             double pivX = m.pivot[0] * w, pivY = (1 - m.pivot[1]) * h;
-            if (c.crop is { Length: 4 } k) img.Clip = new RectangleGeometry(new Rect(k[0] * w, (1 - k[3]) * h, (k[2] - k[0]) * w, (k[3] - k[1]) * h));
-            else img.Clip = null;
-            img.RenderTransform = new TransformGroup
-            {
-                Children = { new TranslateTransform(-pivX, -pivY), new ScaleTransform(c.sx, c.sy), new RotateTransform(-c.rot), new TranslateTransform(canvas.ActualWidth / 2, canvas.ActualHeight / 2) },
-            };
+            img.Clip = clip && c.crop is { Length: 4 } k ? new RectangleGeometry(new Rect(k[0] * w, (1 - k[3]) * h, (k[2] - k[0]) * w, (k[3] - k[1]) * h)) : null;
+            var at = ToScreen(c.dx, c.dy);
+            img.RenderTransform = new TransformGroup { Children = { new TranslateTransform(-pivX, -pivY), new ScaleTransform(c.sx, c.sy), new RotateTransform(-c.rot), new TranslateTransform(at.X, at.Y) } };
         }
+
+        // ---------- mouse ----------
+        void Down(object sender, MouseButtonEventArgs e)
+        {
+            canvas.Focus();
+            dragStart = e.GetPosition(canvas);
+            if (e.ChangedButton is MouseButton.Right or MouseButton.Middle) { drag = Drag.Pan; startA = pan.X; startB = pan.Y; }
+            else if (e.ChangedButton == MouseButton.Left)
+            {
+                var pv = ToScreen(dx, dy);
+                switch (mode)
+                {
+                    case "move": drag = Drag.Move; startA = dx; startB = dy; break;
+                    case "rotate": drag = Drag.Rotate; startA = rot.Value; startB = Math.Atan2(-(dragStart.Y - pv.Y), dragStart.X - pv.X); break;
+                    case "scale":
+                    {
+                        drag = Drag.Scale; startA = sx.Value; startB = sy.Value;
+                        var local = RoomToPic(ScreenToRoom(dragStart));
+                        startC = (local.X - meta.pivot[0]); startD = (local.Y - meta.pivot[1]);   // picture-relative offsets from the pivot at the start
+                        break;
+                    }
+                    case "crop":
+                    {
+                        double x0 = Math.Min(cl.Value, cr.Value), x1 = Math.Max(cl.Value, cr.Value), y0 = Math.Min(cb.Value, ct.Value), y1 = Math.Max(cb.Value, ct.Value);
+                        var near = HandlePoints(x0, x1, y0, y1).OrderBy(h => (h.pt - dragStart).Length).First();
+                        if ((near.pt - dragStart).Length > 14) return;   // only from a handle
+                        drag = Drag.Crop; cropEdge = near.edges;
+                        break;
+                    }
+                }
+            }
+            if (drag != Drag.None) canvas.CaptureMouse();
+        }
+
+        void MoveMouse(object sender, MouseEventArgs e)
+        {
+            if (drag == Drag.None) return;
+            var p = e.GetPosition(canvas);
+            var d = p - dragStart;
+            switch (drag)
+            {
+                case Drag.Pan: pan = new Vector(startA + d.X, startB + d.Y); break;
+                case Drag.Move: { var u = ToUnits(d); dx = startA + u.X; dy = startB + u.Y; break; }
+                case Drag.Rotate:
+                {
+                    var pv = ToScreen(dx, dy);
+                    double a = Math.Atan2(-(p.Y - pv.Y), p.X - pv.X);
+                    double r = startA + (a - startB) * 180 / Math.PI;
+                    r = ((r + 180) % 360 + 360) % 360 - 180;
+                    if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) r = Math.Round(r / 15) * 15;
+                    rot.Value = r;
+                    break;
+                }
+                case Drag.Scale:
+                {
+                    // the picture point under the mouse at the start should stay under the mouse
+                    double w = meta.w / Math.Max(1, meta.ppu), h = meta.h / Math.Max(1, meta.ppu);
+                    var room = ScreenToRoom(p);
+                    double a = -rot.Value * Math.PI / 180, c = Math.Cos(a), s = Math.Sin(a);
+                    double x = room.X - dx, y = room.Y - dy, rx = x * c - y * s, ry = x * s + y * c;
+                    double fx = Math.Abs(startC) > 1e-3 ? rx / (startC * w * startA) : 1, fy = Math.Abs(startD) > 1e-3 ? ry / (startD * h * startB) : 1;
+                    if (lockScale.IsChecked == true)
+                    {
+                        double f = Math.Abs(startC * w) >= Math.Abs(startD * h) ? fx : fy;   // the longer axis decides
+                        f = Math.Max(0.02, f);
+                        syncing = true; sx.Value = startA * f; sy.Value = startB * f; syncing = false;
+                    }
+                    else { syncing = true; sx.Value = startA * Math.Max(0.02, fx); sy.Value = startB * Math.Max(0.02, fy); syncing = false; }
+                    break;
+                }
+                case Drag.Crop:
+                {
+                    var pic = RoomToPic(ScreenToRoom(p));
+                    double u = Math.Clamp(pic.X, 0, 1), v = Math.Clamp(pic.Y, 0, 1);
+                    syncing = true;
+                    if ((cropEdge & 1) != 0) cl.Value = Math.Min(u, Math.Max(cl.Value, cr.Value) - 0.01);
+                    if ((cropEdge & 2) != 0) cr.Value = Math.Max(u, Math.Min(cl.Value, cr.Value) + 0.01);
+                    if ((cropEdge & 4) != 0) cb.Value = Math.Min(v, Math.Max(cb.Value, ct.Value) - 0.01);
+                    if ((cropEdge & 8) != 0) ct.Value = Math.Max(v, Math.Min(cb.Value, ct.Value) + 0.01);
+                    syncing = false;
+                    break;
+                }
+            }
+            Draw();
+        }
+
+        void Up(object sender, MouseButtonEventArgs e) { if (drag == Drag.None) return; drag = Drag.None; canvas.ReleaseMouseCapture(); Draw(); }
+
+        void Wheel(object sender, MouseWheelEventArgs e)
+        {
+            // zoom at the cursor: the room point under it stays put
+            var m = e.GetPosition(canvas);
+            var room = ScreenToRoom(m);
+            zoom = Math.Clamp(zoom * (e.Delta > 0 ? 1.2 : 1 / 1.2), 0.05, 60);
+            var now = ToScreen(room.X, room.Y);
+            pan += m - now;
+            Draw();
+        }
+
+        void Key_(object sender, KeyEventArgs e)
+        {
+            if (e.OriginalSource is TextBox) return;
+            double step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 10 : 1;
+            int hx = e.Key == Key.Left ? -1 : e.Key == Key.Right ? 1 : 0, hy = e.Key == Key.Down ? -1 : e.Key == Key.Up ? 1 : 0;
+            if (hx != 0 || hy != 0)
+            {
+                switch (mode)
+                {
+                    case "move": dx += hx * step / 64; dy += hy * step / 64; break;          // one game pixel (1/64 unit)
+                    case "rotate": rot.Value = Math.Clamp(rot.Value + (hx + hy) * step * 0.5, -180, 180); break;
+                    case "scale": sx.Value *= Math.Pow(1.01, (hx + hy) * step); if (lockScale.IsChecked != true) sy.Value *= 1; break;
+                    case "crop": break;
+                }
+                Draw(); e.Handled = true; return;
+            }
+            switch (e.Key)
+            {
+                case Key.M: SetMode("move"); e.Handled = true; break;
+                case Key.R: SetMode("rotate"); e.Handled = true; break;
+                case Key.S: SetMode("scale"); e.Handled = true; break;
+                case Key.C: SetMode("crop"); e.Handled = true; break;
+            }
+        }
+
+        // --editshot: show a mode
+        public void TestMode(string m) => SetMode(m);
     }
 }

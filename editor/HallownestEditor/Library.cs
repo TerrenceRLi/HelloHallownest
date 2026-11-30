@@ -477,15 +477,16 @@ namespace HallownestEditor
             }
             kx *= r.sx; ky *= r.sy;
             var m = new Matrix(1.0 / to.w * w, 0, 0, -1.0 / to.h * h, left, bottom + h);   // pixels -> units (y up)
-            m.Scale(kx, ky);
-            m.Translate(ox + r.dx, oy + r.dy);
-            // mirroring (the sprite's own flip, toggled by the rule's) is around the pivot, like SpriteRenderer.flipX
+            // Same order as the mod (Reskin.cs): the picture is scaled (k), mirrored, scaled by the object, turned by the
+            // extra rotation (added to the object's own; mirrored objects turn the other way so the picture itself turns
+            // counter-clockwise, as in the edit screen); the offset moves the object in its own frame (mirrored and scaled
+            // like the picture, turned only by the object's rotation).
             bool fx = r.flipX ^ (n.renderer?.flipX ?? false), fy = r.flipY ^ (n.renderer?.flipY ?? false);
+            m.Scale(kx, ky);
             m.Scale(fx ? -1 : 1, fy ? -1 : 1);
             m.Scale(n.scale[0], n.scale[1]);
-            // the extra rotation is added to the object's own (the mod turns its transform); mirrored objects turn the
-            // other way so the picture itself turns counter-clockwise, as in the style mapping's edit screen
             m.Rotate(r.rot * Math.Sign(n.scale[0] * n.scale[1] == 0 ? 1 : n.scale[0] * n.scale[1]));
+            m.Translate((ox + r.dx) * (fx ? -1 : 1) * n.scale[0], (oy + r.dy) * (fy ? -1 : 1) * n.scale[1]);
             m.Rotate(n.rot);
             m.Translate(n.pos[0], n.pos[1]);
             return m;

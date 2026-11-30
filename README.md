@@ -185,7 +185,9 @@ A Windows app to view and edit rooms outside the game: `editor/dist/HallownestEd
   the left style (its pictures are the rows) and the right style; a picture used in two styles is one row matched to
   itself. Click a cell to pick a picture (from the column's style by default, or any style / imported; filters for
   category, "not in the mapping yet", a region of a room; Import a PNG), then the edit screen shows it over the other
-  column's picture (opacity slider) to rotate, scale and crop it. *Where used* lists the rooms where the left picture is
+  column's picture (opacity slider): modes Move (M), Rotate (R), Scale (S), Crop (C) - drag on the picture (rotate/scale
+  around the red pivot, Shift: 15° steps; crop by the gold box's edges/corners); wheel zooms at the cursor, right/middle
+  drag pans, arrows nudge; sliders and numbers for exact values. *Where used* lists the rooms where the left picture is
   visible, in region folders ("Crossroads (18 rooms, 212×)"), and marks it on the room's overview (zoom ＋/－/fit, hide
   the red boxes). *Delete from style* takes a picture out of the left style; *New style* / *Delete style* (added styles
   only); *Show* filters rows with / without a right-hand picture.

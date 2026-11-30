@@ -148,6 +148,27 @@ namespace HallownestEditor
                 return;
                 static double F(string x) => double.Parse(x, CultureInfo.InvariantCulture);
             }
+            if (a.Length >= 3 && a[0] == "--reskinbounds")   // --reskinbounds ROOM OUT.txt: where the editor draws each replaced picture (cropped part), to compare with the game's bridge "reskin"
+            {
+                Library.LoadSprites(); Reskin.Load();
+                var doc = Document.Load(a[1]);
+                var o = new System.Text.StringBuilder();
+                foreach (var n in doc.Nodes.Where(n => n.renderer?.sprite != null && n.IsVisibleInGame))
+                {
+                    var rule = Reskin.RuleFor(n.renderer.sprite, a[1]);
+                    if (rule == null) continue;
+                    var m0 = Reskin.ImageToWorld(n, rule, out _);
+                    var meta = Reskin.Meta(rule.to);
+                    if (m0 == null || meta == null) continue;
+                    var m = m0.Value * n.Delta;
+                    var c = rule.crop ?? new float[] { 0, 0, 1, 1 };
+                    var pts = new[] { new Point(c[0] * meta.w, (1 - c[1]) * meta.h), new Point(c[2] * meta.w, (1 - c[1]) * meta.h), new Point(c[2] * meta.w, (1 - c[3]) * meta.h), new Point(c[0] * meta.w, (1 - c[3]) * meta.h) }.Select(m.Transform).ToList();
+                    o.AppendLine(FormattableString.Invariant($"{n.path} {pts.Min(p => p.X):0.00} {pts.Min(p => p.Y):0.00} {pts.Max(p => p.X):0.00} {pts.Max(p => p.Y):0.00}"));
+                }
+                File.WriteAllText(a[2], o.ToString());
+                Shutdown(0);
+                return;
+            }
             if (a.Length >= 4 && a[0] == "--reskinroom")   // --reskinroom ROOM STYLE|Original OUT.txt: as the room view's Style list
             {
                 File.WriteAllText(a[3], StyleMap.ReskinRoom(a[1], a[2]));
@@ -169,7 +190,9 @@ namespace HallownestEditor
                 StyleMap.Cell under = a.Length > 3 && a[3] != "-" ? new StyleMap.Cell { key = a[3] } : null;
                 if (a.Length >= 11) { start.rot = float.Parse(a[4], CultureInfo.InvariantCulture); start.sx = float.Parse(a[5], CultureInfo.InvariantCulture); start.sy = float.Parse(a[6], CultureInfo.InvariantCulture);
                                       start.crop = a.Skip(7).Take(4).Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray(); }
-                var w = new PngEditWindow(null, start, "Greenpath", under, "Crossroads") { Width = 1100, Height = 760 };
+                if (Environment.GetEnvironmentVariable("HH_EDIT_MOVE") is string mv && mv.Contains(',')) { start.dx = float.Parse(mv.Split(',')[0], CultureInfo.InvariantCulture); start.dy = float.Parse(mv.Split(',')[1], CultureInfo.InvariantCulture); }
+                var w = new PngEditWindow(null, start, "Greenpath", under, "Crossroads") { Width = 1200, Height = 800 };
+                if (Environment.GetEnvironmentVariable("HH_EDIT_MODE") is string em && em.Length > 0) w.Loaded += (_, _) => w.TestMode(em);
                 w.Show();
                 var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
                 timer.Tick += (_, _) =>
