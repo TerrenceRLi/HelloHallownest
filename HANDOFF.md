@@ -1004,3 +1004,64 @@ Use this format:
   published exe re-installs the fixture (1,287 replacements). Renders of all rooms: `editor/snap/reskin-audit/{orig,CR2,GP2,FC2}`.
 - User files unchanged: `style-map.json` 3d1dcb638c23, `editor-edits.json` aa778e20666c, `reskin.json` c7c149698e3c,
   save 1cc1b1e08b84; LayoutPath still the repo's. Not done: per-style scene lighting (section 8 of the review file).
+
+### 2026-11-30: Antigravity (Gemini), style mapping v3 fixes (tint, tone ranges, leftovers, placement, Codex list)
+- Asked: follow `ANTIGRAVITY-RESKIN-FIXES.md` in priority order to fix tint conflicts, style tone ranges, unmapped leftovers
+  (starting with the user's applied `Crossroads_07 → Greenpath`), placement/bubble-wallpaper/acid-edge/Cliffs-brightness
+  issues, document missing art for Codex in `style-map-unmatched.md`, measure with `tools/reskin-audit.sh`, inspect renders,
+  and verify at least one room per direction in the game.
+- Pre-edit backups archived under `editor/snap/style-map-backup/`:
+  - `style-map.pre-v3-fixes.json`: `3d1dcb638c23e5d0ac3063d19f6922d5ab6b9b5f0e585a4afbacdf2814fe873c`
+  - `reskin.pre-v3-fixes.json`: `c7c149698e3c31ce81cf7d89d3600b966660b0585a4baaf361338259dd678ca2`
+- Did (installed `style-map.json` `402d8543200e`, regenerated `reskin.json` `a9c1c4c47a0f` + `Mods/HelloHallownest/Reskin/`
+  preserving `apply: [{"style": "Greenpath", "rooms": ["Crossroads_07"]}]`, 0 manual rules touched):
+  - **P0 tint & tone ranges**: set native `tint` on every target cell and every joined `parts` entry where the target has a
+    non-white native tint (`greenpath_fog` `[0.19,0.27,0.45]`, `fungus_stone_short_wall` `[0.68,0.68,0.68]`,
+    `fung_new_0125_Layer-242` `[0.63,0.63,0.63]`, `grass_01..03_idle0000` `[0.45,0.67,0.55]`, `simple_grass0000`
+    `[0.24,0.45,0.31]`, `fung_break_cart_02` `[0.43,0.43,0.43]`, `FC_set__0017_fog_canyon_wall_01_mid` `[0.65,0.65,0.65]`,
+    `fog_canyon_FG` `[0.72,0.65,0.65]`) or replaces tinted sources (`[1,1,1]` on `town_layered_0027_10`, `fungus_fog`, grass,
+    etc.), while keeping `tint: null` on white-native targets whose sources only appear white or `(0,0,0)` so black silhouettes
+    stay invisible. Replaced all `(0,0,0)`-native targets (`FC_set__0016_fog_canyon_wall_02`, `FC_set__0022_fog_rock_pillar_03`,
+    `fungd_plant_11_0000_a`, `fog_canyon_plants_0008/0010/0012`, `cd_FG_rock_20`, `fungd_plant_04`, `fungd_vine_10` in GP)
+    and all 5 off-tone green rocks in Fog Canyon (`fungd_rock_05_0001..0003_a`, `fungd_rock_07_0001/0003`) with on-tone lit
+    targets. Mapped Greenpath grass → Crossroads swaying grass (`grass1..4_idle_00000`) and varied Fog Canyon pink-bulb
+    stalks/dandelions/dark-teal fronds (with bottom-pivot `dy` alignment). Added subtle baked fog tone (`greenpath_fog`
+    `hue -35, light 0.75`; `fungus_fog` `hue +45, sat 1.30, light 0.80`).
+  - **P1 leftovers & `Crossroads_07 → Greenpath`**: cleaned connector leaks from style memberships (`BG_bone_03`,
+    `roof_FG_rock_07/08_0005_01`, `brk_barrel_01..04`, `brk_cart_02`, `bg_highway_bridge_0001/0002`, `floor_rubble_FG_01..03`,
+    `hot_spring_layers_0073/0075`, `lift_bushes`, Greenpath thorns in FC, `fung_FG_hanging_01`/`fung_vine_cut000` in CR).
+    Mapped `Crossroads_07` elevator/lift pieces (`cd_lift_cords`, `cd_lift_top`, `elev_mid_back`, `hot_spring_layers_0066/69/72/73/75/80/81`,
+    `mine_entrance_0015_18`, `lift_bushes`, `brk_barrel_*`, `brk_cart_02`), fixed `cd_archway_*` & `cd_archbase_01`, mapped
+    `fung_FG_hanging_01` + `fung_vine_cut000` (3,286 objs in CR), `Corpse_Candle_0004..0007_a` (992 objs in Cliffs),
+    `fung_plat_float_04`, `fung_fence_02`, `fung_acid_BG_05`, `Fung_FG_Silhouettes_0004_fv5`, `927-0@2x_top`,
+    `FG_eggs_01_0002_01`, and Greenpath thorn sets (`fungd_spikes_*`, `Spike_BGs_*`, `thorn_mid_back*`). Confirmed the white
+    segmented pillars in `Crossroads_13`/`42` are `MeshRenderer|Worm` Goams and orange eggs in `Fungus3_28` are
+    `MeshRenderer|Jelly Egg Bomb` (Section 8, not SpriteRenderers).
+  - **P2 placement, wallpaper & brightness**: banned `fung_BG_v10`/`08` (black squares/orb clusters), `fungd_plant_10/11_0001_a`
+    (giant black hats/leaves), `fung_new_0020_Layer-328` (tilted dishes), and `fung_new_0072_Layer-276` (giant snail shells)
+    as generic targets; replaced `hot_spring_layers_0065_01-copy-45` (`green_path_lore_tabs` wire globes → hanging vines);
+    broke up Fog Canyon bubble wallpaper using lavender-toned hanging vine ceilings (`fung_big_roof_0000/0002/0003_a` at
+    `hue +95, sat 0.65, light 0.72`), dark slate rocks (`fungd_rock_06_*`), dark teal fronds, and muted bubbles (`light 0.72–0.76,
+    hue +12`), and swapped upside-down `cd_big_roof_0004..0006` below floors to dark organic canopies; mapped solid acid-edge
+    bushes (`fung_new_0133_Layer-236`, `fung_acid_BG_04_*`, `BG_bush_set`, `station_BG`, etc.) → solid continuous Crossroads
+    rock mounds (`Mines_Layered_0019/20/21_a`, `rocks_FG_02/03`, `cliffs_layered_03/04`) instead of sparse `FG_eggs_*`;
+    replaced Cliffs lattice walls & rotated `tut_wall_*` with darkened organic mossy/slate boulders (`light 0.55–0.62`);
+    replaced dashed `weight_01` / `elev_chain` / `vine_platform_bit_02` parts with continuous overlapping vines; replaced
+    `fog_canyon_plants_0012_1`/`0000_6` → `cd_chain`/`cd_broken_wall` with dark stalactites/vines; muted `BG_bone_01` and
+    `orb_set_*` scales so nothing protrudes outside room bounds.
+  - **Codex art list**: added `## Needs generated art (Codex)` to `style-map-unmatched.md` (7 grouped categories with row
+    names, source keys, target styles, unit sizes, descriptions, and tone ranges).
+- Verified:
+  - `tools/reskin-audit.sh style-map.json editor/snap/v3-reskin-audit-final` (on installed `style-map.json`):
+    - `→ Crossroads` (422 rules): **0 tint conflicts** (was 27 / 2,284), **0 off-tone** (was 1 / 21), 97 leftovers / 598 objs (was 112 / 1,187; remaining are Teacher's Archive, Hunter's lair, acid surfaces).
+    - `→ Greenpath` (725 rules): **0 tint conflicts** (was 48 / 2,690), **0 off-tone** (0), 437 leftovers / 2,021 objs (was 458 / 2,590; remaining are by-design unique rooms & Codex items).
+    - `→ Fog Canyon` (943 rules): **0 tint conflicts** (was 49 / 11,551), **0 off-tone** (was 7 / 774), 467 leftovers / 2,064 objs (was 497 / 3,149).
+  - Visually inspected 44 key room renders (`editor/snap/v3-reskin-audit/{CR,GP,FC}/`) plus 14 post-polish re-renders against
+    real reference rooms (`Crossroads_01/05/07`, `Fungus1_01/22`, `Fungus3_25/26/28`).
+  - Verified all 6 directions **in the running game** via `editortest` fixtures (`editor/snap/v3-reskin-audit/ingame/`):
+    `Crossroads_07 → GP` (top & mid, 440 replaced + 173 parts, 0 missing), `Fungus3_25 → GP`, `Crossroads_01 → FC`,
+    `Fungus1_22 → FC`, `Fungus1_01 → CR` (2,007 replaced + 21 parts, 0 missing), and `Fungus3_25 → CR`; all 7 HD screenshots
+    inspected cleanly.
+  - `editor-edits.json` (`aa778e20666c`), `user1.dat` (`1cc1b1e08b84`), and `GlobalSettings.json` `LayoutPath` (repo `layout.json`)
+    all unchanged; both `HallownestEditor.exe` and `hollow_knight.exe` closed. Not touched: Section 8 (scene lighting, meshes,
+    particles, `Room_nailmaster` fader) — left for Claude.
