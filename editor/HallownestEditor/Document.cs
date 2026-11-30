@@ -168,6 +168,13 @@ namespace HallownestEditor
                 }
                 File.Delete(Path.Combine(to, "flat.png"));
             }
+            // its overview picture goes with it
+            try
+            {
+                string of = Neighbors.FlatPath(oldName), nf = Neighbors.FlatPath(newName);
+                if (File.Exists(of)) { if (File.Exists(nf)) File.Delete(nf); File.Move(of, nf); }
+            }
+            catch { }
             MapLayout.RenamePin(oldName, newName);
             OtherRooms.Remove(oldName);
             if (File.Exists(RealRoomBuilder.RoomFile(oldName))) File.Delete(RealRoomBuilder.RoomFile(oldName));

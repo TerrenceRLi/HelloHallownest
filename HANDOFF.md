@@ -267,8 +267,11 @@ hashes before and after your own session, not against older notes. (It was `95fa
 - World map:
   - Mouse dragging, the right-click menu, the New room drawing/dialog and the destination dialog weren't driven by a script; only the `WorldEdits`
     functions they call (selftest). The user should be told if something feels off there.
-  - Room pictures are only loaded (existing `flat.png`, ≤1024 px, off the UI thread); the ⟳ button per room, the
-    room's right-click menu, or *Make missing pictures* remake them (one `--flat` process at a time).
+  - Room overview pictures live in `editor/assets/overviews/ROOM.png` (git-ignored; `Neighbors.FlatPath`), shared
+    by the world map and the room view's neighbours. Only read (≤1024 px, off the UI thread); remade only by the
+    room's ⟳ / right-click "Refresh picture" (that one file), *Make missing pictures*, or `--overviews OUT.txt [all]`.
+    A missing file is copied from the old place (`export/ROOM/flat.png`) or made. Renaming a room renames its file.
+    Before this, the room view remade every neighbour's picture after each save (all 43 between 19:21 and 19:30).
   - Its undo history is separate from each room's history and lives only while the app runs.
   - Data issues it shows (not bugs of the editor): Crossroads_22 → missing gate `bot2`, Town `bot1` → `Crossroads_1`
     (typo, red stub), and links to rooms that aren't exported (red stubs at the map's edges).
@@ -529,4 +532,9 @@ Use this format:
 - Cause (measured with `--worldshot ... --bench`): every position/gate lookup went through `MapLayout.Ensure`, which stat'ed all 46 exports each time: **675 ms per mouse move**. Also missing pictures were made automatically (a whole room loaded in another process each), and every mouse move redrew.
 - Fix: `WorldView` keeps its own copy of rooms/positions/order (`Reload` after changes); `MapLayout` checks files at most once a second (`Invalidate()` after this app's writes); pictures only loaded, scaled to ≤1024 px in the background; ⟳ per room / right-click "Refresh picture" / "Make missing pictures" (serialised); redraw only when the hover changes or while dragging.
 - Verified: mouse move 0.04 ms (frame ~20 ms with pictures, software render); selftest 51 OK + known `maproom`; screenshot shows the ⟳ buttons.
+
+### 2026-11-29: Claude (Opus 5.5), room overview pictures as assets
+- Asked: each room should have an overview image in an asset folder that the world map pulls from; the refresh button only refreshes that room's image.
+- Did: `Neighbors.OverviewDir`/`FlatPath`/`HasOverview` (asset folder, migration from export `flat.png`), no staleness check (the room view no longer remakes neighbour pictures after saves), rename moves the file, world map reads via `HasOverview`, `--overviews OUT.txt [all]`. `editor/.gitignore`: `assets/overviews/`.
+- Verified: `--overviews` moved all 43 pictures (4.8 MB); `--flat` on one room changed only that file; world map screenshot shows every room's picture (Crossroads_50/04/48 included); selftest 51 OK + known `maproom`.
 

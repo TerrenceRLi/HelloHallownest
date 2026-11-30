@@ -163,8 +163,8 @@ namespace HallownestEditor
 
         private static BitmapSource LoadExisting(string scene)
         {
+            if (!Neighbors.HasOverview(scene)) return null;
             var path = Neighbors.FlatPath(scene);
-            if (!File.Exists(path)) return null;
             try
             {
                 var bi = new BitmapImage();
@@ -593,7 +593,7 @@ namespace HallownestEditor
 
         public void MakeMissingPictures()
         {
-            foreach (var scene in DrawOrder().Where(sc => !File.Exists(Neighbors.FlatPath(sc))).ToList()) RefreshPicture(scene);
+            foreach (var scene in DrawOrder().Where(sc => !Neighbors.HasOverview(sc)).ToList()) RefreshPicture(scene);
         }
 
         private void ShowGateMenu(string scene, MapLayout.GateRect g)

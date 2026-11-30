@@ -78,6 +78,25 @@ namespace HallownestEditor
                 Shutdown(0);
                 return;
             }
+            if (a.Length >= 2 && a[0] == "--overviews")   // --overviews OUT.txt [all]: fill editor/assets/overviews (missing ones, or every one again)
+            {
+                var log = new System.Text.StringBuilder();
+                bool all = a.Length >= 3 && a[2] == "all";
+                foreach (var scene in Paths.ExportedScenes)
+                {
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    string how = !all && Neighbors.HasOverview(scene) ? "kept" : null;
+                    if (how == null)
+                    {
+                        try { Neighbors.RenderFlat(scene, Neighbors.FlatPath(scene)); how = "made"; }
+                        catch (Exception ex) { how = "FAILED " + ex.Message; }
+                    }
+                    log.AppendLine($"{scene,-24} {how} {sw.Elapsed.TotalSeconds:0.0}s");
+                }
+                File.WriteAllText(a[1], log.ToString());
+                Shutdown(0);
+                return;
+            }
             if (a.Length >= 2 && a[0] == "--worldshot")   // --worldshot OUT.png [CX CY ZOOM] [--size W H]: the world map (existing room pictures only)
             {
                 try

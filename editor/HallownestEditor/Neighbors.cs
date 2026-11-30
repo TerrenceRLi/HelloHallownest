@@ -77,17 +77,25 @@ namespace HallownestEditor
             catch { return null; }
         }
 
-        public static string FlatPath(string scene) => Path.Combine(Paths.ExportRoot, scene, "flat.png");
+        // Every room's overview picture lives in one asset folder (editor/assets/overviews/ROOM.png, not in git: it's the
+        // game's art). The world map and the rooms shown around the edited room only read it; nothing remakes it by
+        // itself - the world map's ⟳ button (RemakeFlat) or a missing file does. (Pictures used to be in each export
+        // folder and were remade after every save, which kept the computer busy.)
+        public static string OverviewDir => Path.Combine(RealRoomBuilder.Repo, "editor", "assets", "overviews");
+        public static string FlatPath(string scene) => Path.Combine(OverviewDir, scene + ".png");
+        private static string OldFlatPath(string scene) => Path.Combine(Paths.ExportRoot, scene, "flat.png");
 
-        private static bool FlatIsCurrent(string scene)
+        // There, or brought over from where older versions kept it.
+        public static bool HasOverview(string scene)
         {
             var f = FlatPath(scene);
-            if (!File.Exists(f)) return false;
-            var t = File.GetLastWriteTimeUtc(f);
-            return t > File.GetLastWriteTimeUtc(Path.Combine(Paths.ExportRoot, scene, "scene.json")) &&
-                   (!File.Exists(Paths.EditsFile) || t > File.GetLastWriteTimeUtc(Paths.EditsFile)) &&
-                   (!File.Exists(Paths.LayoutFile) || t > File.GetLastWriteTimeUtc(Paths.LayoutFile));
+            if (File.Exists(f)) return true;
+            var old = OldFlatPath(scene);
+            if (!File.Exists(old)) return false;
+            try { Directory.CreateDirectory(OverviewDir); File.Copy(old, f); return true; } catch { return File.Exists(f); }
         }
+
+        private static bool FlatIsCurrent(string scene) => HasOverview(scene);
 
         // Makes the flat picture again, whatever its age (the world map's refresh button).
         public static async Task RemakeFlat(string scene)
