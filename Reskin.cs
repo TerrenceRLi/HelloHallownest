@@ -86,6 +86,58 @@ namespace HelloHallownest
                 else last = cur;   // not ours: leave it (checked again when it changes)
             }
         }
+        // A rotated replacement under an unevenly scaled parent can't be drawn by turning the object itself: Unity scales
+        // by the parent after the local rotation (the picture gets sheared / sticks out), the editor scales first. Such
+        // objects keep their own picture hidden and get a companion at the scene root, placed exactly as the editor does
+        // (Reskin.ImageToWorld); it shows while the object is active and goes when the object goes.
+        internal class ReskinShadow : MonoBehaviour
+        {
+            public GameObject src;
+            SpriteRenderer r;
+            void LateUpdate()
+            {
+                if (!src) { Destroy(gameObject); return; }
+                r ??= GetComponent<SpriteRenderer>();
+                if (r) r.enabled = src.activeInHierarchy;
+            }
+        }
+        static readonly List<SpriteRenderer> hidden = new();
+        static bool UnevenParent(Transform t)
+        {
+            if (!t.parent) return false;
+            var s = t.parent.lossyScale;
+            float a = Mathf.Abs(s.x), b = Mathf.Abs(s.y);
+            return Mathf.Abs(a - b) > 0.001f * Mathf.Max(a, b, 1e-4f);
+        }
+        // the editor's placement in world space: picture scaled (k, lossy), mirrored, turned (rule rot, then the object's
+        // world rotation), offset in the object's frame
+        static GameObject Companion(string name, SpriteRenderer sr, Vector3 pos, float worldRot, Vector3 lossy, Sprite old, Sprite neu,
+                                    string fit, float sx, float sy, float dx, float dy, float rot, bool fx, bool fy, Color color, float dz)
+        {
+            Vector2 k = Vector2.one, off = Vector2.zero;
+            if (fit == "box")
+            {
+                var ob = old.bounds; var nb = neu.bounds;
+                k = new Vector2(ob.size.x / Mathf.Max(1e-4f, nb.size.x), ob.size.y / Mathf.Max(1e-4f, nb.size.y));
+                off = new Vector2(ob.center.x - nb.center.x * k.x, ob.center.y - nb.center.y * k.y);
+            }
+            k = new Vector2(k.x * sx, k.y * sy);
+            off += new Vector2(dx, dy);
+            float sign = Mathf.Sign(lossy.x * lossy.y == 0 ? 1 : lossy.x * lossy.y);
+            var go = new GameObject(name) { layer = sr.gameObject.layer };
+            var local = new Vector3((fx ? -off.x : off.x) * lossy.x, (fy ? -off.y : off.y) * lossy.y, 0);
+            go.transform.position = pos + Quaternion.Euler(0, 0, worldRot) * local + new Vector3(0, 0, dz);
+            go.transform.rotation = Quaternion.Euler(0, 0, worldRot + rot * sign);
+            go.transform.localScale = new Vector3(lossy.x * k.x, lossy.y * k.y, 1);
+            var r = go.AddComponent<SpriteRenderer>();
+            r.sprite = neu; r.flipX = fx; r.flipY = fy;
+            r.sharedMaterial = sr.sharedMaterial; r.sortingLayerID = sr.sortingLayerID; r.sortingOrder = sr.sortingOrder; r.color = color;
+            r.enabled = sr.gameObject.activeInHierarchy;
+            go.AddComponent<ReskinShadow>().src = sr.gameObject;
+            partObjects.Add(go);
+            return go;
+        }
+
         static string Stem(string n) => n == null ? null : n.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9', ' ', '_');
         static bool Animated(GameObject g) => g.GetComponent("Animator") != null || g.GetComponents<MonoBehaviour>().Any(m => m && m.GetType().Name == "BasicSpriteAnimator");
 
@@ -157,7 +209,7 @@ namespace HelloHallownest
             }
             if (rules.Count == 0) return "reskin: none here";
             roomRules = rules;
-            int kept = 0;
+            int kept = 0, shadowed = 0;
             int n = 0, extra = 0; var missing = new HashSet<string>();
             foreach (var sr in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<SpriteRenderer>(true)).ToList())
             {
@@ -167,6 +219,24 @@ namespace HelloHallownest
                 if (neu == null) { missing.Add(rule.to); continue; }
                 var t = sr.transform;
                 var orig = (pos: t.localPosition, scale: t.localScale, rot: t.localRotation, fx: sr.flipX, fy: sr.flipY, color: sr.color);
+                if (UnevenParent(t) && (rule.rot != 0 || (rule.parts ?? new List<Part>()).Any(p => p.rot != 0)))
+                {
+                    // world-space companions (see ReskinShadow); the object keeps its picture, hidden
+                    Vector3 wpos = t.position, lossy = t.lossyScale; float wrot = t.eulerAngles.z;
+                    bool wfx = sr.flipX ^ rule.flipX, wfy = sr.flipY ^ rule.flipY;
+                    Companion($"HHReskin {rule.to}", sr, wpos, wrot, lossy, old, neu, rule.fit, rule.sx, rule.sy, rule.dx, rule.dy, rule.rot, wfx, wfy, Tinted(orig.color, rule.tint), 0);
+                    int j = 0;
+                    foreach (var part in rule.parts ?? new List<Part>())
+                    {
+                        var ps = Get(part.to, part.crop);
+                        if (ps == null) { missing.Add(part.to); continue; }
+                        Companion($"HHReskin part {++j} {part.to}", sr, wpos, wrot, lossy, old, ps, "keep", part.sx, part.sy, part.dx, part.dy, part.rot, wfx, wfy, Tinted(orig.color, part.tint), -0.0005f * j);
+                        extra++;
+                    }
+                    if (sr.enabled) { sr.enabled = false; hidden.Add(sr); }
+                    n++; shadowed++;
+                    continue;
+                }
                 changed.Add((sr, old, orig.pos, orig.scale, orig.rot, orig.fx, orig.fy, orig.color));
                 sr.color = Tinted(orig.color, rule.tint);
                 Place(t, sr, old, neu, rule.fit, rule.sx, rule.sy, rule.dx, rule.dy, rule.rot, sr.flipX ^ rule.flipX, sr.flipY ^ rule.flipY);
@@ -197,7 +267,7 @@ namespace HelloHallownest
                     extra++;
                 }
             }
-            string msg = $"reskin: {n} pictures replaced" + (extra > 0 ? $" (+{extra} joined parts)" : "") + (kept > 0 ? $" ({kept} animated, kept)" : "") + $" ({rules.Count} rules here)" + (missing.Count > 0 ? ", missing pictures: " + string.Join(", ", missing) : "");
+            string msg = $"reskin: {n} pictures replaced" + (extra > 0 ? $" (+{extra} joined parts)" : "") + (kept > 0 ? $" ({kept} animated, kept)" : "") + (shadowed > 0 ? $" ({shadowed} placed in world space)" : "") + $" ({rules.Count} rules here)" + (missing.Count > 0 ? ", missing pictures: " + string.Join(", ", missing) : "");
             if (n > 0 || missing.Count > 0) log.Log(msg);
             return msg;
         }
@@ -238,6 +308,8 @@ namespace HelloHallownest
             keepers.Clear();
             foreach (var go in partObjects) if (go) UnityEngine.Object.Destroy(go);
             partObjects.Clear();
+            foreach (var h in hidden) if (h) h.enabled = true;
+            hidden.Clear();
             for (int i = changed.Count - 1; i >= 0; i--)
             {
                 var c = changed[i];
@@ -260,6 +332,7 @@ namespace HelloHallownest
             animatedKept = keepers.Count(k => k), animatedShowingReplacement = keepers.Count(k => k && k.sr && k.sr.sprite != null && k.sr.sprite.name.StartsWith("HHReskin ")),
             animatedSamples = keepers.Where(k => k && k.sr).Take(8).Select(k => new { path = SceneQuery.UniquePath(k.transform), sprite = k.sr.sprite ? k.sr.sprite.name : null, anim = (k.GetComponent("Animator") as Behaviour)?.isActiveAndEnabled == true }).ToList(),
             silhouettes = changed.Count(c => c.r && IsSilhouette(c.color)), silhouettesStillBlack = changed.Count(c => c.r && IsSilhouette(c.color) && IsSilhouette(c.r.color)),
+            shadows = partObjects.Where(g => g && g.GetComponent<ReskinShadow>() is ReskinShadow sh && sh.src && !g.name.StartsWith("HHReskin part")).Select(g => new { path = SceneQuery.UniquePath(g.GetComponent<ReskinShadow>().src.transform), bounds = g.GetComponent<SpriteRenderer>() is SpriteRenderer sr2 ? new[] { sr2.bounds.min.x, sr2.bounds.min.y, sr2.bounds.max.x, sr2.bounds.max.y } : null }).Take(3000).ToList(),
             parts = partObjects.Where(g => g).Select(g => new { name = g.name, bounds = g.GetComponent<SpriteRenderer>() is SpriteRenderer pr ? new[] { pr.bounds.min.x, pr.bounds.min.y, pr.bounds.max.x, pr.bounds.max.y } : null }).Take(3000).ToList(),
             replaced = changed.Where(c => c.r).Select(c => new { path = SceneQuery.UniquePath(c.r.transform), from = c.sprite ? c.sprite.name : null, to = c.r.sprite ? c.r.sprite.name : null, color = new[] { c.r.color.r, c.r.color.g, c.r.color.b, c.r.color.a }, scale = new[] { c.r.transform.lossyScale.x, c.r.transform.lossyScale.y }, bounds = new[] { c.r.bounds.min.x, c.r.bounds.min.y, c.r.bounds.max.x, c.r.bounds.max.y } }).Take(3000).ToList(),
         };

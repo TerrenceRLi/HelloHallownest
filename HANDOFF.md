@@ -1299,3 +1299,17 @@ Use this format:
   so nothing else changes. Not a "keep" row: keeping cd_FG_rock_20 would undo FC in its 164 coloured uses.
 - Verified (copy `editor/snap/sil-test`, then the user's file = same): cd_FG_rock_20 -> FC no longer size-flagged
   (1,402 objects), Tutorial_01 -> FC flagged 530 -> 268; renders `editor/snap/sil-run/ba.png`. Reskin reinstalled.
+
+### 2026-12-01: Claude (Opus 5.5), walls sticking out in the game (Fungus1_28) - rotated replacements under stretched parents
+- Asked (screenshots): Fungus1_28 -> Greenpath: rounded wall pieces stick up above the step edges in the game, not in the editor.
+- Found: `wall_08_*` / `wall_07_*` edge strips are replaced by pictures turned 90° (`ar_0003_acid_rocks`,
+  `fung_floor1_0002_Layer-0`...) inside wall groups scaled unevenly (`wall_05 (64)` scale -0.73 x 0.99...). Unity scales by
+  the parent after the object's rotation (the turned picture is stretched along the wrong axis), the editor before - the
+  known "rotation under an uneven parent" mismatch (see the flip entry), here large.
+- Did (mod `Reskin.cs`): when the parent's lossy scale is uneven and the rule or a part is rotated, the replacement (and its
+  parts) is drawn by a companion at the scene root, placed with the editor's ImageToWorld maths in world space
+  (`Companion`); the object keeps its own picture hidden (`hidden`, restored on Revert); `ReskinShadow` shows the companion
+  only while the object is active and removes it with the object. Log/bridge: "placed in world space", `shadows` bounds.
+- Verified (game, the user's own install, Fungus1_28): 1,303 replaced, 229 in world space; all visible ones match the
+  editor's `--reskinbounds` within 0.05 (13 farther are inactive objects - hidden, as their originals); screenshot
+  `f128_fixed.png` at the user's spot: step edges flush. Save fcb9b1393d49 (the user played) unchanged, LayoutPath ok.
