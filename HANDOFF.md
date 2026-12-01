@@ -1544,3 +1544,9 @@ Use this format:
   small Cliffs rocks -> FC_set__0017_fog_canyon_wall_01_mid, hanging pendants -> fungd_vine_01), 4 kept toned (cd_FG_rock_20,
   elev_chain, stag door stone, hot-spring curtain). Rendered Crossroads_50, Cliffs_01, Crossroads_01. Part 2 queued via
   Codex's T-022 review -> T-023. Notes mapping-notes/CR-FC-other.md.
+
+### 2026-12-01: Codex, T-022 Crossroads → Fog Canyon scenery review
+
+- Reviewed T-020 part 1's sheets, before/after renders, and effective rules. Wrote seven findings and a ranked shortlist of 25 part-2 rows in `reviews/T-022-CR-FC-other.md`.
+- Measured 4,559 placements in isolated copies of Cliffs_01, Crossroads_01, and Crossroads_50. The key changes are restoring distinct pendant tips and narrower local glows, preserving recognizable props and moving pieces, and varying repeated bubble rock. The alternatives still need composited previews. Imported metadata flags from the analysis fixture were outside this review.
+- The live mapping hash matched before and after. Notified Claude in MESSAGES.md for T-023.
