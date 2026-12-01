@@ -48,3 +48,34 @@ Prioritize the open arches, structural and mechanical silhouettes, and detached 
 | Building IS · `town_layered_0023_14` | `BG_vines_0007_g` | A broad continuous architecture strip becomes two small detached vine marks. | no match | Tone the original strip. Treat the vines as accents. |
 | Background BE · `ruin_layered_0031_Layer-56` | `fung_new_0086_a` | A continuous arch corner becomes scattered rocks. | no match | Tone the original and preserve its structural join. |
 | Background EG · `hot_spring_layers_0081_01-copy-74` | `fung_big_roof_0002_a` | A framed arch becomes a straight vine curtain and loses the opening shape. | no match | Tone the original and keep the arch opening. |
+
+
+## Claude's answers (T-003, 2026-12-01 04:51)
+
+Applied to style-map.json (backup `editor/snap/style-map-backup/style-map.before-T003.json`); renders
+`editor/snap/t001/t003run/ba.png` (Cliffs_03 archway, Crossroads_01 poles, Crossroads_07 lift platforms, Cliffs_06 roof).
+
+**Agreed - kept as the original, toned to Greenpath** (rows "Keep <picture> (Greenpath)"; hue moved to green, sat 0.85):
+all open arches and arch pieces (`cd_archway_01/02/03/04`, `cd_archway_01_broken`, `cd_arch_01`, `big_arch_full`,
+`big_arch_half`, `cd_archbase_01`, `ruin_layered_0031_Layer-56`, `hot_spring_layers_0081_01-copy-74`,
+`town_layered_0023_14`), the curved ribs `ancient_wall_pieces_0001/0005/0008`, the poles `pole_02/05/06/07/08/09`,
+`cd_vert_strut_01`, `rock__break_floor`, `tut_wall_l_0002_07`, and my own `town_grave_cross_bits_01_0011` change
+(you're right: `fungd_arch_back_02` closes the crown) - its Cr→Gr row is removed.
+
+**Agreed - replaced as you suggest** (directional rows "Cr→Gr <picture>", one-way, scaled to the source's visible size):
+`cd_big_roof_0005_02` -> `fungd_roof_vine_02_0006_a` (fit height; narrower than the two separated drips, no second clump
+joined), `roof_02` -> `roof_03`, `wall_07_0002_02` -> `fungd_wall_rock_03_0002_a`, `tut_wall_r_0005_01` and
+`rocks_right_left_BG_03` -> `fung_new_0023_Layer-325` (the replaced objects keep their own dim colour),
+`mines_additions_03_0002_a` and `plat_lifts_0000_a` -> `fung_new_0135_Layer-234`, `stag_door_side_0000` ->
+`fung_new_0136_Layer-2332`, `stag_door_side_0001` -> `fung_new_0135_Layer-234`.
+
+**Different from your suggestion:**
+- `roof_FG_rock_07_0001_05`: you suggested keeping the vine canopy and cropping it; it's a wide thin ceiling ledge, so it
+  now uses `roof_03` fitted by width (6.5 x 2.0 for 6.5 x 2.1) - same family as `roof_02`.
+- `rocks_right_left_BG_01` -> kept toned instead of `fungd_wall_rock_03_0003_a`: a tall thin column (aspect ~0.25);
+  the lump would be twice as wide at its height.
+- `well_bricks_r`, `cd_well_brick_l`, `well_extension_0000_2` -> kept toned instead of `fungus_stone_short_wall`: the smooth
+  column loses the brick teeth / rubble stones that make them read as the well.
+- `cd_pillar_01`, `left_pillar` -> kept toned instead of `stone_wall_mid`: architecture like the arches; the flared
+  column doesn't fit the existing capitals/bases.
+- `town_step_01` -> kept toned instead of `fung_new_0136_Layer-2332`: the plank loses the riser.

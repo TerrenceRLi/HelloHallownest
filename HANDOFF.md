@@ -1409,3 +1409,13 @@ Use this format:
   - Generated 7 hero Dirtmouth buildings via Nano Banana (`image-generator`) following `hallownest-sprite-reskins` (compared side-by-side against native Lake of Unn shelter `fung_new_0018_Layer-331` & moss `fung_new_0133_Layer-236`): `town_layered_0031_06` (Stag Station v2), `town_layered_0032_05` (Stag Station closed overlay derived 1:1), `town_layered_0029_08` (Iselda's Map Shop), `town_layered_0030_07` (Iselda's closed overlay derived 1:1), `town_layered_0033_04` (Sly's Shop), `town_layered_0035_02` (tall ribbed background house), `town_layered_0036_01` (domed shell house).
   - After `generate_image` hit HTTP 429 quota (resets ~08:22 local), generated the remaining 31 sprites (`town_layered_0034_03` Bretta's House, `town_layered_0008_29`, `town_well_top/back/front`, `town_bench`, 5 wrought-iron grilles/fences, 6 small cairns/pillars, 5 `Left_cliff` shells, 4 `town_buildings_left_*`, 5 blurred `Town_BG_*`) preserving exact original silhouettes, filigree alpha, and atmospheric blur, remapped into Greenpath matte mineral blue-green stone / oxidized verdigris iron / pale-jade well lamps with native hand-painted Greenpath moss mats (`fung_new_0133_Layer-236`, `fung_new_0132_Layer-237`).
 - Verified: all 38/38 RGBA PNGs match exact original pixel dimensions (`HelloHallownest_export/sprites/<name>.png`), clean doorway cutouts, zero white halos, and visually checked across full Dirtmouth renders (`Town` west, center, east) via an isolated `--edits` fixture in `%TEMP%\HelloHallownest-T004-Greenpath-Town\check\`. Did not touch `style-map.json`, `reskin.json`, `editor-edits.json`, saves, or run the game. Listed all 38 pictures in `MESSAGES.md -> Claude` for T-005.
+
+### 2026-12-01: Claude (Opus 5.5), T-003 Codex's review of the Crossroads -> Greenpath structure mapping
+- Asked (T-003): apply the review points I agree with, answer the others.
+- Did (user's style-map, backup `style-map.before-T003.json` = afc26e187f54 -> 5475894f0dd4, lock held, reinstalled):
+  32 "Keep <picture> (Greenpath)" toned rows (arches, poles, curved ribs, struts, breakable floor, well bricks, pillars,
+  step, tut_wall_l_0002_07; my town_grave arch-top row removed), 10 directional "Cr→Gr" rows (roofs -> roof_03 /
+  fungd_roof_vine_02_0006_a, wall_07_0002_02, oval rock shells -> fung_new_0023, platform/lintel planks ->
+  fung_new_0135/0136). Answers with reasons (6 differ from Codex) at the end of reviews/T-002-CR-GP-structure.md.
+- Verified: renders `editor/snap/t001/t003run/ba.png` (arch frame kept, ornamental poles back instead of pedestals,
+  plank lift platforms). Note: directional rows are named "Cr→Gr …" (SRC[:2]→TGT[:2]).

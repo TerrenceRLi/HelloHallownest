@@ -4,7 +4,7 @@ Scope: the rules the reskin uses for Crossroads pictures in Walls, Floors, Roofs
 (210 sources, 12,882 objects in Crossroads-style rooms). Method: for each source and target, its job in the rooms (on top of
 a floor line, along a wall line, under a ceiling line - measured on the Terrain colliders), shape (width/height),
 solidity, size, tone; flagged rows were looked at side by side at true scale (`editor/snap/t001/sheet1.png`, `sheet2.png`).
-Changes are **directional rows** "CR→GP <source>" at the top of style-map.json: Crossroads picture -> Greenpath picture
+Changes are **directional rows** "Cr→Gr <source>" at the top of style-map.json: Crossroads picture -> Greenpath picture
 (one-way, uniformly scaled to the source's visible size, centred on it), so only Crossroads -> Greenpath changes.
 Renders before/after: `editor/snap/t001/ba.png` (Crossroads_13 wall edges, Crossroads_01 roofs, King's Pass rock walls,
 Cliffs_03).
@@ -113,3 +113,7 @@ Cliffs_03).
 ## No acceptable Greenpath picture (sent to Antigravity, T-004)
 
 Dirtmouth's buildings and other one-off structures stay unchanged in Greenpath rooms (list in MESSAGES.md).
+
+## T-003 (2026-12-01 04:51)
+
+Codex's review applied/answered - see the end of `reviews/T-002-CR-GP-structure.md`.
