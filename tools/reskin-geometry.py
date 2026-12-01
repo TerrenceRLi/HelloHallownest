@@ -150,7 +150,9 @@ for k, n in STY.items():
             if missing: fl.append("missing")
             col = o.get("color") or [1, 1, 1, 1]
             t = rtint.get(o["from"])
-            if sum(col[:3]) < 0.15 and t and sum(t[:3]) > 1.2: fl.append("silhouette")   # black silhouette turned bright by the rule's tint
+            # (black silhouettes turned bright by a rule tint: no longer possible - the mod keeps them black since 2026-11-30;
+            #  set HH_OLD_TINT=1 to count them as the older mod did)
+            if os.environ.get("HH_OLD_TINT") == "1" and sum(col[:3]) < 0.15 and t and sum(t[:3]) > 1.2: fl.append("silhouette")
             if ob and "hazard" not in fl and not hazard_cat(tcat):
                 ctr = ((ob[0] + ob[2]) / 2, (ob[1] + ob[3]) / 2)
                 if any(inside(ctr, poly) for poly in hazards(room)): fl.append("on-hazard")   # art on a thorn/spike collider

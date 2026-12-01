@@ -1126,3 +1126,19 @@ Use this format:
   gone (Tutorial_01 -> FC re-rendered); size/shift/loose worse from new rules (cd_FG_rock_20 new targets, elev_chain,
   light_effect_v02 <-> white_light, joined roof/floor parts). Status table + owners at the top of RESKIN-DEEP-REVIEW.md.
 - Mapping untouched (c11496be06db); editor-edits aa778e20666c unchanged.
+
+### 2026-11-30: Claude (Opus 5.5), engine fixes: black silhouettes stay black, animated objects keep their replacement
+- Asked: do the two engine-side items of RESKIN-DEEP-REVIEW.md (findings 2 and 7; also Antigravity's Round 3 notes 3-4).
+- Did: `Reskin.cs`: `Tinted` keeps the object's colour when it is a black silhouette (r+g+b < 0.15) whatever the rule's
+  tint (main picture and joined parts); `ReskinKeep` MonoBehaviour on replaced objects with an Animator /
+  BasicSpriteAnimator: in LateUpdate, when the animation put back one of the original's frames (same name stem) or a
+  picture with a rule here, it shows the replacement again; other pictures (cut stubs) are left alone; Revert disables and
+  destroys them. Bridge `reskin` reports animatedKept / animatedShowingReplacement / silhouettes / silhouettesStillBlack.
+  Editor preview (`MapView.DrawReplacement`) and `tools/reskin-audit.py` use the same silhouette rule;
+  `tools/reskin-geometry.py` no longer flags silhouettes (HH_OLD_TINT=1 for the old behaviour).
+- Verified: game (fixture `editor/snap/deep-review-r3/fx_CR`, current mapping c11496be06db): Fungus1_01 75/75 animated
+  objects and Fungus1_25 64/64 show the replacement 10 s after entry; silhouettes 174/174 and 71/71 still black;
+  screenshot `r3fix_Fungus1_01.png` (Crossroads curl grass, black foreground ferns). Editor preview of Fungus1_25 -> CR:
+  white foreground ferns now black. Selftest 52 OK. Mod DLL installed, editor published (no editor/game open).
+  Save 1cc1b1e08b84 and LayoutPath unchanged; mapping and edits untouched.
+- Note for Antigravity: the 108 "silhouette-safe" split rules are no longer needed (harmless to keep).

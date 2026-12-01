@@ -58,8 +58,36 @@ namespace HelloHallownest
         static readonly Dictionary<string, Texture2D> textures = new();
         // what we changed, to undo before re-applying (Layout.Revert)
         static readonly List<(SpriteRenderer r, Sprite sprite, Vector3 localPos, Vector3 localScale, Quaternion localRot, bool fx, bool fy, Color color)> changed = new();
-        static Color Tinted(Color c, float[] t) => t is { Length: >= 3 } ? new Color(t[0], t[1], t[2], c.a) : c;
+        // the rule's tint replaces the object's colour - except on black silhouettes (colour ~0,0,0: foreground shapes drawn
+        // black on purpose), which stay black whatever picture they get (same test in the editor's MapView and the audit)
+        public static bool IsSilhouette(Color c) => c.r + c.g + c.b < 0.15f;
+        static Color Tinted(Color c, float[] t) => t is { Length: >= 3 } && !IsSilhouette(c) ? new Color(t[0], t[1], t[2], c.a) : c;
         static readonly List<GameObject> partObjects = new();   // extra pictures of joined replacements (destroyed on revert)
+        static readonly List<ReskinKeep> keepers = new();       // on animated objects: keep the replacement after the animation
+        static Dictionary<string, Rule> roomRules = new();
+
+        // An Animator (swaying grass, spikes, vines...) sets its own picture every frame and would undo the replacement.
+        // LateUpdate runs after the animation, before drawing: when the animation put back one of the original's frames
+        // (same name stem, e.g. grass_03_idle0007) or any picture that has a rule here, show the replacement again.
+        // Other pictures (a cut stub, a break animation) are left alone.
+        internal class ReskinKeep : MonoBehaviour
+        {
+            public SpriteRenderer sr;
+            public Sprite neu, last;
+            public string stem;
+            void LateUpdate()
+            {
+                var cur = sr ? sr.sprite : null;
+                if (cur == null || cur == neu || cur == last) return;
+                Sprite want = null;
+                if (Stem(cur.name) == stem) want = neu;
+                else if (roomRules.TryGetValue(cur.name, out var r)) want = Get(r.to, r.crop) ?? neu;
+                if (want != null) { sr.sprite = want; last = want; }
+                else last = cur;   // not ours: leave it (checked again when it changes)
+            }
+        }
+        static string Stem(string n) => n == null ? null : n.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9', ' ', '_');
+        static bool Animated(GameObject g) => g.GetComponent("Animator") != null || g.GetComponents<MonoBehaviour>().Any(m => m && m.GetType().Name == "BasicSpriteAnimator");
 
         static void Load(Modding.Loggable log)
         {
@@ -128,6 +156,8 @@ namespace HelloHallownest
                 if (!rules.ContainsKey(r.from) || r.rooms != null && r.rooms.Count > 0) rules[r.from] = r;   // room rules win
             }
             if (rules.Count == 0) return "reskin: none here";
+            roomRules = rules;
+            int kept = 0;
             int n = 0, extra = 0; var missing = new HashSet<string>();
             foreach (var sr in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<SpriteRenderer>(true)).ToList())
             {
@@ -141,6 +171,12 @@ namespace HelloHallownest
                 sr.color = Tinted(orig.color, rule.tint);
                 Place(t, sr, old, neu, rule.fit, rule.sx, rule.sy, rule.dx, rule.dy, rule.rot, sr.flipX ^ rule.flipX, sr.flipY ^ rule.flipY);
                 n++;
+                if (Animated(sr.gameObject))
+                {
+                    var k = sr.gameObject.AddComponent<ReskinKeep>();
+                    k.sr = sr; k.neu = neu; k.last = neu; k.stem = Stem(old.name);
+                    keepers.Add(k); kept++;
+                }
                 // joined pictures: a companion object per part, placed from the object's original transform like the main one
                 int i = 0;
                 foreach (var part in rule.parts ?? new List<Part>())
@@ -161,7 +197,7 @@ namespace HelloHallownest
                     extra++;
                 }
             }
-            string msg = $"reskin: {n} pictures replaced" + (extra > 0 ? $" (+{extra} joined parts)" : "") + $" ({rules.Count} rules here)" + (missing.Count > 0 ? ", missing pictures: " + string.Join(", ", missing) : "");
+            string msg = $"reskin: {n} pictures replaced" + (extra > 0 ? $" (+{extra} joined parts)" : "") + (kept > 0 ? $" ({kept} animated, kept)" : "") + $" ({rules.Count} rules here)" + (missing.Count > 0 ? ", missing pictures: " + string.Join(", ", missing) : "");
             if (n > 0 || missing.Count > 0) log.Log(msg);
             return msg;
         }
@@ -194,6 +230,9 @@ namespace HelloHallownest
 
         public static void Revert()
         {
+            // off at once (Destroy waits for the end of the frame, and a LateUpdate in between would put the replacement back)
+            foreach (var k in keepers) if (k) { k.enabled = false; UnityEngine.Object.Destroy(k); }
+            keepers.Clear();
             foreach (var go in partObjects) if (go) UnityEngine.Object.Destroy(go);
             partObjects.Clear();
             for (int i = changed.Count - 1; i >= 0; i--)
@@ -215,6 +254,9 @@ namespace HelloHallownest
         {
             dir = Dir,
             rules = data?.rules.Count ?? 0,
+            animatedKept = keepers.Count(k => k), animatedShowingReplacement = keepers.Count(k => k && k.sr && k.sr.sprite != null && k.sr.sprite.name.StartsWith("HHReskin ")),
+            animatedSamples = keepers.Where(k => k && k.sr).Take(8).Select(k => new { path = SceneQuery.UniquePath(k.transform), sprite = k.sr.sprite ? k.sr.sprite.name : null, anim = (k.GetComponent("Animator") as Behaviour)?.isActiveAndEnabled == true }).ToList(),
+            silhouettes = changed.Count(c => c.r && IsSilhouette(c.color)), silhouettesStillBlack = changed.Count(c => c.r && IsSilhouette(c.color) && IsSilhouette(c.r.color)),
             parts = partObjects.Where(g => g).Select(g => new { name = g.name, bounds = g.GetComponent<SpriteRenderer>() is SpriteRenderer pr ? new[] { pr.bounds.min.x, pr.bounds.min.y, pr.bounds.max.x, pr.bounds.max.y } : null }).Take(50).ToList(),
             replaced = changed.Where(c => c.r).Select(c => new { path = SceneQuery.UniquePath(c.r.transform), from = c.sprite ? c.sprite.name : null, to = c.r.sprite ? c.r.sprite.name : null, color = new[] { c.r.color.r, c.r.color.g, c.r.color.b, c.r.color.a }, scale = new[] { c.r.transform.lossyScale.x, c.r.transform.lossyScale.y }, bounds = new[] { c.r.bounds.min.x, c.r.bounds.min.y, c.r.bounds.max.x, c.r.bounds.max.y } }).Take(50).ToList(),
         };

@@ -14,12 +14,12 @@ this review measured (`d7cb213873f0`); this file isn't mentioned in its entry. R
 | # | finding | → Crossroads | → Greenpath | → Fog Canyon | status | owner |
 |---|---|---|---|---|---|---|
 | 1 | spikes/thorns get harmless pictures (hazard) | 0 → 1 | 107 → 107 | 926 → 926 | **open** | Antigravity (FC needs spike art: Codex) |
-| 2 | black silhouettes turned bright | 4,180 → 3,800 | 1,672 → 37 | 5,834 → 3,034 | partly: `cd_FG_rock_20` fixed; `simple_grass0000` (905 CR / 772 FC) and `fung_new_0133_Layer-236` (2,868 CR / 2,237 FC) open | Antigravity, or engine fix (Claude) |
+| 2 | black silhouettes turned bright | 4,180 → 3,800 → **0** | 1,672 → 37 → **0** | 5,834 → 3,034 → **0** | **fixed in the engine** (20:00): a black object stays black whatever its rule's tint (mod `Reskin.Tinted`, editor preview, audit). Verified in game: 174/174 (Fungus1_01) and 71/71 (Fungus1_25) stay black | done (Claude) |
 | 3 | terrain outlines lost (Tutorial_01 → FC, Fungus3_28 → GP, Cliffs_01 → GP) | | 162 → 85 (Fungus3_28), 423 → 389 (Cliffs_01) | 995 → 1,075 (Tutorial_01) | **open** (Tutorial_01 → FC re-rendered: edges still gone) | Antigravity |
 | 4 | Greenpath thorn outlines → thin rock (`fung_FG_hanging_01`) | 2,794 → 2,794 | | | **open** | Antigravity |
 | 5 | size/shape/shift/loose/outside | size 3,166 → 3,839 | size 2,188 → 4,338; loose 0 → 339 | size 2,586 → 6,233; shift 1,036 → 3,381; loose 348 → 1,625 | **worse** (new rules, below) | Antigravity |
 | 6 | hue +95 maroon roofs | | | | fixed per Antigravity (not re-rendered here) | |
-| 7 | animated sources | 2,150 → 2,218 | 631 → 631 | 2,672 → 3,081 | open; Antigravity confirms in game that Animator puts grass back | Claude (engine) |
+| 7 | animated sources | 2,150 → 2,218 | 631 → 631 | 2,672 → 3,081 | **fixed in the engine** (20:00): replaced animated objects get `ReskinKeep`, which puts the replacement back after the animation (own frames / pictures with a rule; cut stubs left alone). Verified in game after 10 s: 75/75 (Fungus1_01), 64/64 (Fungus1_25) show the replacement | done (Claude) |
 | 8 | one source in several rows | | | | open (info) | Antigravity |
 
 New regressions from Round 3 (rule: extra flagged objects, main rooms):

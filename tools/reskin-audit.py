@@ -121,7 +121,7 @@ for k, n in STY.items():
             if r not in vis or x["from"] not in vis[r]: continue
             for tint, cnt in tints[(r, x["from"])].items():
                 for t, own in targets:
-                    shown_tint = tuple(own[:3]) if own else tint
+                    shown_tint = tuple(own[:3]) if own and sum(tint[:3]) >= 0.15 else tint   # silhouettes stay black (mod: Reskin.Tinted)
                     if sum(shown_tint) < 0.05: continue      # black silhouettes stay black: fine when the source was black too
                     nt = native_tint(k, t)
                     c = cls(tone(t, shown_tint))
