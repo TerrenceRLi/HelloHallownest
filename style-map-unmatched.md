@@ -1,9 +1,13 @@
-# Unmatched Objects Review List (v3 — Tone/Tint, Placement & Codex Art Pass)
+# Unmatched Objects Review List (v3 Round 3 — Section 10, QG Cleanup & Zero-Green Crossroads Pass)
 
 These objects were intentionally left unmatched (or use temporary non-stretched placeholders where noted) rather than force-stretching or swapping them onto mismatched art (such as Dirtmouth houses or Black Egg Temple seals). Grouped by theme and sprite family so you can review everything quickly without sifting through individual layer filenames.
 
-- **v3 Audit Summary (`tools/reskin-audit.sh`)**: **0 tint conflicts** and **0 off-tone targets** across all three directions (`→ Crossroads`: 422 rules / 97 leftovers [598 objs], `→ Greenpath`: 725 rules / 437 leftovers [2,021 objs], `→ Fog Canyon`: 943 rules / 467 leftovers [2,064 objs]).
+- **v3 Round 3 Audit Summary (`tools/reskin-audit.sh --render`, all 113 exported rooms inspected)**: **0 off-tone targets** and **0 chromatic tint conflicts** across all three directions:
+  - `→ Crossroads`: **481** rules (`5` toned), **0** off-tone, **0** chromatic tint conflicts (`12` dark-grey silhouette-safe skips / 82 objs), **2** kept off-tone (`acid_top_version_03_030` ×97 green [allowed], `rancid_egg_standard_base` ×6 warm), **55** leftovers (364 objs; **0** fixable green leftovers — only green `acid_top_version_03_*` + the unmapped unique landmarks `No_eyes_temple_0000_6` and `window_glows`).
+  - `→ Greenpath`: **749** rules (`72` toned), **0** off-tone, **0** chromatic tint conflicts (`19` dark-grey silhouette-safe skips / 139 objs), **5** kept off-tone (`rancid_egg_standard_base` ×6, native orange `fungd_spikes_01..03` ×9, `water_fog` ×1 in `Crossroads_30`), **421** leftovers (1,960 objs).
+  - `→ Fog Canyon`: **1,007** rules (`144` toned), **0** off-tone, **0** chromatic tint conflicts (`20` dark-grey silhouette-safe skips / 210 objs), **2** kept off-tone (`acid_top_version_03_030` ×92 & `_002` ×7 green [allowed]), **456** leftovers (2,072 objs). **0** Queen's Gardens-only sprites in Fog Canyon membership or targets.
 - **Complete-black fill sprites** are skipped automatically across all styles.
+- **Unique landmarks awaiting self-toning support (Claude)** are listed in [Needs self-toning support (Claude — `StyleMap.cs:248`)](#needs-self-toning-support-claude--stylemapcs248).
 - **Generated art candidates for Codex** are listed in [Needs generated art (Codex)](#needs-generated-art-codex) at the bottom.
 
 ## 1. Unmatched in Both Greenpath and Fog Canyon
@@ -173,9 +177,20 @@ These objects were intentionally left unmatched (or use temporary non-stretched 
 
 ## 4. Style-Specific Unique Landmarks (Greenpath / Fog Canyon Rooms)
 
-Kept unchanged by design when reskinning Greenpath or Fog Canyon rooms into other styles:
-- **Greenpath**: Lake of Unn shrine backdrop (`Slug_Shrine_0000_a`), No Eyes temple shell & plinth (`No_eyes_temple_0000_6`, `no_eyes_plinth`), Sheo's hut/paintings (`nailmaster_*`, `painting_*`, `modelling_table`), Hunter's Journal lair teeth (`hunter_scenery_*`), green acid surfaces/waterfalls (`acid_top_*`, `acid_waterfall*`), Mothwing Cloak corpse (`dash_cloak_corpse0000`), Ghost shrine corpses, white bokeh orbs (`fung_BG_v08`).
-- **Fog Canyon**: Teacher's Archives brown wooden/bronze interior & glowing green doorway (`Fung_Temple_*`, `Pre-comp 8_*`, `temple_fence`, `fung_temple_break_*`, `window_glows`), Overgrown Mound (`Shaman_Hut_Ruin*`), Shade Gate (`shade_gate_*`), Queen's Gardens corpses (`royal_corpse_*`, `fung_cross_guard_corpse*`), Millibelle's bank sign (`direction_sign_breakable_0003_bank`), Geo/UI & non-raw `tk2d` props (`HUD_coin_v020004`, `jelly_lamp0000`).
+Kept unchanged by design when reskinning Greenpath, Queen's Gardens, or Fog Canyon/Archive rooms into Crossroads (replaceable green scenery — Hunter's lair teeth, green bug corpses, Sheo's hut exterior/awning, `thorn_plinth`/`no_eyes_plinth`, `acid_waterfall2000*`, `archive_rag`, green Archive tanks/tubes/basins/glows — is now mapped to dark-blue Crossroads counterparts in Round 3):
+- **Greenpath**: green acid surfaces (`acid_top_version_03_*`, intentionally kept green), Sheo's interior paintings & table (`painting_*`, `nailmaster_hut_01_*`, `modelling_table`), Mothwing Cloak corpse (`dash_cloak_corpse0000`), and the 3 unique shrine backdrops awaiting self-toning below (`No_eyes_temple_0000_6`, `ghost_shrines_0013_no-eyes`, `Slug_Shrine_0000_a`).
+- **Fog Canyon / Archive / Queen's Gardens**: Teacher's Archives warm bronze structural architecture (`Fung_Temple_0008/0009/0011/0012/0014/0019/0021/0022/0029/0034/0035/0036/0037/0038/0040_*`, `Fung_Temple2_0001_2`, `temple_fence`, `Fung_temple_corner`, `fung_temple_bench`, `fung_temple_plat_float`), Overgrown Mound (`Shaman_Hut_Ruin`, `Shaman_Hut_Ruin_Inside`), Shade Gate (`shade_gate_*`), Queen's Gardens corpses (`royal_corpse_*`, `fung_cross_guard_corpse*`), Millibelle's bank sign (`direction_sign_breakable_0003_bank`), Geo/UI props (`HUD_coin_v020004`), and `window_glows` (awaiting self-toning below).
+
+---
+
+## Needs self-toning support (Claude — `StyleMap.cs:248`)
+
+In `editor/HallownestEditor/StyleMap.cs:248`, `StyleMap.Rules()` unconditionally skips `from.key == to.key`, even when `to.HasTone` (`hue`/`sat`/`light`/`tint`) is set (whereas `Reskin.Install()`, `MapView.DrawReplacement()`, and mod `Reskin.Apply()` already support baking and applying toned copies of the same sprite). Changing line 248 from `from.key == to.key` to `(from.key == to.key && !to.HasTone)` unlocks clean in-place toning for these **4 unique hand-drawn cutout/shrine landmarks** that cannot be swapped onto generic geometry without losing their silhouette:
+
+1. **`No_eyes_temple_0000_6`** (`19.50 × 10.76 u`, `Fungus1_34` ×1, raw green `rgb=[0.05, 0.08, 0.06]`, `h=143°`): unique Stone Sanctuary facade with doorway cutout. Recommended Crossroads cell tone: `hue: +75, sat: 0.60`.
+2. **`ghost_shrines_0013_no-eyes`** (`15.91 × 8.44 u`, `Fungus1_35` ×1, raw dark slate-teal `rgb=[0.04, 0.07, 0.08]`, `h=199°`): unique giant No Eyes shrine statue head. Recommended Crossroads cell tone: `hue: +25, sat: 0.65`.
+3. **`Slug_Shrine_0000_a`** (`22.25 × 14.47 u`, `Room_Slug_Shrine` ×1, raw `rgb=[0.05, 0.08, 0.09]`, `h=200°` with green sunbeams on top): unique Lake of Unn shrine backdrop. Recommended Crossroads cell tone: `hue: +30, sat: 0.65`.
+4. **`window_glows`** (`13.35 × 8.53 u`, `Fungus3_47` ×1, raw bright green `rgb=[0.19, 0.42, 0.34]`, `h=160°`): exact multi-window cutout aligned to the `Fung_Temple_0040_35` Archive exterior tower. Recommended Crossroads cell tone: `hue: +60, sat: 0.70`.
 
 ---
 
@@ -226,8 +241,8 @@ Sprites that have no native counterpart of the right **kind, shape, size, and to
   - *Greenpath*: serene underground mossy emerald lake cavern domes, overgrown moss-covered shoreline boulders, and emerald-teal water caustics (90–190° moss green/teal + dark blue-grey stone).
   - *Fog Canyon*: misty lilac-indigo underground cavern lake domes, dark slate shoreline rocks with sparse muted lavender bubbles, and soft violet caustics (250–330° lavender/indigo + dark teal-slate).
 
-### 6. Fog Canyon Painted Lavender Background Panels (for Fog Canyon → Crossroads / Greenpath)
-- **Rows**: `Roof F`, `Roof N`, `Wall BK` (where `FC_set__0015_fog-canyon-roof` and `FC_set__0017_fog_canyon_wall_01_mid` are scaled 6–10× as deep painted backdrops in `Fungus3_01`, `Fungus3_02`, `Fungus3_25`, `Fungus3_26`, `Fungus3_27`, `Fungus3_28`)
+### 6. Fog Canyon Painted Lavender Background Panels (Section 10 Item 6 — for Fog Canyon → Crossroads / Greenpath)
+- **Rows**: `Roof F`, `Roof N`, `Wall BK` (where `FC_set__0015_fog-canyon-roof`, `FC_set__0017_fog_canyon_wall_01_mid`, and `fog_canyon_FG` are scaled 6–10× as deep painted backdrops in `Fungus3_01`, `Fungus3_02`, `Fungus3_24`, `Fungus3_25`, `Fungus3_25b`, `Fungus3_26`, `Fungus3_27`, `Fungus3_28`, `Fungus3_30`, `Fungus3_35`)
 - **Source keys**: `FC_set__0015_fog-canyon-roof` (4.6 × 2.1 u native, scaled up to 32 × 14 u in BG), `FC_set__0017_fog_canyon_wall_01_mid` (4.1 × 3.7 u native, scaled up to 20 × 18 u in BG), `fog_canyon_FG` (5.0 × 2.8 u, scaled up to 48 × 27 u in BG)
 - **Styles that need it**: **Crossroads**, **Greenpath**
 - **Description**: Soft-focus painted background rock canopies and distant foggy cavern masses that Fog Canyon scales up heavily in deep parallax (`z = 14–60`). Dedicated soft-painted background cloud/rock masses without sharp foreground pebbles will look smoother than repurposed foreground rocks:
