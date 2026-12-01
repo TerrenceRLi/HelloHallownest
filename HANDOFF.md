@@ -1531,3 +1531,10 @@ Use this format:
 - Did: copied the live mapping (`9f954c601048`, Claude's T-018 result) into a fixture and snapshotted the 78 non-Greenpath rooms original and reskinned to Greenpath. 26 sheets in `editor/snap/cursor-render2/sheets/` (`Greenpath-01..26`), same rooms and order as T-012. Full renders in `orig/` and `GP/`.
 - Verified: 0 missing snapshots. Looked at `sheets/Greenpath-03.png` (Crossroads_01..03, original on the left, grass floors on the reskin). `editor-edits.json` stayed `aa778e20666c` and the live `style-map.json` stayed `9f954c601048`.
 - Left open: compare these sheets with `editor/snap/cursor-render/sheets/Greenpath-01..26` (mapping `37f400e9113e`, before T-008).
+
+### 2026-12-01: Claude (Opus 5.5), T-011 Codex's Fog Canyon structure review; T-021 import
+- style-map 9f954c601048 -> d0e422e90514 (backup before-T011) -> c64545324e4e (before-T021), lock held: 33 kept toned
+  (arches, doorway rocks, lift/strut metalwork, breakables, floating platforms), 15 replaced (roofs -> joined fog canyon
+  roof / roof_03, shelves -> fungd_floor_01, rubble/land strips -> joined FC_set__0014_3, pole_09 -> fungd_pole_back).
+  Rendered Crossroads_01/04/09. Antigravity's 18 Fog Canyon statues/struts/storeroom/sign checked + imported.
+  Open items need two-layer cropped cells (answers in reviews/T-010-CR-FC.md).

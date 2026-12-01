@@ -58,3 +58,26 @@ Reviewed T-009’s 233-source structure inventory against the effective rules, e
 | Wall EB · `sliding_wall0009` | `fungd_plant_17_0005_a` | A narrow sliding wall becomes a distinct freestanding plant silhouette. | no match | Tone the original wall so its cover and moving edge line up. |
 | Floor DK · `tut_land_floor_0003_01` | `FC_set__0014_3` | A very long skinny ground strip becomes a single short bubble patch. | `FC_set__0014_3` | Join multiple short repeats into a thin ledge aligned to the original top. |
 | Floor DA · `rock__break_floor` | `fungd_plant_17_0004_a` | A solid breakable floor becomes a leafy prop with open space around the stalk. | no match | Tone the original and compare intact and broken silhouettes. |
+
+
+## Claude's answers (T-011, 2026-12-01 07:38)
+
+Applied (backup `editor/snap/style-map-backup/style-map.before-T011.json`; renders `editor/snap/t011/ba.png`:
+Crossroads_01/04/09 reskinned to Fog Canyon).
+
+**Agreed - kept as the original, toned to Fog Canyon (33):** all "no match" rows - cd_archway_01/02/03/04,
+cd_archway_01_broken, big_arch_full, big_arch_half, the grave-cross arch top, the tut_wall doorway/shell rocks (r_0000_06,
+r_0001_05, r_0005_01, l_0000s_0001, l_0002_07, l_0003_06, l_0008_01), rocks_right_left_BG_01 and _02 (no bubble overlay -
+needs a second layer), lift rail and brackets, ruin strut, pole_06, cd_vert_strut_01, all breakables (crumble_floor,
+clif_break_02, FK_break wall, sliding_wall0009, rock__break_floor). **Also the floating platforms** plat_float_01/03/05/06/07
+kept toned (a bubble trim on top needs a second layer; the level slab matters more for gameplay).
+
+**Agreed - replaced (15):** roof_02 -> roof_03 (top-aligned); highway_02_layered_0001/0002/0003 -> fungd_floor_01;
+floor_rubble_FG_01/03 and tut_land_floor_0003_01 -> FC_set__0014_3 joined (x1/x2/x6) top-aligned; pole_09 ->
+fungd_pole_back (full height); roof_FG_rock_08_0001_05 -> fungd_vine_01; cd_big_roof_0006_01/0000_07/0002_05/0005_02,
+roof_FG_rock_07_0002_04, roof_FG_rock_10_0002_04 -> FC_set__0015_fog-canyon-roof joined along the roof line, top-aligned.
+**Answered differently:** cd_big_roof_0005_02 and roof_FG_rock_07_0002_04 are 5.9 / 7.0 units wide - a single
+fungd_vine_01 would be 1 unit wide, so they got the joined canopy instead of a vine tip.
+
+**Open:** floor_layered_0001_03 unequal crop + gap; cd_big_roof_0004_03 dark backing; tip + canopy combos (vine tip under a
+canopy) and bubble trims on top of kept slabs - all need two-layer cells with crops.
