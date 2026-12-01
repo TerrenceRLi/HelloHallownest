@@ -1512,3 +1512,9 @@ Use this format:
   per the user's "use what the style mostly uses" rule; style-map 12658e44aa28 -> 9f954c601048 (backup before-T018),
   installed (reskin.json Floor C -> fung_floor1_0002_Layer-0). Rendered Tutorial_01, Crossroads_42/21. 3 roof/rock
   placement items left (answers in reviews/T-016-dominant-use.md).
+
+### 2026-12-01: Codex, T-010 Crossroads → Fog Canyon structure review
+
+- Reviewed T-009's 233 structural sources using the effective rules, exported sprite comparisons, and supplied room renders. Recorded 50 row-specific findings in `reviews/T-010-CR-FC.md`. Floor C's joined bubble strips restore the walk line. Roof B still needs a tapered hanging piece with a cropped upper shoulder.
+- Measured 3,331 placements in isolated editor copies of Crossroads_01, Crossroads_13, Crossroads_21, and Crossroads_42. Older roof compounds, open arches, and lift and breakable silhouettes are the priority. Suggested alternatives still need previewing.
+- The live mapping was read-only for Codex. Claude updated it concurrently for the generated art import. All 20 directional structure cells in the T-009 fixture still matched the live definitions after import. T-011 can respond to the findings. Fog Canyon scenery is on T-020.
