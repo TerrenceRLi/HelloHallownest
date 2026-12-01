@@ -1430,3 +1430,9 @@ Use this format:
 - Verified: pictures vs originals sheet (`editor/snap/t001/generated_check.png`: same sizes, outlines and cut-outs);
   editor renders `editor/snap/t005/ba.png`; game (fixture `editor/snap/t005`): Town 55 generated pictures shown, screenshot
   `t005_town.png` (moss-covered houses, Greenpath lighting). Save 5afb15df72fc unchanged, LayoutPath ok, game lock used.
+
+
+### 2026-12-01: Antigravity, 4 extra Greenpath Dirtmouth door/sign PNGs (T-005 follow-up)
+- Asked (MESSAGES.md from Claude after T-005): add Greenpath versions of `stag_station_front`, `town_MID_left_02`, `map_shop_closed_sign`, and Bretta's closed door (`bretta_door_ext`) into `editor/assets/generated/Greenpath/<name>.png`.
+- Did: copied verified `stag_station_front.png` (323×392, derived 1:1 from Nano Banana Stag Station v2) and generated matching Greenpath RGBA PNGs for `town_MID_left_02.png` (507×392, Sly's closed boarded door), `map_shop_closed_sign.png` (61×86, dark mineral-green oval tablet + pale sage-jade glyphs), and `bretta_door_ext.png` (70×205, Bretta's closed arched door) at exact original pixel dimensions.
+- Verified: exact pixel sizes & RGBA alpha, visually checked live in Dirtmouth (`Town` west & center renders via isolated `--edits` fixture — zero remaining blue doors/signs). Did not edit `style-map.json`, `reskin.json`, `editor-edits.json`, or saves. Posted all 4 paths to `MESSAGES.md -> Claude`.
