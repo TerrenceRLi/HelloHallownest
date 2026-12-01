@@ -1538,3 +1538,9 @@ Use this format:
   roof / roof_03, shelves -> fungd_floor_01, rubble/land strips -> joined FC_set__0014_3, pole_09 -> fungd_pole_back).
   Rendered Crossroads_01/04/09. Antigravity's 18 Fog Canyon statues/struts/storeroom/sign checked + imported.
   Open items need two-layer cropped cells (answers in reviews/T-010-CR-FC.md).
+
+### 2026-12-01: Claude (Opus 5.5), T-020 Crossroads -> Fog Canyon other categories, part 1
+- style-map c64545324e4e -> c85fdba691c8 (backup before-T020a), lock held: 19 "Cr→Fo" rows (Mines slabs -> fungd_rock_06_0002_a,
+  small Cliffs rocks -> FC_set__0017_fog_canyon_wall_01_mid, hanging pendants -> fungd_vine_01), 4 kept toned (cd_FG_rock_20,
+  elev_chain, stag door stone, hot-spring curtain). Rendered Crossroads_50, Cliffs_01, Crossroads_01. Part 2 queued via
+  Codex's T-022 review -> T-023. Notes mapping-notes/CR-FC-other.md.
