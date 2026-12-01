@@ -1287,3 +1287,15 @@ Use this format:
   57 spikes = `HHReskin spikes0001__tone...`. Two in-game screenshots came out black (camera/teleport; not resolved) -
   the bridge state and editor renders are the evidence. Selftest 52 OK, editor published, save 99dab6c7d379 and
   LayoutPath unchanged.
+
+### 2026-12-01: Claude (Opus 5.5), King's Pass black silhouettes' size (-> Fog Canyon)
+- Asked: fix the black silhouettes' size in King's Pass.
+- Found: only the Fog Canyon direction; 263 flagged black silhouettes in Tutorial_01, 252 of them `cd_FG_rock_20` ->
+  `fungd_rock_06_0001_a` (row Rock A; 1,402 objects in all rooms, 1,238 black, 164 coloured): a flat 3:1 rock for a
+  1.28:1 shape -> visible 0.73 x 0.30. Others: tut_rocks_0004_05 (9), roof_FG_rock_07_0004_02 (2, mostly coloured) - left.
+- Did (user's style-map.json, backup `editor/snap/style-map-backup/style-map.before-silhouette-size.json` =
+  325ed3d4e2da): Rock A's Fog Canyon cell -> `fungd_wall_03` (aspect 1.21, solid, textured - right for the coloured uses
+  too) at scale 1.55 (same visible area: 0.97 x 1.02). Wall DR (row 79) stays the row for fungd_wall_03 as a source,
+  so nothing else changes. Not a "keep" row: keeping cd_FG_rock_20 would undo FC in its 164 coloured uses.
+- Verified (copy `editor/snap/sil-test`, then the user's file = same): cd_FG_rock_20 -> FC no longer size-flagged
+  (1,402 objects), Tutorial_01 -> FC flagged 530 -> 268; renders `editor/snap/sil-run/ba.png`. Reskin reinstalled.
