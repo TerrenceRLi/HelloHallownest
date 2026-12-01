@@ -57,7 +57,7 @@ two agents can't each hold one and wait for the other). Read-only work (looking 
 
 - **Antigravity**: generates the pictures that have no match in another style (e.g. Dirtmouth's houses), as PNGs, into
   `editor/assets/generated/<style>/` with a line per picture in `MESSAGES.md` (what it replaces, size in units).
-- **Claude**: object mapping (if the user confirms), importing generated pictures into the mapping, engine/editor/mod
+- **Claude**: object mapping (confirmed by the user), importing generated pictures into the mapping, engine/editor/mod
   work, checks (audits, renders, in-game verification).
 - **Codex**: reviews Claude's mappings (read-only on `style-map.json`): `reviews/<task>.md`, one entry per row it
   disagrees with (what's wrong, suggested picture by exact name or "no match").
