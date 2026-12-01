@@ -1117,3 +1117,12 @@ Use this format:
 - Verified by eye: annotated before/after of 15 rooms, crops of Crossroads_22, Tutorial_01, Fungus1_09/25, Crossroads_08,
   Fungus3_28; contact sheets of the 12 most-changed rooms per direction. Editor not republished (no user-facing change).
   User files unchanged (style-map d7cb213873f0, editor-edits aa778e20666c).
+
+### 2026-11-30: Claude (Opus 5.5), deep-review status after Antigravity's Round 3
+- Asked: check Antigravity's work; the RESKIN-DEEP-REVIEW.md issues aren't resolved.
+- Found: Round 3 (`c11496be06db`) worked from ANTIGRAVITY-RESKIN-FIXES.md, started from the mapping the deep review
+  measured, and didn't address RESKIN-DEEP-REVIEW.md. Re-measured (`editor/snap/deep-review-r3/`, same tools): spikes
+  (926 FC / 107 GP) and thorn outlines unchanged; silhouettes partly fixed (cd_FG_rock_20 only); terrain outlines still
+  gone (Tutorial_01 -> FC re-rendered); size/shift/loose worse from new rules (cd_FG_rock_20 new targets, elev_chain,
+  light_effect_v02 <-> white_light, joined roof/floor parts). Status table + owners at the top of RESKIN-DEEP-REVIEW.md.
+- Mapping untouched (c11496be06db); editor-edits aa778e20666c unchanged.

@@ -5,6 +5,37 @@ other styles. Mapping checked: `style-map.json` `d7cb213873f0` (Antigravity's v3
 Read-only: nothing in the mapping was changed. This complements `ANTIGRAVITY-RESKIN-FIXES.md` (tint, tone, leftovers),
 which covers colour; this file covers **shape, placement, gameplay readability and silhouettes**.
 
+## Status after Antigravity's Round 3 (`c11496be06db`, 19:05): mostly NOT resolved
+
+Antigravity's Round 3 worked from `ANTIGRAVITY-RESKIN-FIXES.md` (sections 10 + Round 3) and started from the same mapping
+this review measured (`d7cb213873f0`); this file isn't mentioned in its entry. Re-measured with the same tools
+(`editor/snap/deep-review-r3/`), counts before → after:
+
+| # | finding | → Crossroads | → Greenpath | → Fog Canyon | status | owner |
+|---|---|---|---|---|---|---|
+| 1 | spikes/thorns get harmless pictures (hazard) | 0 → 1 | 107 → 107 | 926 → 926 | **open** | Antigravity (FC needs spike art: Codex) |
+| 2 | black silhouettes turned bright | 4,180 → 3,800 | 1,672 → 37 | 5,834 → 3,034 | partly: `cd_FG_rock_20` fixed; `simple_grass0000` (905 CR / 772 FC) and `fung_new_0133_Layer-236` (2,868 CR / 2,237 FC) open | Antigravity, or engine fix (Claude) |
+| 3 | terrain outlines lost (Tutorial_01 → FC, Fungus3_28 → GP, Cliffs_01 → GP) | | 162 → 85 (Fungus3_28), 423 → 389 (Cliffs_01) | 995 → 1,075 (Tutorial_01) | **open** (Tutorial_01 → FC re-rendered: edges still gone) | Antigravity |
+| 4 | Greenpath thorn outlines → thin rock (`fung_FG_hanging_01`) | 2,794 → 2,794 | | | **open** | Antigravity |
+| 5 | size/shape/shift/loose/outside | size 3,166 → 3,839 | size 2,188 → 4,338; loose 0 → 339 | size 2,586 → 6,233; shift 1,036 → 3,381; loose 348 → 1,625 | **worse** (new rules, below) | Antigravity |
+| 6 | hue +95 maroon roofs | | | | fixed per Antigravity (not re-rendered here) | |
+| 7 | animated sources | 2,150 → 2,218 | 631 → 631 | 2,672 → 3,081 | open; Antigravity confirms in game that Animator puts grass back | Claude (engine) |
+| 8 | one source in several rows | | | | open (info) | Antigravity |
+
+New regressions from Round 3 (rule: extra flagged objects, main rooms):
+- `cd_FG_rock_20` → `fungd_rock_06_0001_a` (FC, size +1,402) and → `fung_new_0085_c` (GP, size +1,365): the silhouette fix
+  swapped in much smaller/larger pictures (Tutorial_01, Fungus1_28, Cliffs_03).
+- `fung_new_0128_01` → `fungd_plant_16_0001_Layer-2` (FC, shift +1,141), `fung_new_0132_Layer-237` → `fungd_rock_06_0003_a`
+  (FC, shift +725) - Cliffs_03, Fungus1_06/10/22.
+- `elev_chain` → `fungd_vine_01` (FC) / `fung_new_0114_Layer-268` (GP) and back (`fung_new_0114_Layer-268` → `elev_chain`, CR):
+  ~300 each, shifted / outside the room (Crossroads_49, Cliffs_03, Fungus1_13/31).
+- `light_effect_v02` ↔ `white_light` (all directions, ~500 size + 130 outside).
+- Joined parts that float apart: `floor_stone_01` → `fungd_floor_01` (FC 426), `cd_big_roof_0006_01/0004_03/0000_07` → FC
+  roofs (706), `cd_big_roof_0006_01` → `fungd_roof_vine_01_0004_a` (GP 339) - Grimm_Main_Tent, Crossroads_01/04/12, Cliffs_05.
+
+Full per-rule lists of the new mapping: `editor/snap/deep-review-r3/geometry/reskin-geometry.md`. The sections below
+describe the original findings (mapping `d7cb213873f0`).
+
 ## What was checked
 
 - **Every object:** 143,134 replaced objects (→ Crossroads 41,593 · → Greenpath 35,669 · → Fog Canyon 65,872).
