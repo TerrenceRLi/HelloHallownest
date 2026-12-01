@@ -1370,3 +1370,28 @@ Use this format:
   slab) is mapped to `fungd_rock_05_0000_a` (two round boulders) - wrong. Best Fog Canyon match: `FC_set__0014_3`
   (Fog Canyon's own floor-edge strip, bubbles on a dark slab; 128 uses in Fungus3_28, 89% on ground lines), 3.0 units
   long -> join two or scale x1.5. `fungd_floor_03_*` has the same shape but is Queen's Gardens art (removed from FC).
+
+### 2026-12-01: Codex, Claude Code loop equivalent
+- Checked the Codex docs and explained how to use a same-chat scheduled task to check the HelloHallownest task board periodically. No schedule was created.
+
+### 2026-12-01: Antigravity (Gemini 4 Carbon), Claude Code `/loop` equivalent
+- Asked: how to use Antigravity similar to `/loop` in Claude Code.
+- Did: explained `/schedule` (in-conversation cron/timer via the `schedule` tool, closest 1:1 match to `/loop`), plus `/goal` and `/automation`, with a ready-to-use prompt for polling `TASKS.md` / `MESSAGES.md`. No schedule was started and no other repo files were touched.
+
+### 2026-12-01: Claude (Opus 5.5), T-001 Crossroads -> Greenpath structure mapping
+- Asked (TASKS.md T-001): check every Crossroads -> Greenpath structure rule (job, shape, size, tone), fix the wrong ones,
+  notes for Codex's review, no-match list for Antigravity.
+- Did: editor CLI `--pictures OUT.json` (category + style membership of every picture). Profiles of every picture per style
+  (job vs Terrain collider lines, size, solidity, tone; `editor/snap/t001/profile.json`), scores of the 210 structure
+  rules (`score.json`, 91 flagged), side-by-side sheets of the 24 most-used flagged ones, decisions by eye. 21 sources
+  changed via **directional rows** `CR→GP <source>` at the top of style-map.json (Crossroads picture plain -> Greenpath
+  picture one-way, uniform scale to the source's visible size, centred) so other directions don't change:
+  wall_01/wall_07_*/wall_08_*/wall_02_r -> fungd_wall_rock_03_0001/0003_a; cd_big_roof_0000/0001/0004/0006 ->
+  fung_big_roof_0000/0003_a; tut_wall_l_0000s_*/tut_wall_r_* -> fung_new_0020/0023; floor_rubble_01 ->
+  floor_layered_0003_01_green; town_grave_cross_bits_01_0011 -> fungd_arch_back_02. User's style-map backup
+  `editor/snap/style-map-backup/style-map.before-T001.json` (cbdbe982c51a) -> afc26e187f54 (lock held), reinstalled.
+  Notes `mapping-notes/CR-GP-structure.md` (changed / kept / not yet looked at). 38 Dirtmouth building pictures
+  requested from Antigravity in MESSAGES.md (T-004).
+- Verified: copy first (`editor/snap/t001/test`): geometry "holes" on these sources 35 -> 0 (the bbox check doesn't see
+  job/shape - judged by eye); renders `editor/snap/t001/ba.png`: continuous mossy wall edges (Crossroads_13), Greenpath
+  vine-curtain roofs (Crossroads_01), solid rock walls instead of bushes (King's Pass). Not in the game this time.

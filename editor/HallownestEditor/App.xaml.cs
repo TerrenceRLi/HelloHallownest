@@ -244,6 +244,15 @@ namespace HallownestEditor
                 t.Start();
                 return;
             }
+            if (a.Length >= 2 && a[0] == "--pictures")   // --pictures OUT.json: every picture's category and the styles it belongs to (for mapping analysis)
+            {
+                Library.Scan(); StyleMap.Load();
+                var styles = StyleMap.StyleNames.ToList();
+                var o = Library.AllPictures.ToDictionary(p => p.Key, p => new { cat = p.Category, styles = styles.Where(st => StyleMap.InStyle(p.Key, st)).ToList() });
+                File.WriteAllText(a[1], System.Text.Json.JsonSerializer.Serialize(o));
+                Shutdown(0);
+                return;
+            }
             if (a.Length >= 2 && a[0] == "--mergecopies")   // --mergecopies OUT.txt: merge rows that are true copies (nothing lost) in style-map.json and save
             {
                 Library.Scan(); StyleMap.Load();
