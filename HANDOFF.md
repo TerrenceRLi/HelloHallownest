@@ -1177,3 +1177,11 @@ Use this format:
 - Verified: fixture `editor/snap/refresh-test` (Crossroads_01 -> FC): after editing a cell in style-map.json the render
   is unchanged (identical pixels) until `--refresh`, then it shows the edit. `--editshot` panel: X shift 6.27 / Y shift
   -1.20 after a move + stretch, Scale x 1.53. Selftest 52 OK. Editor published (none open). User files untouched.
+
+### 2026-11-30: Claude (Opus 5.5), edit screen: stretch only from the border
+- Asked: stretching kept starting by accident when moving a picture; stretch only on the picture's border.
+- Did: `PngEditWindow.OnBorder` replaces the 14 px handle radius for stretching (crop handles unchanged): a press within
+  5 px of the selected picture's border line (whole edge length; corner = both edges) stretches, anywhere inside moves;
+  the band shrinks to a fifth of the picture's smaller side (min 2 px) on small pictures. Hover cursor uses the same test.
+- Verified: `TestBorder` (in `--editshot` OUT.txt) on a wall and on `spikes0001`: middle = move, 2 / 4 px inside the right
+  edge = stretch right, 12 px inside = move, top-right corner = both. Selftest 52 OK. Editor published (none open).

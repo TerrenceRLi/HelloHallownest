@@ -1542,7 +1542,7 @@ namespace HallownestEditor
                 var pv0 = ToScreen(L.dx, L.dy);
                 drag = Drag.Rotate; startA = L.rot; startB = Math.Atan2(-(dragStart.Y - pv0.Y), dragStart.X - pv0.X);
             }
-            else if (e.ChangedButton == MouseButton.Left && mode != "crop" && NearHandle(dragStart, out stretchEdges))
+            else if (e.ChangedButton == MouseButton.Left && mode != "crop" && OnBorder(dragStart, out stretchEdges))
             {
                 // stretch: the dragged handle follows the mouse, the opposite side/corner stays where it is
                 double x0 = Math.Min(L.x0, L.x1), x1 = Math.Max(L.x0, L.x1), y0 = Math.Min(L.y0, L.y1), y1 = Math.Max(L.y0, L.y1);
@@ -1581,6 +1581,23 @@ namespace HallownestEditor
             }
             if (drag != Drag.None) canvas.CaptureMouse();
         }
+        // Stretching starts only on the selected picture's border line (within a few pixels of it, along the whole edge;
+        // near a corner: both edges); anywhere inside it moves the picture. On a small picture the band shrinks so the
+        // middle always moves.
+        bool OnBorder(Point p, out int edges)
+        {
+            edges = 0;
+            double x0 = Math.Min(L.x0, L.x1), x1 = Math.Max(L.x0, L.x1), y0 = Math.Min(L.y0, L.y1), y1 = Math.Max(L.y0, L.y1);
+            var uv = RoomToPic(L, ScreenToRoom(p));
+            double pxU = L.W * Math.Abs(L.SX) * Ppu, pxV = L.H * Math.Abs(L.SY) * Ppu;   // screen pixels per 1.0 of u / v
+            double w = (x1 - x0) * pxU, h = (y1 - y0) * pxV;
+            double band = Math.Max(2, Math.Min(5, Math.Min(w, h) / 5));
+            double dl = Math.Abs(uv.X - x0) * pxU, dr = Math.Abs(uv.X - x1) * pxU, db = Math.Abs(uv.Y - y0) * pxV, dt = Math.Abs(uv.Y - y1) * pxV;
+            bool inU = uv.X * pxU >= x0 * pxU - band && uv.X * pxU <= x1 * pxU + band, inV = uv.Y * pxV >= y0 * pxV - band && uv.Y * pxV <= y1 * pxV + band;
+            if (inV) { if (dl <= band && dl <= dr) edges |= 1; else if (dr <= band) edges |= 2; }
+            if (inU) { if (db <= band && db <= dt) edges |= 4; else if (dt <= band) edges |= 8; }
+            return edges != 0;
+        }
         bool NearHandle(Point p, out int edges)
         {
             double x0 = Math.Min(L.x0, L.x1), x1 = Math.Max(L.x0, L.x1), y0 = Math.Min(L.y0, L.y1), y1 = Math.Max(L.y0, L.y1);
@@ -1595,7 +1612,7 @@ namespace HallownestEditor
             {
                 var hp0 = e.GetPosition(canvas);
                 if (mode != "crop" && (KnobPoint().knob - hp0).Length <= 10) canvas.Cursor = Cursors.Hand;
-                else if (mode != "crop" && NearHandle(hp0, out int he)) canvas.Cursor = (he & 3) != 0 && (he & 12) != 0 ? Cursors.SizeNESW : (he & 3) != 0 ? Cursors.SizeWE : Cursors.SizeNS;
+                else if (mode != "crop" && OnBorder(hp0, out int he)) canvas.Cursor = (he & 3) != 0 && (he & 12) != 0 ? Cursors.SizeNESW : (he & 3) != 0 ? Cursors.SizeWE : Cursors.SizeNS;
                 else canvas.Cursor = mode switch { "move" => Cursors.SizeAll, "crop" => Cursors.Cross, _ => Cursors.Hand };
                 return;
             }
@@ -1720,6 +1737,16 @@ namespace HallownestEditor
             var target = h + new Vector(du, dv);
             StretchTo(target); ShowSel();
             drag = Drag.None; Draw();
+        }
+        // where a press would start a stretch: the middle, 2 / 4 / 12 px inside the right edge's middle, the top-right corner
+        public string TestBorder()
+        {
+            Draw();
+            double x0 = Math.Min(L.x0, L.x1), x1 = Math.Max(L.x0, L.x1), y0 = Math.Min(L.y0, L.y1), y1 = Math.Max(L.y0, L.y1);
+            Point S(double u, double v) { var r = PicToRoom(L, u, v); return ToScreen(r.X, r.Y); }
+            var mid = S((x0 + x1) / 2, (y0 + y1) / 2); var right = S(x1, (y0 + y1) / 2); var inward = mid - right; inward.Normalize();
+            string T(string n, Point q) => $"{n}={(OnBorder(q, out int e) ? e.ToString() : "move")}";
+            return string.Join(" ", T("middle", mid), T("right-2px", right + inward * 2), T("right-4px", right + inward * 4), T("right-12px", right + inward * 12), T("corner", S(x1, y1)));
         }
         public string TestState() => $"sx {L.SX:0.###} sy {L.SY:0.###} rot {L.rot:0.#} dx {L.dx:0.###} dy {L.dy:0.###}";
         public void TestAddPart(string key, double dx, double dy, double rot) { AddLayer(new StyleMap.Cell { key = key, dx = (float)dx, dy = (float)dy, rot = (float)rot }); RefreshList(); Select(layers.Count - 1); }

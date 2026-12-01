@@ -261,7 +261,7 @@ namespace HallownestEditor
                     var bmp = new RenderTargetBitmap((int)el.ActualWidth, (int)el.ActualHeight, 96, 96, PixelFormats.Pbgra32); bmp.Render(el);
                     var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(bmp));
                     using (var f = File.Create(a[1])) enc.Save(f);
-                    File.WriteAllText(a[1] + ".txt", w.TestState() + Environment.NewLine + System.Text.Json.JsonSerializer.Serialize(w.Current()));
+                    File.WriteAllText(a[1] + ".txt", w.TestState() + Environment.NewLine + w.TestBorder() + Environment.NewLine + System.Text.Json.JsonSerializer.Serialize(w.Current()));
                     Shutdown(0);
                 };
                 timer.Start();
