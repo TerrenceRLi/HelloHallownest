@@ -164,7 +164,8 @@ Read this whole file before doing anything. **When you finish a piece of work, a
 
 ## 2. Rules (the user set these; don't break them)
 
-1. **Never push, and never create a git remote.** Commit locally only. Don't commit `editor-edits.json`:
+1. **Don't push unless the user asks.** The private remote `origin` = github.com/seraneter-source/HelloHallownest
+   (created 2026-12-01 at the user's request; keep it private - it holds art extracted from the game). Commit locally. Don't commit `editor-edits.json`:
    it's the user's own work, stage with `git add -A -- . ':!editor-edits.json'`. End commit messages
    with your own attribution line.
 2. **Never modify the user's `editor-edits.json` or use it for tests.** Use a copy (a "fixture") in
