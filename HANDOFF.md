@@ -1185,3 +1185,18 @@ Use this format:
   the band shrinks to a fifth of the picture's smaller side (min 2 px) on small pictures. Hover cursor uses the same test.
 - Verified: `TestBorder` (in `--editshot` OUT.txt) on a wall and on `spikes0001`: middle = move, 2 / 4 px inside the right
   edge = stretch right, 12 px inside = move, top-right corner = both. Selftest 52 OK. Editor published (none open).
+
+### 2026-11-30: Claude (Opus 5.5), edit screen: Ctrl+S / Ctrl+C / Ctrl+V / Ctrl+Z / Ctrl+Y
+- Asked: Ctrl+S, Ctrl+C, Ctrl+V (joining several pictures), Ctrl+Z and Ctrl+Y in the object edit screen.
+- Did (`PngEditWindow`): `Shortcut()` runs before the single-letter tools (Ctrl+C isn't Crop, Ctrl+S isn't Scale).
+  Undo/redo = JSON snapshots of the whole cell + selection, committed after each change (mouse up, flip, add/remove/
+  reorder, paste, delete, tone, buttons; slider drags and nudges as one step after 400 ms). Clipboard is static: copy in one
+  cell's edit screen, paste into another; pasted pictures keep position/edits (nudged 0.25 if exactly on an identical
+  one) and are joined as parts. Multi-select: list in Extended mode, Ctrl+click on the canvas, Ctrl+A; moving/nudging
+  moves all selected; dashed outlines on the other selected ones. Delete removes the selected (not the last picture).
+  Ctrl+S / "Save (Ctrl+S)": `Saved` callback -> `StyleMap.SetCell` + table refresh, window stays open; Cancel after a
+  save keeps the saved state. Test hooks `HH_EDIT_KEYS`, `TestLayers` in the editshot txt.
+- Verified (`--editshot`, wall + joined spikes): copy/paste 2 -> 3 pictures (offset 0.25), Ctrl+A copy/paste 2 -> 4,
+  paste+undo -> 2, redo (Ctrl+Y and Ctrl+Shift+Z) -> 3, nudge+undo restores, two moves need two undos, Delete+undo
+  restores, Ctrl+click group moves both by 1 unit. Selftest 52 OK. Editor published (none open). Not scripted: Ctrl+S
+  into the mapping (the Saved callback) and real key presses.

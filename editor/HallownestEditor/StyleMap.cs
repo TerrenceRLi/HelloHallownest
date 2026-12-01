@@ -741,7 +741,8 @@ namespace HallownestEditor
                     if (key == null) return;
                     var start = cur != null && cur.key == key ? cur.Copy() : new StyleMap.Cell { key = key };
                     var edit = new PngEditWindow(owner, start, style, other, right ? LeftStyle : RightStyle);
-                    if (edit.ShowDialog() != true) return;
+                    edit.Saved = c => { StyleMap.SetCell(vm.Row, style, c); vm.Refresh(); Changed?.Invoke(); };
+                    if (edit.ShowDialog() != true) { if (edit.SavedOnce) { if (!right) Rows(); else Filter(); } return; }
                     StyleMap.SetCell(vm.Row, style, edit.Result);
                     if (!right) { Rows(); return; }   // the left picture changed: rows may have merged
                     break;
@@ -769,7 +770,8 @@ namespace HallownestEditor
             var cur = right ? vm.Right : vm.Left;
             if (style == null || cur == null) return true;
             var edit = new PngEditWindow(owner, cur.Copy(), style, right ? vm.Left : vm.Right, right ? LeftStyle : RightStyle);
-            if (edit.ShowDialog() != true) return true;
+            edit.Saved = c => { StyleMap.SetCell(vm.Row, style, c); vm.Refresh(); Changed?.Invoke(); };   // Ctrl+S: saved, screen stays open
+            if (edit.ShowDialog() != true) { if (edit.SavedOnce) { if (!right && edit.Result?.key != cur.key) { Rows(); return true; } Filter(); } return true; }
             StyleMap.SetCell(vm.Row, style, edit.Result);
             if (!right && edit.Result.key != cur.key) { Rows(); Changed?.Invoke(); return true; }
             return false;
@@ -1124,6 +1126,16 @@ namespace HallownestEditor
         readonly ToggleButton flipH = new() { Content = "⇋ Flip (H)", ToolTip = "Mirror the selected picture left-right", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(8, 0, 4, 0) },
                               flipV = new() { Content = "⇵ Flip (V)", ToolTip = "Mirror the selected picture upside down", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 4, 0) };
         int stretchEdges; double su0, sv0, sAu, sAv; Point sAnchor;
+        // undo/redo: the whole cell (every picture + which one is selected) as JSON, committed after each change
+        readonly Stack<string> undo = new(), redo = new();
+        string committed;
+        readonly System.Windows.Threading.DispatcherTimer commitTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };   // slider drags / nudges: one step
+        static List<StyleMap.Cell> clipboard = new();   // Ctrl+C / Ctrl+V between pictures and between cells (edit screens)
+        public Action<StyleMap.Cell> Saved;              // Ctrl+S: saves into the mapping, the screen stays open
+        public bool SavedOnce;
+        bool listSync;
+        readonly List<Polygon> pickBoxes = new();
+        List<double[]> moveStarts;
         readonly Slider opacity = S(0, 1, 0.6), rot = S(-180, 180, 0), sx = S(0.05, 8, 1), sy = S(0.05, 8, 1),
                         cl = S(0, 1, 0), cr = S(0, 1, 1), cb = S(0, 1, 0), ct = S(0, 1, 1);
         readonly Slider shx = S(-20, 20, 0), shy = S(-20, 20, 0);   // x / y shift = the picture's move (dx, dy), room units
@@ -1198,7 +1210,16 @@ namespace HallownestEditor
             LB("▲", "Draw the selected picture later (on top)", () => MoveLayer(+1));
             LB("▼", "Draw the selected picture earlier (underneath)", () => MoveLayer(-1));
             panel.Children.Add(lb);
-            layerList.SelectionChanged += (_, _) => { if (layerList.SelectedIndex >= 0 && layerList.SelectedIndex != sel) Select(layerList.SelectedIndex); };
+            layerList.SelectionMode = SelectionMode.Extended;   // Ctrl/Shift+click: several pictures (copy, move, delete together)
+            layerList.SelectionChanged += (_, e) =>
+            {
+                if (listSync) return;
+                var labels = (List<string>)layerList.ItemsSource;
+                if (e.AddedItems.Count > 0) sel = labels.IndexOf((string)e.AddedItems[e.AddedItems.Count - 1]);
+                else if (layerList.SelectedItems.Count == 0) { listSync = true; layerList.SelectedIndex = sel; listSync = false; }
+                else if (!layerList.SelectedItems.Contains(labels[sel])) sel = labels.IndexOf((string)layerList.SelectedItems[0]);
+                ShowSel(); Draw();
+            };
             panel.Children.Add(new TextBlock { Text = "Selected picture", Foreground = Brushes.White, Margin = new Thickness(0, 8, 0, 0) });
             Row("X shift (room units; dragging the picture moves it too)", WithValue(shx, "0.00"));
             Row("Y shift (room units)", WithValue(shy, "0.00"));
@@ -1207,7 +1228,7 @@ namespace HallownestEditor
             Row("Crop left / right", Pair(WithValue(cl, "0.00", 90), WithValue(cr, "0.00", 90)));
             Row("Crop bottom / top", Pair(WithValue(cb, "0.00", 90), WithValue(ct, "0.00", 90)));
             var reset = new Button { Content = "Reset the selected picture", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
-            reset.Click += (_, _) => { L.rot = 0; L.sx = L.sy = 1; L.fx = L.fy = false; L.x0 = L.y0 = 0; L.x1 = L.y1 = 1; L.dx = L.dy = 0; ShowSel(); Draw(); };
+            reset.Click += (_, _) => { L.rot = 0; L.sx = L.sy = 1; L.fx = L.fy = false; L.x0 = L.y0 = 0; L.x1 = L.y1 = 1; L.dx = L.dy = 0; ShowSel(); Draw(); Commit(); };
             panel.Children.Add(reset);
 
             // tone (Tone.cs): hue / saturation / brightness of the picture, and the colour (tint) the object gets
@@ -1222,24 +1243,26 @@ namespace HallownestEditor
             {
                 var t = StyleMap.NativeTint(L.key, style);
                 if (t == null) { hint.Text = $"{StyleMap.Label(L.key)} isn't used in {style}'s rooms: no colour of its own"; return; }
-                L.tint = t.Select(v => (double)v).ToArray(); ShowSel(); Retone(L);
+                L.tint = t.Select(v => (double)v).ToArray(); ShowSel(); Retone(L); Commit();
                 hint.Text = $"Colour from {style}: {t[0]:0.##}, {t[1]:0.##}, {t[2]:0.##}";
             };
             var resetTone = new Button { Content = "Reset tone", Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 0, 4, 4) };
-            resetTone.Click += (_, _) => { L.hue = 0; L.sat = L.light = 1; L.tint = null; ShowSel(); Retone(L); };
+            resetTone.Click += (_, _) => { L.hue = 0; L.sat = L.light = 1; L.tint = null; ShowSel(); Retone(L); Commit(); };
             toneBtns.Children.Add(own); toneBtns.Children.Add(resetTone);
             panel.Children.Add(toneBtns);
-            panel.Children.Add(new TextBlock { Text = "White squares: stretch (edges one way, corners both; Shift or \"same x and y\": keep the shape) · gold knob: rotate · H / V: flip · Click a picture to select it · wheel: zoom · right/middle drag: pan · arrows: nudge (Shift: 10x) · Esc: cancel · Enter: OK",
+            panel.Children.Add(new TextBlock { Text = "Ctrl+S save · Ctrl+C / Ctrl+V copy / paste pictures (also into another cell) · Ctrl+Z / Ctrl+Y undo / redo · Ctrl+click: select several · Delete: remove · White squares: stretch (edges one way, corners both; Shift or \"same x and y\": keep the shape) · gold knob: rotate · H / V: flip · Click a picture to select it · wheel: zoom · right/middle drag: pan · arrows: nudge (Shift: 10x) · Esc: cancel · Enter: OK",
                                                 Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
             var okRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
             var ok = new Button { Content = "OK", IsDefault = true, Padding = new Thickness(18, 3, 18, 3), Margin = new Thickness(0, 0, 6, 0) };
             ok.Click += (_, _) => { Result = Current(); DialogResult = true; };
+            var saveBtn = new Button { Content = "Save (Ctrl+S)", ToolTip = "Save into the mapping and keep editing", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 6, 0) };
+            saveBtn.Click += (_, _) => SaveNow();
             var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = new Thickness(12, 3, 12, 3) };
-            okRow.Children.Add(ok); okRow.Children.Add(cancel);
+            okRow.Children.Add(saveBtn); okRow.Children.Add(ok); okRow.Children.Add(cancel);
             panel.Children.Add(okRow);
 
             // the sliders edit the selected picture
-            void Bind(Slider s, Action<double> set) => s.ValueChanged += (_, _) => { if (!syncing) { set(s.Value); Draw(); } };
+            void Bind(Slider s, Action<double> set) => s.ValueChanged += (_, _) => { if (!syncing) { set(s.Value); Draw(); ScheduleCommit(); } };
             Bind(rot, v => L.rot = v); Bind(cl, v => L.x0 = v); Bind(cr, v => L.x1 = v); Bind(cb, v => L.y0 = v); Bind(ct, v => L.y1 = v);
             Bind(sx, v => { L.sx = v; if (lockScale.IsChecked == true) { L.sy = v; syncing = true; sy.Value = v; syncing = false; } });
             Bind(sy, v => { L.sy = v; if (lockScale.IsChecked == true) { L.sx = v; syncing = true; sx.Value = v; syncing = false; } });
@@ -1248,8 +1271,9 @@ namespace HallownestEditor
             void ToneBind(Slider s, Action<double> set) => s.ValueChanged += (_, _) => { if (!syncing) { set(s.Value); toneTimer.Stop(); toneTimer.Start(); } };
             ToneBind(hueS, v => L.hue = v); ToneBind(satS, v => L.sat = v); ToneBind(lightS, v => L.light = v);
             ToneBind(tr, v => { if (L.tint != null) L.tint[0] = v; }); ToneBind(tg, v => { if (L.tint != null) L.tint[1] = v; }); ToneBind(tb, v => { if (L.tint != null) L.tint[2] = v; });
-            useTint.Click += (_, _) => { L.tint = useTint.IsChecked == true ? new[] { tr.Value, tg.Value, tb.Value } : null; ShowSel(); Retone(L); };
-            toneTimer.Tick += (_, _) => { toneTimer.Stop(); ShowSwatch(); Retone(L); };
+            useTint.Click += (_, _) => { L.tint = useTint.IsChecked == true ? new[] { tr.Value, tg.Value, tb.Value } : null; ShowSel(); Retone(L); Commit(); };
+            toneTimer.Tick += (_, _) => { toneTimer.Stop(); ShowSwatch(); Retone(L); Commit(); };
+            commitTimer.Tick += (_, _) => Commit();
 
             var grid = new Grid { Background = Background };
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -1266,6 +1290,7 @@ namespace HallownestEditor
             RefreshList();
             Select(0);
             SetMode("move");
+            committed = Snapshot();   // the starting point of undo
         }
 
         static BitmapSource Decode(string path)
@@ -1341,15 +1366,113 @@ namespace HallownestEditor
         }
         void RefreshList()
         {
+            listSync = true;
             layerList.ItemsSource = layers.Select((l, i) => $"{i + 1}. {StyleMap.Label(l.key)}" + (i == 0 ? "  (main)" : "")).ToList();
             layerList.SelectedIndex = sel;
+            listSync = false;
         }
         void Select(int i)
         {
             sel = Math.Clamp(i, 0, layers.Count - 1);
-            if (layerList.SelectedIndex != sel) layerList.SelectedIndex = sel;
+            listSync = true;
+            layerList.SelectedItems.Clear(); layerList.SelectedIndex = sel;
+            listSync = false;
             ShowSel();
             Draw();
+        }
+        // the selected pictures (Ctrl/Shift+click), in layer order; always includes the current one
+        List<int> Picked()
+        {
+            var labels = layerList.ItemsSource as List<string>;
+            var idx = labels == null ? new List<int>() : layerList.SelectedItems.Cast<string>().Select(x => labels.IndexOf(x)).Where(i => i >= 0).ToList();
+            if (!idx.Contains(sel)) idx.Add(sel);
+            return idx.Distinct().OrderBy(i => i).ToList();
+        }
+        void SelectMany(IEnumerable<int> idx, int current)
+        {
+            sel = current;
+            var labels = (List<string>)layerList.ItemsSource;
+            listSync = true;
+            layerList.SelectedItems.Clear();
+            foreach (var i in idx) layerList.SelectedItems.Add(labels[i]);
+            listSync = false;
+            ShowSel(); Draw();
+        }
+
+        // ---------- undo / redo / clipboard / save ----------
+        string Snapshot() => JsonSerializer.Serialize(new { sel, cells = layers.Select(CellOf).ToList() });
+        void Commit()
+        {
+            commitTimer.Stop();
+            var cur = Snapshot();
+            if (cur == committed) return;
+            if (committed != null) { undo.Push(committed); redo.Clear(); }
+            committed = cur;
+        }
+        void ScheduleCommit() { commitTimer.Stop(); commitTimer.Start(); }
+        void Restore(string json)
+        {
+            using var doc = JsonDocument.Parse(json);
+            var cells = JsonSerializer.Deserialize<List<StyleMap.Cell>>(doc.RootElement.GetProperty("cells").GetRawText(), Json.Read);
+            foreach (var l in layers) { canvas.Children.Remove(l.img); canvas.Children.Remove(l.ghost); }
+            layers.Clear();
+            foreach (var c in cells) AddLayer(c);
+            sel = Math.Clamp(doc.RootElement.GetProperty("sel").GetInt32(), 0, layers.Count - 1);
+            RefreshList(); Select(sel);
+        }
+        void Undo()
+        {
+            Commit();
+            if (undo.Count == 0) { hint.Text = "Nothing to undo"; return; }
+            redo.Push(committed); committed = undo.Pop(); Restore(committed);
+            hint.Text = $"Undone ({undo.Count} more)";
+        }
+        void Redo()
+        {
+            Commit();
+            if (redo.Count == 0) { hint.Text = "Nothing to redo"; return; }
+            undo.Push(committed); committed = redo.Pop(); Restore(committed);
+            hint.Text = "Redone";
+        }
+        void CopyPictures()
+        {
+            var idx = Picked();
+            clipboard = idx.Select(i => CellOf(layers[i])).ToList();
+            hint.Text = $"Copied {clipboard.Count} picture{(clipboard.Count == 1 ? "" : "s")} - Ctrl+V pastes them into this or another cell (joined)";
+        }
+        void PastePictures()
+        {
+            if (clipboard.Count == 0) { hint.Text = "Nothing copied yet (Ctrl+C copies the selected pictures)"; return; }
+            // pasted where they were copied from; on top of an identical picture here: nudged so both can be seen
+            bool overlap = clipboard.Any(c => layers.Any(l => l.key == c.key && Math.Abs(l.dx - c.dx) < 1e-3 && Math.Abs(l.dy - c.dy) < 1e-3));
+            int first = layers.Count;
+            foreach (var c in clipboard)
+            {
+                var copy = c.Copy(); copy.parts = null;
+                if (overlap) { copy.dx += 0.25f; copy.dy -= 0.25f; }
+                AddLayer(copy);
+            }
+            RefreshList();
+            SelectMany(Enumerable.Range(first, layers.Count - first), layers.Count - 1);
+            Commit();
+            hint.Text = $"Pasted {layers.Count - first} picture{(layers.Count - first == 1 ? "" : "s")} (joined to this cell)";
+        }
+        void DeletePictures()
+        {
+            var idx = Picked();
+            if (idx.Count >= layers.Count) { hint.Text = "A cell needs at least one picture (use the ✕ in the table to empty it)"; return; }
+            foreach (var i in idx.OrderByDescending(i => i)) { canvas.Children.Remove(layers[i].img); canvas.Children.Remove(layers[i].ghost); layers.RemoveAt(i); }
+            sel = Math.Min(idx[0], layers.Count - 1);
+            RefreshList(); Select(sel); Commit();
+            hint.Text = $"Removed {idx.Count} picture{(idx.Count == 1 ? "" : "s")} (Ctrl+Z brings them back)";
+        }
+        void SaveNow()
+        {
+            Commit();
+            Result = Current();
+            if (Saved == null) { hint.Text = "Saved"; return; }
+            Saved(Result); SavedOnce = true;
+            hint.Text = $"Saved to the mapping at {DateTime.Now:HH:mm:ss} (the screen stays open; Cancel keeps what was saved)";
         }
         void ShowSel()
         {
@@ -1369,7 +1492,7 @@ namespace HallownestEditor
             var w = new ObjectPicker(this, style, new HashSet<string>(), null, StyleMap.CategoryOf(L.key));
             if (w.ShowDialog() != true || w.Picked == null) return;
             AddLayer(new StyleMap.Cell { key = w.Picked, dx = (float)(L.dx + 0.5), dy = (float)L.dy });   // next to the selected one, to be dragged into place
-            RefreshList(); Select(layers.Count - 1);
+            RefreshList(); Select(layers.Count - 1); Commit();
         }
         void RemovePicture()
         {
@@ -1377,14 +1500,14 @@ namespace HallownestEditor
             var l = L;
             canvas.Children.Remove(l.img); canvas.Children.Remove(l.ghost);
             layers.RemoveAt(sel);
-            RefreshList(); Select(Math.Min(sel, layers.Count - 1));
+            RefreshList(); Select(Math.Min(sel, layers.Count - 1)); Commit();
         }
         void MoveLayer(int by)
         {
             int to = sel + by;
             if (to < 0 || to >= layers.Count) return;
             var l = L; layers.RemoveAt(sel); layers.Insert(to, l); sel = to;
-            ReorderVisuals(); RefreshList(); Draw();
+            ReorderVisuals(); RefreshList(); Draw(); Commit();
         }
         void FitView()
         {
@@ -1469,6 +1592,17 @@ namespace HallownestEditor
             cropBox.Visibility = mode == "crop" ? Visibility.Visible : Visibility.Collapsed;
             selBox.Points = new PointCollection(corners);
             selBox.Visibility = layers.Count > 1 && mode != "crop" ? Visibility.Visible : Visibility.Collapsed;   // which picture is selected
+            // the other selected pictures (Ctrl+click): dashed outlines
+            foreach (var b in pickBoxes) canvas.Children.Remove(b);
+            pickBoxes.Clear();
+            foreach (var i in Picked().Where(i => i != sel && i < layers.Count))
+            {
+                var l = layers[i];
+                double a0 = Math.Min(l.x0, l.x1), a1 = Math.Max(l.x0, l.x1), b0 = Math.Min(l.y0, l.y1), b1 = Math.Max(l.y0, l.y1);
+                var pb = new Polygon { Stroke = Brushes.DeepSkyBlue, StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 3, 3 }, IsHitTestVisible = false,
+                                       Points = new PointCollection(new[] { PicToRoom(l, a0, b0), PicToRoom(l, a1, b0), PicToRoom(l, a1, b1), PicToRoom(l, a0, b1) }.Select(q => ToScreen(q.X, q.Y))) };
+                pickBoxes.Add(pb); canvas.Children.Add(pb);
+            }
             var hp = HandlePoints(x0, x1, y0, y1);
             for (int i = 0; i < 8; i++)
             {
@@ -1517,7 +1651,7 @@ namespace HallownestEditor
             if (horizontal) L.fx = !L.fx; else L.fy = !L.fy;
             var after = PicToRoom(L, xm, ym);
             L.dx += before.X - after.X; L.dy += before.Y - after.Y;
-            ShowSel(); Draw();
+            ShowSel(); Draw(); Commit();
         }
         void Place(Image img, Library.SpriteMeta m, StyleMap.Cell c, bool clip)
         {
@@ -1559,12 +1693,23 @@ namespace HallownestEditor
                 if (mode != "crop" || !NearHandle(dragStart, out _))
                 {
                     var room = ScreenToRoom(dragStart);
-                    for (int i = layers.Count - 1; i >= 0; i--) if (Hit(layers[i], room)) { if (i != sel) Select(i); break; }
+                    int hit = -1;
+                    for (int i = layers.Count - 1; i >= 0; i--) if (Hit(layers[i], room)) { hit = i; break; }
+                    if (hit >= 0 && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+                    {
+                        // Ctrl+click: add / take out of the selection (no drag)
+                        var picked = Picked();
+                        if (picked.Contains(hit) && picked.Count > 1) { picked.Remove(hit); SelectMany(picked, hit == sel ? picked.Last() : sel); }
+                        else { picked.Add(hit); SelectMany(picked, hit); }
+                        return;
+                    }
+                    if (hit >= 0 && hit != sel && !Picked().Contains(hit)) Select(hit);
+                    else if (hit >= 0 && hit != sel) { sel = hit; ShowSel(); Draw(); }   // inside the group: keep the group
                 }
                 var pv = ToScreen(L.dx, L.dy);
                 switch (mode)
                 {
-                    case "move": drag = Drag.Move; startA = L.dx; startB = L.dy; break;
+                    case "move": drag = Drag.Move; startA = L.dx; startB = L.dy; moveStarts = Picked().Select(i => new[] { i, layers[i].dx, layers[i].dy }).ToList(); break;
                     case "rotate": drag = Drag.Rotate; startA = L.rot; startB = Math.Atan2(-(dragStart.Y - pv.Y), dragStart.X - pv.X); break;
                     case "scale":
                     {
@@ -1622,7 +1767,7 @@ namespace HallownestEditor
             {
                 case Drag.Pan: pan = new Vector(startA + d.X, startB + d.Y); break;
                 case Drag.Stretch: StretchTo(p); ShowSel(); break;
-                case Drag.Move: { var u = ToUnits(d); L.dx = startA + u.X; L.dy = startB + u.Y; break; }
+                case Drag.Move: { var u = ToUnits(d); foreach (var m in moveStarts) { var l = layers[(int)m[0]]; l.dx = m[1] + u.X; l.dy = m[2] + u.Y; } break; }   // every selected picture
                 case Drag.Rotate:
                 {
                     var pv = ToScreen(L.dx, L.dy);
@@ -1684,7 +1829,7 @@ namespace HallownestEditor
             L.dx += sAnchor.X - moved.X; L.dy += sAnchor.Y - moved.Y;
         }
 
-        void Up(object sender, MouseButtonEventArgs e) { if (drag == Drag.None) return; drag = Drag.None; canvas.ReleaseMouseCapture(); Draw(); }
+        void Up(object sender, MouseButtonEventArgs e) { if (drag == Drag.None) return; drag = Drag.None; canvas.ReleaseMouseCapture(); Draw(); Commit(); }
 
         void Wheel(object sender, MouseWheelEventArgs e)
         {
@@ -1697,18 +1842,20 @@ namespace HallownestEditor
 
         void Key_(object sender, KeyEventArgs e)
         {
+            if (e.Key == Key.S && Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) { SaveNow(); e.Handled = true; return; }   // also while typing a value
             if (e.OriginalSource is TextBox) return;
+            if (Shortcut(e.Key == Key.System ? e.SystemKey : e.Key, Keyboard.Modifiers)) { e.Handled = true; return; }
             double step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 10 : 1;
             int hx = e.Key == Key.Left ? -1 : e.Key == Key.Right ? 1 : 0, hy = e.Key == Key.Down ? -1 : e.Key == Key.Up ? 1 : 0;
             if (hx != 0 || hy != 0)
             {
                 switch (mode)
                 {
-                    case "move": L.dx += hx * step / 64; L.dy += hy * step / 64; break;   // one game pixel
+                    case "move": foreach (var i in Picked()) { layers[i].dx += hx * step / 64; layers[i].dy += hy * step / 64; } break;   // one game pixel, every selected picture
                     case "rotate": L.rot = Math.Clamp(L.rot + (hx + hy) * step * 0.5, -180, 180); break;
                     case "scale": { double f = Math.Pow(1.01, (hx + hy) * step); L.sx *= f; L.sy *= f; break; }
                 }
-                ShowSel(); Draw(); e.Handled = true; return;
+                ShowSel(); Draw(); ScheduleCommit(); e.Handled = true; return;
             }
             switch (e.Key)
             {
@@ -1721,7 +1868,36 @@ namespace HallownestEditor
             }
         }
 
+        // Ctrl+S save, Ctrl+C / Ctrl+V copy and paste pictures (joined), Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) undo / redo, Delete
+        bool Shortcut(Key k, ModifierKeys mods)
+        {
+            bool ctrl = mods.HasFlag(ModifierKeys.Control), shift = mods.HasFlag(ModifierKeys.Shift);
+            if (ctrl && k == Key.S) { SaveNow(); return true; }
+            if (ctrl && k == Key.C) { CopyPictures(); return true; }
+            if (ctrl && k == Key.V) { PastePictures(); return true; }
+            if (ctrl && k == Key.Z && !shift) { Undo(); return true; }
+            if (ctrl && (k == Key.Y || k == Key.Z && shift)) { Redo(); return true; }
+            if (ctrl && k == Key.A) { SelectMany(Enumerable.Range(0, layers.Count), sel); return true; }
+            if (!ctrl && k == Key.Delete) { DeletePictures(); return true; }
+            return ctrl;   // other Ctrl+keys: not the single-letter tools (Ctrl+C isn't Crop)
+        }
+
         // --editshot hooks
+        // HH_EDIT_KEYS="ctrl+c,ctrl+v,ctrl+z,...": as typed (plus "pick:N" = Ctrl+click picture N, "nudge:DX,DY" = arrows in px)
+        public void TestKeys(string seq)
+        {
+            foreach (var t in seq.Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var x = t.Trim().ToLowerInvariant();
+                if (x.StartsWith("pick:")) { var p = Picked(); p.Add(int.Parse(x[5..])); SelectMany(p, int.Parse(x[5..])); continue; }
+                if (x.StartsWith("nudge:")) { var q = x[6..].Split('/'); foreach (var i in Picked()) { layers[i].dx += double.Parse(q[0], System.Globalization.CultureInfo.InvariantCulture) / 64; layers[i].dy += double.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture) / 64; } Draw(); Commit(); continue; }
+                var mods = x.Contains("ctrl+") ? ModifierKeys.Control : ModifierKeys.None;
+                if (x.Contains("shift+")) mods |= ModifierKeys.Shift;
+                var key = (Key)Enum.Parse(typeof(Key), x.Split('+').Last(), true);
+                Shortcut(key, mods);
+            }
+        }
+        public string TestLayers() => string.Join(" | ", layers.Select((l, i) => $"{i}:{l.key}@{l.dx:0.##},{l.dy:0.##}" + (Picked().Contains(i) ? "*" : "")));
         public void TestMode(string m) => SetMode(m);
         public void TestFlip(bool h) => Flip(h);
         // drags stretch handle (edges bitmask) by (du, dv) screen px, as the mouse would
@@ -1749,6 +1925,6 @@ namespace HallownestEditor
             return string.Join(" ", T("middle", mid), T("right-2px", right + inward * 2), T("right-4px", right + inward * 4), T("right-12px", right + inward * 12), T("corner", S(x1, y1)));
         }
         public string TestState() => $"sx {L.SX:0.###} sy {L.SY:0.###} rot {L.rot:0.#} dx {L.dx:0.###} dy {L.dy:0.###}";
-        public void TestAddPart(string key, double dx, double dy, double rot) { AddLayer(new StyleMap.Cell { key = key, dx = (float)dx, dy = (float)dy, rot = (float)rot }); RefreshList(); Select(layers.Count - 1); }
+        public void TestAddPart(string key, double dx, double dy, double rot) { AddLayer(new StyleMap.Cell { key = key, dx = (float)dx, dy = (float)dy, rot = (float)rot }); RefreshList(); Select(layers.Count - 1); Commit(); }
     }
 }
