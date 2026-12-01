@@ -283,7 +283,10 @@ namespace HallownestEditor
                     if (!row.cells.TryGetValue(a.style, out var to)) continue;
                     foreach (var (style, from) in row.cells)
                     {
-                        if (style == a.style || from.oneWay || from.key == to.key && !to.HasTone || keep.Contains(from.key) || from.key.StartsWith("imported/") || !done.Add(from.key)) continue;
+                        // a picture already in the target style stays as it is - unless the row recolours it in place
+                        // (same picture, with a tone): that cell also adds the picture to the style, and its tone must still apply
+                        bool selfTone = from.key == to.key && to.HasTone;
+                        if (style == a.style || from.oneWay || from.key == to.key && !to.HasTone || keep.Contains(from.key) && !selfTone || from.key.StartsWith("imported/") || !done.Add(from.key)) continue;
                         rules.Add(new ReskinRule
                         {
                             from = from.key, to = to.key, rooms = a.rooms.ToList(), fit = "keep", style = a.style,
