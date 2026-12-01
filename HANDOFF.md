@@ -1581,3 +1581,12 @@ Use this format:
   Rendered Crossroads_38/04/02. Note: the user's own mapping changed since 12:14 (745 -> 566 replacements before this import).
 - User's plan: Antigravity draws ALL Pillars & arches, Buildings & structures and Backgrounds (blurred backdrops):
   141 pictures in mapping-notes/draw-list-2.md (T-027 Greenpath, T-028 Fog Canyon); Claude imports parts as they come (T-029).
+
+### 2026-12-01: Antigravity, T-025 Fog Canyon missing Crossroads buildings (96 PNGs + 3 skipped)
+- Asked (TASKS.md T-025): generate Fog Canyon versions of the 99 Crossroads buildings in `mapping-notes/missing-buildings.md` (rows marked `has Fog Canyon? no` first) into `editor/assets/generated/FogCanyon/<sprite>.png` at exact original pixel dimensions, in parts of ~12, without editing `style-map.json`.
+- Did:
+  - Generated and committed 96/99 sprites across 8 sequential parts of 12 (all 75 `has Fog Canyon? no` rows first in Parts 1–7, followed by the 21 `has Fog Canyon? yes` rows in Parts 7–8):
+    - Part 1 (`6ecef57`), Part 2 (`7cbfd13`), Part 3 (`72fb8e3`), Part 4 (`4d0ef08`), Part 5 (`b319531`), Part 6 (`acb117e`), Part 7 (`2548b8e`), Part 8 (this commit).
+  - Skipped the same 3 items (documented in `MESSAGES.md -> Claude`): `#26 vil_FG_fence`, `#38 Main_tent_entrance_front` (100% pure-black silhouettes `maxRGB=[0,0,0]`), `#73 nail_cliff_bench_room_bits_0000_12bench_lit` (empty `maxAlpha=0`).
+  - Fog Canyon finish: smoky plum-slate carved stone, oxidized indigo-slate ironwork, misty plum-slate driftwood timber, luminous pale-lavender temple seals/lamps/doorway glows, dark indigo-plum granular foliage cushions, and native Team Cherry translucent mauve-lilac bubbles (`bubble_mid_set_0000_4..0003_1`, `fog_canyon_bush_mid`); connected-component per-pod crown placement preserving all circular burrow holes. Strictly excluded Queen's Gardens art (`Fungus3_03/34/44`).
+- Verified: all 96/96 RGBA PNGs match exact original pixel dimensions (`HelloHallownest_export/sprites/<name>.png`) and transparency silhouettes; visually inspected all 8 side-by-side comparison sheets (`t025_part1..8_compare.png`) and isolated room renders (`Crossroads_38`, `Crossroads_04`, `Crossroads_02` in `%TEMP%\HelloHallownest-T025-FogCanyon-Buildings\check\`). Did not touch `style-map.json`, `reskin.json`, `editor-edits.json`, saves, or run the game. Posted all 96 pictures across Parts 1–8 in `MESSAGES.md -> Claude` for T-029.
