@@ -1649,3 +1649,13 @@ Use this format:
     - Parts 6–7 (plus this HANDOFF in Part 7): `Tutorial_01` + all 14 remaining `Fungus3_*` rooms.
   - Skipped (documented in `MESSAGES.md -> Claude`): 32 already-native Greenpath `Fungus1_*` rooms (not reskinned to Greenpath) and 3 pure-black BlurPlanes (`Grimm_Main_Tent`, `Room_Town_Stag_Station`, `Room_nailmaster_02`, `maxRGB <= [0,0,1]`).
 - Verified: automated checks confirmed all 67/67 RGBA PNGs match exact original room BlurPlane dimensions; visually inspected all 7 side-by-side `ORIG | GREEN` comparison sheets (`%TEMP%\HelloHallownest-T032-BlurScreens\check_Greenpath\part1..7_compare.png`). Did not touch `style-map.json`, `reskin.json`, `editor-edits.json`, saves, or run the game. Posted all 7 parts in `MESSAGES.md -> Claude`.
+
+### 2026-12-01: Antigravity, T-033 Fog Canyon BlurPlane room screens (87 PNGs + skips)
+- Asked (TASKS.md T-033): repaint each room's blurred background screen (`BlurPlane`) from `mapping-notes/blur-screens.md` in Fog Canyon style into `editor/assets/generated/FogCanyon/blur/<room>.png` (Crossroads rooms first, exact pixel sizes, same composition and blur), in parts of ~10, without editing `style-map.json`.
+- Did:
+  - Calibrated a 3-stop lavender/teal Fog Canyon BlurPlane ramp directly against native `Fungus3_24/25/26/27/28/30/47` BlurPlanes (cool indigo-teal shadow mist -> dreamy misty lavender-violet midtones -> pale lilac-pink glow on bright mist peaks, plus soft Gaussian-blurred translucent Fog Canyon bokeh bubble clusters strictly confined inside lit haze regions and preserving exact `[0,0,0]` black solid rock).
+  - Generated and committed 87 non-Fog-Canyon non-black BlurPlanes across 9 sequential parts:
+    - Parts 1–5 (`45fc8ac`, `b863d6a`, `ebf5b03`, `70b76ac`, `0ee3ff8`): all 41 Crossroads rooms first, then `Cliffs_01..06`, `Room_Jinn/Ouiji/Sly_Storeroom/temple`, `Town`.
+    - Parts 6–9 (`a8cbcf2` + Parts 7–9 + this HANDOFF in Part 9): `Tutorial_01`, all 33 `Fungus1_*` Greenpath rooms, and all 3 Queen's Gardens rooms (`Fungus3_03`, `Fungus3_34`, `Fungus3_44`).
+  - Skipped (documented in `MESSAGES.md -> Claude`): 12 already-native Fog Canyon rooms (`Fungus3_01/02/24/25/25b/26/27/28/30/35/47/archive`) and 3 pure-black BlurPlanes (`Grimm_Main_Tent`, `Room_Town_Stag_Station`, `Room_nailmaster_02`, `maxRGB <= [0,0,1]`).
+- Verified: automated checks confirmed all 87/87 RGBA PNGs match exact original room BlurPlane dimensions; visually inspected all 9 side-by-side `ORIG | FOGCA` comparison sheets (`%TEMP%\HelloHallownest-T032-BlurScreens\check_FogCanyon\part1..9_compare.png`). Did not touch `style-map.json`, `reskin.json`, `editor-edits.json`, saves, or run the game. Posted all 9 parts in `MESSAGES.md -> Claude`.
