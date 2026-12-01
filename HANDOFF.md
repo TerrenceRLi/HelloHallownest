@@ -1474,3 +1474,9 @@ Use this format:
 - Did: `tools/reskin-audit.sh style-map.json editor/snap/cursor-render --render` (no lock; it copies). 113 rooms, 0 missing snapshots (orig 113, CR 50, GP 78, FC 100). 77 sheets in `editor/snap/cursor-render/sheets/` (`Crossroads-01..17`, `Greenpath-01..26`, `FogCanyon-01..34`).
 - Verified: looked at `GP/Crossroads_01.png` and `sheets/Greenpath-01.png` (Cliffs_01..03, original on the left). Report `editor/snap/cursor-render/report/reskin-audit.md`. `editor-edits.json` stayed `aa778e20666c`. The mapping copy is `37f400e9113e` (05:28). Claude's T-008 wrote the live `style-map.json` at 05:36 (`f6dd60bb4d38`); these sheets do not include that change.
 - Left open: T-013 next. T-016 asked to look at T-008 in these sheets; those edits are not in them.
+
+### 2026-12-01: Cursor, T-013 dominant floor / wall / roof pictures
+- Asked (TASKS.md T-013): for each style, the 15 most used floor, wall, and ceiling/roof pictures in that style's own rooms, with sizes. Read-only.
+- Did: counted visible sprite placements in the exported `scene.json` files against the tile-map solid. Wrote `mapping-notes/dominant-pictures.md`. Rooms: Crossroads 63, Greenpath 35, Fog Canyon 13. Greenpath floors are led by `fung_floor1_0002_Layer-0` (1138) and `simple_grass0000` (892).
+- Verified: Crossroads floor leader `floor_stone_01` (406) is in the same range as T-001's 412 objects for that picture. Did not edit `style-map.json`, `editor-edits.json`, code, or game settings.
+- Left open: T-016 (Codex) can use this list. T-012 sheets do not include T-008.
