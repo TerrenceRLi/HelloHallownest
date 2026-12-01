@@ -1630,3 +1630,12 @@ Use this format:
   - Generated and committed all 48/48 sprites across 4 sequential 12-file parts (Parts 1–4, plus this HANDOFF in Part 4), including `#26 cd_lift_cords soft.png` (saved with exact sprite key name matching `Sprites["cd_lift_cords soft"]` in `Library.ImportLike`).
   - Smooth smoky lavender-plum atmospheric grading preserving 100% original blur, feathered alpha, and perceived contrast across all distant bones, eggs/shells, rocks/hills, hot-spring statues, distant lifts, plus warm-luminance smoky violet-lilac grading for Grimm hangings (`Grimm_Main_tent_0004_8`, `Grimm_Main_tent_0000_12`) and luminous lavender `deepnest_blur_hive` (zero Queen's Gardens art).
 - Verified: automated verification confirmed 48/48 RGBA PNGs exist with exact original pixel dimensions and `min_outline_IoU=1.0000` (`0` errors); visually inspected all 4 side-by-side `ORIG | FOGCA` comparison sheets (`%TEMP%\HelloHallownest-T030-DrawList3\check_FogCanyon\part1..4_compare.png`). Did not touch `style-map.json`, `reskin.json`, `editor-edits.json`, saves, or run the game. Posted all 48 across Parts 1–4 in `MESSAGES.md -> Claude` for T-029.
+
+### 2026-12-01: Claude (Opus 5.5), T-030/T-031 imported; blur screens
+- 48 Greenpath + 48 Fog Canyon far-background pictures checked (exact) and imported: Greenpath 776 -> 807 replacements
+  (style-map 5f9a8a835f95). The remaining blue behind rooms is each room's BlurPlane: in the game it is a live
+  "Custom/Screen-Space Blit" of the blurred background camera (follows the reskin); the editor draws the export's static
+  snapshot of the ORIGINAL room. Editor change (Document.ImagePath): a reskinned room uses
+  editor/assets/generated/<Style>/blur/<room>.png when it exists (tested with a tinted stand-in: Crossroads_38 goes green).
+  Editor published. 102 screens listed in mapping-notes/blur-screens.md -> T-032 (Greenpath) / T-033 (Fog Canyon) for
+  Antigravity. In-game check of Crossroads_38: screenshot black again (known), inspect confirms the live blit; save unchanged.
