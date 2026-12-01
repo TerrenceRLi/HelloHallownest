@@ -1556,3 +1556,9 @@ Use this format:
   directional2.py now spreads joined pieces over the source width; light halo fit to area; 11 cliff/background rocks; 2 grass
   tufts), 8 kept toned (bridge support, weight, lamp, statue_07, barrels, a cliff stone pair). Rendered Cliffs_01,
   Tutorial_01, Crossroads_01. Open: crops/rotations (answers in reviews/T-022-CR-FC-other.md).
+
+### 2026-12-01: Claude (Opus 5.5), self-tone rows skipped (user report: sliding wall stayed blue)
+- Bug: setting a style cell to the same picture adds it to that style (AddObject), and Rules() skipped pictures already in
+  the target style - so 10 in-place recolour rows (sliding_wall0009, cd_wall_01/_r/_solid, breakable walls, brk_cart_01...)
+  never applied. Fix in StyleMap.Rules(): a same-picture cell with a tone applies anyway. Rendered Crossroads_33 (pillar
+  now green). Editor published after the user closed it; refresh: 734 -> 745 replacements; style-map unchanged (8a2d860c2339).
