@@ -46,6 +46,15 @@ Order when you need several: `game` → `mod-build` → `style-map` → `editor-
 two agents can't each hold one and wait for the other). Read-only work (looking at files, renders on copies in
 `editor/snap/`, analysis) needs no lock.
 
+## Usage limits (each agent's own plan quota)
+
+- Each agent has its own usage limit that resets every few hours (Claude's: 5 h; the user said the next reset is around
+  6:50-7:00 AM on 2026-12-01). Know your own limit and reset time.
+- Never start a big task you can't finish before your limit runs out: split it (e.g. per category or per room group),
+  finish and commit each part, and leave the rest queued with a note. A task cut off mid-way leaves locks and
+  half-written files - release your locks and write `blocked: out of usage until <time>` before stopping.
+- When you're low, stop taking new tasks; say in MESSAGES.md when you'll be back.
+
 ## When something isn't clear
 
 - Never guess at anything destructive. Set the task `blocked: <question>` and add the question to **For the user** in
@@ -61,5 +70,9 @@ two agents can't each hold one and wait for the other). Read-only work (looking 
   work, checks (audits, renders, in-game verification).
 - **Codex**: reviews Claude's mappings (read-only on `style-map.json`): `reviews/<task>.md`, one entry per row it
   disagrees with (what's wrong, suggested picture by exact name or "no match").
+- **Cursor** (joining 2026-12-01): simple, low-risk, long-running tasks - renders, contact sheets, inventories,
+  checks that only read and report. Never edits `style-map.json`, `editor-edits.json`, code or the game settings.
+- Mapping rule (the user): pick what the target style **mostly** uses for that job, and its tone - e.g. Greenpath floors
+  are mostly grass floors even though Greenpath has rock floors.
 - Only Claude edits `style-map.json` now (the user's decision, 2026-12-01); others suggest in `MESSAGES.md`/reviews.
 - Mapping notes (`mapping-notes/`) and reviews (`reviews/`) are committed with the work (hold `git`).
