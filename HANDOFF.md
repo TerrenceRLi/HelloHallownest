@@ -1639,3 +1639,13 @@ Use this format:
   editor/assets/generated/<Style>/blur/<room>.png when it exists (tested with a tinted stand-in: Crossroads_38 goes green).
   Editor published. 102 screens listed in mapping-notes/blur-screens.md -> T-032 (Greenpath) / T-033 (Fog Canyon) for
   Antigravity. In-game check of Crossroads_38: screenshot black again (known), inspect confirms the live blit; save unchanged.
+
+### 2026-12-01: Antigravity, T-032 Greenpath BlurPlane room screens (67 PNGs + skips)
+- Asked (TASKS.md T-032): repaint each room's blurred background screen (`BlurPlane`) from `mapping-notes/blur-screens.md` in Greenpath style into `editor/assets/generated/Greenpath/blur/<room>.png` (GP-marked rooms first, exact pixel sizes, same composition and blur), in parts of ~10, without editing `style-map.json`.
+- Did:
+  - Calibrated a 3-stop emerald-teal Greenpath BlurPlane ramp directly against native `Fungus1_01/04/06/13/26` BlurPlanes (deep teal-green shadow mist -> lush emerald-teal midtone haze -> pale mint-sage glow on light shafts/lamps, preserving exact `[0,0,0]` black solid rock regions and adding subtle heavily Gaussian-blurred dark moss wisps strictly along lit edges).
+  - Generated and committed 67 non-Greenpath non-black BlurPlanes across 7 sequential parts:
+    - Parts 1–5 (`b0460d2`, `7fef8ab`, `2bc5b8e`, `2ca5ae9`, `9639463`): all 52 `GP`-marked non-black rooms (`Cliffs_01..06`, `Crossroads_01..50`, `Fungus1_28`, `Fungus3_03`, `Room_Jinn/Ouiji/Sly_Storeroom/temple`, `Town`).
+    - Parts 6–7 (plus this HANDOFF in Part 7): `Tutorial_01` + all 14 remaining `Fungus3_*` rooms.
+  - Skipped (documented in `MESSAGES.md -> Claude`): 32 already-native Greenpath `Fungus1_*` rooms (not reskinned to Greenpath) and 3 pure-black BlurPlanes (`Grimm_Main_Tent`, `Room_Town_Stag_Station`, `Room_nailmaster_02`, `maxRGB <= [0,0,1]`).
+- Verified: automated checks confirmed all 67/67 RGBA PNGs match exact original room BlurPlane dimensions; visually inspected all 7 side-by-side `ORIG | GREEN` comparison sheets (`%TEMP%\HelloHallownest-T032-BlurScreens\check_Greenpath\part1..7_compare.png`). Did not touch `style-map.json`, `reskin.json`, `editor-edits.json`, saves, or run the game. Posted all 7 parts in `MESSAGES.md -> Claude`.
