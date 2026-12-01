@@ -57,7 +57,8 @@ namespace HallownestEditor
             if (n.renderer?.image == null) return null;
             // The blurred background screen (BlurPlane) is a snapshot of the original room's background taken at export.
             // In a room reskinned to a style, use the repainted screen editor/assets/generated/<Style>/blur/<room>.png if there is one.
-            if (IsBlurScreen(n) && SceneName != null && StyleMap.ApplyFor(SceneName)?.style is string style)
+            // the room view draws the installed reskin (reskin.json), so the room's style comes from its rules
+            if (IsBlurScreen(n) && SceneName != null && Reskin.File_?.rules?.FirstOrDefault(r => r.style != null && r.AppliesTo(SceneName))?.style is string style)
             {
                 string f = BlurScreenFor(style, SceneName);
                 if (File.Exists(f)) return f;
