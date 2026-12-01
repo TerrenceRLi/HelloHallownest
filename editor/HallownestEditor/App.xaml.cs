@@ -218,6 +218,15 @@ namespace HallownestEditor
                 Shutdown(0);
                 return;
             }
+            if (a.Length >= 2 && a[0] == "--mergecopies")   // --mergecopies OUT.txt: merge rows that are true copies (nothing lost) in style-map.json and save
+            {
+                Library.Scan(); StyleMap.Load();
+                int before = StyleMap.Data.rows.Count, n = StyleMap.MergeCopies();
+                StyleMap.Save();
+                File.WriteAllText(a[1], $"{before} -> {StyleMap.Data.rows.Count} rows ({n} merged after loading)");
+                Shutdown(0);
+                return;
+            }
             if (a.Length >= 2 && a[0] == "--refresh")   // --refresh OUT.txt: what the room view's ⟳ Refresh does (rebuild + install the reskin from style-map.json)
             {
                 File.WriteAllText(a[1], StyleMap.RefreshReskin());

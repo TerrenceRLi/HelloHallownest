@@ -1200,3 +1200,20 @@ Use this format:
   paste+undo -> 2, redo (Ctrl+Y and Ctrl+Shift+Z) -> 3, nudge+undo restores, two moves need two undos, Delete+undo
   restores, Ctrl+click group moves both by 1 unit. Selftest 52 OK. Editor published (none open). Not scripted: Ctrl+S
   into the mapping (the Saved callback) and real key presses.
+
+### 2026-11-30: Claude (Opus 5.5), style mapping: each object once ("Also turned into this"), true copies merged
+- Asked: remove duplicate rows like Wall AJ / Plant DH, Wall DR / Object HV (same picture in the same style).
+- Found: 291 pictures sit in several rows (CR 112 / GP 128 / FC 51), but only 4 groups are true copies; the rest each
+  carry a different mapping for another direction (Plant DH = Greenpath barrel -> wall_02_r). Deleting them would have
+  cut 1,775 -> 769 rows and the pictures with a replacement to CR 491 -> 153, GP 763 -> 154, FC 1,023 -> 127. User
+  chose: show each object once, keep all mappings; Antigravity idle, write now.
+- Did: `StyleMapView.Rows()` groups rows by the left picture: one table row = the row the reskin uses (first with a right
+  picture); the group's other rows with a right picture show as small thumbnails under "Also turned into this (N)"
+  (`AlsoVM`: click = edit that right picture over the left one, ✕ = `StyleMap.RemoveMapping`). Search covers the whole
+  group. `StyleMap.MergeCopies()` (run in `Ensure`): rows sharing a picture merge only when nothing differs.
+  CLI `--mergecopies OUT.txt`.
+- Verified: rules from the user's mapping with the old (dist) and new editor are identical (2,237 rules, same JSON) on a
+  fixture with apply to all three styles; table screenshot (Crossroads | Greenpath: 1,297 objects, Wall AJ with its
+  "also" barrel). User's style-map.json merged 1,775 -> 1,772 rows (backup
+  `editor/snap/style-map-backup/style-map.before-merge-copies.json` = 22f4f9b3f380, now f9b0447a7e53; checked unchanged
+  before writing; no editor open). Selftest 52 OK. Editor published.

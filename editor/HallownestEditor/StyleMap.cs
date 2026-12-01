@@ -168,6 +168,7 @@ namespace HallownestEditor
                 }
             }
             Data.rows.RemoveAll(r => r.cells.Count == 0);
+            MergeCopies();
         }
 
         // ---------- changes (each saves) ----------
@@ -179,6 +180,40 @@ namespace HallownestEditor
             var def = Def(style);
             if (def != null && !InStyle(cell.key, style)) { if (!def.added.Contains(cell.key)) def.added.Add(cell.key); def.removed.Remove(cell.key); Rebuild(); }
             Data.rows.RemoveAll(r => r != row && r.cells.Count == 1 && r.cells.TryGetValue(style, out var c) && c.key == cell.key && !c.HasEdit);
+            Ensure();
+            Save();
+        }
+        // Rows holding the same picture in a style are merged when nothing is lost: every other style has at most one
+        // distinct cell among them (same picture and edits) and their cells in this style are identical. Rows that differ
+        // are kept - each maps another picture into this one (e.g. two Greenpath pictures that both become one wall).
+        public static int MergeCopies()
+        {
+            int merged = 0;
+            foreach (var st in Data.styles.Select(x => x.name).ToList())
+                foreach (var g in Data.rows.Where(r => r.cells.ContainsKey(st)).GroupBy(r => r.cells[st].key).Where(g => g.Count() > 1).ToList())
+                {
+                    var list = g.ToList();
+                    bool ok = list.Skip(1).All(r => SameCell(r.cells[st], list[0].cells[st]));
+                    foreach (var o in list.SelectMany(r => r.cells.Keys).Distinct().Where(o => o != st))
+                    {
+                        var cs = list.Where(r => r.cells.ContainsKey(o)).Select(r => r.cells[o]).ToList();
+                        if (cs.Skip(1).Any(c => !SameCell(c, cs[0]))) ok = false;
+                    }
+                    if (!ok) continue;
+                    foreach (var r in list.Skip(1))
+                    {
+                        foreach (var kv in r.cells) list[0].cells.TryAdd(kv.Key, kv.Value);
+                        Data.rows.Remove(r); merged++;
+                    }
+                }
+            return merged;
+        }
+        static bool SameCell(Cell a, Cell b) => JsonSerializer.Serialize(a) == JsonSerializer.Serialize(b);
+        // Removes one mapping (the row's picture in a style); a row left with just one picture that another row also holds goes.
+        public static void RemoveMapping(Row row, string style)
+        {
+            row.cells.Remove(style);
+            if (row.cells.Count <= 1 && Data.rows.Any(r => r != row && row.cells.All(kv => r.cells.TryGetValue(kv.Key, out var c) && c.key == kv.Value.key))) Data.rows.Remove(row);
             Ensure();
             Save();
         }
@@ -508,9 +543,26 @@ namespace HallownestEditor
     // ---------- the table ----------
     public class StyleMapView : DockPanel
     {
-        public class RowVM : INotifyPropertyChanged
+        // the other pictures that also turn into a row's left picture (reskinning their style's rooms to the left style)
+        public class AlsoVM : INotifyPropertyChanged
         {
             public StyleMap.Row Row;
+            public StyleMapView View;
+            public readonly Thumb T = new();
+            public AlsoVM() { T.Changed = () => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Image))); }
+            public StyleMap.Cell Cell => Row.cells.TryGetValue(View.RightStyle, out var c) ? c : null;
+            public BitmapSource Image { get { var c = Cell; T.Path = c == null ? null : Tone.TonedPath(StyleMap.ImageFor(c.key), c.hue, c.sat, c.light, c.tint ?? StyleMap.NativeTint(c.key, View.RightStyle)); return T.Image; } }
+            public string Tip => $"{StyleMap.Label(Cell?.key)} ({Row.name})\nAlso becomes this {View.LeftStyle} picture when {View.RightStyle} rooms are reskinned to {View.LeftStyle}.\nClick to edit it; ✕ removes this mapping";
+            public event PropertyChangedEventHandler PropertyChanged;
+        }
+
+        public class RowVM : INotifyPropertyChanged
+        {
+            public StyleMap.Row Row;                       // the row the reskin uses for this left picture (first with a right picture)
+            public List<StyleMap.Row> Group = new();       // every row holding this left picture
+            public List<AlsoVM> Also { get; set; } = new();
+            public string AlsoText => Also.Count == 0 ? null : $"Also turned into this ({Also.Count}):";
+            public Visibility AlsoVisible => Also.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             public StyleMapView View;
             public readonly Thumb LT = new(), RT = new();
             public RowVM() { LT.Changed = () => Raise(nameof(LeftImage)); RT.Changed = () => Raise(nameof(RightImage)); }
@@ -548,7 +600,7 @@ namespace HallownestEditor
                 if (shown != null) s += $"\nShown with {(c.tint != null ? "its set colour" : $"its colour in {style}")}: {shown[0]:0.##}, {shown[1]:0.##}, {shown[2]:0.##}" + (c.tint == null ? " (in a reskin it keeps the replaced object's colour unless the cell sets one)" : "");
                 return s + "\nClick to edit it (move, stretch, rotate, flip, crop, join); ⇄ Replace picks another picture";
             }
-            public void Refresh() { foreach (var n in new[] { nameof(Name), nameof(LeftImage), nameof(RightImage), nameof(LeftEdit), nameof(RightEdit), nameof(RightText), nameof(LeftTip), nameof(RightTip), nameof(Category), nameof(ClearVisible), nameof(LeftEditVisible) }) Raise(n); }
+            public void Refresh() { foreach (var n in new[] { nameof(Name), nameof(LeftImage), nameof(RightImage), nameof(LeftEdit), nameof(RightEdit), nameof(RightText), nameof(LeftTip), nameof(RightTip), nameof(Category), nameof(ClearVisible), nameof(LeftEditVisible), nameof(Also), nameof(AlsoText), nameof(AlsoVisible) }) Raise(n); }
             void Raise(string n) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
             public event PropertyChangedEventHandler PropertyChanged;
         }
@@ -570,9 +622,23 @@ namespace HallownestEditor
     </Button>
     <Button Grid.Column='3' Tag='replaceright' Content='⇄ Replace' FontSize='11' Padding='5,0' HorizontalAlignment='Right' VerticalAlignment='Top' Margin='0,3,3,0' Visibility='{Binding ClearVisible, Mode=OneWay}' ToolTip='Pick another picture for this cell (then adjust it in the edit screen)'/>
     <Button Grid.Column='4' Tag='clear' Content='✕' Margin='3,28' Visibility='{Binding ClearVisible, Mode=OneWay}' ToolTip='Take this picture out of the row (right column)'/>
-    <StackPanel Grid.Column='5' Orientation='Horizontal' VerticalAlignment='Center' Margin='6,0'>
-      <Button Tag='where' Content='Where used' Padding='8,2' Margin='0,0,6,0' ToolTip='Show the rooms where the left picture is visible'/>
-      <Button Tag='delete' Content='Delete from style' Padding='8,2' ToolTip='Take the left picture out of the left style (it gets reskinned in rooms reskinned to this style)'/>
+    <StackPanel Grid.Column='5' VerticalAlignment='Center' Margin='6,0'>
+      <StackPanel Orientation='Horizontal'>
+        <Button Tag='where' Content='Where used' Padding='8,2' Margin='0,0,6,0' ToolTip='Show the rooms where the left picture is visible'/>
+        <Button Tag='delete' Content='Delete from style' Padding='8,2' ToolTip='Take the left picture out of the left style (it gets reskinned in rooms reskinned to this style)'/>
+      </StackPanel>
+      <StackPanel Orientation='Horizontal' Margin='0,4,0,0' Visibility='{Binding AlsoVisible, Mode=OneWay}'>
+        <TextBlock Text='{Binding AlsoText, Mode=OneWay}' Foreground='#AAB' FontSize='11' VerticalAlignment='Center' Margin='0,0,4,0' ToolTip='Other pictures of the right style that become this left picture when their rooms are reskinned to the left style (each is its own mapping)'/>
+        <ItemsControl ItemsSource='{Binding Also, Mode=OneWay}'>
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation='Horizontal'/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate><DataTemplate>
+            <Grid Margin='0,0,3,0'>
+              <Button Tag='also' Width='38' Height='34' Padding='1' Background='#3F5248' BorderBrush='#8A9' ToolTip='{Binding Tip, Mode=OneWay}'><Image Source='{Binding Image, Mode=OneWay}' Stretch='Uniform'/></Button>
+              <Button Tag='alsoclear' Content='✕' FontSize='8' Padding='2,0' HorizontalAlignment='Right' VerticalAlignment='Top' ToolTip='Remove this mapping'/>
+            </Grid>
+          </DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
     </StackPanel>
   </Grid>
 </DataTemplate>";
@@ -694,7 +760,16 @@ namespace HallownestEditor
         }
         void Rows()
         {
-            rows = StyleMap.Data.rows.Where(r => r.cells.ContainsKey(LeftStyle)).Select(r => new RowVM { Row = r, View = this }).ToList();
+            // one table row per left picture: the row the reskin uses (first with a right picture), the other rows that map a
+            // right picture into it listed as "also turned into this"
+            rows = StyleMap.Data.rows.Where(r => r.cells.ContainsKey(LeftStyle)).GroupBy(r => r.cells[LeftStyle].key).Select(g =>
+            {
+                var group = g.ToList();
+                var main = RightStyle != null ? group.FirstOrDefault(r => r.cells.ContainsKey(RightStyle)) ?? group[0] : group[0];
+                var vm = new RowVM { Row = main, Group = group, View = this };
+                if (RightStyle != null) vm.Also = group.Where(r => r != main && r.cells.ContainsKey(RightStyle)).Select(r => new AlsoVM { Row = r, View = this }).ToList();
+                return vm;
+            }).ToList();
             Filter();
         }
 
@@ -705,7 +780,7 @@ namespace HallownestEditor
             int mode = mappedFilter.SelectedIndex;
             var shown = rows.Where(r =>
                 (cat == "All categories" || r.Category == cat) &&
-                (q.Length == 0 || (r.Row.name ?? "").ToLowerInvariant().Contains(q) || r.Row.cells.Values.Any(c => c.key.ToLowerInvariant().Contains(q))) &&
+                (q.Length == 0 || r.Group.Any(g => (g.name ?? "").ToLowerInvariant().Contains(q) || g.cells.Values.Any(c => c.key.ToLowerInvariant().Contains(q)))) &&
                 (mode == 0 || (mode == 1) == (r.Right != null))).ToList();
             list.ItemsSource = shown;
             UpdateStatus(shown.Count);
@@ -721,6 +796,25 @@ namespace HallownestEditor
         void OnClick(object sender, RoutedEventArgs e)
         {
             var btn = e.OriginalSource is DependencyObject d ? FindButton(d) : null;
+            if (btn?.DataContext is AlsoVM also && btn.Tag is string atag)
+            {
+                e.Handled = true;
+                if (atag == "alsoclear")
+                {
+                    if (MessageBox.Show(owner, $"Remove the mapping {StyleMap.Label(also.Cell?.key)} ({RightStyle}) → {StyleMap.Label(also.Row.cells.GetValueOrDefault(LeftStyle)?.key)} ({LeftStyle})?\n\n{RightStyle} rooms reskinned to {LeftStyle} then keep that picture (unless another row maps it).", "Remove mapping", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+                    StyleMap.RemoveMapping(also.Row, RightStyle);
+                }
+                else
+                {
+                    var cell = also.Cell; if (cell == null) return;
+                    var edit = new PngEditWindow(owner, cell.Copy(), RightStyle, also.Row.cells.GetValueOrDefault(LeftStyle), LeftStyle);
+                    string rs = RightStyle; var row = also.Row;
+                    edit.Saved = c => { StyleMap.SetCell(row, rs, c); Changed?.Invoke(); };
+                    if (edit.ShowDialog() == true) StyleMap.SetCell(row, rs, edit.Result); else if (!edit.SavedOnce) return;
+                }
+                Rows(); Changed?.Invoke();
+                return;
+            }
             if (btn?.DataContext is not RowVM vm || btn.Tag is not string tag) return;
             e.Handled = true;
             switch (tag)
@@ -825,7 +919,7 @@ namespace HallownestEditor
             var row = StyleMap.AddObject(LeftStyle, key);
             Rows();
             search.Text = ""; catFilter.SelectedIndex = 0; mappedFilter.SelectedIndex = 0;
-            var vm = rows.FirstOrDefault(r => r.Row == row);
+            var vm = rows.FirstOrDefault(r => r.Group.Contains(row));
             if (vm != null) { list.SelectedItem = vm; list.ScrollIntoView(vm); }
             Changed?.Invoke();
         }
