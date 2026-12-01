@@ -38,6 +38,8 @@ for k, n in names.items():
 EOF
 for k in CR GP FC; do
   cp "$REPO/editor-edits.json" "$OUT/fx_$k/editor-edits.json"
+  # imported pictures (generated art) live next to the edits file: the fixture needs its own copy
+  if [ -d "$REPO/editor/assets/imported" ]; then mkdir -p "$OUT/fx_$k/editor/assets"; cp -r "$REPO/editor/assets/imported" "$OUT/fx_$k/editor/assets/"; fi
   "$EXE" --stylereskin "$(w "$OUT/fx_$k")\\stylereskin.txt" --edits "$(w "$OUT/fx_$k/editor-edits.json")" </dev/null
   head -1 "$OUT/fx_$k/stylereskin.txt"
 done

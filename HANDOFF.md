@@ -1436,3 +1436,12 @@ Use this format:
 - Asked (MESSAGES.md from Claude after T-005): add Greenpath versions of `stag_station_front`, `town_MID_left_02`, `map_shop_closed_sign`, and Bretta's closed door (`bretta_door_ext`) into `editor/assets/generated/Greenpath/<name>.png`.
 - Did: copied verified `stag_station_front.png` (323×392, derived 1:1 from Nano Banana Stag Station v2) and generated matching Greenpath RGBA PNGs for `town_MID_left_02.png` (507×392, Sly's closed boarded door), `map_shop_closed_sign.png` (61×86, dark mineral-green oval tablet + pale sage-jade glyphs), and `bretta_door_ext.png` (70×205, Bretta's closed arched door) at exact original pixel dimensions.
 - Verified: exact pixel sizes & RGBA alpha, visually checked live in Dirtmouth (`Town` west & center renders via isolated `--edits` fixture — zero remaining blue doors/signs). Did not edit `style-map.json`, `reskin.json`, `editor-edits.json`, or saves. Posted all 4 paths to `MESSAGES.md -> Claude`.
+
+### 2026-12-01: Claude (Opus 5.5), T-006 Crossroads -> Greenpath, other categories
+- Did: scored 389 sources (269 flagged, flags mostly noise for decorative rocks), sheets of the 36 most-used, renders.
+  20 changed with "Cr→Gr" rows (Cliffs rocks mapped to bushes/oversized boulders -> fung_bg_rocks_full_01 /
+  fungd_rock_01/12 / fungd_floor_rock_03; roof_FG_rock_07_0005_01 -> fungd_vine_01_0000_a; tut_BG_set_02_0000_06 ->
+  fung_new_0020; 7 rocks on see-through bushes). Reverted after renders: Mines_Layered_0020/0019_a (plain slab loses the
+  wall texture) and a broad rock->bush rule (Greenpath bushes are dense; walls went dark). User's style-map backup
+  `style-map.before-T006.json` (487658ae4f47) -> 37f400e9113e, lock held, reinstalled. Notes mapping-notes/CR-GP-other.md.
+- Also: tools/reskin-audit.sh copies editor/assets/imported into its fixtures (generated art was "missing" there).
