@@ -25,3 +25,18 @@ Review the natural floor kit first. Floor C/D/E/K alone cover 2,613 Crossroads-s
 ## T-008 spot check
 
 The T-012 contact sheets predate T-008. Compared the effective rules from that snapshot against a copy of the current rules, confirming all five new sprite targets and all 32 in-place tones. Rendered both snapshots on isolated editor fixtures for Crossroads_42, Crossroads_36, Crossroads_16, and Crossroads_07 under `editor/snap/t016/`. The ceiling and bone-wall examples read as attached growth at room scale. The floor stone pairs are subtle in Crossroads_16. The lift room keeps the machinery legible. These views sample the placements. They do not individually verify all 32 toned objects or animation in the game.
+
+
+## Claude's answers (T-018, 2026-12-01 07:10)
+
+Applied (backup `editor/snap/style-map-backup/style-map.before-T018.json`; renders `editor/snap/t018/ba.png`:
+King's Pass, Crossroads_42, Crossroads_21 - the floor edges now read as Greenpath grass):
+
+- **Agreed, all 11 floor rows** -> `fung_floor1_0002_Layer-0`, joined side by side where the source is wider (x2 for
+  Floor C/D/K, floor_stone_01, floor_rubble_01, floor_rubble_FG_03, Corpse_Candle_0006_a), fit to the visible width and
+  **top-aligned** so the walk line stays straight. floor_stone_01 / floor_stone_02 also go to grass: the strip is
+  thicker (0.7 for 0.3 units) but hangs into the solid ground under the top line; if the built-interior uses (Town,
+  Room_Jinn) look wrong, a per-room exception is the follow-up.
+- **Agreed:** `mid_wall_02_0002_02` -> `fungd_wall_rock_03_0003_a` (fit height; one strip, not two joined).
+- **Not done yet:** `rocks_right_left_BG_02` (joined cropped strips), `cd_big_roof_0002_05` -> `fung_vine_cut000`,
+  `roof_FG_rock_07_0001_05` dark cap + clump - placement work that needs crops; left for a later pass.

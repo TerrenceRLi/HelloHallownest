@@ -1501,3 +1501,14 @@ Use this format:
   (fit height), poles/column -> `fungd_pole_back`, `cd_big_roof_0001_06` -> fog canyon roof x2; kept toned
   `cd_archbase_01` (Fog Canyon uses it) and a dome silhouette. Rendered Crossroads_21/42/13/01. Notes CR-FC-structure.md.
   Other categories split into T-020 (after Codex's T-010 review and T-011).
+
+### 2026-12-01: Claude (Opus 5.5), T-017 import Antigravity's T-014/T-015 pictures
+- 60 pictures checked against the originals (size, outline IoU 0.96-1.00, by eye), imported (`imported/gp_*` 18 new,
+  `imported/fc_*` 42) and mapped with genrows.py; style-map eeb921d8de72 -> 12658e44aa28 (backup before-T017), refreshed:
+  734 replacements, the new Greenpath statues/mine struts/storeroom/sign are in the installed reskin.json.
+
+### 2026-12-01: Claude (Opus 5.5), T-018 Codex's dominant-use review
+- 11 Crossroads floor rows -> Greenpath grass strip `fung_floor1_0002_Layer-0` (joined, top-aligned) and one wall strip,
+  per the user's "use what the style mostly uses" rule; style-map 12658e44aa28 -> 9f954c601048 (backup before-T018),
+  installed (reskin.json Floor C -> fung_floor1_0002_Layer-0). Rendered Tutorial_01, Crossroads_42/21. 3 roof/rock
+  placement items left (answers in reviews/T-016-dominant-use.md).
