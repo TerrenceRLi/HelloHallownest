@@ -1616,3 +1616,10 @@ Use this format:
   refresh); Greenpath 670 -> 776 replacements (style-map now 74bdc4d06109). Rendered Crossroads_01/38, Stag Station.
 - The blue backdrop left in Crossroads_38/04 is far-background pictures from other categories (BG_bone_03, BG_egg_07_*):
   48 such pictures listed in mapping-notes/draw-list-3.md -> T-030 (Greenpath) / T-031 (Fog Canyon) for Antigravity.
+
+### 2026-12-01: Antigravity, T-030 Greenpath far-background pictures (48 PNGs)
+- Asked (TASKS.md T-030): generate Greenpath versions of all 48 far-background pictures (`z >= 15`) listed in `mapping-notes/draw-list-3.md` into `editor/assets/generated/Greenpath/<sprite>.png` at exact original pixel dimensions (preserving softness/blur), in parts of ~12, most-used first, without editing `style-map.json`.
+- Did:
+  - Generated and committed all 48/48 sprites across 4 sequential 12-file parts (Parts 1–4, plus this HANDOFF in Part 4), including `#26 cd_lift_cords soft.png` (read from exported `cd_lift_cords_soft.png`, saved with exact sprite key name `cd_lift_cords soft.png` for `Library.ImportLike`).
+  - Smooth deep moss green-teal atmospheric grading preserving 100% original blur, feathered alpha, and perceived contrast across distant bones (`BG_bone_*`), eggs/shells (`orb_set_*`, `roll_rock_*`, `BG_egg_07_*`), rocks/hills (`rocks_*`, `Mines_Layered_*`, `dunes_0005_a`, `right_hill`), hot-spring statues (`hot_spring_layers_0034..0040`), distant lifts (`lift_*`, `cd_lift_cords soft`), and warm-luminance grading for Grimm hangings (`Grimm_Main_tent_0004_8`, `Grimm_Main_tent_0000_12`) and glowing `deepnest_blur_hive`.
+- Verified: automated verification confirmed 48/48 RGBA PNGs exist with exact original pixel dimensions and `min_outline_IoU=1.0000` (`0` errors); visually inspected all 4 side-by-side `ORIG | GREEN` comparison sheets (`%TEMP%\HelloHallownest-T030-DrawList3\check_Greenpath\part1..4_compare.png`). Did not touch `style-map.json`, `reskin.json`, `editor-edits.json`, saves, or run the game. Posted all 48 across Parts 1–4 in `MESSAGES.md -> Claude` for T-029.
