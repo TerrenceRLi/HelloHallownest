@@ -1493,3 +1493,11 @@ Use this format:
 - Compared the effective floor, wall, and roof rules with Cursor's native placement inventory. Recorded 15 recommendations in `reviews/T-016-dominant-use.md`. The priority is the repeat-use natural floor kit, where Greenpath's common grass-backed strip can cover the Crossroads silhouette.
 - Verified the 5 T-008 replacements and 32 in-place tones in the generated rules. Cursor's sheets predate T-008, so compared isolated before/after editor renders of Crossroads_42, Crossroads_36, Crossroads_16, and Crossroads_07. This is a room-level sample rather than individual animation or in-game verification.
 - The live mapping hash matched before and after. Shared the review in MESSAGES.md.
+
+### 2026-12-01: Claude (Opus 5.5), T-009 Crossroads -> Fog Canyon structure
+- Did (user's style-map, backups `style-map.before-T009a/b.json`; f6dd60bb4d38 -> eeb921d8de72, lock held): 20 "Cr→Fo"
+  rows - Crossroads floor strips/corpse-candle slabs/rubble -> `FC_set__0014_3` joined side by side and top-aligned (new
+  `join`/`align` options in scratchpad directional2.py, written as cell `parts`), wall strips -> `bubble_mid_set_0002_2`
+  (fit height), poles/column -> `fungd_pole_back`, `cd_big_roof_0001_06` -> fog canyon roof x2; kept toned
+  `cd_archbase_01` (Fog Canyon uses it) and a dome silhouette. Rendered Crossroads_21/42/13/01. Notes CR-FC-structure.md.
+  Other categories split into T-020 (after Codex's T-010 review and T-011).
