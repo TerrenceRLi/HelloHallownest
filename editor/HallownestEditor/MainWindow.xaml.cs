@@ -1371,6 +1371,22 @@ namespace HallownestEditor
 
         private LibraryWindow library;
         private void Library_Click(object sender, RoutedEventArgs e) => ShowLibrary();
+        private void Refresh_Click(object sender, RoutedEventArgs e)
+        {
+            Cursor = Cursors.Wait;
+            try
+            {
+                var msg = StyleMap.RefreshReskin();
+                Reskin.Load();
+                Map.Images.Clear();          // pictures re-read (re-imported PNGs, new tones)
+                FillStyleBox();
+                if (library != null && library.IsLoaded) library.Map?.Reload();
+                Map.InvalidateVisual();
+                StatusText.Text = msg;
+            }
+            catch (Exception ex) { StatusText.Text = "Couldn't refresh: " + ex.Message; }
+            finally { Cursor = null; }
+        }
         private LibraryWindow ShowLibrary()
         {
             if (library != null && library.IsLoaded) { library.Activate(); return library; }

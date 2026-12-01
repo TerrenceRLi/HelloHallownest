@@ -1164,3 +1164,16 @@ Use this format:
   applies the object's lossy scale before the rule rotation, Unity applies the parent's scale after the local rotation.
   Also pre-existing in the bridge comparison: moving haze (`light_effect_v02` haze1/3) and `cd_big_roof_0002_05`.
 - Housekeeping: 4 stray editor windows of mine (editshot runs missing an argument, 20:19-20:22, bin/Release) closed.
+
+### 2026-11-30: Claude (Opus 5.5), X/Y shift sliders; room view Refresh
+- Asked: x-shift and y-shift in the object edit screen (moving there counts as shift); a refresh button in the room
+  editor so objects update after changes in the object library.
+- Did: `PngEditWindow`: the Move text boxes became **X shift / Y shift** sliders with value boxes (= the cell's dx/dy),
+  updated by every drag/nudge/stretch/flip; their range grows past ±20 when needed. Room view: **⟳ Refresh** next to
+  Library -> `StyleMap.RefreshReskin()` (Library.Scan, reload style-map.json, rebuild + install reskin.json and its
+  pictures), `Reskin.Load`, picture cache cleared, Style list refilled, an open Library reloads. Found while doing it:
+  a mapping cell edit saved style-map.json but the rules (reskin.json) were only rebuilt when a room's style changed,
+  so the room view kept showing the old mapping - Refresh rebuilds them. CLI `--refresh OUT.txt` (same function).
+- Verified: fixture `editor/snap/refresh-test` (Crossroads_01 -> FC): after editing a cell in style-map.json the render
+  is unchanged (identical pixels) until `--refresh`, then it shows the edit. `--editshot` panel: X shift 6.27 / Y shift
+  -1.20 after a move + stretch, Scale x 1.53. Selftest 52 OK. Editor published (none open). User files untouched.

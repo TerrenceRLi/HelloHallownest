@@ -322,6 +322,18 @@ namespace HallownestEditor
             return null;
         }
 
+        // The room view's Refresh: re-read the library and style-map.json (edited in the Library or by another tool), rebuild
+        // the reskin rules from them and install them (reskin.json + pictures) - the room view and the game then draw the
+        // current mapping (cell edits are saved at once but only turned into rules here or when a room's style changes).
+        public static string RefreshReskin()
+        {
+            Library.Scan();
+            Load();
+            var msg = WriteReskin();
+            int rooms = Data.apply.Sum(x => x.rooms.Count);
+            return $"Refreshed from the Library: {Data.rows.Count} mapping rows, {rooms} reskinned room{(rooms == 1 ? "" : "s")}; {msg}";
+        }
+
         // Reskins one room to a style, or back to the original (style = Original). The room's own data (export, edits) is
         // never changed: a reskin is only rules applied on top, so the original is always one choice away.
         public static string ReskinRoom(string room, string style)
@@ -1114,7 +1126,7 @@ namespace HallownestEditor
         int stretchEdges; double su0, sv0, sAu, sAv; Point sAnchor;
         readonly Slider opacity = S(0, 1, 0.6), rot = S(-180, 180, 0), sx = S(0.05, 8, 1), sy = S(0.05, 8, 1),
                         cl = S(0, 1, 0), cr = S(0, 1, 1), cb = S(0, 1, 0), ct = S(0, 1, 1);
-        readonly TextBox dxBox = new() { Width = 60 }, dyBox = new() { Width = 60 };
+        readonly Slider shx = S(-20, 20, 0), shy = S(-20, 20, 0);   // x / y shift = the picture's move (dx, dy), room units
         readonly Slider hueS = S(-180, 180, 0), satS = S(0, 3, 1), lightS = S(0, 3, 1), tr = S(0, 1, 1), tg = S(0, 1, 1), tb = S(0, 1, 1);
         readonly CheckBox useTint = new() { Content = "Set its colour (tint)", ToolTip = "Off: the picture keeps the colour of the object it replaces (Greenpath grass is tinted green, Fog Canyon silhouettes black...)", Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 4, 0, 0) };
         readonly Border swatch = new() { Width = 40, Height = 16, BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1), Margin = new Thickness(6, 0, 0, 0) };
@@ -1188,10 +1200,8 @@ namespace HallownestEditor
             panel.Children.Add(lb);
             layerList.SelectionChanged += (_, _) => { if (layerList.SelectedIndex >= 0 && layerList.SelectedIndex != sel) Select(layerList.SelectedIndex); };
             panel.Children.Add(new TextBlock { Text = "Selected picture", Foreground = Brushes.White, Margin = new Thickness(0, 8, 0, 0) });
-            var move = new StackPanel { Orientation = Orientation.Horizontal };
-            move.Children.Add(new TextBlock { Text = "x ", Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center }); move.Children.Add(dxBox);
-            move.Children.Add(new TextBlock { Text = "  y ", Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center }); move.Children.Add(dyBox);
-            Row("Move (room units)", move);
+            Row("X shift (room units; dragging the picture moves it too)", WithValue(shx, "0.00"));
+            Row("Y shift (room units)", WithValue(shy, "0.00"));
             Row("Rotate (degrees)", WithValue(rot, "0.#"));
             Row("Scale x", WithValue(sx, "0.00")); Row("Scale y", WithValue(sy, "0.00")); panel.Children.Add(lockScale);
             Row("Crop left / right", Pair(WithValue(cl, "0.00", 90), WithValue(cr, "0.00", 90)));
@@ -1234,8 +1244,7 @@ namespace HallownestEditor
             Bind(sx, v => { L.sx = v; if (lockScale.IsChecked == true) { L.sy = v; syncing = true; sy.Value = v; syncing = false; } });
             Bind(sy, v => { L.sy = v; if (lockScale.IsChecked == true) { L.sx = v; syncing = true; sx.Value = v; syncing = false; } });
             opacity.ValueChanged += (_, _) => Draw();
-            void Num(TextBox tb, Action<double> set) { void Apply() { if (double.TryParse(tb.Text, out var v)) { set(v); Draw(); } } tb.LostFocus += (_, _) => Apply(); tb.KeyDown += (_, e) => { if (e.Key == Key.Enter) Apply(); }; }
-            Num(dxBox, v => L.dx = v); Num(dyBox, v => L.dy = v);
+            Bind(shx, v => L.dx = v); Bind(shy, v => L.dy = v);
             void ToneBind(Slider s, Action<double> set) => s.ValueChanged += (_, _) => { if (!syncing) { set(s.Value); toneTimer.Stop(); toneTimer.Start(); } };
             ToneBind(hueS, v => L.hue = v); ToneBind(satS, v => L.sat = v); ToneBind(lightS, v => L.light = v);
             ToneBind(tr, v => { if (L.tint != null) L.tint[0] = v; }); ToneBind(tg, v => { if (L.tint != null) L.tint[1] = v; }); ToneBind(tb, v => { if (L.tint != null) L.tint[2] = v; });
@@ -1476,8 +1485,14 @@ namespace HallownestEditor
             knob.Visibility = knobLine.Visibility = showS ? Visibility.Visible : Visibility.Collapsed;
             Canvas.SetLeft(knob, kp.X - 6.5); Canvas.SetTop(knob, kp.Y - 6.5);
             knobLine.X1 = top.X; knobLine.Y1 = top.Y; knobLine.X2 = kp.X; knobLine.Y2 = kp.Y;
-            if (!dxBox.IsFocused) dxBox.Text = L.dx.ToString("0.00");
-            if (!dyBox.IsFocused) dyBox.Text = L.dy.ToString("0.00");
+            // the shift sliders follow every move (drag, nudge, stretch, flip); their range grows when needed
+            syncing = true;
+            foreach (var (sl, v) in new[] { (shx, L.dx), (shy, L.dy) })
+            {
+                double r = Math.Max(20, Math.Ceiling(Math.Abs(v) / 10) * 10);
+                sl.Minimum = -r; sl.Maximum = r; sl.Value = v;
+            }
+            syncing = false;
         }
         List<(Point pt, int edges)> HandlePoints(double x0, double x1, double y0, double y1)
         {
@@ -1703,7 +1718,7 @@ namespace HallownestEditor
             sAu = (edges & 1) != 0 ? x1 : (edges & 2) != 0 ? x0 : su0; sAv = (edges & 4) != 0 ? y1 : (edges & 8) != 0 ? y0 : sv0;
             sAnchor = PicToRoom(L, sAu, sAv); drag = Drag.Stretch; startA = L.SX; startB = L.SY;
             var target = h + new Vector(du, dv);
-            StretchTo(target);
+            StretchTo(target); ShowSel();
             drag = Drag.None; Draw();
         }
         public string TestState() => $"sx {L.SX:0.###} sy {L.SY:0.###} rot {L.rot:0.#} dx {L.dx:0.###} dy {L.dy:0.###}";

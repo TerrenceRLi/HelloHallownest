@@ -218,6 +218,12 @@ namespace HallownestEditor
                 Shutdown(0);
                 return;
             }
+            if (a.Length >= 2 && a[0] == "--refresh")   // --refresh OUT.txt: what the room view's ⟳ Refresh does (rebuild + install the reskin from style-map.json)
+            {
+                File.WriteAllText(a[1], StyleMap.RefreshReskin());
+                Shutdown(0);
+                return;
+            }
             if (a.Length >= 2 && a[0] == "--stylereskin")   // --stylereskin OUT.txt: style-map.json's "Reskin rooms" -> reskin.json, installed (as the dialog's Apply)
             {
                 Library.Scan(); StyleMap.Load();
