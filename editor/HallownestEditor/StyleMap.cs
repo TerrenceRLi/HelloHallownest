@@ -347,6 +347,20 @@ namespace HallownestEditor
             catch { }
             return Library.Styles.ToList();
         }
+        // room -> style it is reskinned to (from the file, without loading the whole mapping)
+        public static Dictionary<string, string> ReadAppliedAll()
+        {
+            var d = new Dictionary<string, string>();
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(FilePath));
+                if (doc.RootElement.TryGetProperty("apply", out var ap) && ap.ValueKind == JsonValueKind.Array)
+                    foreach (var x in ap.EnumerateArray())
+                        foreach (var r in x.GetProperty("rooms").EnumerateArray()) d[r.GetString()] = x.GetProperty("style").GetString();
+            }
+            catch { }
+            return d;
+        }
         public static string ReadApplied(string room)
         {
             try
@@ -374,6 +388,45 @@ namespace HallownestEditor
 
         // Reskins one room to a style, or back to the original (style = Original). The room's own data (export, edits) is
         // never changed: a reskin is only rules applied on top, so the original is always one choice away.
+        // ---------- whole areas ----------
+        // the area a room belongs to (Fog Canyon and Queen's Gardens apart by their map zone)
+        public static string AreaOf(string room)
+        {
+            if (Library.RoomZones.TryGetValue(room, out var z))
+            {
+                if (z == "FOG_CANYON") return "Fog Canyon";
+                if (z == "ROYAL_GARDENS") return "Queen's Gardens";
+            }
+            return LibraryWindow.Area(room);
+        }
+        public static List<string> ExportedRooms() => Directory.Exists(Paths.ExportRoot)
+            ? Directory.GetDirectories(Paths.ExportRoot).Select(System.IO.Path.GetFileName).Where(r => File.Exists(System.IO.Path.Combine(Paths.ExportRoot, r, "scene.json"))).OrderBy(r => r).ToList()
+            : new List<string>();
+        // Reskins several rooms to a style at once (or back to Original); rooms already of that style stay original.
+        public static string ReskinRooms(IEnumerable<string> rooms, string style)
+        {
+            if (Library.AllPictures.Count == 0) Library.Scan();
+            Load();
+            int set = 0, own = 0, back = 0;
+            var list = rooms.Distinct().ToList();
+            foreach (var room in list)
+            {
+                bool had = Data.apply.Any(x => x.rooms.Contains(room));
+                foreach (var x in Data.apply) x.rooms.Remove(room);
+                if (style == Original || Def(style) == null) { if (had) back++; continue; }
+                if (Library.StyleOf(room) == style) { own++; continue; }
+                var mine = Data.apply.FirstOrDefault(x => x.style == style);
+                if (mine == null) Data.apply.Add(mine = new Apply { style = style });
+                mine.rooms.Add(room); set++;
+            }
+            Data.apply.RemoveAll(x => x.rooms.Count == 0);
+            Save();
+            WriteReskin();
+            return style == Original || Def(style) == null
+                ? $"{list.Count} rooms back to their original pictures ({back} had a reskin)."
+                : $"{set} rooms reskinned to {style}" + (own > 0 ? $" ({own} already {style}: left original)" : "") + ". The game shows it on the next room entry.";
+        }
+
         public static string ReskinRoom(string room, string style)
         {
             if (Library.AllPictures.Count == 0) Library.Scan();
@@ -2031,5 +2084,80 @@ namespace HallownestEditor
         }
         public string TestState() => $"sx {L.SX:0.###} sy {L.SY:0.###} rot {L.rot:0.#} dx {L.dx:0.###} dy {L.dy:0.###}";
         public void TestAddPart(string key, double dx, double dy, double rot) { AddLayer(new StyleMap.Cell { key = key, dx = (float)dx, dy = (float)dy, rot = (float)rot }); RefreshList(); Select(layers.Count - 1); Commit(); }
+    }
+
+    // Room view > Area...: reskin every room of an area (or some of them) at once
+    public class AreaReskinWindow : Window
+    {
+        readonly ComboBox areaBox = new() { Width = 240, Margin = new Thickness(6, 0, 12, 0) }, styleBox = new() { Width = 160, Margin = new Thickness(6, 0, 0, 0) };
+        readonly ListBox roomList = new() { Height = 330, Margin = new Thickness(0, 8, 0, 8) };
+        readonly TextBlock note = new() { Foreground = Brushes.Gainsboro, TextWrapping = TextWrapping.Wrap };
+        readonly Dictionary<string, List<string>> areas;
+        public List<string> Rooms = new();
+        public string Style;
+
+        public AreaReskinWindow(Window owner, string room, string style)
+        {
+            Owner = owner; Title = "Reskin a whole area"; Width = 640; Height = 580; WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Background = new SolidColorBrush(Color.FromRgb(35, 38, 58));
+            if (Library.AllPictures.Count == 0) Library.Scan();
+            areas = StyleMap.ExportedRooms().GroupBy(StyleMap.AreaOf).OrderBy(g => g.Key).ToDictionary(g => g.Key, g => g.ToList());
+            var panel = new StackPanel { Margin = new Thickness(12), Background = Background };
+            var top = new StackPanel { Orientation = Orientation.Horizontal };
+            top.Children.Add(new TextBlock { Text = "Area", Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center });
+            top.Children.Add(areaBox);
+            top.Children.Add(new TextBlock { Text = "Style", Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center });
+            top.Children.Add(styleBox);
+            panel.Children.Add(top);
+            var all = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+            Button B(string t, Action a) { var b = new Button { Content = t, Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 0, 6, 0) }; b.Click += (_, _) => a(); all.Children.Add(b); return b; }
+            B("All", () => SetAll(true)); B("None", () => SetAll(false));
+            panel.Children.Add(all);
+            panel.Children.Add(roomList);
+            panel.Children.Add(note);
+            var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
+            var ok = new Button { Content = "Apply", IsDefault = true, Padding = new Thickness(18, 3, 18, 3), Margin = new Thickness(0, 0, 6, 0) };
+            ok.Click += (_, _) => { Rooms = Checked(); Style = styleBox.SelectedItem as string; if (Rooms.Count > 0 && Style != null) DialogResult = true; };
+            var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = new Thickness(12, 3, 12, 3) };
+            row.Children.Add(ok); row.Children.Add(cancel);
+            panel.Children.Add(row);
+            Content = panel;
+
+            areaBox.ItemsSource = areas.Select(kv => $"{kv.Key} ({kv.Value.Count} rooms)").ToList();
+            var mine = room != null ? StyleMap.AreaOf(room) : areas.Keys.FirstOrDefault();
+            areaBox.SelectedIndex = Math.Max(0, areas.Keys.ToList().IndexOf(mine));
+            var styles = new[] { StyleMap.Original }.Concat(StyleMap.ReadStyleNames()).ToList();
+            styleBox.ItemsSource = styles;
+            styleBox.SelectedItem = style != null && styles.Contains(style) ? style : styles.FirstOrDefault(x => x != StyleMap.Original && x != Library.StyleOf(room ?? "")) ?? styles[0];
+            areaBox.SelectionChanged += (_, _) => FillRooms();
+            styleBox.SelectionChanged += (_, _) => Describe();
+            FillRooms();
+        }
+        string AreaName => areas.Keys.ElementAtOrDefault(areaBox.SelectedIndex);
+        void FillRooms()
+        {
+            var applied = StyleMap.ReadAppliedAll();
+            roomList.Items.Clear();
+            foreach (var r in areas.TryGetValue(AreaName ?? "", out var l) ? l : new List<string>())
+            {
+                var cb = new CheckBox { Content = new TextBlock { Text = $"{r}    ({Library.StyleOf(r) ?? "no style"}" + (applied.TryGetValue(r, out var st) ? $", now reskinned to {st})" : ", original)") }, Tag = r, IsChecked = true, Foreground = Brushes.Black };   // TextBlock: "_" isn't an access key
+                cb.Click += (_, _) => Describe();
+                roomList.Items.Add(cb);
+            }
+            Describe();
+        }
+        void SetAll(bool on) { foreach (CheckBox cb in roomList.Items) cb.IsChecked = on; Describe(); }
+        List<string> Checked() => roomList.Items.Cast<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Tag).ToList();
+        void Describe()
+        {
+            var st = styleBox.SelectedItem as string;
+            var rooms = Checked();
+            int own = rooms.Count(r => Library.StyleOf(r) == st);
+            note.Text = st == StyleMap.Original
+                ? $"{rooms.Count} room(s) go back to their original pictures."
+                : $"{rooms.Count - own} room(s) will be reskinned to {st}" + (own > 0 ? $"; {own} already {st} stay original" : "") + ". Undo any time: Area… > Original (or each room's Style list).";
+        }
+        // --areashot
+        public void TestSelect(string area, string style) { areaBox.SelectedIndex = Math.Max(0, areas.Keys.ToList().IndexOf(area)); if (style != null) styleBox.SelectedItem = style; }
     }
 }

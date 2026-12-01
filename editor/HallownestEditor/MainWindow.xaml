@@ -47,6 +47,7 @@
                 <Button Content="⟳ Refresh" Margin="2,4" Padding="8,2" Click="Refresh_Click" ToolTip="Redraw this room with the Library's current pictures and style mapping (after edits in the Library or by another tool); also installs the updated reskin for the game"/>
                 <TextBlock Text="Style" Foreground="#CCD" VerticalAlignment="Center" Margin="8,0,4,0"/>
                 <ComboBox x:Name="StyleBox" Width="130" Margin="0,4,6,4" SelectionChanged="StyleBox_SelectionChanged" ToolTip="Reskin this room: every picture that isn't in the chosen style becomes its counterpart in that style (Library &gt; Style mapping); pictures without one stay. Original = the room as exported plus your edits - the reskin is a layer on top and never changes them."/>
+                <Button Content="Area…" Margin="0,4,6,4" Padding="8,2" Click="AreaReskin_Click" ToolTip="Reskin a whole area (all or some of its rooms) to a style at once, or put it back to Original"/>
                 <ToggleButton x:Name="WorldButton" Content="World map" Margin="2,4" Padding="10,2" FontWeight="SemiBold" Click="World_Click" ToolTip="All rooms and every transition between them: drag rooms to move them, drag from one gate to another to connect them (W)"/>
                 <ToggleButton x:Name="RoomMenuButton" Content="Room ▾" Margin="2,4" Padding="10,2"/>
                 <Popup IsOpen="{Binding IsChecked, ElementName=RoomMenuButton, Mode=TwoWay}" PlacementTarget="{Binding ElementName=RoomMenuButton}" StaysOpen="False" AllowsTransparency="True">

@@ -1371,6 +1371,22 @@ namespace HallownestEditor
 
         private LibraryWindow library;
         private void Library_Click(object sender, RoutedEventArgs e) => ShowLibrary();
+        private void AreaReskin_Click(object sender, RoutedEventArgs e)
+        {
+            var w = new AreaReskinWindow(this, doc?.SceneName, StyleBox.SelectedItem as string == StyleMap.Original ? null : StyleBox.SelectedItem as string);
+            if (w.ShowDialog() != true) return;
+            Cursor = Cursors.Wait;
+            try
+            {
+                StatusText.Text = StyleMap.ReskinRooms(w.Rooms, w.Style);
+                Reskin.Load();
+                FillStyleBox();
+                if (library != null && library.IsLoaded) library.Map?.Reload();
+                Map.InvalidateVisual();
+            }
+            catch (Exception ex) { StatusText.Text = "Couldn't reskin the area: " + ex.Message; }
+            finally { Cursor = null; }
+        }
         private void Refresh_Click(object sender, RoutedEventArgs e)
         {
             Cursor = Cursors.Wait;

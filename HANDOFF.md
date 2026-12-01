@@ -1239,3 +1239,14 @@ Use this format:
   (fixture `editor/snap/oneway-all`); Tutorial_01 -> GP render before/after (bands and the bright lantern box gone);
   game (user's install): Tutorial_01 2,522 pictures replaced, no haze among them. Save 99dab6c7d379 unchanged (game and
   editor were closed normally first), LayoutPath unchanged. Editor published.
+
+### 2026-12-01: Claude (Opus 5.5), reskin a whole area at once
+- Asked: reskin a whole area, not only one room at a time.
+- Did: room view **Area…** button -> `AreaReskinWindow` (area list with room counts, rooms with their style and current
+  reskin, All/None, style or Original) -> `StyleMap.ReskinRooms(rooms, style)` (one load/save/install; rooms already of
+  that style stay original). `StyleMap.AreaOf` = LibraryWindow.Area, Fog Canyon / Queen's Gardens by map zone.
+  `ReadAppliedAll`. CLI `--areareskin AREA STYLE|Original OUT.txt`, `--areashot OUT.png ROOM [AREA STYLE]`.
+- Verified (fixture `editor/snap/area-test`): Crossroads -> Greenpath reskins 42 rooms (apply 44 with the 2 already
+  there), render of Crossroads_10 reskinned; Original puts exactly those 42 back (Tutorial_01, Fungus3_03 kept);
+  window screenshots (Crossroads 42 rooms, Fog Canyon 13). Selftest 52 OK. Editor published. User's style-map
+  untouched by the tests.

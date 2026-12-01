@@ -218,6 +218,32 @@ namespace HallownestEditor
                 Shutdown(0);
                 return;
             }
+            if (a.Length >= 4 && a[0] == "--areareskin")   // --areareskin AREA STYLE|Original OUT.txt: what Area... > Apply does for every room of the area
+            {
+                Library.Scan();
+                var rooms = StyleMap.ExportedRooms().Where(r => StyleMap.AreaOf(r) == a[1]).ToList();
+                File.WriteAllText(a[3], StyleMap.ReskinRooms(rooms, a[2]) + Environment.NewLine + string.Join(",", rooms));
+                Shutdown(0);
+                return;
+            }
+            if (a.Length >= 3 && a[0] == "--areashot")   // --areashot OUT.png ROOM [AREA STYLE]: the Area... window
+            {
+                var w = new AreaReskinWindow(null, a[2], null);
+                if (a.Length >= 5) w.TestSelect(a[3], a[4]);
+                w.Show();
+                var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+                t.Tick += (_, _) =>
+                {
+                    t.Stop();
+                    var el = (FrameworkElement)w.Content; el.UpdateLayout();
+                    var bmp = new RenderTargetBitmap((int)el.ActualWidth, (int)el.ActualHeight, 96, 96, PixelFormats.Pbgra32); bmp.Render(el);
+                    var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(bmp));
+                    using (var f = File.Create(a[1])) enc.Save(f);
+                    Environment.Exit(0);
+                };
+                t.Start();
+                return;
+            }
             if (a.Length >= 2 && a[0] == "--mergecopies")   // --mergecopies OUT.txt: merge rows that are true copies (nothing lost) in style-map.json and save
             {
                 Library.Scan(); StyleMap.Load();
