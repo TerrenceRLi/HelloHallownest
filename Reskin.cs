@@ -217,12 +217,15 @@ namespace HelloHallownest
             // offset in the object's own frame (mirrored like the picture), into its parent's frame
             var local = new Vector3(fx ? -off.x : off.x, fy ? -off.y : off.y, 0);
             var ls = t.localScale;
+            // which way a rotation turns: from the object's own mirroring, before the rule's scale (a flipped cell = a
+            // negative sx/sy - it mirrors the picture but mustn't reverse its rotation; same as the editor's ImageToWorld)
+            var lossy0 = t.lossyScale;
+            float turn = Mathf.Sign(lossy0.x * lossy0.y == 0 ? 1 : lossy0.x * lossy0.y);
             t.localPosition += t.localRotation * Vector3.Scale(local, ls);
             t.localScale = new Vector3(ls.x * k.x, ls.y * k.y, ls.z);
             if (rot != 0)   // turns the picture counter-clockwise around its pivot (mirrored objects the other way, as the editor)
             {
-                var lossy = t.lossyScale;
-                t.localRotation = t.localRotation * Quaternion.Euler(0, 0, rot * Mathf.Sign(lossy.x * lossy.y == 0 ? 1 : lossy.x * lossy.y));
+                t.localRotation = t.localRotation * Quaternion.Euler(0, 0, rot * turn);
             }
             sr.sprite = neu;
             sr.flipX = fx; sr.flipY = fy;
@@ -257,8 +260,8 @@ namespace HelloHallownest
             animatedKept = keepers.Count(k => k), animatedShowingReplacement = keepers.Count(k => k && k.sr && k.sr.sprite != null && k.sr.sprite.name.StartsWith("HHReskin ")),
             animatedSamples = keepers.Where(k => k && k.sr).Take(8).Select(k => new { path = SceneQuery.UniquePath(k.transform), sprite = k.sr.sprite ? k.sr.sprite.name : null, anim = (k.GetComponent("Animator") as Behaviour)?.isActiveAndEnabled == true }).ToList(),
             silhouettes = changed.Count(c => c.r && IsSilhouette(c.color)), silhouettesStillBlack = changed.Count(c => c.r && IsSilhouette(c.color) && IsSilhouette(c.r.color)),
-            parts = partObjects.Where(g => g).Select(g => new { name = g.name, bounds = g.GetComponent<SpriteRenderer>() is SpriteRenderer pr ? new[] { pr.bounds.min.x, pr.bounds.min.y, pr.bounds.max.x, pr.bounds.max.y } : null }).Take(50).ToList(),
-            replaced = changed.Where(c => c.r).Select(c => new { path = SceneQuery.UniquePath(c.r.transform), from = c.sprite ? c.sprite.name : null, to = c.r.sprite ? c.r.sprite.name : null, color = new[] { c.r.color.r, c.r.color.g, c.r.color.b, c.r.color.a }, scale = new[] { c.r.transform.lossyScale.x, c.r.transform.lossyScale.y }, bounds = new[] { c.r.bounds.min.x, c.r.bounds.min.y, c.r.bounds.max.x, c.r.bounds.max.y } }).Take(50).ToList(),
+            parts = partObjects.Where(g => g).Select(g => new { name = g.name, bounds = g.GetComponent<SpriteRenderer>() is SpriteRenderer pr ? new[] { pr.bounds.min.x, pr.bounds.min.y, pr.bounds.max.x, pr.bounds.max.y } : null }).Take(3000).ToList(),
+            replaced = changed.Where(c => c.r).Select(c => new { path = SceneQuery.UniquePath(c.r.transform), from = c.sprite ? c.sprite.name : null, to = c.r.sprite ? c.r.sprite.name : null, color = new[] { c.r.color.r, c.r.color.g, c.r.color.b, c.r.color.a }, scale = new[] { c.r.transform.lossyScale.x, c.r.transform.lossyScale.y }, bounds = new[] { c.r.bounds.min.x, c.r.bounds.min.y, c.r.bounds.max.x, c.r.bounds.max.y } }).Take(3000).ToList(),
         };
     }
 }

@@ -534,7 +534,7 @@ namespace HallownestEditor
                 if (!StyleMap.InStyle(c.key, style)) s += $"\n(not one of {style}'s own pictures)";
                 var shown = c.tint ?? StyleMap.NativeTint(c.key, style);
                 if (shown != null) s += $"\nShown with {(c.tint != null ? "its set colour" : $"its colour in {style}")}: {shown[0]:0.##}, {shown[1]:0.##}, {shown[2]:0.##}" + (c.tint == null ? " (in a reskin it keeps the replaced object's colour unless the cell sets one)" : "");
-                return s + "\nClick to pick another picture (✎ Edit adjusts this one)";
+                return s + "\nClick to edit it (move, stretch, rotate, flip, crop, join); ⇄ Replace picks another picture";
             }
             public void Refresh() { foreach (var n in new[] { nameof(Name), nameof(LeftImage), nameof(RightImage), nameof(LeftEdit), nameof(RightEdit), nameof(RightText), nameof(LeftTip), nameof(RightTip), nameof(Category), nameof(ClearVisible), nameof(LeftEditVisible) }) Raise(n); }
             void Raise(string n) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
@@ -551,12 +551,12 @@ namespace HallownestEditor
     <Button Grid.Column='1' Tag='left' Background='#464A60' BorderBrush='#889' ToolTip='{Binding LeftTip, Mode=OneWay}' ClipToBounds='True'>
       <Image Source='{Binding LeftImage, Mode=OneWay}' Stretch='Uniform' Margin='3' RenderTransformOrigin='0.5,0.5' RenderTransform='{Binding LeftEdit, Mode=OneWay}'/>
     </Button>
-    <Button Grid.Column='1' Tag='editleft' Content='✎ Edit' FontSize='11' Padding='5,0' HorizontalAlignment='Right' VerticalAlignment='Top' Margin='0,3,3,0' Visibility='{Binding LeftEditVisible, Mode=OneWay}' ToolTip='Edit this picture (move, rotate, scale, crop, join more pictures) over its counterpart, without replacing it'/>
+    <Button Grid.Column='1' Tag='replaceleft' Content='⇄ Replace' FontSize='11' Padding='5,0' HorizontalAlignment='Right' VerticalAlignment='Top' Margin='0,3,3,0' Visibility='{Binding LeftEditVisible, Mode=OneWay}' ToolTip='Pick another picture for this cell (then adjust it in the edit screen)'/>
     <TextBlock Grid.Column='2' Text='→' Foreground='#778' HorizontalAlignment='Center' VerticalAlignment='Center'/>
     <Button Grid.Column='3' Tag='right' Background='#3F5248' BorderBrush='#8A9' ToolTip='{Binding RightTip, Mode=OneWay}' ClipToBounds='True'>
       <Grid><Image Source='{Binding RightImage, Mode=OneWay}' Stretch='Uniform' Margin='3' RenderTransformOrigin='0.5,0.5' RenderTransform='{Binding RightEdit, Mode=OneWay}'/><TextBlock Text='{Binding RightText, Mode=OneWay}' Foreground='#CDC' FontSize='15' TextDecorations='Underline' HorizontalAlignment='Center' VerticalAlignment='Center'/></Grid>
     </Button>
-    <Button Grid.Column='3' Tag='editright' Content='✎ Edit' FontSize='11' Padding='5,0' HorizontalAlignment='Right' VerticalAlignment='Top' Margin='0,3,3,0' Visibility='{Binding ClearVisible, Mode=OneWay}' ToolTip='Edit this picture (move, rotate, scale, crop, join more pictures) over its counterpart, without replacing it'/>
+    <Button Grid.Column='3' Tag='replaceright' Content='⇄ Replace' FontSize='11' Padding='5,0' HorizontalAlignment='Right' VerticalAlignment='Top' Margin='0,3,3,0' Visibility='{Binding ClearVisible, Mode=OneWay}' ToolTip='Pick another picture for this cell (then adjust it in the edit screen)'/>
     <Button Grid.Column='4' Tag='clear' Content='✕' Margin='3,28' Visibility='{Binding ClearVisible, Mode=OneWay}' ToolTip='Take this picture out of the row (right column)'/>
     <StackPanel Grid.Column='5' Orientation='Horizontal' VerticalAlignment='Center' Margin='6,0'>
       <Button Tag='where' Content='Where used' Padding='8,2' Margin='0,0,6,0' ToolTip='Show the rooms where the left picture is visible'/>
@@ -715,8 +715,12 @@ namespace HallownestEditor
             {
                 case "left":
                 case "right":
+                case "replaceleft":
+                case "replaceright":
                 {
-                    bool right = tag == "right";
+                    bool right = tag.EndsWith("right");
+                    if (!tag.StartsWith("replace") && (right ? vm.Right : vm.Left) != null) { if (EditCell(vm, right)) return; break; }   // a click on the picture: edit it
+                    // ⇄ Replace (or an empty cell): pick a picture, then the edit screen
                     string style = right ? RightStyle : LeftStyle;
                     if (style == null) return;
                     var cur = right ? vm.Right : vm.Left;
@@ -728,20 +732,6 @@ namespace HallownestEditor
                     if (edit.ShowDialog() != true) return;
                     StyleMap.SetCell(vm.Row, style, edit.Result);
                     if (!right) { Rows(); return; }   // the left picture changed: rows may have merged
-                    break;
-                }
-                case "editleft":
-                case "editright":
-                {
-                    // edit the picture already in the cell, over the other column's picture - no picker, no replacing
-                    bool right = tag == "editright";
-                    string style = right ? RightStyle : LeftStyle;
-                    var cur = right ? vm.Right : vm.Left;
-                    if (style == null || cur == null) return;
-                    var edit = new PngEditWindow(owner, cur.Copy(), style, right ? vm.Left : vm.Right, right ? LeftStyle : RightStyle);
-                    if (edit.ShowDialog() != true) return;
-                    StyleMap.SetCell(vm.Row, style, edit.Result);
-                    if (!right && edit.Result.key != cur.key) { Rows(); return; }
                     break;
                 }
                 case "clear": StyleMap.ClearCell(vm.Row, RightStyle); break;
@@ -757,6 +747,20 @@ namespace HallownestEditor
             vm.Refresh();
             Filter();
             Changed?.Invoke();
+        }
+
+        // edit the picture already in the cell, over the other column's picture - no picker, no replacing.
+        // True when the rows were rebuilt (the caller stops there).
+        bool EditCell(RowVM vm, bool right)
+        {
+            string style = right ? RightStyle : LeftStyle;
+            var cur = right ? vm.Right : vm.Left;
+            if (style == null || cur == null) return true;
+            var edit = new PngEditWindow(owner, cur.Copy(), style, right ? vm.Left : vm.Right, right ? LeftStyle : RightStyle);
+            if (edit.ShowDialog() != true) return true;
+            StyleMap.SetCell(vm.Row, style, edit.Result);
+            if (!right && edit.Result.key != cur.key) { Rows(); Changed?.Invoke(); return true; }
+            return false;
         }
 
         static Button FindButton(DependencyObject d)
@@ -1082,7 +1086,10 @@ namespace HallownestEditor
         {
             public string key; public Library.SpriteMeta meta;
             public Image img = new(), ghost = new() { Opacity = 0.25, IsHitTestVisible = false };
-            public double rot, sx = 1, sy = 1, dx, dy, x0, y0, x1 = 1, y1 = 1;
+            public double rot, sx = 1, sy = 1, dx, dy, x0, y0, x1 = 1, y1 = 1;   // sx, sy: size (> 0); fx, fy: mirrored (saved as a negative scale)
+            public bool fx, fy;
+            public double SX => fx ? -sx : sx;
+            public double SY => fy ? -sy : sy;
             public double hue, sat = 1, light = 1;
             public double[] tint;                     // null = keeps the replaced object's colour
             public BitmapSource raw;                  // the picture as decoded (at most 1024 px), toned for display
@@ -1098,6 +1105,13 @@ namespace HallownestEditor
         readonly Polygon selBox = new() { Stroke = Brushes.DeepSkyBlue, StrokeThickness = 1, IsHitTestVisible = false };
         readonly Ellipse pivotMark = new() { Width = 9, Height = 9, Stroke = Brushes.White, StrokeThickness = 1.5, Fill = Brushes.OrangeRed, IsHitTestVisible = false };
         readonly List<Rectangle> handles = new();
+        // stretch handles (edges: one axis, corners: both; the opposite side stays put) and the rotate knob, in every mode but crop
+        readonly List<Rectangle> sHandles = new();
+        readonly Ellipse knob = new() { Width = 13, Height = 13, Fill = Brushes.Gold, Stroke = Brushes.Black, StrokeThickness = 1, IsHitTestVisible = false };
+        readonly Line knobLine = new() { Stroke = Brushes.Gold, StrokeThickness = 1.2, IsHitTestVisible = false };
+        readonly ToggleButton flipH = new() { Content = "⇋ Flip (H)", ToolTip = "Mirror the selected picture left-right", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(8, 0, 4, 0) },
+                              flipV = new() { Content = "⇵ Flip (V)", ToolTip = "Mirror the selected picture upside down", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 4, 0) };
+        int stretchEdges; double su0, sv0, sAu, sAv; Point sAnchor;
         readonly Slider opacity = S(0, 1, 0.6), rot = S(-180, 180, 0), sx = S(0.05, 8, 1), sy = S(0.05, 8, 1),
                         cl = S(0, 1, 0), cr = S(0, 1, 1), cb = S(0, 1, 0), ct = S(0, 1, 1);
         readonly TextBox dxBox = new() { Width = 60 }, dyBox = new() { Width = 60 };
@@ -1118,7 +1132,7 @@ namespace HallownestEditor
         Vector pan;
         string mode = "move";
         bool syncing;
-        enum Drag { None, Pan, Move, Rotate, Scale, Crop }
+        enum Drag { None, Pan, Move, Rotate, Scale, Crop, Stretch }
         Drag drag; Point dragStart; double startA, startB, startC, startD; int cropEdge;   // edges: 1 left, 2 right, 4 bottom, 8 top
 
         static Slider S(double min, double max, double v) => new() { Minimum = min, Maximum = max, Value = v, Width = 200, Margin = new Thickness(4, 0, 4, 0) };
@@ -1136,6 +1150,8 @@ namespace HallownestEditor
             foreach (var c in new[] { start }.Concat(start.parts ?? new List<StyleMap.Cell>())) AddLayer(c);
             canvas.Children.Add(selBox); canvas.Children.Add(cropBox); canvas.Children.Add(pivotMark);
             for (int i = 0; i < 8; i++) { var h = new Rectangle { Width = 9, Height = 9, Fill = Brushes.Gold, Stroke = Brushes.Black, IsHitTestVisible = false }; handles.Add(h); canvas.Children.Add(h); }
+            canvas.Children.Add(knobLine); canvas.Children.Add(knob);
+            for (int i = 0; i < 8; i++) { var h = new Rectangle { Width = 9, Height = 9, Fill = Brushes.White, Stroke = Brushes.Black, IsHitTestVisible = false }; sHandles.Add(h); canvas.Children.Add(h); }
             canvas.SizeChanged += (_, _) => Draw();
             canvas.MouseDown += Down; canvas.MouseMove += MoveMouse; canvas.MouseUp += Up; canvas.MouseWheel += Wheel;
             canvas.Focusable = true;
@@ -1150,6 +1166,8 @@ namespace HallownestEditor
                 b.Click += (_, _) => SetMode(m);
                 modeButtons[m] = b; bar.Children.Add(b);
             }
+            flipH.Click += (_, _) => Flip(true); flipV.Click += (_, _) => Flip(false);
+            bar.Children.Add(flipH); bar.Children.Add(flipV);
             var fit = new Button { Content = "Fit view", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(8, 0, 0, 0) };
             fit.Click += (_, _) => { FitView(); Draw(); };
             bar.Children.Add(fit); bar.Children.Add(hint);
@@ -1179,7 +1197,7 @@ namespace HallownestEditor
             Row("Crop left / right", Pair(WithValue(cl, "0.00", 90), WithValue(cr, "0.00", 90)));
             Row("Crop bottom / top", Pair(WithValue(cb, "0.00", 90), WithValue(ct, "0.00", 90)));
             var reset = new Button { Content = "Reset the selected picture", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
-            reset.Click += (_, _) => { L.rot = 0; L.sx = L.sy = 1; L.x0 = L.y0 = 0; L.x1 = L.y1 = 1; L.dx = L.dy = 0; ShowSel(); Draw(); };
+            reset.Click += (_, _) => { L.rot = 0; L.sx = L.sy = 1; L.fx = L.fy = false; L.x0 = L.y0 = 0; L.x1 = L.y1 = 1; L.dx = L.dy = 0; ShowSel(); Draw(); };
             panel.Children.Add(reset);
 
             // tone (Tone.cs): hue / saturation / brightness of the picture, and the colour (tint) the object gets
@@ -1201,7 +1219,7 @@ namespace HallownestEditor
             resetTone.Click += (_, _) => { L.hue = 0; L.sat = L.light = 1; L.tint = null; ShowSel(); Retone(L); };
             toneBtns.Children.Add(own); toneBtns.Children.Add(resetTone);
             panel.Children.Add(toneBtns);
-            panel.Children.Add(new TextBlock { Text = "Click a picture to select it · wheel: zoom · right/middle drag: pan · arrows: nudge (Shift: 10x) · Esc: cancel · Enter: OK",
+            panel.Children.Add(new TextBlock { Text = "White squares: stretch (edges one way, corners both; Shift or \"same x and y\": keep the shape) · gold knob: rotate · H / V: flip · Click a picture to select it · wheel: zoom · right/middle drag: pan · arrows: nudge (Shift: 10x) · Esc: cancel · Enter: OK",
                                                 Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
             var okRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
             var ok = new Button { Content = "OK", IsDefault = true, Padding = new Thickness(18, 3, 18, 3), Margin = new Thickness(0, 0, 6, 0) };
@@ -1295,7 +1313,7 @@ namespace HallownestEditor
         // ---------- layers ----------
         void AddLayer(StyleMap.Cell c, int at = -1)
         {
-            var l = new Layer { key = c.key, meta = StyleMap.Meta(c.key) ?? new Library.SpriteMeta { key = c.key, w = 64, h = 64 }, rot = c.rot, sx = c.sx, sy = c.sy, dx = c.dx, dy = c.dy,
+            var l = new Layer { key = c.key, meta = StyleMap.Meta(c.key) ?? new Library.SpriteMeta { key = c.key, w = 64, h = 64 }, rot = c.rot, sx = Math.Abs(c.sx), sy = Math.Abs(c.sy), fx = c.sx < 0, fy = c.sy < 0, dx = c.dx, dy = c.dy,
                                 hue = c.hue, sat = c.sat, light = c.light, tint = c.tint is { Length: >= 3 } t ? t.Take(3).Select(v => (double)v).ToArray() : null };
             if (c.crop is { Length: 4 } k) { l.x0 = k[0]; l.y0 = k[1]; l.x1 = k[2]; l.y1 = k[3]; }
             Load(l.img, StyleMap.ImageFor(c.key)); Load(l.ghost, StyleMap.ImageFor(c.key));
@@ -1329,6 +1347,7 @@ namespace HallownestEditor
             syncing = true;
             rot.Value = L.rot; sx.Value = L.sx; sy.Value = L.sy; cl.Value = L.x0; cr.Value = L.x1; cb.Value = L.y0; ct.Value = L.y1;
             lockScale.IsChecked = Math.Abs(L.sx - L.sy) < 1e-4;
+            flipH.IsChecked = L.fx; flipV.IsChecked = L.fy;
             hueS.Value = L.hue; satS.Value = L.sat; lightS.Value = L.light;
             useTint.IsChecked = L.tint != null;
             if (L.tint != null) { tr.Value = L.tint[0]; tg.Value = L.tint[1]; tb.Value = L.tint[2]; }
@@ -1381,7 +1400,7 @@ namespace HallownestEditor
 
         static StyleMap.Cell CellOf(Layer l)
         {
-            var c = new StyleMap.Cell { key = l.key, rot = (float)Math.Round(l.rot, 1), sx = (float)Math.Round(l.sx, 3), sy = (float)Math.Round(l.sy, 3), dx = (float)Math.Round(l.dx, 3), dy = (float)Math.Round(l.dy, 3),
+            var c = new StyleMap.Cell { key = l.key, rot = (float)Math.Round(l.rot, 1), sx = (float)Math.Round(l.SX, 3), sy = (float)Math.Round(l.SY, 3), dx = (float)Math.Round(l.dx, 3), dy = (float)Math.Round(l.dy, 3),
                                         hue = (float)Math.Round(l.hue, 1), sat = (float)Math.Round(l.sat, 3), light = (float)Math.Round(l.light, 3),
                                         tint = l.tint?.Select(v => (float)Math.Round(v, 3)).ToArray() };
             double x0 = Math.Min(l.x0, l.x1), x1 = Math.Max(l.x0, l.x1), y0 = Math.Min(l.y0, l.y1), y1 = Math.Max(l.y0, l.y1);
@@ -1404,7 +1423,7 @@ namespace HallownestEditor
         // a point of a picture (u, v = 0..1 from its bottom-left) in room units, and back
         static Point PicToRoom(Layer l, double u, double v)
         {
-            double x = (u - l.meta.pivot[0]) * l.W * l.sx, y = (v - l.meta.pivot[1]) * l.H * l.sy;
+            double x = (u - l.meta.pivot[0]) * l.W * l.SX, y = (v - l.meta.pivot[1]) * l.H * l.SY;
             double a = l.rot * Math.PI / 180, c = Math.Cos(a), s = Math.Sin(a);
             return new Point(x * c - y * s + l.dx, x * s + y * c + l.dy);
         }
@@ -1413,7 +1432,7 @@ namespace HallownestEditor
             double a = -l.rot * Math.PI / 180, c = Math.Cos(a), s = Math.Sin(a);
             double x = p.X - l.dx, y = p.Y - l.dy;
             double rx = x * c - y * s, ry = x * s + y * c;
-            return new Point(rx / (l.W * l.sx) + l.meta.pivot[0], ry / (l.H * l.sy) + l.meta.pivot[1]);
+            return new Point(rx / (l.W * l.SX) + l.meta.pivot[0], ry / (l.H * l.SY) + l.meta.pivot[1]);
         }
         static bool Hit(Layer l, Point room)
         {
@@ -1430,7 +1449,7 @@ namespace HallownestEditor
                 l.img.Opacity = underCell != null && underMeta != null ? opacity.Value : 1;
                 bool ghost = mode == "crop" && l == L && CellOf(l).crop != null;
                 l.ghost.Visibility = ghost ? Visibility.Visible : Visibility.Collapsed;
-                if (ghost) Place(l.ghost, l.meta, new StyleMap.Cell { key = l.key, rot = (float)l.rot, sx = (float)l.sx, sy = (float)l.sy, dx = (float)l.dx, dy = (float)l.dy }, false);
+                if (ghost) Place(l.ghost, l.meta, new StyleMap.Cell { key = l.key, rot = (float)l.rot, sx = (float)l.SX, sy = (float)l.SY, dx = (float)l.dx, dy = (float)l.dy }, false);
             }
             if (underCell != null && underMeta != null) Place(under, underMeta, underCell, true);
             var pv = ToScreen(L.dx, L.dy);
@@ -1447,6 +1466,16 @@ namespace HallownestEditor
                 handles[i].Visibility = mode == "crop" ? Visibility.Visible : Visibility.Collapsed;
                 Canvas.SetLeft(handles[i], hp[i].pt.X - 4.5); Canvas.SetTop(handles[i], hp[i].pt.Y - 4.5);
             }
+            bool showS = mode != "crop";
+            for (int i = 0; i < 8; i++)
+            {
+                sHandles[i].Visibility = showS ? Visibility.Visible : Visibility.Collapsed;
+                Canvas.SetLeft(sHandles[i], hp[i].pt.X - 4.5); Canvas.SetTop(sHandles[i], hp[i].pt.Y - 4.5);
+            }
+            var (kp, top) = KnobPoint();
+            knob.Visibility = knobLine.Visibility = showS ? Visibility.Visible : Visibility.Collapsed;
+            Canvas.SetLeft(knob, kp.X - 6.5); Canvas.SetTop(knob, kp.Y - 6.5);
+            knobLine.X1 = top.X; knobLine.Y1 = top.Y; knobLine.X2 = kp.X; knobLine.Y2 = kp.Y;
             if (!dxBox.IsFocused) dxBox.Text = L.dx.ToString("0.00");
             if (!dyBox.IsFocused) dyBox.Text = L.dy.ToString("0.00");
         }
@@ -1455,6 +1484,25 @@ namespace HallownestEditor
             double xm = (x0 + x1) / 2, ym = (y0 + y1) / 2;
             var list = new (double u, double v, int e)[] { (x0, y0, 1 | 4), (x1, y0, 2 | 4), (x1, y1, 2 | 8), (x0, y1, 1 | 8), (xm, y0, 4), (x1, ym, 2), (xm, y1, 8), (x0, ym, 1) };
             return list.Select(t => { var p = PicToRoom(L, t.u, t.v); return (ToScreen(p.X, p.Y), t.e); }).ToList();
+        }
+        // the rotate knob: 28 px beyond the middle of the picture's top edge (as drawn)
+        (Point knob, Point top) KnobPoint()
+        {
+            double x0 = Math.Min(L.x0, L.x1), x1 = Math.Max(L.x0, L.x1), y0 = Math.Min(L.y0, L.y1), y1 = Math.Max(L.y0, L.y1);
+            var c = PicToRoom(L, (x0 + x1) / 2, (y0 + y1) / 2); var t = PicToRoom(L, (x0 + x1) / 2, y1);
+            Point cs = ToScreen(c.X, c.Y), ts = ToScreen(t.X, t.Y);
+            var d = ts - cs; if (d.Length < 1e-6) d = new Vector(0, -1); d.Normalize();
+            return (ts + d * 28, ts);
+        }
+        // mirror the selected picture, keeping its visible middle where it is
+        void Flip(bool horizontal)
+        {
+            double xm = (L.x0 + L.x1) / 2, ym = (L.y0 + L.y1) / 2;
+            var before = PicToRoom(L, xm, ym);
+            if (horizontal) L.fx = !L.fx; else L.fy = !L.fy;
+            var after = PicToRoom(L, xm, ym);
+            L.dx += before.X - after.X; L.dy += before.Y - after.Y;
+            ShowSel(); Draw();
         }
         void Place(Image img, Library.SpriteMeta m, StyleMap.Cell c, bool clip)
         {
@@ -1474,6 +1522,22 @@ namespace HallownestEditor
             canvas.Focus();
             dragStart = e.GetPosition(canvas);
             if (e.ChangedButton is MouseButton.Right or MouseButton.Middle) { drag = Drag.Pan; startA = pan.X; startB = pan.Y; }
+            else if (e.ChangedButton == MouseButton.Left && mode != "crop" && (KnobPoint().knob - dragStart).Length <= 10)
+            {
+                var pv0 = ToScreen(L.dx, L.dy);
+                drag = Drag.Rotate; startA = L.rot; startB = Math.Atan2(-(dragStart.Y - pv0.Y), dragStart.X - pv0.X);
+            }
+            else if (e.ChangedButton == MouseButton.Left && mode != "crop" && NearHandle(dragStart, out stretchEdges))
+            {
+                // stretch: the dragged handle follows the mouse, the opposite side/corner stays where it is
+                double x0 = Math.Min(L.x0, L.x1), x1 = Math.Max(L.x0, L.x1), y0 = Math.Min(L.y0, L.y1), y1 = Math.Max(L.y0, L.y1);
+                su0 = (stretchEdges & 1) != 0 ? x0 : (stretchEdges & 2) != 0 ? x1 : (x0 + x1) / 2;
+                sv0 = (stretchEdges & 4) != 0 ? y0 : (stretchEdges & 8) != 0 ? y1 : (y0 + y1) / 2;
+                sAu = (stretchEdges & 1) != 0 ? x1 : (stretchEdges & 2) != 0 ? x0 : su0;
+                sAv = (stretchEdges & 4) != 0 ? y1 : (stretchEdges & 8) != 0 ? y0 : sv0;
+                sAnchor = PicToRoom(L, sAu, sAv);
+                drag = Drag.Stretch; startA = L.SX; startB = L.SY;
+            }
             else if (e.ChangedButton == MouseButton.Left)
             {
                 // a click on another picture (topmost first) selects it, except on the crop handles
@@ -1489,7 +1553,7 @@ namespace HallownestEditor
                     case "rotate": drag = Drag.Rotate; startA = L.rot; startB = Math.Atan2(-(dragStart.Y - pv.Y), dragStart.X - pv.X); break;
                     case "scale":
                     {
-                        drag = Drag.Scale; startA = L.sx; startB = L.sy;
+                        drag = Drag.Scale; startA = L.SX; startB = L.SY;
                         var local = RoomToPic(L, ScreenToRoom(dragStart));
                         startC = local.X - L.meta.pivot[0]; startD = local.Y - L.meta.pivot[1];
                         break;
@@ -1512,12 +1576,20 @@ namespace HallownestEditor
 
         void MoveMouse(object sender, MouseEventArgs e)
         {
-            if (drag == Drag.None) return;
+            if (drag == Drag.None)
+            {
+                var hp0 = e.GetPosition(canvas);
+                if (mode != "crop" && (KnobPoint().knob - hp0).Length <= 10) canvas.Cursor = Cursors.Hand;
+                else if (mode != "crop" && NearHandle(hp0, out int he)) canvas.Cursor = (he & 3) != 0 && (he & 12) != 0 ? Cursors.SizeNESW : (he & 3) != 0 ? Cursors.SizeWE : Cursors.SizeNS;
+                else canvas.Cursor = mode switch { "move" => Cursors.SizeAll, "crop" => Cursors.Cross, _ => Cursors.Hand };
+                return;
+            }
             var p = e.GetPosition(canvas);
             var d = p - dragStart;
             switch (drag)
             {
                 case Drag.Pan: pan = new Vector(startA + d.X, startB + d.Y); break;
+                case Drag.Stretch: StretchTo(p); ShowSel(); break;
                 case Drag.Move: { var u = ToUnits(d); L.dx = startA + u.X; L.dy = startB + u.Y; break; }
                 case Drag.Rotate:
                 {
@@ -1538,9 +1610,9 @@ namespace HallownestEditor
                     if (lockScale.IsChecked == true)
                     {
                         double f = Math.Max(0.02, Math.Abs(startC * L.W) >= Math.Abs(startD * L.H) ? fx : fy);
-                        L.sx = startA * f; L.sy = startB * f;
+                        L.sx = Math.Abs(startA * f); L.sy = Math.Abs(startB * f);
                     }
-                    else { L.sx = startA * Math.Max(0.02, fx); L.sy = startB * Math.Max(0.02, fy); }
+                    else { L.sx = Math.Abs(startA * Math.Max(0.02, fx)); L.sy = Math.Abs(startB * Math.Max(0.02, fy)); }
                     ShowSel();
                     break;
                 }
@@ -1557,6 +1629,27 @@ namespace HallownestEditor
                 }
             }
             Draw();
+        }
+
+        void StretchTo(Point p)
+        {
+            var room = ScreenToRoom(p);
+            double a = -L.rot * Math.PI / 180, c = Math.Cos(a), s = Math.Sin(a);
+            double mx0 = room.X - sAnchor.X, my0 = room.Y - sAnchor.Y, mx = mx0 * c - my0 * s, my = mx0 * s + my0 * c;
+            bool hx = (stretchEdges & 3) != 0, hy = (stretchEdges & 12) != 0;
+            double ex = (su0 - sAu) * L.W, ey = (sv0 - sAv) * L.H;   // handle - anchor, in picture units at scale 1
+            double nx = hx && Math.Abs(ex) > 1e-6 ? mx / ex : startA, ny = hy && Math.Abs(ey) > 1e-6 ? my / ey : startB;
+            if (hx && hy && (lockScale.IsChecked == true || Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)))
+            {
+                // corner with "same x and y" (or Shift): one factor, along the corner's diagonal
+                double dxs = ex * startA, dys = ey * startB;
+                double f = (mx * dxs + my * dys) / Math.Max(1e-9, dxs * dxs + dys * dys);
+                nx = startA * f; ny = startB * f;
+            }
+            double Keep(double v, double start) => Math.Sign(v) == Math.Sign(start) && Math.Abs(v) >= 0.02 ? v : Math.Sign(start) * 0.02;
+            L.sx = Math.Abs(Keep(nx, startA)); L.sy = Math.Abs(Keep(ny, startB));
+            var moved = PicToRoom(L, sAu, sAv);
+            L.dx += sAnchor.X - moved.X; L.dy += sAnchor.Y - moved.Y;
         }
 
         void Up(object sender, MouseButtonEventArgs e) { if (drag == Drag.None) return; drag = Drag.None; canvas.ReleaseMouseCapture(); Draw(); }
@@ -1591,11 +1684,29 @@ namespace HallownestEditor
                 case Key.R: SetMode("rotate"); e.Handled = true; break;
                 case Key.S: SetMode("scale"); e.Handled = true; break;
                 case Key.C: SetMode("crop"); e.Handled = true; break;
+                case Key.H: Flip(true); e.Handled = true; break;
+                case Key.V: Flip(false); e.Handled = true; break;
             }
         }
 
         // --editshot hooks
         public void TestMode(string m) => SetMode(m);
+        public void TestFlip(bool h) => Flip(h);
+        // drags stretch handle (edges bitmask) by (du, dv) screen px, as the mouse would
+        public void TestStretch(int edges, double du, double dv)
+        {
+            Draw();
+            var h = HandlePoints(Math.Min(L.x0, L.x1), Math.Max(L.x0, L.x1), Math.Min(L.y0, L.y1), Math.Max(L.y0, L.y1)).First(x => x.edges == edges).pt;
+            dragStart = h; stretchEdges = edges;
+            double x0 = Math.Min(L.x0, L.x1), x1 = Math.Max(L.x0, L.x1), y0 = Math.Min(L.y0, L.y1), y1 = Math.Max(L.y0, L.y1);
+            su0 = (edges & 1) != 0 ? x0 : (edges & 2) != 0 ? x1 : (x0 + x1) / 2; sv0 = (edges & 4) != 0 ? y0 : (edges & 8) != 0 ? y1 : (y0 + y1) / 2;
+            sAu = (edges & 1) != 0 ? x1 : (edges & 2) != 0 ? x0 : su0; sAv = (edges & 4) != 0 ? y1 : (edges & 8) != 0 ? y0 : sv0;
+            sAnchor = PicToRoom(L, sAu, sAv); drag = Drag.Stretch; startA = L.SX; startB = L.SY;
+            var target = h + new Vector(du, dv);
+            StretchTo(target);
+            drag = Drag.None; Draw();
+        }
+        public string TestState() => $"sx {L.SX:0.###} sy {L.SY:0.###} rot {L.rot:0.#} dx {L.dx:0.###} dy {L.dy:0.###}";
         public void TestAddPart(string key, double dx, double dy, double rot) { AddLayer(new StyleMap.Cell { key = key, dx = (float)dx, dy = (float)dy, rot = (float)rot }); RefreshList(); Select(layers.Count - 1); }
     }
 }

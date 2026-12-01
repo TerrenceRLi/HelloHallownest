@@ -1142,3 +1142,25 @@ Use this format:
   white foreground ferns now black. Selftest 52 OK. Mod DLL installed, editor published (no editor/game open).
   Save 1cc1b1e08b84 and LayoutPath unchanged; mapping and edits untouched.
 - Note for Antigravity: the 108 "silhouette-safe" split rules are no longer needed (harmless to keep).
+
+### 2026-11-30: Claude (Opus 5.5), edit screen: flip, stretch handles, rotate knob; click a picture = edit, corner = Replace
+- Asked: flip, and stretch/rotate with the mouse in the object edit screen; clicking a picture in the Library table opens
+  the edit screen; the corner "edit" button becomes "replace".
+- Did (`StyleMap.cs`): table click on a filled cell -> `EditCell` (edit screen on it); corner button `⇄ Replace`
+  (`replaceleft/right`) and empty cells -> picker then edit screen. `PngEditWindow`: `Layer.fx/fy` (saved as negative
+  sx/sy; `SX/SY` signed, sliders show the size), `Flip()` keeps the visible middle in place (toolbar ⇋/⇵, keys H/V);
+  8 white stretch handles + gold rotate knob in every mode but Crop (`StretchTo`: dragged handle follows the mouse, the
+  opposite side/corner stays; corners with "same x and y"/Shift keep the shape); hover cursors. Mod `Reskin.Place`: the
+  rotation's direction comes from the object's own mirroring *before* the rule's scale (a negative cell scale used to
+  reverse it). Test hooks `HH_EDIT_FLIP`, `HH_EDIT_STRETCH`, `--editshot` writes OUT.png.txt. Bridge `reskin` lists up to
+  3000 replaced/parts.
+- Verified: `--editshot` of an asymmetric wall: flip mirrors in place (sx -1), right edge +120 px -> sx 1.423 with the left
+  edge fixed, flipped corner drag keeps the shape; Library screenshot shows ⇄ Replace. Game (Crossroads_01 -> FC,
+  fixtures `editor/snap/flip-sep` vs `flip-ctrl`): a flipped cell lands where the editor draws it (0 of 24 objects worse
+  than the unflipped control). Selftest 52 OK. Editor published, mod installed. Save 99dab6c7d379 (changed since the
+  last session - the user played) unchanged across these sessions, LayoutPath unchanged, edits aa778e20666c.
+- Found (pre-existing, not fixed): a cell rotation (`rot` != 0) on an object whose parent is scaled unevenly lands up to
+  ~0.14 units off the editor preview (rotation-only fixture: 7 of 27 `cd_big_roof_0006_01`; control 0.009). The editor
+  applies the object's lossy scale before the rule rotation, Unity applies the parent's scale after the local rotation.
+  Also pre-existing in the bridge comparison: moving haze (`light_effect_v02` haze1/3) and `cd_big_roof_0002_05`.
+- Housekeeping: 4 stray editor windows of mine (editshot runs missing an argument, 20:19-20:22, bin/Release) closed.

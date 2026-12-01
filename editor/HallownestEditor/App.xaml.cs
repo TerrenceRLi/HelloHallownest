@@ -242,6 +242,9 @@ namespace HallownestEditor
                 }
                 var w = new PngEditWindow(null, start, Environment.GetEnvironmentVariable("HH_EDIT_STYLE") is string es && es.Length > 0 ? es : "Greenpath", under, "Crossroads") { Width = 1200, Height = 900 };
                 if (Environment.GetEnvironmentVariable("HH_EDIT_MODE") is string em && em.Length > 0) w.Loaded += (_, _) => w.TestMode(em);
+                // HH_EDIT_FLIP=h|v|hv, HH_EDIT_STRETCH=EDGES,DU,DV (screen px; edges 1 left 2 right 4 bottom 8 top): as the toolbar / a handle drag; the result goes to OUT.png.txt
+                if (Environment.GetEnvironmentVariable("HH_EDIT_FLIP") is string ef && ef.Length > 0) w.Loaded += (_, _) => { if (ef.Contains('h')) w.TestFlip(true); if (ef.Contains('v')) w.TestFlip(false); };
+                if (Environment.GetEnvironmentVariable("HH_EDIT_STRETCH") is string es2 && es2.Split(',').Length == 3) { var q = es2.Split(','); w.ContentRendered += (_, _) => w.TestStretch(int.Parse(q[0]), double.Parse(q[1], CultureInfo.InvariantCulture), double.Parse(q[2], CultureInfo.InvariantCulture)); }
                 if (Environment.GetEnvironmentVariable("HH_EDIT_PART") is string ep && ep.Split(',').Length == 4) { var q = ep.Split(','); w.Loaded += (_, _) => w.TestAddPart(q[0], double.Parse(q[1], CultureInfo.InvariantCulture), double.Parse(q[2], CultureInfo.InvariantCulture), double.Parse(q[3], CultureInfo.InvariantCulture)); }
                 w.Show();
                 var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
@@ -252,6 +255,7 @@ namespace HallownestEditor
                     var bmp = new RenderTargetBitmap((int)el.ActualWidth, (int)el.ActualHeight, 96, 96, PixelFormats.Pbgra32); bmp.Render(el);
                     var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(bmp));
                     using (var f = File.Create(a[1])) enc.Save(f);
+                    File.WriteAllText(a[1] + ".txt", w.TestState() + Environment.NewLine + System.Text.Json.JsonSerializer.Serialize(w.Current()));
                     Shutdown(0);
                 };
                 timer.Start();
