@@ -89,6 +89,34 @@ namespace HallownestEditor
             return names;
         }
 
+        // Imports a folder of pictures painted over existing sprites (same pixel size): DIR/<sprite>.png becomes
+        // "imported/<prefix><sprite>" with the original sprite's pixels-per-unit and pivot, so it lands exactly on it.
+        // Returns (original sprite, imported name) pairs; unknown or resized files are reported in `problems`.
+        public static List<(string original, string imported)> ImportLike(string dir, string prefix, List<string> problems)
+        {
+            if (Sprites.Count == 0) LoadSprites();
+            Directory.CreateDirectory(ImportDir);
+            var done = new List<(string, string)>();
+            foreach (var f in Directory.GetFiles(dir, "*.png").OrderBy(x => x))
+            {
+                string orig = Path.GetFileNameWithoutExtension(f);
+                if (!Sprites.TryGetValue(orig, out var like)) { problems.Add($"{orig}: no sprite of that name"); continue; }
+                int w, h;
+                try { var b = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri(f), System.Windows.Media.Imaging.BitmapCreateOptions.DelayCreation, System.Windows.Media.Imaging.BitmapCacheOption.None); w = b.PixelWidth; h = b.PixelHeight; }
+                catch { problems.Add($"{orig}: not a readable PNG"); continue; }
+                string name = prefix + orig;
+                string key = new string(name.Select(c => char.IsLetterOrDigit(c) || c == '_' || c == '-' || c == '.' ? c : '_').ToArray());
+                // a picture at another resolution keeps the original's size in the world
+                var m = new SpriteMeta { key = key, name = name, w = w, h = h, ppu = like.ppu * w / Math.Max(1, like.w), pivot = (float[])like.pivot.Clone() };
+                if (Math.Abs((float)w / h - (float)like.w / like.h) > 0.02f) problems.Add($"{orig}: {w}x{h} isn't the original's shape {like.w}x{like.h} (imported anyway)");
+                File.Copy(f, Path.Combine(ImportDir, key + ".png"), true);
+                Imported[name] = m;
+                done.Add((orig, name));
+            }
+            SaveImported();
+            return done;
+        }
+
         public class Picture
         {
             public string Key;                 // sprite name (scene.json renderer.sprite)

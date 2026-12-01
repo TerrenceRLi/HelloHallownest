@@ -1419,3 +1419,14 @@ Use this format:
   fung_new_0135/0136). Answers with reasons (6 differ from Codex) at the end of reviews/T-002-CR-GP-structure.md.
 - Verified: renders `editor/snap/t001/t003run/ba.png` (arch frame kept, ornamental poles back instead of pedestals,
   plank lift platforms). Note: directional rows are named "Cr→Gr …" (SRC[:2]→TGT[:2]).
+
+### 2026-12-01: Claude (Opus 5.5), T-005 Antigravity's generated Dirtmouth pictures in the mapping
+- Asked (T-005): import Antigravity's generated pictures, put them in the mapping, check them.
+- Did: `Library.ImportLike` + CLI `--importlike DIR PREFIX OUT.txt`: DIR/<sprite>.png -> imported/<PREFIX><sprite> with the
+  original's ppu/pivot (lands exactly on it). User's files (style-map backup `style-map.before-T005.json` = 5475894f0dd4
+  -> 487658ae4f47, lock held): 38 pictures imported as `imported/gp_<sprite>` (editor/assets/imported, git-ignored), rows
+  "Cr→Gr <sprite> (generated)" (Crossroads sprite -> imported picture, one-way) at the top - they merged with the houses'
+  Crossroads-only rows (MergeCopies), so the row count stays 1,876; reskin reinstalled (712 replacements).
+- Verified: pictures vs originals sheet (`editor/snap/t001/generated_check.png`: same sizes, outlines and cut-outs);
+  editor renders `editor/snap/t005/ba.png`; game (fixture `editor/snap/t005`): Town 55 generated pictures shown, screenshot
+  `t005_town.png` (moss-covered houses, Greenpath lighting). Save 5afb15df72fc unchanged, LayoutPath ok, game lock used.

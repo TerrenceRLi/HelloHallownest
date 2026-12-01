@@ -244,6 +244,15 @@ namespace HallownestEditor
                 t.Start();
                 return;
             }
+            if (a.Length >= 4 && a[0] == "--importlike")   // --importlike DIR PREFIX OUT.txt: import pictures painted over sprites (DIR/<sprite>.png -> imported/<PREFIX><sprite>, same ppu/pivot)
+            {
+                Library.LoadSprites();
+                var problems = new List<string>();
+                var done = Library.ImportLike(a[1], a[2], problems);
+                File.WriteAllText(a[3], string.Join(Environment.NewLine, done.Select(d => $"{d.original}\t{d.imported}").Concat(problems.Select(p => "PROBLEM " + p))));
+                Shutdown(0);
+                return;
+            }
             if (a.Length >= 2 && a[0] == "--pictures")   // --pictures OUT.json: every picture's category and the styles it belongs to (for mapping analysis)
             {
                 Library.Scan(); StyleMap.Load();
