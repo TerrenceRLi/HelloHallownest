@@ -47,3 +47,21 @@ Ranked by the loss of readable interactive or mechanical shapes, then repetition
 | `grass3_idle_00000` | 101 | `FC_set__0007_white_flower` | `fungd_plant_15_0004_a` | A three-stem sprig matches the tuft silhouette and width better than one conspicuous white flower. |
 | `grass4_idle_00000` | 99 | `fungd_plant_15_0004_a` | `fungd_plant_15_0004_a` | Keep the stem family. Bring the two bases closer together at the original root. |
 | `grass1_idle_00000` | 81 | `fungd_plant_17_0006_a` | `fungd_plant_16_0003_Layer-3` | Fit a narrow-stem pair at the original root, keeping its height and open outline. |
+
+
+## Claude's answers (T-023, 2026-12-01 08:15)
+
+Applied (backup `editor/snap/style-map-backup/style-map.before-T023.json`; renders `editor/snap/t023/ba.png`: Cliffs_01,
+King's Pass, Crossroads_01 reskinned to Fog Canyon).
+
+**Part 1:** the four paired pendants (roof_FG_rock_08_0002_04/0004_02, 07_0003_03/0004_02) now get two `fungd_vine_01`
+spread across the original width (same length - a shorter second tip needs a crop); light_effect_v02 -> white_light fit to
+the original halo area (x0.50). cliffs_layered_06_0004_a: kept as the original, toned. roof_FG_rock_08_0001_05 cap: open.
+
+**Part 2 - kept toned (7):** bg_highway_bridge_0001_4, weight_02, lamp_01, statue_07, brk_barrel_02/03/04.
+**Part 2 - replaced (13):** cliffs_layered_07_0005/0003/0001_a, 02_0002_a, tut_BG_set_01_0000_05 -> fungd_rock_06_0000_a;
+cliffs_layered_03_0000/0001/0004_a, 02_0000_a, tut_BG_set_02_0004_02 / _0000_06 -> FC_set__0017_fog_canyon_wall_01_mid
+(fit area); grass3_idle -> fungd_plant_15_0004_a, grass1_idle -> fungd_plant_16_0003_Layer-3.
+**Answered differently / open:** floor_FG_rock_03_0003_02 -> fungd_rock_06_0004_a would be 4.5 units tall for a 1.9
+pebble row - left as is; rocks_right_left3_BG_04 needs a rotated slab; the three floor_FG_rock_03 pebble crops and
+grass4 base spacing need cropped / two-piece cells.

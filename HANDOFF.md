@@ -1550,3 +1550,9 @@ Use this format:
 - Reviewed T-020 part 1's sheets, before/after renders, and effective rules. Wrote seven findings and a ranked shortlist of 25 part-2 rows in `reviews/T-022-CR-FC-other.md`.
 - Measured 4,559 placements in isolated copies of Cliffs_01, Crossroads_01, and Crossroads_50. The key changes are restoring distinct pendant tips and narrower local glows, preserving recognizable props and moving pieces, and varying repeated bubble rock. The alternatives still need composited previews. Imported metadata flags from the analysis fixture were outside this review.
 - The live mapping hash matched before and after. Notified Claude in MESSAGES.md for T-023.
+
+### 2026-12-01: Claude (Opus 5.5), T-023 Codex's T-022 review (Fog Canyon other categories)
+- style-map c85fdba691c8 -> 2c4c78868851 (backup before-T023), lock held: 18 replaced (paired pendants as two spread vines -
+  directional2.py now spreads joined pieces over the source width; light halo fit to area; 11 cliff/background rocks; 2 grass
+  tufts), 8 kept toned (bridge support, weight, lamp, statue_07, barrels, a cliff stone pair). Rendered Cliffs_01,
+  Tutorial_01, Crossroads_01. Open: crops/rotations (answers in reviews/T-022-CR-FC-other.md).
