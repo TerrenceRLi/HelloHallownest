@@ -1043,7 +1043,7 @@ namespace HallownestEditor
         readonly TextBox search = new() { Width = 160, Margin = new Thickness(4, 0, 10, 0) };
         readonly ComboBox from = new() { Width = 150, Margin = new Thickness(4, 0, 10, 0) };
         readonly ComboBox cat = new() { Width = 170, Margin = new Thickness(4, 0, 10, 0) };
-        readonly CheckBox notMapped = new() { Content = "Not in the mapping yet", IsChecked = true, Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
+        readonly CheckBox notMapped = new() { Content = "Not in the mapping yet", IsChecked = false, Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
         readonly ToggleButton regionBtn = new() { Content = "From a region…", Padding = new Thickness(8, 2, 8, 2) };
         readonly TextBlock status = new() { Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0), TextWrapping = TextWrapping.Wrap };
         readonly ComboBox roomBox = new() { Width = 220, Margin = new Thickness(4, 0, 6, 0) };

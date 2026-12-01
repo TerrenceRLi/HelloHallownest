@@ -1217,3 +1217,8 @@ Use this format:
   "also" barrel). User's style-map.json merged 1,775 -> 1,772 rows (backup
   `editor/snap/style-map-backup/style-map.before-merge-copies.json` = 22f4f9b3f380, now f9b0447a7e53; checked unchanged
   before writing; no editor open). Selftest 52 OK. Editor published.
+
+### 2026-11-30: Claude (Opus 5.5), picker: "Not in the mapping yet" off by default
+- Asked: the object picker's "Not in the mapping yet" filter should start unchecked.
+- Did: `ObjectPicker.notMapped` IsChecked = false. Verified with `--pickshot` (unchecked, full list shown).
+- Not published: the user's editor (editor/dist, PID 8720) was open - publish when it's closed.
