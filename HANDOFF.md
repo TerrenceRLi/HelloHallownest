@@ -36,8 +36,8 @@ Read this whole file before doing anything. **When you finish a piece of work, a
 - Reads exported rooms from `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight\HelloHallownest_export\<Scene>\`.
 - Writes `editor-edits.json` at the repo root; the mod applies it.
 - Self-checks with no window:
-  - `HallownestEditor.exe --selftest Tutorial_01 OUT.txt` (51 OK + 1 known `maproom` WRONG: the user pinned King's
-    Pass on the map, so the test's "King's Pass follows Town" assumption is false. Not a regression)
+  - `HallownestEditor.exe --selftest Tutorial_01 OUT.txt --edits FIXTURE` (52 OK on the fixtures; with the user's own
+    map pins `maproom` can say WRONG - they pinned King's Pass - not a regression)
   - `--snapshot SCENE OUT.png [--hitboxes --neighbors --perspective --view CX CY ZOOM --size W H]`
   - `--snapshot ... --select-item ID` draws that item selected, with its handles.
   - `--uishot SCENE OUT.png`: a picture of the whole window (and `OUT_view.png`, the View menu), to check layout changes.
@@ -114,38 +114,50 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   `SpecialKind`; the user's choices and notes in `object-library.json` next to the edits file, git-ignored, the user's
   work). Export PNG + json (w, h, ppu, pivot), import PNGs to `editor/assets/imported/` (+ `imported.json`).
 - **Style mapping** (Library's first tab; `StyleMap.cs`: `StyleMap` data, `StyleMapView`, `ObjectPicker`, `PngEditWindow`,
-  `RoomOverview`, `ReskinRoomsWindow`). `style-map.json` v3 (git-ignored, the user's work): `styles` [{name, fromRooms,
-  added, removed}], `rows` [{name, cells: {style: {key, rot, sx, sy, dx, dy, crop, parts: [cells]}}}], `apply` [{style, rooms}]. Styles from rooms
-  (`Library.Styles`, `Library.StyleOf`): Crossroads (Crossroads/Cliffs/King's Pass/Dirtmouth + houses, Grimm, Fungus1_28),
-  Greenpath (Fungus1_* + Room_nailmaster_02 + Room_Slug_Shrine), Fog Canyon (scene.json `mapZone` FOG_CANYON; exports
-  have mapZone since 2026-11-30). A style's pictures = visible in its rooms (`Library.AllPictures`, incl. sprites inside
-  special objects) + added - removed. `Ensure()`: every picture of every style is in a row; an identical picture joins
-  the row that has it in another style. v1/v2 files are converted on load. Reskinning a room: the room view's **Style**
-  list (top bar; `MainWindow.StyleBox`, `StyleMap.ReskinRoom(room, style|Original)`; no longer in the Library). `StyleMap.Rules()`: in the
-  rooms of an `apply`, a picture not in the target style with a target cell in its row becomes that picture (fit keep,
-  rot/scale = target edit relative to source, crop) -> reskin rules with `style` set (`WriteReskin` replaces them). A
-  picture that is also in the target style is kept (by design: the user deletes it from that style to have it replaced).
-  Mod `Reskin.cs`: crop via `Sprite.Create` rect (pivot kept), rotation added to the transform (sign flipped for mirrored
-  objects; the editor's `ImageToWorld` does the same). CLI: `--libshot OUT map` (env HH_MAP_STYLES=L|R, HH_MAP_WHERE=n),
-  `--pickshot OUT STYLE [ROOM X0 Y0 X1 Y1]` (env HH_PICK_FROM), `--editshot OUT KEY [UNDERKEY] [ROT SX SY X0 Y0 X1 Y1]`,
-  `--stylereskin OUT.txt`, `--reskinroom ROOM STYLE|Original OUT.txt`. Thumbnails load through `Thumb` (UI-thread queue).
-  Where-used: `TreeView` of region folders (`LibraryWindow.Area`), `RoomOverview` zoom up to 4x the overview's own
-  resolution (overviews are 6 px/unit, so it gets blocky), hide marks.
-- **Reskin**: rules `{from, to, rooms, fit box|keep, sx, sy, dx, dy, flipX, flipY}` in `reskin.json` next to the edits
-  file (git-ignored, the user's work); `Reskin.Save/Install` copies it with the pictures to `Mods/HelloHallownest/Reskin/`
-  (or `<fixture dir>/Reskin` with `--edits`); MapView previews (`DrawReskinned`, same maths as the mod); mod
-  `Reskin.cs` applies after the editor edits in `Layout.Apply`, reverted in `Layout.Revert`. Bridge `reskin` = state.
-- **Tone and tint** (2026-11-30): style-map cells, parts and reskin rules carry `hue` (degrees), `sat`, `light` and `tint` ([r,g,b]
-  or null). A replacement **keeps the replaced object's renderer colour unless `tint` is set** (Greenpath plants are tinted
-  green, Fog Canyon silhouettes black). `Tone.cs` does the HSL maths (HueShifter's); `Reskin.Install` bakes hue/sat/light
-  into `Reskin/<key>__tone<id>.png` and points the installed rule there; mod `Reskin.cs` sets/restores `tint`. Edit screen:
-  "Tone of the selected picture" (+ "Colour it has in <style>"). Room view / `--snapshot` draw replacements with tone x
-  (tint or object colour); the Library table shows pictures with their colour in that style. Test env: `HH_EDIT_TONE=
-  hue,sat,light[,r,g,b]`, `HH_EDIT_STYLE` for `--editshot` (pass env with `WSLENV=...`).
-- **`tools/reskin-audit.sh [STYLE_MAP] [OUT] [--render]`** (+ `tools/reskin-audit.py`, Windows Python with Pillow/numpy):
-  copies, one fixture per target style, `--stylereskin`, then tint conflicts / off-tone targets / leftovers ->
-  `OUT/report/reskin-audit.md|json`; `--render` snapshots every room.
-- **Open review for Antigravity: `ANTIGRAVITY-RESKIN-FIXES.md`** (all 117 rooms x 2 target styles checked 2026-11-30).
+  `RoomOverview`, `AreaReskinWindow`). `style-map.json` v3 (git-ignored, the user's work - the editor re-saves it when it
+  loads it): `styles` [{name, fromRooms, added, removed}], `rows` [{name, cells: {style: {key, rot, sx, sy (negative =
+  flipped), dx, dy, crop, parts: [cells], hue, sat, light, tint, oneWay}}}], `apply` [{style, rooms}].
+  - Styles from rooms (`Library.StyleOf`): Crossroads (Crossroads/Cliffs/King's Pass/Dirtmouth + houses, Grimm,
+    Fungus1_28), Greenpath (Fungus1_* + Room_nailmaster_02 + Room_Slug_Shrine), Fog Canyon (`mapZone` FOG_CANYON). A
+    style's pictures = visible in its rooms + added - removed. `Ensure()` puts every picture in a row and merges rows that
+    are exact copies (`MergeCopies`).
+  - **Rules** (`StyleMap.Rules()`): in an `apply`'s rooms a picture not in the target style becomes the target cell of
+    the **first row** pairing them (rot/scale/offset = target relative to source; crop/parts/tone from the target).
+    A cell with `oneWay` is never a source (only a replacement). A picture can map to **itself** when the target cell
+    has a tone (used by the "Keep <picture> (<style>)" rows). Several rows can share a picture: each maps a different
+    picture into it (many-to-one); the reverse direction uses only the first.
+  - **Table**: one row per left picture (the row the reskin uses); the group's other rows show as "Also turned into
+    this" thumbnails (click = edit, ✕ = `RemoveMapping`). Click a picture = edit screen; corner **⇄ Replace** = picker
+    then edit screen. Double-click an object in the room view = Library at its row (`StyleMapView.GoTo`).
+  - **Edit screen** (`PngEditWindow`): the other column's picture underneath (opacity); layers = joined pictures;
+    Move/Rotate/Scale/Crop modes, white stretch handles on the border (`OnBorder`, 5 px band), gold rotate knob,
+    Flip H/V, X/Y shift sliders, tone/tint, One way checkbox; Ctrl+S (save, stays open), Ctrl+C/V (pictures, also
+    across cells), Ctrl+Z/Y, Ctrl+click / Ctrl+A multi-select, Delete.
+  - **Room view**: **Style** list (one room, `ReskinRoom`), **Area…** (`ReskinRooms`, a whole area or part of it),
+    **⟳ Refresh** (`RefreshReskin`: rebuild + install the reskin from the current mapping - cell edits are saved at
+    once but only become rules then or when a room's style changes).
+  - CLI: `--libshot OUT map` (env HH_MAP_STYLES=L|R, HH_MAP_WHERE=n, HH_MAP_GOTO=KEY|ROOM), `--pickshot`, `--editshot OUT
+    KEY UNDERKEY|-` (env HH_EDIT_MOVE/TONE/FLIP/STRETCH/KEYS/PART; writes OUT.txt), `--stylereskin`, `--reskinroom`,
+    `--areareskin AREA STYLE OUT`, `--areashot`, `--refresh OUT`, `--mergecopies OUT`, `--reskinbounds ROOM OUT`,
+    `--reskingeom OUT.json`.
+- **Reskin** (`reskin.json` next to the edits file, git-ignored; installed with its pictures to `Mods/HelloHallownest/
+  Reskin/`, or `<fixture>/Reskin` with `--edits`). Mod `Reskin.cs`, after the editor edits (`Layout.Apply`), undone by
+  `Layout.Revert`:
+  - placement = the editor's `ImageToWorld`; a rotated replacement under an **unevenly scaled parent** is drawn by a
+    world-space companion (`Companion`/`ReskinShadow`, the original's picture hidden) - Unity would shear it;
+  - tone baked into `Reskin/<key>__tone<id>.png` at install; `tint` replaces the object's colour **except on black
+    silhouettes**, which stay black (`IsSilhouette`, also in the editor preview and the audit);
+  - animated objects (Animator/BasicSpriteAnimator) get `ReskinKeep`, which puts the replacement back after the
+    animation; joined parts are companion sprites;
+  - **style lighting** (`StyleLighting.cs`): a reskinned room gets the saturation, colour curves, ambient and Knight
+    light of a reference room of its style (preloaded `_SceneManager` of Crossroads_01 / Fungus1_01 / Fungus3_26),
+    grade markers off.
+  - Bridge `reskin`: replaced (≤3000), parts, shadows, animated/silhouette counts, lighting in effect.
+- **Checks**: `tools/reskin-audit.sh` (tint/tone/leftovers, `--render` snapshots), `tools/reskin-geometry.py` (needs
+  `--reskingeom` per fixture: hazard, on-hazard, holes, size, shape, shift, outside, loose, animated),
+  `tools/reskin-roomdiff.py`, `tools/reskin-annotate.py`. Recipe in `RESKIN-DEEP-REVIEW.md`.
+- **Reviews**: `ANTIGRAVITY-RESKIN-FIXES.md` (tint/tone, 2026-11-30) and `RESKIN-DEEP-REVIEW.md` (shape/gameplay;
+  status table at the top - spikes, silhouettes, outlines, animated done; size/shape leftovers open).
 
 ## 2. Rules (the user set these; don't break them)
 
@@ -224,10 +236,10 @@ Pitfalls that cost time before (more in the skill's references):
   that abut it, not overlap it.
 - **`SceneManager`:** the game has its own class by that name. Write `UnityEngine.SceneManagement.SceneManager` in full.
 
-## 4. Where things stand (2026-11-30, see `git log` for the latest commit)
+## 4. Where things stand (2026-12-01, commit `50a4acc` and later - see `git log`)
 
-The DLL is installed in the game's `Mods\HelloHallownest\` folder and the editor is published in
-`editor/dist` (2026-11-30, matches commit `17d0633` with `StyleMap.Cell.parts` multi-picture joining). The game and the editor were closed at handoff.
+The DLL (with style lighting) is installed in the game's `Mods\HelloHallownest\` folder and the editor is published in
+`editor/dist` (the last editor change is `2b537dd`, self-toned rules). The game and the editor were closed at handoff.
 
 **Editor items** (ops in `editor-edits.json`, rectangle in `x0..y1`):
 
@@ -297,19 +309,27 @@ lives in `HelloHallownest_export\`, not the repo, `a557dc37009c` - the user move
   fixed at the user's request; backup in `editor/snap/bot1-typo-backup/`); King's Pass has 79 (converted cave/tunnel items).
 - Copies come from Crossroads_01, Crossroads_02, Crossroads_39 and Tutorial_01 (all preloaded at startup; sources added
   later load on room entry via `LatePreloads`).
-- The user has no `object-library.json` / `reskin.json` (no categories changed, no pictures replaced, no rooms reskinned).
-- The user's `style-map.json` (`293582b2f686`, backup before this pass in `editor/snap/style-map-backup/style-map.0410.json`)
-  is version 3 with **1266 Crossroads rows** (207 foreign connector-room sprites removed from Crossroads; 3 Greenpath-connector
-  sprites added to Greenpath): **1140/1266** matched to **Greenpath** (202 shared + 938 newly matched with `rot`/`sx`/`sy`/`dx`/`dy`),
-  **1124/1266** matched to **Fog Canyon** (71 shared + 1053 newly matched), 80 complete-black Crossroads sprites skipped, and
-  46 genuinely unmatched objects (+4 Fog Canyon-only) saved in `style-map-unmatched.md`. `apply` is empty (`[]`).
-- Exports: 113 rooms (King's Pass, Dirtmouth + houses, Howling Cliffs, Crossroads, Greenpath, Fog Canyon and two
-  neighbours) + the 2 new rooms; 2268 sprites saved.
+- The user's style mapping (`style-map.json` `c1f0781502eb`, 1,814 rows; cells: Crossroads 1,692, Greenpath 1,141,
+  Fog Canyon 1,073): Antigravity's v3 rounds + Claude's fixes of 2026-12-01 - 31 one-way light cells, 32 "Keep …" rows
+  (spikes/thorns and outline strips toned in place), 4 Fog Canyon cells resized/turned (Roof F, Extra fung_new_0114,
+  Wall BC, Wall M), Rock A's Fog Canyon cell = `fungd_wall_03` x1.55. Backups of each step in
+  `editor/snap/style-map-backup/`. `apply`: **Greenpath** for 64 rooms (King's Pass, all Crossroads, Dirtmouth and houses,
+  Howling Cliffs, Fungus3_03 - set by the user). `reskin.json` `9dc19f54a13f` (674 rules), installed in the Mods folder.
+  No `object-library.json`.
+- Exports: 117 folders (113 game rooms + the 2 new rooms + `sprites` + `Town` img); 2,268 sprites saved.
 
-**Save file:** it changes between our sessions (the user playing); the current hash is `1cc1b1e08b84`. Compare
+**Save file:** it changes between our sessions (the user playing); the current hash is `fcb9b1393d49` (2026-12-01). Compare
 hashes before and after your own session, not against older notes.
 
 **Open items** (only work on these if the user asks for them)
+- Reskin:
+  - Style lighting untested on Revert (editortest off / Original) and in rooms with grade markers (most Crossroads rooms).
+  - The light-shaft / blur meshes (MeshRenderer, BlurPlane) aren't reskinned; only their colour follows the lighting.
+  - Left in `RESKIN-DEEP-REVIEW.md`: size/shape leftovers (Wall CP, Background U/AR ~1.5-1.9x; Fungus3_28 39/52 flags),
+    `spikes0002` (no saved picture), ~150-200 sources per direction in several rows (reverse uses the first).
+  - In-game screenshots via `look`/`tp` in Crossroads_22 came out black twice (not investigated; bridge state was used).
+  - Decompiling Assembly-CSharp (ilspycmd) is refused by the session's permission check - work from runtime reflection
+    (`fields PATH TYPE`) instead.
 - The plank in Dirtmouth only breaks from below (vanilla Hero Range check). The user said not to change that.
 - The secret-wall option (`breakable` with `group`) hasn't been checked from outside with a generic shade.
   A `floor` breakable placed with the new tool is untested.
