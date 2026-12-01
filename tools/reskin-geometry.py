@@ -136,7 +136,7 @@ for k, n in STY.items():
             cs = comps(room).get(o["path"], set())
             if cs & ANIM: fl.append("animated")
             tcat = pics[0].get("cat") if pics else None
-            if ("DamageHero" in cs or hazard_cat(o.get("cat"))) and not hazard_cat(tcat): fl.append("hazard")   # hurts / looks dangerous -> harmless look
+            if ("DamageHero" in cs or hazard_cat(o.get("cat"))) and not hazard_cat(tcat) and not (pics and pics[0]["to"] == o["from"]): fl.append("hazard")   # the same picture (toned) keeps its look   # hurts / looks dangerous -> harmless look
             if o["m"] is None or not o["file"]:
                 fl.append("no-original")
             ov = visible_px(o["file"], o["w"], o["h"], None) if o["file"] else None
@@ -153,7 +153,7 @@ for k, n in STY.items():
             # (black silhouettes turned bright by a rule tint: no longer possible - the mod keeps them black since 2026-11-30;
             #  set HH_OLD_TINT=1 to count them as the older mod did)
             if os.environ.get("HH_OLD_TINT") == "1" and sum(col[:3]) < 0.15 and t and sum(t[:3]) > 1.2: fl.append("silhouette")
-            if ob and "hazard" not in fl and not hazard_cat(tcat):
+            if ob and "hazard" not in fl and not hazard_cat(tcat) and not (pics and pics[0]["to"] == o["from"]):
                 ctr = ((ob[0] + ob[2]) / 2, (ob[1] + ob[3]) / 2)
                 if any(inside(ctr, poly) for poly in hazards(room)): fl.append("on-hazard")   # art on a thorn/spike collider
             if ob and nbs:

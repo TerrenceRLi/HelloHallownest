@@ -1267,3 +1267,23 @@ Use this format:
 - Verified: re-measured -> FC: vine W 3.41 -> 1.5 / H 1.68 -> 0.74, Roof F W 5.27 -> 2.32, Wall BC 1.85x0.31 ->
   0.46x1.25; before/after renders `editor/snap/stretch-run2/ba.png` (small visible change - few objects per room).
   User's edits file untouched; no editor/game open.
+
+### 2026-12-01: Claude (Opus 5.5), spikes and lost wall edges fixed (toned "keep" rows)
+- Asked: fix the spikes and the lost wall edges (RESKIN-DEEP-REVIEW.md findings 1 and 3).
+- Did: engine: `StyleMap.Rules()` makes a rule from a picture to itself when the target cell has a tone
+  (`from.key == to.key && !to.HasTone` - Antigravity's "self-tone blocker"). Mapping (user's style-map.json, backup
+  `editor/snap/style-map-backup/style-map.before-spikes-edges.json` = c1c8766c23f4, now 325ed3d4e2da): 32 rows
+  "Keep <picture> (<style>)" added at the top (so they are the ones used): the picture -> itself, same edits, no joined
+  parts, hue moved toward the target style (CR 215°, GP 150°, FC 270°; grey pictures stay grey), sat 0.85.
+  Covers every spike/thorn flagged "hazard" (spikes0000/0001/_still, cd_spikes_BG, fungd_spikes_01/02/09_FG,
+  927-2@2x) and the outline strips whose replacement was distorted in >=40% of uses (sits on Terrain collider lines,
+  |z| <= 0.6, Walls/Floors/Roofs): wall_07_*, wall_08_0002_02, tut_wall_*, floor_stone_01/02, town/vil floors,
+  cd_floor_highway_05, fungd_wall_rock_03_0002/3, slug_floor, cliffs_layered_06_0004_a, bubble_mid_set_0001_3.
+  Old rows kept (other directions). Script: scratchpad keep_rows.py (logic described here).
+  `tools/reskin-geometry.py`: no hazard flag when a picture is replaced by itself.
+- Verified on a copy then on the user's file (same rows): hazard -> FC 1,288 -> 5, -> GP 23 -> 0; shape -> FC 3,507 ->
+  1,482; Tutorial_01 -> FC flagged 1,067 -> 530, Crossroads_22 252 -> 127, Cliffs_01 -> GP 145 -> 3, Fungus3_28 76/89
+  -> 39/52; renders `editor/snap/keep-run/ba.png` (spike pit visible again, edges back); game (fixture): Crossroads_22
+  57 spikes = `HHReskin spikes0001__tone...`. Two in-game screenshots came out black (camera/teleport; not resolved) -
+  the bridge state and editor renders are the evidence. Selftest 52 OK, editor published, save 99dab6c7d379 and
+  LayoutPath unchanged.

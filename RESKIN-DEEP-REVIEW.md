@@ -13,9 +13,9 @@ this review measured (`d7cb213873f0`); this file isn't mentioned in its entry. R
 
 | # | finding | → Crossroads | → Greenpath | → Fog Canyon | status | owner |
 |---|---|---|---|---|---|---|
-| 1 | spikes/thorns get harmless pictures (hazard) | 0 → 1 | 107 → 107 | 926 → 926 | **open** | Antigravity (FC needs spike art: Codex) |
+| 1 | spikes/thorns get harmless pictures (hazard) | 0 → 1 → 1 | 107 → 107 → **0** | 926 → 926 → **5** | **fixed** (12-01): each spike/thorn kept as itself, toned to the target style (new "Keep …" rows at the top; self-toned rules allowed). Left: `spikes0002` (no picture saved, 3 objects), `dark_blob_02` (2) | done (Claude) |
 | 2 | black silhouettes turned bright | 4,180 → 3,800 → **0** | 1,672 → 37 → **0** | 5,834 → 3,034 → **0** | **fixed in the engine** (20:00): a black object stays black whatever its rule's tint (mod `Reskin.Tinted`, editor preview, audit). Verified in game: 174/174 (Fungus1_01) and 71/71 (Fungus1_25) stay black | done (Claude) |
-| 3 | terrain outlines lost (Tutorial_01 → FC, Fungus3_28 → GP, Cliffs_01 → GP) | | 162 → 85 (Fungus3_28), 423 → 389 (Cliffs_01) | 995 → 1,075 (Tutorial_01) | **open** (Tutorial_01 → FC re-rendered: edges still gone) | Antigravity |
+| 3 | terrain outlines lost (Tutorial_01 → FC, Fungus3_28 → GP, Cliffs_01 → GP) | | Cliffs_01 145 → **3**, Fungus3_28 76 → 39 | Tutorial_01 1,067 → 530 (rest mostly black silhouettes' size) | **fixed** (12-01): the outline strips whose replacement was distorted (wall_07/08, tut_wall, floor_stone, town/vil floors, Greenpath wall rocks, Cliffs edge, Fungus3_28 bubble walls…) kept as themselves, toned | done (Claude) |
 | 4 | Greenpath thorn outlines → thin rock (`fung_FG_hanging_01`) | 2,794 → 2,794 | | | **open** | Antigravity |
 | 5 | size/shape/shift/loose/outside | size 3,166 → 3,839 | size 2,188 → 4,338; loose 0 → 339 | size 2,586 → 6,233; shift 1,036 → 3,381; loose 348 → 1,625 | **worse** (new rules, below) | Antigravity |
 | 6 | hue +95 maroon roofs | | | | fixed per Antigravity (not re-rendered here) | |

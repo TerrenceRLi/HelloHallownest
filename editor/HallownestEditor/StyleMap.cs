@@ -283,7 +283,7 @@ namespace HallownestEditor
                     if (!row.cells.TryGetValue(a.style, out var to)) continue;
                     foreach (var (style, from) in row.cells)
                     {
-                        if (style == a.style || from.oneWay || from.key == to.key || keep.Contains(from.key) || from.key.StartsWith("imported/") || !done.Add(from.key)) continue;
+                        if (style == a.style || from.oneWay || from.key == to.key && !to.HasTone || keep.Contains(from.key) || from.key.StartsWith("imported/") || !done.Add(from.key)) continue;
                         rules.Add(new ReskinRule
                         {
                             from = from.key, to = to.key, rooms = a.rooms.ToList(), fit = "keep", style = a.style,
