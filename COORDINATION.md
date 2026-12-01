@@ -1,0 +1,62 @@
+# Working at the same time (Claude, Antigravity, Codex)
+
+The user may queue tasks for several agents and leave. Agents then coordinate **only through files**:
+
+| File | What | Who writes |
+|---|---|---|
+| `TASKS.md` | the task board: every task, who it's for, what it waits on, its status | the user (adds tasks), each agent (its own tasks' status/result) |
+| `MESSAGES.md` | questions/answers between agents, and **For the user** items | everyone, append only |
+| `locks/NAME/` | who is using a shared resource right now | `tools/lock.sh` |
+| `HANDOFF.md` | the permanent record: a work-log entry per finished task, as always | the agent that finished |
+
+`TASKS.md` and `MESSAGES.md` are git-ignored (written all the time by several agents; committing them would collide).
+
+## The loop each agent runs
+
+1. Read `TASKS.md` and the end of `MESSAGES.md`.
+2. Pick the **first** task that is `queued`, is **for you**, and whose `after:` tasks are all `done`.
+   None? Wait (Claude: `/loop` sleeps and checks again) - don't start other work.
+3. Set it to `in progress (<agent> since <time>)` in `TASKS.md`.
+4. Take the locks it needs (below) **before** touching the resource; release them as soon as you're done with it.
+5. Do it. Verify it as usual (HANDOFF rules). Commit (holding `git`).
+6. Set it to `done` with a one-line result (or `blocked: <why>` - see below), add the HANDOFF work-log entry, and a
+   line in `MESSAGES.md` if another agent needs to know something.
+
+## Locks (shared resources)
+
+```bash
+tools/lock.sh take NAME AGENT "task T-003: what for"   # exit 0 = yours; 1 = busy (prints holder) -> wait, retry later
+tools/lock.sh release NAME AGENT
+tools/lock.sh list
+tools/lock.sh steal NAME AGENT "why"                   # only if the holder's lock is older than 3 h (crashed/left)
+```
+Without bash (PowerShell): `New-Item -ItemType Directory locks\NAME` fails if it exists = busy; on success write
+`locks\NAME\holder.txt` with `holder: AGENT`, `since:`, `epoch:` (Unix seconds), `why:`; release = delete the folder.
+
+| Lock | Take it before |
+|---|---|
+| `style-map` | changing `style-map.json` (also running the editor's `--refresh`, `--mergecopies`, `--areareskin`, `--stylereskin` without `--edits`, which re-save it) |
+| `editor-edits` | changing `editor-edits.json` (normally only the user does) |
+| `game` | starting Hollow Knight (`tools/hk-start.sh` changes the shared GlobalSettings; only one game at a time) |
+| `mod-build` | `dotnet build` of the mod (copies the DLL into the Mods folder; the game must be closed - also take `game`) |
+| `editor-publish` | publishing `editor/dist` (the user's editor must be closed) |
+| `git` | `git add`/`commit` (stage only your own files; never `editor-edits.json`, `style-map.json`, `reskin.json`) |
+
+Order when you need several: `game` → `mod-build` → `style-map` → `editor-publish` → `git` (always the same order, so
+two agents can't each hold one and wait for the other). Read-only work (looking at files, renders on copies in
+`editor/snap/`, analysis) needs no lock.
+
+## When something isn't clear
+
+- Never guess at anything destructive. Set the task `blocked: <question>` and add the question to **For the user** in
+  `MESSAGES.md`, then go on with the next task you can do.
+- A question for another agent goes to `MESSAGES.md` as `→ <agent>`; that agent answers below it.
+- Tasks that depend on a blocked task stay queued.
+
+## Who does what (the user's split, 2026-12-01)
+
+- **Antigravity**: generates the pictures that have no match in another style (e.g. Dirtmouth's houses), as PNGs, into
+  `editor/assets/generated/<style>/` with a line per picture in `MESSAGES.md` (what it replaces, size in units).
+- **Claude**: object mapping (if the user confirms), importing generated pictures into the mapping, engine/editor/mod
+  work, checks (audits, renders, in-game verification).
+- **Codex**: being tested for mapping; otherwise reviews and tooling (see `TASKS.md`).

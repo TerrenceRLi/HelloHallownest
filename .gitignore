@@ -10,3 +10,6 @@ tools/export-rooms.log
 object-library.json
 reskin.json
 style-map.json
+locks/
+TASKS.md
+MESSAGES.md

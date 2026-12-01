@@ -4,6 +4,7 @@ description: Build, debug and visually verify Hollow Knight mods (C# / Modding A
 ---
 
 > **Working on the HelloHallownest project?** First read `C:\Users\ma\source\repos\HelloHallownest\HANDOFF.md` (state, the user's rules, how to test), and add your entry to its Work log when you finish.
+> Other agents may be working at the same time: also read `COORDINATION.md` (task board `TASKS.md`, messages `MESSAGES.md`, locks via `tools/lock.sh`).
 
 
 # Hollow Knight modding

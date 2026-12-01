@@ -1,6 +1,9 @@
 # HelloHallownest: handoff for other agents
 
 This is the handoff for the HelloHallownest mod and its Windows room editor.
+**Several agents may be working at the same time: read `COORDINATION.md` first, take your tasks from `TASKS.md`,
+talk through `MESSAGES.md`, and lock shared files with `tools/lock.sh` before touching them.**
+
 Read this whole file before doing anything. **When you finish a piece of work, add an entry to the
 "Work log" at the bottom.** That's how the next agent, and Claude later, learns what you did.
 
@@ -184,6 +187,9 @@ Read this whole file before doing anything. **When you finish a piece of work, a
    If it is open, ask the user to close it.
 8. Edit `HelloHallownest.GlobalSettings.json` only while the game is closed (the hk-* scripts handle it).
 9. The user's ~75 other mods sit in `Mods\Disabled\` on purpose. Leave them there.
+10. **Concurrent agents:** follow `COORDINATION.md` - lock `style-map`, `game`, `mod-build`, `editor-publish`, `git` (and
+    `editor-edits`) with `tools/lock.sh` before using them; only take tasks for you from `TASKS.md` whose `after:` are done;
+    questions go to `MESSAGES.md` (`For the user` when only the user can decide), never guess at destructive steps.
 
 ## 3. How to work
 
@@ -1350,3 +1356,17 @@ Use this format:
   ambient (0.51,0.79,0.57) - the game applied them itself; before/after shots `HelloHallownest_bridge/f128_cmp.png`
   (blue -> Greenpath teal-green). Save fcb9b1393d49 unchanged, LayoutPath ok. Not tested: Revert (editortest off) and a
   room with grade markers (Crossroads_01-type).
+
+### 2026-12-01: Claude (Opus 5.5), agents working at the same time: task board, messages, locks
+- Asked: let Claude and other agents work simultaneously while the user is away, communicating through files; queued
+  tasks wait for the ones they depend on.
+- Did: `COORDINATION.md` (protocol: the loop each agent runs, lock table and order, blocked/questions, who does what),
+  `TASKS.md` (board) and `MESSAGES.md` (agent messages + "For the user") - both git-ignored, `tools/lock.sh`
+  (take/release/list/steal; a lock = folder `locks/NAME`, atomic mkdir; stale after 3 h; PowerShell equivalent
+  documented). HANDOFF rule 10 + a pointer at its top; skill SKILL.md pointer; synced to Codex/Antigravity.
+- Verified (dry run): 8 parallel takes -> exactly one winner; busy/foreign release refused; fresh steal refused, 4-h-old
+  lock stolen; PowerShell `New-Item -ItemType Directory` second attempt reports busy. No locks left.
+- Also answered the user's mapping test: Crossroads "Floor C" (`floor_layered_0003_01`, a 4.6 x 0.7 cobbled floor-edge
+  slab) is mapped to `fungd_rock_05_0000_a` (two round boulders) - wrong. Best Fog Canyon match: `FC_set__0014_3`
+  (Fog Canyon's own floor-edge strip, bubbles on a dark slab; 128 uses in Fungus3_28, 89% on ground lines), 3.0 units
+  long -> join two or scale x1.5. `fungd_floor_03_*` has the same shape but is Queen's Gardens art (removed from FC).
