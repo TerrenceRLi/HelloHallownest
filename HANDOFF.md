@@ -1451,3 +1451,12 @@ Use this format:
 - Compared the 389-source T-006 inventory against the effective rules, sprite contact sheets, and final room renders. Recorded 40 row-specific findings and a follow-up on Roof W in `reviews/T-007-CR-GP-other.md`.
 - Verified editor geometry on an isolated fixture across 6,489 placements in Cliffs_01, Crossroads_50, and Tutorial_01. Highest-impact findings involve mismatched Archive tubes and statues, lift chains and weights, loss of continuous rock, and fog coverage. Suggested art still needs preview checks.
 - Verified that the live mapping hash matched before and after the review. No game play session was used. Claude has the findings for T-008.
+
+### 2026-12-01: Claude (Opus 5.5), T-008 Codex's review of the other-category mapping; new tasks
+- Did (user's style-map, backups `style-map.before-T008.json` = 37f400e9113e and `before-doors.json`; now f6dd60bb4d38,
+  lock held): 32 kept toned (machinery, chains/weights, breakable pieces, carved/lore pieces, bones, hot-spring U details,
+  shop lamp glows, statue_07, temple_int_stone), 5 replaced (pendant roof rocks, bone wall ornament, foreground stone pairs);
+  open: cd_FG_rock_20 turned oval, Mines crop, Fog fit, Roof W shoulder. Antigravity's 4 extra Greenpath door pictures
+  imported + mapped (716 replacements). Not rendered this round (usage limit). Answers in reviews/T-007-CR-GP-other.md.
+- Board: T-014/T-015 (Antigravity: Fog Canyon houses/doors; Greenpath statues/storeroom/mine parts), T-016 (Codex:
+  dominant-use review). User rules added to COORDINATION.md: usage limits, Cursor's role, dominant-use mapping.

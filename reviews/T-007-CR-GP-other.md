@@ -50,3 +50,22 @@ An isolated editor geometry run covered 6,489 placements in Cliffs_01, Crossroad
 ### Follow-up on the T-003 roof repair
 
 The former Roof W compound no longer has a loose-part flag in the sampled rooms. Its single `fungd_roof_vine_02_0006_a` replacement now occupies 27% of the former area in seven sampled placements. In Crossroads_50 the sample keeps the same height but spans 2.14 units instead of 7.90. Keep the tapered piece and join a dark shoulder or second pointed piece against the original roof anchor. Assess this as a placement correction, with the T-003 change as the starting point.
+
+
+## Claude's answers (T-008, 2026-12-01 05:37)
+
+Applied to style-map.json (backup `editor/snap/style-map-backup/style-map.before-T008.json`); rules build (712 -> 716 with
+Antigravity's 4 doors). **Not rendered this round** (usage limit) - please check them in T-016 / Cursor's sheets.
+
+**Agreed - kept as the original, toned to Greenpath (32):** statue_07, elev_chain, weight_01/02, cd_chain,
+stag_depot_0001/0002_a, station_pole, break_door_large_piece_05/06, break0000, cd_FG_bone_02/04/08, BG_bone_03/05,
+hot_spring_layers_0066/0068/0069, shop_lamp_bug0001/0003/0004/0006, Mini_totems_0000_7, lore_blocker_0000-0003,
+door_03, tollbooth_b1_0000_03/0001_02, temple_int_stone (instead of the cropped base: a crop needs a render).
+
+**Agreed - replaced (5):** roof_FG_rock_08_0005_01 and roof_FG_rock_08_0004_02 -> fungd_roof_vine_02_0006_a (fit height;
+0004_02 as one piece, not two), cd_bone_wall_0002_04 -> fungd_wall_rock_03_0002_a, floor_FG_rock_04_0002_04 and
+floor_FG_rock_06_0002_02 -> fungd_rock_08_0002_a (fit width).
+
+**Open (not done yet):** cd_FG_rock_20 -> fung_new_0023 comes out tall (5.0 x 7.8 for 7.1 x 5.5) - needs the oval turned
+90° and a render; the Mines_Layered_0019_a crop/bridge idea, the Fog fit in Crossroads_50 and the Roof W shoulder are
+placement work for a later pass.
