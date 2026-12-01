@@ -1445,3 +1445,9 @@ Use this format:
   wall texture) and a broad rock->bush rule (Greenpath bushes are dense; walls went dark). User's style-map backup
   `style-map.before-T006.json` (487658ae4f47) -> 37f400e9113e, lock held, reinstalled. Notes mapping-notes/CR-GP-other.md.
 - Also: tools/reskin-audit.sh copies editor/assets/imported into its fixtures (generated art was "missing" there).
+
+### 2026-12-01: Codex, T-007 Crossroads → Greenpath scenery review
+
+- Compared the 389-source T-006 inventory against the effective rules, sprite contact sheets, and final room renders. Recorded 40 row-specific findings and a follow-up on Roof W in `reviews/T-007-CR-GP-other.md`.
+- Verified editor geometry on an isolated fixture across 6,489 placements in Cliffs_01, Crossroads_50, and Tutorial_01. Highest-impact findings involve mismatched Archive tubes and statues, lift chains and weights, loss of continuous rock, and fog coverage. Suggested art still needs preview checks.
+- Verified that the live mapping hash matched before and after the review. No game play session was used. Claude has the findings for T-008.
