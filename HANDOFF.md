@@ -1221,4 +1221,4 @@ Use this format:
 ### 2026-11-30: Claude (Opus 5.5), picker: "Not in the mapping yet" off by default
 - Asked: the object picker's "Not in the mapping yet" filter should start unchecked.
 - Did: `ObjectPicker.notMapped` IsChecked = false. Verified with `--pickshot` (unchecked, full list shown).
-- Not published: the user's editor (editor/dist, PID 8720) was open - publish when it's closed.
+- Published after the user closed the editor; smoke-tested with --pickshot from editor/dist.
