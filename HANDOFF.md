@@ -1222,3 +1222,20 @@ Use this format:
 - Asked: the object picker's "Not in the mapping yet" filter should start unchecked.
 - Did: `ObjectPicker.notMapped` IsChecked = false. Verified with `--pickshot` (unchecked, full list shown).
 - Published after the user closed the editor; smoke-tested with --pickshot from editor/dist.
+
+### 2026-12-01: Claude (Opus 5.5), grey light bands in reskinned King's Pass: one-way mappings
+- Asked: where the abnormal light bands in Tutorial_01 -> Greenpath come from; fix them (allowed to close editor/game).
+- Found: row "Water F" (GP `water_fog` <-> CR `light_effect_v02` sx 0.1 sy 0.63 light 0.35 / FC `white_light`), meant for
+  GP -> CR (mist under acid -> faint glow), was also used backwards: every CR glow became a 9.6x-wide `water_fog` bar
+  (`haze7` -> the top band, `haze3` -> the lower-left one). Same pattern: Water AI-AM, Archive Tube/Glow/Light Bar, Room
+  Beam, QG Waterfall Base, Light BU, Background AW (CR `white_light` -> acid waterfall in GP...). About 58 rules in the
+  mapping stretch more than 3x - other candidates of this kind (not changed).
+- Did: `StyleMap.Cell.oneWay` ("only a replacement in this row"): `Rules()` never uses such a cell as a source; the table's
+  main row skips rows whose left cell is one-way, "Also" skips right cells that are one-way; edit screen checkbox "One way";
+  tooltip. In the user's style-map.json (backup `editor/snap/style-map-backup/style-map.before-oneway-waterF.json`):
+  31 light cells set one-way (Water F CR/FC + 29 edited stand-in light cells; light <-> light swaps left two-way);
+  reskin rebuilt + installed (`--refresh`). Note: the editor re-saves style-map.json when it loads it (adds defaults).
+- Verified: no rule from `light_effect_v02` / `white_light` in the user's install nor with every non-GP room -> GP
+  (fixture `editor/snap/oneway-all`); Tutorial_01 -> GP render before/after (bands and the bright lantern box gone);
+  game (user's install): Tutorial_01 2,522 pictures replaced, no haze among them. Save 99dab6c7d379 unchanged (game and
+  editor were closed normally first), LayoutPath unchanged. Editor published.

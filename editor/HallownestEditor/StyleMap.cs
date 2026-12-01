@@ -42,8 +42,11 @@ namespace HallownestEditor
             public float[] tint { get; set; }
             public bool HasTone => !Tone.IsIdentity(hue, sat, light) || tint != null;
             public bool HasEdit => rot != 0 || sx != 1 || sy != 1 || crop != null || dx != 0 || dy != 0 || parts is { Count: > 0 } || HasTone;
+            // one way: in this row the picture is only a replacement - its own style's rooms don't turn it into the row's
+            // other pictures (e.g. a glow edited small to stand in for Greenpath mist must not become a 10x stretched mist bar)
+            public bool oneWay { get; set; }
             public Cell Copy() => new() { key = key, rot = rot, sx = sx, sy = sy, dx = dx, dy = dy, crop = (float[])crop?.Clone(), parts = parts?.Select(p => p.Copy()).ToList(),
-                                          hue = hue, sat = sat, light = light, tint = (float[])tint?.Clone() };
+                                          hue = hue, sat = sat, light = light, tint = (float[])tint?.Clone(), oneWay = oneWay };
         }
         public class Row
         {
@@ -280,7 +283,7 @@ namespace HallownestEditor
                     if (!row.cells.TryGetValue(a.style, out var to)) continue;
                     foreach (var (style, from) in row.cells)
                     {
-                        if (style == a.style || from.key == to.key || keep.Contains(from.key) || from.key.StartsWith("imported/") || !done.Add(from.key)) continue;
+                        if (style == a.style || from.oneWay || from.key == to.key || keep.Contains(from.key) || from.key.StartsWith("imported/") || !done.Add(from.key)) continue;
                         rules.Add(new ReskinRule
                         {
                             from = from.key, to = to.key, rooms = a.rooms.ToList(), fit = "keep", style = a.style,
@@ -596,6 +599,7 @@ namespace HallownestEditor
                     if (p.SpecialKinds.Count > 0) s += "\nPart of special objects: " + string.Join(", ", p.SpecialKinds) + (p.SpecialKinds.Contains("Animated") ? " - an animation may put its own picture back" : "");
                 }
                 if (!StyleMap.InStyle(c.key, style)) s += $"\n(not one of {style}'s own pictures)";
+                if (c.oneWay) s += $"\nOne way: only a replacement here - {style} rooms don't turn it into this row's other pictures";
                 var shown = c.tint ?? StyleMap.NativeTint(c.key, style);
                 if (shown != null) s += $"\nShown with {(c.tint != null ? "its set colour" : $"its colour in {style}")}: {shown[0]:0.##}, {shown[1]:0.##}, {shown[2]:0.##}" + (c.tint == null ? " (in a reskin it keeps the replaced object's colour unless the cell sets one)" : "");
                 return s + "\nClick to edit it (move, stretch, rotate, flip, crop, join); ⇄ Replace picks another picture";
@@ -765,9 +769,10 @@ namespace HallownestEditor
             rows = StyleMap.Data.rows.Where(r => r.cells.ContainsKey(LeftStyle)).GroupBy(r => r.cells[LeftStyle].key).Select(g =>
             {
                 var group = g.ToList();
-                var main = RightStyle != null ? group.FirstOrDefault(r => r.cells.ContainsKey(RightStyle)) ?? group[0] : group[0];
+                // main = what the left picture really becomes (as the reskin: first row with a right picture, the left one not one-way)
+                var main = RightStyle != null ? group.FirstOrDefault(r => r.cells.ContainsKey(RightStyle) && !r.cells[LeftStyle].oneWay) ?? group[0] : group[0];
                 var vm = new RowVM { Row = main, Group = group, View = this };
-                if (RightStyle != null) vm.Also = group.Where(r => r != main && r.cells.ContainsKey(RightStyle)).Select(r => new AlsoVM { Row = r, View = this }).ToList();
+                if (RightStyle != null) vm.Also = group.Where(r => r != main && r.cells.TryGetValue(RightStyle, out var rc) && !rc.oneWay).Select(r => new AlsoVM { Row = r, View = this }).ToList();
                 return vm;
             }).ToList();
             Filter();
@@ -1238,6 +1243,7 @@ namespace HallownestEditor
         readonly Border swatch = new() { Width = 40, Height = 16, BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1), Margin = new Thickness(6, 0, 0, 0) };
         readonly System.Windows.Threading.DispatcherTimer toneTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
         readonly CheckBox lockScale = new() { Content = "same x and y", IsChecked = true, Foreground = Brushes.Gainsboro };
+        readonly CheckBox oneWayBox = new() { Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 8, 0, 0) };
         readonly TextBlock hint = new() { Foreground = Brushes.Gainsboro, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         readonly ListBox layerList = new() { Height = 110, Margin = new Thickness(0, 4, 0, 4) };
         readonly Dictionary<string, ToggleButton> modeButtons = new();
@@ -1324,6 +1330,10 @@ namespace HallownestEditor
             var reset = new Button { Content = "Reset the selected picture", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
             reset.Click += (_, _) => { L.rot = 0; L.sx = L.sy = 1; L.fx = L.fy = false; L.x0 = L.y0 = 0; L.x1 = L.y1 = 1; L.dx = L.dy = 0; ShowSel(); Draw(); Commit(); };
             panel.Children.Add(reset);
+            oneWayBox.Content = new TextBlock { Text = $"One way: this picture only replaces the other pictures of this row ({style} rooms keep it - the row isn't used backwards, where its edits would be inverted)", TextWrapping = TextWrapping.Wrap, Width = 300 };
+            oneWayBox.IsChecked = start.oneWay;
+            oneWayBox.Click += (_, _) => Commit();
+            panel.Children.Add(oneWayBox);
 
             // tone (Tone.cs): hue / saturation / brightness of the picture, and the colour (tint) the object gets
             panel.Children.Add(new TextBlock { Text = "Tone of the selected picture", Foreground = Brushes.White, Margin = new Thickness(0, 10, 0, 0) });
@@ -1637,6 +1647,7 @@ namespace HallownestEditor
         {
             var main = CellOf(layers[0]);
             if (layers.Count > 1) main.parts = layers.Skip(1).Select(CellOf).ToList();
+            main.oneWay = oneWayBox.IsChecked == true;
             return main;
         }
 
