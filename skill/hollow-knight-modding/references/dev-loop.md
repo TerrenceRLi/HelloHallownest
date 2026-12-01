@@ -114,6 +114,10 @@ fingerprint (`sha256sum user1.dat`) before/after; the dev scripts restore settin
   are tinted green, Fog Canyon silhouettes black - a picture judged by its raw texture looks different in the game. Rules
   and style-map cells carry `hue/sat/light` (baked into an installed copy, `<key>__tone<id>.png`) and `tint`. Measure a
   mapping with `tools/reskin-audit.sh` (tint conflicts, off-tone targets, leftovers; `--render` = snapshots of every room).
+  Shape/gameplay check on top of it: editor `--reskingeom OUT.json` per fixture + `tools/reskin-geometry.py` (spikes
+  turned harmless, silhouettes turned bright, holes, size/shift, art on hazard colliders, animated sources),
+  `tools/reskin-roomdiff.py` (art lost/gained per room render), `tools/reskin-annotate.py` (before/after with boxes).
+  Recipe in `RESKIN-DEEP-REVIEW.md`.
   The Windows Python (`%LOCALAPPDATA%\Programs\Python\Python311\python.exe`) has Pillow + numpy; WSL's has neither.
   Env vars reach the Windows editor only through `WSLENV=VAR1:VAR2`.
   Per renderer, a spare-layer orthographic camera renders just that object to a PNG (works for

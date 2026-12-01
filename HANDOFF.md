@@ -1077,3 +1077,18 @@ Use this format:
 - Did: `tools/reskin-audit.py` reports "kept off-tone" (target-style members left unchanged, outside the range).
 - User files untouched (style-map 402d8543200e, reskin a9c1c4c47a0f, edits aa778e20666c, save 1cc1b1e08b84).
 
+### 2026-11-30: Claude (Opus 5.5), deep review of every reskinned room and matched object (saved for later)
+- Asked: while Antigravity works, examine each reskinned room and each matched object deeply, find abnormal objects,
+  save the results for later. Read-only on the mapping (`style-map.json` d7cb213873f0, snapshot in `editor/snap/review/`).
+- Did: `RESKIN-DEEP-REVIEW.md` (findings by severity + per-direction tables). New: editor `--reskingeom OUT.json` (every
+  replaced object: original/replacement pixel->world matrices, categories, solid colliders); `tools/reskin-geometry.py`
+  (hazard, silhouette, on-hazard, holes, size, shape, shift, outside, loose, animated); `tools/reskin-roomdiff.py`;
+  `tools/reskin-annotate.py`; skill dev-loop note. Full audit + renders of all rooms in `editor/snap/deep-review/`.
+- Found (details in the md): 807 Crossroads spikes -> plain rock in -> Fog Canyon (still hurt; seen in Crossroads_22);
+  11,686 black silhouettes turned bright by rule tints (white foreground ferns in Fungus1_25 -> CR); terrain outlines
+  lost (King's Pass -> FC, Fungus3_28 -> GP/CR, Cliffs_01 -> GP); Greenpath thorn outlines -> thin rock streaks;
+  5,453 animated sources (grass/vines/spikes) whose replacement may not survive the animation - not checked in game
+  (Antigravity active, game not started); 150-200 sources per direction in several rows (first row wins).
+- Verified by eye: annotated before/after of 15 rooms, crops of Crossroads_22, Tutorial_01, Fungus1_09/25, Crossroads_08,
+  Fungus3_28; contact sheets of the 12 most-changed rooms per direction. Editor not republished (no user-facing change).
+  User files unchanged (style-map d7cb213873f0, editor-edits aa778e20666c).

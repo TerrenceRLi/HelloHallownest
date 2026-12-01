@@ -172,6 +172,46 @@ namespace HallownestEditor
                 Shutdown(0);
                 return;
             }
+            if (a.Length >= 2 && a[0] == "--reskingeom")   // --reskingeom OUT.json: every replaced object of every exported room (reskin.json next to the edits file): original and replacement placement as pixel->world matrices, colliders - for tools/reskin-geometry.py
+            {
+                Library.Scan(); Library.LoadSprites(); Reskin.Load();
+                static double[] M(Matrix m) => new[] { m.M11, m.M12, m.M21, m.M22, m.OffsetX, m.OffsetY };
+                var outRooms = new List<object>();
+                foreach (var dir in Directory.GetDirectories(Paths.ExportRoot).OrderBy(x => x))
+                {
+                    string room = System.IO.Path.GetFileName(dir);
+                    if (!File.Exists(System.IO.Path.Combine(dir, "scene.json")) || !Reskin.File_.rules.Any(r => r.AppliesTo(room))) continue;
+                    Document doc;
+                    try { doc = Document.Load(room); } catch { continue; }
+                    var objs = new List<object>();
+                    foreach (var n in doc.Nodes.Where(n => n.renderer?.sprite != null && n.IsVisibleInGame))
+                    {
+                        var rule = Reskin.RuleFor(n.renderer.sprite, room);
+                        if (rule == null) continue;
+                        var orig = Reskin.ImageToWorld(n, new ReskinRule { from = n.renderer.sprite, to = n.renderer.sprite, fit = "keep" }, out _);
+                        var om = Reskin.Meta(n.renderer.sprite);
+                        var pics = new[] { rule }.Concat((rule.parts ?? new List<ReskinPart>()).Select(rule.AsRule)).Select(r =>
+                        {
+                            var m = Reskin.ImageToWorld(n, r, out _); var me = Reskin.Meta(r.to);
+                            return new { to = r.to, cat = StyleMap.CategoryOf(r.to), m = m == null ? null : M(m.Value * n.Delta), w = me?.w ?? 0, h = me?.h ?? 0, file = me?.key, crop = r.crop, rot = r.rot, sx = r.sx, sy = r.sy };
+                        }).ToList();
+                        var cols = Enumerable.Range(0, n.colliders.Count).Where(i => n.colliders[i].enabled && !n.colliders[i].trigger)
+                            .Select(i => n.ColliderPoints(i).Select(pt => new[] { pt.X, pt.Y }).ToArray()).ToList();
+                        objs.Add(new
+                        {
+                            path = n.path, from = n.renderer.sprite, cat = StyleMap.CategoryOf(n.renderer.sprite), file = om?.key, w = om?.w ?? 0, h = om?.h ?? 0,
+                            m = orig == null ? null : M(orig.Value * n.Delta),
+                            z = n.renderer.z, layer = n.renderer.sortingLayer, order = n.renderer.sortingOrder, color = n.renderer.color,
+                            note = rule.note, pics, cols,
+                        });
+                    }
+                    var size = doc.Scene.sceneSize;
+                    outRooms.Add(new { room, size, objects = objs });
+                }
+                File.WriteAllText(a[1], System.Text.Json.JsonSerializer.Serialize(outRooms));
+                Shutdown(0);
+                return;
+            }
             if (a.Length >= 4 && a[0] == "--reskinroom")   // --reskinroom ROOM STYLE|Original OUT.txt: as the room view's Style list
             {
                 File.WriteAllText(a[3], StyleMap.ReskinRoom(a[1], a[2]));
