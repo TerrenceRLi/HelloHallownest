@@ -1250,3 +1250,20 @@ Use this format:
   there), render of Crossroads_10 reskinned; Original puts exactly those 42 back (Tutorial_01, Fungus3_03 kept);
   window screenshots (Crossroads 42 rooms, Fog Canyon 13). Selftest 52 OK. Editor published. User's style-map
   untouched by the tests.
+
+### 2026-12-01: Claude (Opus 5.5), the ~57 over-stretched rules checked
+- Asked: check the rules that stretch more than 3x and fix the wrong ones.
+- Found: 56 rules (after the one-way lights). The edit factor alone means little - pictures are saved at different
+  resolutions; what counts is the visible size of the replacement vs the original (= ratio of the two cells' edited
+  visible sizes; measured per instance in every room, `editor/snap/stretch-run/measured.json`, per-row cell sizes
+  `rowsizes.json`). 46 end up within ~1.5x of the original: fine. Water F's glow is small on purpose. Clearly wrong (a
+  Fog Canyon picture of another shape): Extra fung_new_0114 (vine 3.4x wider), Roof F (canyon roof 5.3x wider),
+  Wall BC (flat rock for a tall wall), Wall M (same). Moderate, left: Wall CP, Background U, Background AR (~1.5-1.9x in
+  one direction).
+- Did (user's style-map.json, backup `editor/snap/style-map-backup/style-map.before-stretch-fix.json` = 93b4351d95d2,
+  now c1c8766c23f4; checked unchanged before writing; reskin reinstalled with `--refresh`): FC cells of Extra
+  fung_new_0114 and Roof F scaled x0.44 (same area as the original, no distortion), Wall BC and Wall M FC rocks turned
+  90°. None of these rows is the one used for those FC pictures as sources (checked), so only "-> Fog Canyon" changes.
+- Verified: re-measured -> FC: vine W 3.41 -> 1.5 / H 1.68 -> 0.74, Roof F W 5.27 -> 2.32, Wall BC 1.85x0.31 ->
+  0.46x1.25; before/after renders `editor/snap/stretch-run2/ba.png` (small visible change - few objects per room).
+  User's edits file untouched; no editor/game open.
