@@ -1313,3 +1313,20 @@ Use this format:
 - Verified (game, the user's own install, Fungus1_28): 1,303 replaced, 229 in world space; all visible ones match the
   editor's `--reskinbounds` within 0.05 (13 farther are inactive objects - hidden, as their originals); screenshot
   `f128_fixed.png` at the user's spot: step edges flush. Save fcb9b1393d49 (the user played) unchanged, LayoutPath ok.
+
+### 2026-12-01: Claude (Opus 5.5), style lighting for reskinned rooms
+- Asked: after the walls fix, do the style lighting (game showed Fungus1_28 -> Greenpath in the Cliffs' cold blue).
+- Did (mod): `StyleLighting.cs`: preloads `_SceneManager` of a reference room per style (Crossroads_01, Fungus1_01,
+  Fungus3_26) and, when a reskinned room becomes active (from `Reskin.Apply`; the room's style = the style most of its
+  rules carry - `Rule.style` now read from reskin.json), copies saturation, ignorePlatformSaturationModifiers,
+  red/green/blueChannel curves, defaultColor, defaultIntensity, heroLightColor into the room's SceneManager before its
+  Start applies them; switches the room's `GradeMarker`s off. `Revert` restores both. Bridge `reskin` -> `lighting`
+  (values in effect, RenderSettings.ambientLight). Startup preloads 3 more rooms (a little longer loading).
+  Values seen (bridge `fields _SceneManager SceneManager`): Fungus1_28 sat 0.65, ambient (0.43,0.59,0.74) x0.7, hero
+  light white; Fungus1_01 sat 0.9, (0.57,0.88,0.63) x0.8, hero light (0.77,1.0,0.84).
+  Note: decompiling Assembly-CSharp (ilspycmd) was blocked by the session's permission check - the copy-before-Start
+  approach needs no decompiling; BlurPlane is a screen-space blur without its own colour.
+- Verified (game, the user's install): Fungus1_28 log "lighting: Greenpath (from Fungus1_01)", in effect saturation 0.9,
+  ambient (0.51,0.79,0.57) - the game applied them itself; before/after shots `HelloHallownest_bridge/f128_cmp.png`
+  (blue -> Greenpath teal-green). Save fcb9b1393d49 unchanged, LayoutPath ok. Not tested: Revert (editortest off) and a
+  room with grade markers (Crossroads_01-type).

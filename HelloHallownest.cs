@@ -55,6 +55,7 @@ namespace HelloHallownest
             names.AddRange(EditorFeatures.PreloadNames);
             names.AddRange(CustomRooms.PreloadNames);
             names.AddRange(EditorEdits.PreloadNames());   // objects the room editor copies from other rooms
+            names.AddRange(StyleLighting.PreloadNames);   // reference _SceneManagers for reskinned rooms' lighting
             return names.Distinct().ToList();
         }
 
@@ -73,6 +74,7 @@ namespace HelloHallownest
                 secretRoom = new SecretRoom(preloadedObjects, this);
                 hiddenCave = new HiddenCave(preloadedObjects, this);
                 EditorEdits.SetPreloaded(preloadedObjects);
+                StyleLighting.SetPreloaded(preloadedObjects);
                 EditorFeatures.SetTemplates(preloadedObjects);
                 CustomRooms.SetPreloaded(preloadedObjects);
                 secretTunnel = new SecretTunnel(preloadedObjects, this);

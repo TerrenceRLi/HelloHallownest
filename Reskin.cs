@@ -25,6 +25,7 @@ namespace HelloHallownest
             public float[] crop;        // part of the new picture: x0, y0, x1, y1 (0..1 from its bottom-left)
             public bool flipX, flipY;
             public List<Part> parts;    // more pictures joined to the replacement (style mapping): each its own edit, drawn on top in order
+            public string style;        // the style mapping's target style (null = a hand-made rule)
             public float[] tint;        // renderer colour (r, g, b) for the object; null keeps its own. Hue/saturation/brightness come baked in the PNG (editor's Install)
         }
         public class Part
@@ -267,7 +268,10 @@ namespace HelloHallownest
                     extra++;
                 }
             }
-            string msg = $"reskin: {n} pictures replaced" + (extra > 0 ? $" (+{extra} joined parts)" : "") + (kept > 0 ? $" ({kept} animated, kept)" : "") + (shadowed > 0 ? $" ({shadowed} placed in world space)" : "") + $" ({rules.Count} rules here)" + (missing.Count > 0 ? ", missing pictures: " + string.Join(", ", missing) : "");
+            // the room's lighting follows the style most of its rules belong to
+            var roomStyle = rules.Values.Where(r => r.style != null).GroupBy(r => r.style).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
+            string light = StyleLighting.Apply(scene, roomStyle);
+            string msg = $"reskin: {n} pictures replaced" + (extra > 0 ? $" (+{extra} joined parts)" : "") + (kept > 0 ? $" ({kept} animated, kept)" : "") + (shadowed > 0 ? $" ({shadowed} placed in world space)" : "") + $" ({rules.Count} rules here)" + (missing.Count > 0 ? ", missing pictures: " + string.Join(", ", missing) : "") + (light.Length > 0 ? " | " + light : "");
             if (n > 0 || missing.Count > 0) log.Log(msg);
             return msg;
         }
@@ -303,6 +307,7 @@ namespace HelloHallownest
 
         public static void Revert()
         {
+            StyleLighting.Revert();
             // off at once (Destroy waits for the end of the frame, and a LateUpdate in between would put the replacement back)
             foreach (var k in keepers) if (k) { k.enabled = false; UnityEngine.Object.Destroy(k); }
             keepers.Clear();
@@ -328,6 +333,7 @@ namespace HelloHallownest
         public static object State(UScene scene) => new
         {
             dir = Dir,
+            lighting = StyleLighting.State(scene),
             rules = data?.rules.Count ?? 0,
             animatedKept = keepers.Count(k => k), animatedShowingReplacement = keepers.Count(k => k && k.sr && k.sr.sprite != null && k.sr.sprite.name.StartsWith("HHReskin ")),
             animatedSamples = keepers.Where(k => k && k.sr).Take(8).Select(k => new { path = SceneQuery.UniquePath(k.transform), sprite = k.sr.sprite ? k.sr.sprite.name : null, anim = (k.GetComponent("Animator") as Behaviour)?.isActiveAndEnabled == true }).ToList(),
