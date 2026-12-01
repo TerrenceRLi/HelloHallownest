@@ -1659,3 +1659,10 @@ Use this format:
     - Parts 6–9 (`a8cbcf2` + Parts 7–9 + this HANDOFF in Part 9): `Tutorial_01`, all 33 `Fungus1_*` Greenpath rooms, and all 3 Queen's Gardens rooms (`Fungus3_03`, `Fungus3_34`, `Fungus3_44`).
   - Skipped (documented in `MESSAGES.md -> Claude`): 12 already-native Fog Canyon rooms (`Fungus3_01/02/24/25/25b/26/27/28/30/35/47/archive`) and 3 pure-black BlurPlanes (`Grimm_Main_Tent`, `Room_Town_Stag_Station`, `Room_nailmaster_02`, `maxRGB <= [0,0,1]`).
 - Verified: automated checks confirmed all 87/87 RGBA PNGs match exact original room BlurPlane dimensions; visually inspected all 9 side-by-side `ORIG | FOGCA` comparison sheets (`%TEMP%\HelloHallownest-T032-BlurScreens\check_FogCanyon\part1..9_compare.png`). Did not touch `style-map.json`, `reskin.json`, `editor-edits.json`, saves, or run the game. Posted all 9 parts in `MESSAGES.md -> Claude`.
+
+### 2026-12-01: Claude (Opus 5.5), blur screens live in the editor; the user's draw-everything plan done
+- Antigravity's 67 Greenpath + 87 Fog Canyon blur screens (editor/assets/generated/<Style>/blur/<room>.png) checked (exact
+  sizes; native rooms and 3 all-black screens skipped). Bug: Document.ImagePath asked the mapping (StyleMap.ApplyFor), but
+  the room view draws the installed reskin (reskin.json) -> now takes the room's style from the reskin rules. Verified with
+  fresh snapshots (Crossroads_38/04 sky blue -> green) on the published editor. Note: the scratchpad ba2.py used to reuse old
+  snapshot files - it now always re-renders (an earlier "it works" test was a stale image).
