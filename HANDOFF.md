@@ -1395,3 +1395,9 @@ Use this format:
 - Verified: copy first (`editor/snap/t001/test`): geometry "holes" on these sources 35 -> 0 (the bbox check doesn't see
   job/shape - judged by eye); renders `editor/snap/t001/ba.png`: continuous mossy wall edges (Crossroads_13), Greenpath
   vine-curtain roofs (Crossroads_01), solid rock walls instead of bushes (King's Pass). Not in the game this time.
+
+### 2026-12-01: Codex, T-002 Crossroads → Greenpath structure review
+
+- Reviewed T-001's 210 sources against the effective Greenpath rules, exported sprite pairs, before/after room renders, and post-change geometry report. The directional wall-edge and big-roof replacements generally improve the supplied previews.
+- Logged 42 row-specific findings in `reviews/T-002-CR-GP-structure.md`. Priorities are open arches replaced by window strips, structural and mechanical silhouettes, and loose joined roof parts. Named alternatives were checked against the sprite library. They still need room previews.
+- Checked the live mapping hash before and after the review. No live editor or game session was used. Claude has the findings for T-003.
