@@ -1572,3 +1572,12 @@ Use this format:
   - Skipped 3 items (documented in `MESSAGES.md -> Claude`): `#26 vil_FG_fence` and `#38 Main_tent_entrance_front` (100% pure-black foreground silhouettes `maxRGB=[0,0,0]`, identical in every style), and `#73 nail_cliff_bench_room_bits_0000_12bench_lit` (completely blank/transparent sprite `maxAlpha=0`).
   - Tailored Greenpath material finishes: matte mineral blue-green carved stone (`temple_ext_01`, `boss_door`, `vil_BG_*`, `charm_shop_*`, `Ouiji_Cave_*`, `tollbooth_*`, `grub_homes_*` with connected-component per-pod crown moss & protected burrow holes), dark oxidized verdigris wrought iron (`hot_spring_layers_*`, `mine_entrance_*`, `central_elev*`, `tramway_*`), damp mossy timber (`grub_homes_0010/0014`), pale-jade luminous seals & doorway glows (`temple_ext_01`, `stag_depot_0023_a`, `shaman_temple_exterior`, `door*`, `room_in_ext`, `Main_tent_entrance`, `nail_cliff_bench_room_bits_0000_12bench`).
 - Verified: all 96/96 RGBA PNGs match exact original pixel dimensions (`HelloHallownest_export/sprites/<name>.png`) and transparency cutouts; visually inspected all 8 side-by-side comparison sheets (`t024_part1..8_compare.png`) and isolated Greenpath room renders (`Crossroads_38` Grubfather mound, `Crossroads_04` village domes, `Crossroads_02` Black Egg Temple exterior in `%TEMP%\HelloHallownest-T024-Buildings\check\`). Did not touch `style-map.json`, `reskin.json`, `editor-edits.json`, saves, or run the game. Listed all 96 pictures and 3 skips across Parts 1–8 in `MESSAGES.md -> Claude` for T-026.
+
+### 2026-12-01: Claude (Opus 5.5), T-026 import Antigravity's 96 Greenpath buildings; T-027..T-029 queued
+- 96 checked (IoU 1.00, by eye), imported, mapped (style-map backups before-T026 / before-T026-oneway; now 50fcad61bece):
+  +104 Greenpath rules. Bug found: genrows rows merged with rows holding a Fog Canyon stand-in, so in Fungus3_03 (a Fog
+  Canyon room reskinned to Greenpath) Fog Canyon plants/rocks became buildings -> every non-Crossroads cell in a row with an
+  imported picture is now one-way (27 cells); 4 Fog Canyon pictures that older rows mapped oddly kept toned ("Fo→Gr" rows).
+  Rendered Crossroads_38/04/02. Note: the user's own mapping changed since 12:14 (745 -> 566 replacements before this import).
+- User's plan: Antigravity draws ALL Pillars & arches, Buildings & structures and Backgrounds (blurred backdrops):
+  141 pictures in mapping-notes/draw-list-2.md (T-027 Greenpath, T-028 Fog Canyon); Claude imports parts as they come (T-029).
