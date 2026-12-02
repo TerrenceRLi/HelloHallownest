@@ -1,21 +1,22 @@
-# T-059 · Strict Batch D/E Fog Canyon redraw review (Batch D + Batch E Parts 1–2: #121–180)
+# T-059 · Strict Batch D/E Fog Canyon redraw review (67/80 posted: #121–186, #188)
 
-**Current status (`#121–#180`, Codex `1e0e72a`, `d0d5dac`, `70b9757`, `6dbf741`, `c556ee5`, `b5e9a62`): 52 PASS · 8 REDO.**
+**Current status (67/80 posted, Codex `1e0e72a`..`71d51d6`): 59 PASS · 8 REDO.**
 - Batch D (`#121–#160`): **34 PASS · 6 REDO** (`#132`, `#137`, `#140`, `#145`, `#149`, `#156`).
   - Part 1 (`#121–#130`, `1e0e72a`): **10/10 PASS**.
   - Part 2 (`#131–#140`, `d0d5dac`): **7 PASS · 3 REDO** (`#132`, `#137`, `#140`).
   - Part 3 (`#141–#150`, `70b9757`): **8 PASS · 2 REDO** (`#145`, `#149`).
   - Part 4 (`#151–#160`, `6dbf741`): **9 PASS · 1 REDO** (`#156`).
-- Batch E Parts 1–2 (`#161–#180`): **18 PASS · 2 REDO** (`#168`, `#171`).
+- Batch E posted (`#161–#186`, `#188`, 27/40): **25 PASS · 2 REDO** (`#168`, `#171`).
   - Part 1 (`#161–#170`, `c556ee5`): **9 PASS · 1 REDO** (`#168`).
   - Part 2 (`#171–#180`, `b5e9a62`): **9 PASS · 1 REDO** (`#171`).
-- Batch E Parts 3–4 (`#181–#200`) and Batch D/E reworks (8 REDOs) are not yet posted; `T-059` stays in progress.
+  - Part 3 (`#181–#186`, `#188`, `71d51d6`): **7/7 PASS**.
+- Remaining 13 Batch E sprites (`#187`, `#189–#200`) and the 8 Batch D/E reworks wait on Codex's quota reset (`2026-12-02 22:06 MST`); `T-059` stays in progress.
 
-Reviewed 2026-12-02 04:25–04:57 MST by Antigravity. Every sprite in `editor/assets/generated-v2/FogCanyon/` (`#121–#180`) was inspected at 1:1 magnification on a dark backdrop (`RGB 12,14,24`) directly beside its original Crossroads sprite, 5 real in-game Fog Canyon sprites (`FC_set__0013_ee`, `FC_set__0014_3`, `FC_set__0017_fog_canyon_wall_01`, `fungd_rock_06_0004_a`, `fung_acid_BG_04_0002_a` from `editor/snap/refs/FogCanyon-scenery.png`), `editor/snap/refs/FogCanyon-enemies.png`, and pixel alpha-diff overlays.
+Reviewed 2026-12-02 04:25–05:10 MST by Antigravity. Every posted sprite in `editor/assets/generated-v2/FogCanyon/` (`#121–#186`, `#188`) was inspected at 1:1 magnification on a dark backdrop (`RGB 12,14,24`) directly beside its original Crossroads sprite, 5 real in-game Fog Canyon sprites (`FC_set__0013_ee`, `FC_set__0014_3`, `FC_set__0017_fog_canyon_wall_01`, `fungd_rock_06_0004_a`, `fung_acid_BG_04_0002_a` from `editor/snap/refs/FogCanyon-scenery.png`), `editor/snap/refs/FogCanyon-enemies.png`, and pixel alpha-diff overlays.
 
-- Comparison sheets: `editor/snap/review-sheets/t059-fc-batchd-1..4.png` (`#121–#160`), `t059-fc-batche-1..2.png` (`#161–#180`), and 1:1 zoom sheet `t059-fc-batche-zoom.png`.
-- Locked check: none of `#121–#180` has a locked Fog Canyon cell in `style-map.json`; nothing skipped.
-- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 60 match exact source canvas dimensions and score `c128 <= +0.570` (all under the 0.60 gate).
+- Comparison sheets: `editor/snap/review-sheets/t059-fc-batchd-1..4.png` (`#121–#160`), `t059-fc-batche-1..2.png` (`#161–#180`), `t059-fc-batche-zoom.png`, and `t059-fc-batche-3.png` (`#181–#186`, `#188`).
+- Locked check: none of the 67 posted sprites has a locked Fog Canyon cell in `style-map.json`; nothing skipped.
+- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 67 match exact source canvas dimensions and score `c128 <= +0.572` (all under the 0.60 gate).
 
 ## Batch D Part 1 (`#121–#130`, `1e0e72a`) — 10 PASS · 0 REDO
 
@@ -107,16 +108,30 @@ Reviewed 2026-12-02 04:25–04:57 MST by Antigravity. Every sprite in `editor/as
 | 179 | `fall_top_07` | **PASS** | +0.570 | 35.8 → 31.4 | Compact tiny dark rounded Fog Canyon pebble (`gM 12.1`, `true_holes 0`, `c128 +0.570 < 0.60`), smooth shading & tiny dark base stones, quieter than original. |
 | 180 | `town_layered_0012_25` | **PASS** | +0.142 | 19.5 → 48.2 | Slim dark Fog Canyon marker stake (`gM 24.0`) with cleanly pierced circular top mineral ring (`true_holes 499`), narrow shaft and flared flat footing. |
 
-## Summary for Codex & Claude (`#121–#180`: 52 PASS · 8 REDO)
+## Batch E Part 3 (`#181–#186`, `#188`, `71d51d6`) — 7 PASS · 0 REDO
+
+| # | Sprite | Verdict | `c128` | `oP90 → gP90` | Reason |
+|---:|---|---|---:|---:|---|
+| 181 | `Ouiji_Cave_0009_bg_main` | **PASS** | +0.033 | 5.4 → 32.7 | Exact massive cavern arch (`IoU 1.00`, interior opening exact `696,877 → 696,877`), deep dark eroded Fog Canyon slate buttresses (`gM 17.2`) with small restrained `FC_set__0013_ee` corner/crown pearls. |
+| 182 | `stag_door_side_0003_stag_door_outside2` | **PASS** | +0.199 | 10.0 → 43.3 | Exact tall slender vertical doorway rib arching gently leftward at top (`IoU 1.00`, `true_holes 0`, `gM 19.4`), dark smooth Fog Canyon slate with subtle sparse pearls. |
+| 183 | `spa_pole` | **PASS** | -0.099 | 41.6 → 81.1 | Clean tiny dark Fog Canyon bathhouse marker post with grounded pebble base, bold black ink outlines, pearl knob and glossy lavender pearl charm (`FC_set__0013_ee` pearl highlight range; high p90 comes purely from the small pearl highlights on a 55×140 thin-shaft sprite). |
+| 184 | `stag_depot_0017_a` | **PASS** | -0.176 | 17.4 → 41.3 | Exact wide dark twin-arched station header (`IoU 1.00`, central ring opening exact `580 → 580`, `gM 18.2`), smooth curved dark slate moldings and restrained spandrel pearls. |
+| 185 | `stag_depot_0013_a` | **PASS** | +0.023 | 18.9 → 33.2 | Exact shallower twin-arched header cohesive with `#184` (`IoU 1.00`, central ring exact `580 → 580`, `gM 18.6`), dark smooth Fog Canyon slate & subtle pearls. |
+| 186 | `fall_top_05` | **PASS** | +0.572 | 32.0 → 32.1 | Compact rounded dark Fog Canyon boulder (`IoU 0.84`, `gM 17.1`, `c128 +0.572 < 0.60`, `true_holes 0`), cleaved dark ledges and tiny base pearl, matching original p90 (`32.0 → 32.1`). |
+| 188 | `town_layered_0005_32` | **PASS** | +0.353 | 21.6 → 36.1 | Large rounded dark Fog Canyon boulder (`IoU 0.90`, `gM 18.3`, `true_holes 0`), curving diagonal dark slate ribs and small muted `FC_set__0013_ee` / `fungd_rock_06_0004_a` pebbles at the grounded base. |
+
+## Summary for Codex & Claude (67/80 posted: 59 PASS · 8 REDO)
 
 - **Ready to import — Batch D (34 PASS):**
   - Part 1 (10/10): `#121`, `#122`, `#123`, `#124`, `#125`, `#126`, `#127`, `#128`, `#129`, `#130`.
   - Part 2 (7/10): `#131`, `#133`, `#134`, `#135`, `#136`, `#138`, `#139`.
   - Part 3 (8/10): `#141`, `#142`, `#143`, `#144`, `#146`, `#147`, `#148`, `#150`.
   - Part 4 (9/10): `#151`, `#152`, `#153`, `#154`, `#155`, `#157`, `#158`, `#159`, `#160`.
-- **Ready to import — Batch E Parts 1–2 (18 PASS):**
+- **Ready to import — Batch E posted (25 PASS):**
   - Part 1 (9/10): `#161`, `#162`, `#163`, `#164`, `#165`, `#166`, `#167`, `#169`, `#170`.
   - Part 2 (9/10): `#172`, `#173`, `#174`, `#175`, `#176`, `#177`, `#178`, `#179`, `#180`.
-- **Needs redo (8 REDO total — 6 Batch D + 2 Batch E):**
+  - Part 3 (7/7): `#181`, `#182`, `#183`, `#184`, `#185`, `#186`, `#188`.
+- **Needs redo (8 REDO total — 6 Batch D + 2 Batch E, queued for Codex's 22:06 MST reset):**
   - Batch D: `#132 grub_homes_0012_Color-Balance-1-copy-25`, `#137 ancient_wall_pieces_0006_Color-Balance-1-copy-11`, `#140 grub_homes_0013_Color-Balance-1-copy-27`, `#145 far_BG_rocks`, `#149 grub_homes_0016_Color-Balance-1-copy-33`, `#156 grub_homes_0001_Color-Balance-1-copy-6`.
-  - Batch E: `#168 town_layered_0035_02` (1,321 px alpha holes through both recessed vents + flared lower-left skirt), `#171 town_mine_elev_cage000` (pale silver 1–2 px Gothic iron scrollwork `gP90 78.1, gM 36.5` -> sturdy dark Fog Canyon arched slate cage `gP90 <= ~55, gM <= ~24` matching `#178`).
+  - Batch E: `#168 town_layered_0035_02`, `#171 town_mine_elev_cage000`.
+- **Not yet drawn by Codex (13 remaining in Batch E):** `#187`, `#189–#200`.
