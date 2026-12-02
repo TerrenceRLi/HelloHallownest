@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -45,8 +45,11 @@ namespace HallownestEditor
             // one way: in this row the picture is only a replacement - its own style's rooms don't turn it into the row's
             // other pictures (e.g. a glow edited small to stand in for Greenpath mist must not become a 10x stretched mist bar)
             public bool oneWay { get; set; }
+            // locked by the user: this mapping is final - the editor won't change it and agents' scripts must leave it
+            // (and the pictures it uses) alone; in the reskin it wins over any other row mapping the same picture
+            public bool locked { get; set; }
             public Cell Copy() => new() { key = key, rot = rot, sx = sx, sy = sy, dx = dx, dy = dy, crop = (float[])crop?.Clone(), parts = parts?.Select(p => p.Copy()).ToList(),
-                                          hue = hue, sat = sat, light = light, tint = (float[])tint?.Clone(), oneWay = oneWay };
+                                          hue = hue, sat = sat, light = light, tint = (float[])tint?.Clone(), oneWay = oneWay, locked = locked };
         }
         public class Row
         {
@@ -177,8 +180,15 @@ namespace HallownestEditor
         // ---------- changes (each saves) ----------
         // Puts a picture into a row's cell. A picture from elsewhere joins the style. A row that only held this picture in
         // this style (made by Ensure) is merged away; a picture that was in the cell before gets its own row back.
+        public static bool IsLocked(Row row, string style) => row.cells.TryGetValue(style, out var c) && c.locked;
+        public static void SetLocked(Row row, string style, bool on)
+        {
+            if (!row.cells.TryGetValue(style, out var c)) return;
+            c.locked = on; Save();
+        }
         public static void SetCell(Row row, string style, Cell cell)
         {
+            if (IsLocked(row, style)) return;   // locked mappings don't change
             row.cells[style] = cell;
             var def = Def(style);
             if (def != null && !InStyle(cell.key, style)) { if (!def.added.Contains(cell.key)) def.added.Add(cell.key); def.removed.Remove(cell.key); Rebuild(); }
@@ -196,6 +206,7 @@ namespace HallownestEditor
                 foreach (var g in Data.rows.Where(r => r.cells.ContainsKey(st)).GroupBy(r => r.cells[st].key).Where(g => g.Count() > 1).ToList())
                 {
                     var list = g.ToList();
+                    if (list.Any(r => r.cells.Values.Any(c => c.locked))) continue;   // locked mappings stay exactly as they are
                     bool ok = list.Skip(1).All(r => SameCell(r.cells[st], list[0].cells[st]));
                     foreach (var o in list.SelectMany(r => r.cells.Keys).Distinct().Where(o => o != st))
                     {
@@ -215,6 +226,7 @@ namespace HallownestEditor
         // Removes one mapping (the row's picture in a style); a row left with just one picture that another row also holds goes.
         public static void RemoveMapping(Row row, string style)
         {
+            if (IsLocked(row, style)) return;
             row.cells.Remove(style);
             if (row.cells.Count <= 1 && Data.rows.Any(r => r != row && row.cells.All(kv => r.cells.TryGetValue(kv.Key, out var c) && c.key == kv.Value.key))) Data.rows.Remove(row);
             Ensure();
@@ -222,6 +234,7 @@ namespace HallownestEditor
         }
         public static void ClearCell(Row row, string style)
         {
+            if (IsLocked(row, style)) return;
             row.cells.Remove(style);
             Ensure();
             Save();
@@ -278,7 +291,8 @@ namespace HallownestEditor
             {
                 var keep = Objects(a.style);
                 var done = new HashSet<string>();
-                foreach (var row in Data.rows)
+                // a locked mapping wins: its rows go first, so no newer row can take the same picture
+                foreach (var row in Data.rows.Where(r => r.cells.TryGetValue(a.style, out var c) && c.locked).Concat(Data.rows.Where(r => !(r.cells.TryGetValue(a.style, out var c) && c.locked))))
                 {
                     if (!row.cells.TryGetValue(a.style, out var to)) continue;
                     foreach (var (style, from) in row.cells)
@@ -637,9 +651,15 @@ namespace HallownestEditor
             public Transform RightEdit => EditTransform(Right);
             public string RightText => Right == null ? "Add" : null;
             public string LeftTip => Tip(Left, View.LeftStyle);
-            public string RightTip => Right == null ? $"Pick the {View.RightStyle} object" : Tip(Right, View.RightStyle);
+            public string RightTip => Right == null ? $"Pick the {View.RightStyle} object" : (Locked ? "🔒 LOCKED - unlock it (padlock button) to change it.\n" : "") + Tip(Right, View.RightStyle);
             public string Category => StyleMap.CategoryOf(Left?.key) ?? "";
-            public Visibility ClearVisible => Right == null ? Visibility.Hidden : Visibility.Visible;
+            public Visibility ClearVisible => Right == null || Locked ? Visibility.Hidden : Visibility.Visible;
+            public bool Locked => Right?.locked == true;
+            public Visibility LockVisible => Right == null ? Visibility.Hidden : Visibility.Visible;
+            public string LockText => Locked ? "🔒" : "🔓";
+            public string LockTip => Locked ? "Locked: this mapping is final - nobody (you, the editor or the agents) changes it. Click to unlock."
+                                            : "Lock this mapping when you're satisfied with it: it can't be edited or replaced, the agents leave it alone, and it wins over any other row for the same picture.";
+            public System.Windows.Media.Brush RightBorder => Locked ? System.Windows.Media.Brushes.Gold : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x88, 0xAA, 0x99));
             public Visibility LeftEditVisible => Left == null ? Visibility.Collapsed : Visibility.Visible;
             static Transform EditTransform(StyleMap.Cell c) => c == null || c.rot == 0 && c.sx == 1 && c.sy == 1 ? Transform.Identity
                 : new TransformGroup { Children = { new ScaleTransform(c.sx, c.sy), new RotateTransform(-c.rot) } };
@@ -660,7 +680,7 @@ namespace HallownestEditor
                 if (shown != null) s += $"\nShown with {(c.tint != null ? "its set colour" : $"its colour in {style}")}: {shown[0]:0.##}, {shown[1]:0.##}, {shown[2]:0.##}" + (c.tint == null ? " (in a reskin it keeps the replaced object's colour unless the cell sets one)" : "");
                 return s + "\nClick to edit it (move, stretch, rotate, flip, crop, join); ⇄ Replace picks another picture";
             }
-            public void Refresh() { foreach (var n in new[] { nameof(Name), nameof(LeftImage), nameof(RightImage), nameof(LeftEdit), nameof(RightEdit), nameof(RightText), nameof(LeftTip), nameof(RightTip), nameof(Category), nameof(ClearVisible), nameof(LeftEditVisible), nameof(Also), nameof(AlsoText), nameof(AlsoVisible) }) Raise(n); }
+            public void Refresh() { foreach (var n in new[] { nameof(Name), nameof(LeftImage), nameof(RightImage), nameof(LeftEdit), nameof(RightEdit), nameof(RightText), nameof(LeftTip), nameof(RightTip), nameof(Category), nameof(ClearVisible), nameof(LeftEditVisible), nameof(Locked), nameof(LockVisible), nameof(LockText), nameof(LockTip), nameof(RightBorder), nameof(Also), nameof(AlsoText), nameof(AlsoVisible) }) Raise(n); }
             void Raise(string n) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
             public event PropertyChangedEventHandler PropertyChanged;
         }
@@ -677,11 +697,12 @@ namespace HallownestEditor
     </Button>
     <Button Grid.Column='1' Tag='replaceleft' Content='⇄ Replace' FontSize='11' Padding='5,0' HorizontalAlignment='Right' VerticalAlignment='Top' Margin='0,3,3,0' Visibility='{Binding LeftEditVisible, Mode=OneWay}' ToolTip='Pick another picture for this cell (then adjust it in the edit screen)'/>
     <TextBlock Grid.Column='2' Text='→' Foreground='#778' HorizontalAlignment='Center' VerticalAlignment='Center'/>
-    <Button Grid.Column='3' Tag='right' Background='#3F5248' BorderBrush='#8A9' ToolTip='{Binding RightTip, Mode=OneWay}' ClipToBounds='True'>
+    <Button Grid.Column='3' Tag='right' Background='#3F5248' BorderBrush='{Binding RightBorder, Mode=OneWay}' BorderThickness='2' ToolTip='{Binding RightTip, Mode=OneWay}' ClipToBounds='True'>
       <Grid><Image Source='{Binding RightImage, Mode=OneWay}' Stretch='Uniform' Margin='3' RenderTransformOrigin='0.5,0.5' RenderTransform='{Binding RightEdit, Mode=OneWay}'/><TextBlock Text='{Binding RightText, Mode=OneWay}' Foreground='#CDC' FontSize='15' TextDecorations='Underline' HorizontalAlignment='Center' VerticalAlignment='Center'/></Grid>
     </Button>
     <Button Grid.Column='3' Tag='replaceright' Content='⇄ Replace' FontSize='11' Padding='5,0' HorizontalAlignment='Right' VerticalAlignment='Top' Margin='0,3,3,0' Visibility='{Binding ClearVisible, Mode=OneWay}' ToolTip='Pick another picture for this cell (then adjust it in the edit screen)'/>
-    <Button Grid.Column='4' Tag='clear' Content='✕' Margin='3,28' Visibility='{Binding ClearVisible, Mode=OneWay}' ToolTip='Take this picture out of the row (right column)'/>
+    <Button Grid.Column='4' Tag='lock' Content='{Binding LockText, Mode=OneWay}' Margin='3,4,3,0' Height='24' VerticalAlignment='Top' Visibility='{Binding LockVisible, Mode=OneWay}' ToolTip='{Binding LockTip, Mode=OneWay}'/>
+    <Button Grid.Column='4' Tag='clear' Content='✕' Margin='3,0,3,4' Height='24' VerticalAlignment='Bottom' Visibility='{Binding ClearVisible, Mode=OneWay}' ToolTip='Take this picture out of the row (right column)'/>
     <StackPanel Grid.Column='5' VerticalAlignment='Center' Margin='6,0'>
       <StackPanel Orientation='Horizontal'>
         <Button Tag='where' Content='Where used' Padding='8,2' Margin='0,0,6,0' ToolTip='Show the rooms where the left picture is visible'/>
@@ -860,6 +881,11 @@ namespace HallownestEditor
             if (btn?.DataContext is AlsoVM also && btn.Tag is string atag)
             {
                 e.Handled = true;
+                if (also.Cell?.locked == true)
+                {
+                    MessageBox.Show(owner, "This mapping is locked (in its own row). Unlock it there first.", "Locked", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
                 if (atag == "alsoclear")
                 {
                     if (MessageBox.Show(owner, $"Remove the mapping {StyleMap.Label(also.Cell?.key)} ({RightStyle}) → {StyleMap.Label(also.Row.cells.GetValueOrDefault(LeftStyle)?.key)} ({LeftStyle})?\n\n{RightStyle} rooms reskinned to {LeftStyle} then keep that picture (unless another row maps it).", "Remove mapping", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
@@ -878,6 +904,12 @@ namespace HallownestEditor
             }
             if (btn?.DataContext is not RowVM vm || btn.Tag is not string tag) return;
             e.Handled = true;
+            if (tag == "lock") { StyleMap.SetLocked(vm.Row, RightStyle, !vm.Locked); vm.Refresh(); Changed?.Invoke(); return; }
+            if (vm.Locked && tag != "where" && tag != "delete")   // the left picture's edits are part of the mapping too
+            {
+                MessageBox.Show(owner, "This mapping is locked. Click the padlock next to it to unlock it first.", "Locked", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
             switch (tag)
             {
                 case "left":
