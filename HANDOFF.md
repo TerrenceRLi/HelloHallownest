@@ -112,8 +112,8 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   - Greenpath (2026-11-29 23:09): 33 `Fungus1_*` rooms + Room_Slug_Shrine, Room_nailmaster_02. Not exported:
     Fungus1_23 / Fungus1_24 (Queen's Gardens side, no link from Greenpath's rooms) and Fungus1_04_boss (boss variant)
   - Crystal Peak (2026-12-02): 27 `Mines_*` rooms (01-07, 10, 11, 13, 16-20, 23-25, 28-37 as linked); Resting Grounds
-    (2026-12-02): RestingGrounds_02/04/05/06/07/08/09/10/12/17, Room_Mansion, Ruins2_10 (lift), Crossroads_46b (tram,
-    zone CROSSROADS). Mines_34 only exports when entered via `bot1` (from `left1` the Knight falls out into Mines_23 mid-export)
+    (2026-12-02): RestingGrounds_02/04/05/06/07/08/09/10/12/17, Room_Mansion, Ruins2_10 (lift), Crossroads_46b (tram)
+    - all zone RESTING_GROUNDS; Mines_33 is zone CROSSROADS but counts as Crystal Peak. Mines_34 only exports when entered via `bot1` (from `left1` the Knight falls out into Mines_23 mid-export)
   - Raw sprites of all of them: `HelloHallownest_export/sprites/` (2773, mod command `sprites`)
 - **Library** (top bar; `Library.cs`, `LibraryWindow.cs`): pictures (plain sprites, one per sprite name) and special
   objects (everything else, one per name stem + kind), in categories (guessed by `Library.GuessPicture` /
@@ -124,7 +124,8 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   loads it): `styles` [{name, fromRooms, added, removed}], `rows` [{name, cells: {style: {key, rot, sx, sy (negative =
   flipped), dx, dy, crop, parts: [cells], hue, sat, light, tint, oneWay}}}], `apply` [{style, rooms}].
   - Styles from rooms (`Library.StyleOf`): Crossroads (Crossroads/Cliffs/King's Pass/Dirtmouth + houses, Grimm,
-    Fungus1_28), Greenpath (Fungus1_* + Room_nailmaster_02 + Room_Slug_Shrine), Fog Canyon (`mapZone` FOG_CANYON). A
+    Fungus1_28), Greenpath (Fungus1_* + Room_nailmaster_02 + Room_Slug_Shrine), Fog Canyon (`mapZone` FOG_CANYON), Crystal Peak (zone
+    MINES + every `Mines_` room), Resting Grounds (zone RESTING_GROUNDS: also Crossroads_46b, Room_Mansion, Ruins2_10). A
     style's pictures = visible in its rooms + added - removed. `Ensure()` puts every picture in a row and merges rows that
     are exact copies (`MergeCopies`).
   - **Rules** (`StyleMap.Rules()`): in an `apply`'s rooms a picture not in the target style becomes the target cell of
@@ -1778,7 +1779,7 @@ Use this format:
 ### 2026-12-02: Claude (Opus 5.5), Crystal Peak + Resting Grounds export
 - Asked: export Crystal Peak and Resting Grounds for the editor (the user kept the editor open; other agents drawing).
 - Did: held `game`; `SPRITES=1 FOLLOW='^(Mines_|RestingGrounds_|Room_Mansion$|Ruins2_10$|Crossroads_46b$)' tools/export-rooms.sh
-  Mines_01:left1 Mines_10:left1 Mines_33:left1 RestingGrounds_06:left1` -> 41 rooms (27 MINES, 13 RESTING_GROUNDS, Crossroads_46b).
+  Mines_01:left1 Mines_10:left1 Mines_33:left1 RestingGrounds_06:left1` -> 41 rooms (26 MINES + Mines_33 (zone CROSSROADS), 14 RESTING_GROUNDS incl. Crossroads_46b).
   Overviews for all 41 via `editor/dist/HallownestEditor.exe --overviews`. Sprites 2490 -> 2773.
 - Incident: Mines_28 (entered `bot1`) and Mines_34 (entered `left1`) hung the export (600 s timeout): the Knight fell out of the
   room mid-export, leaving a partial scene.json (~250 objects, no gates). Moved those aside, re-exported Mines_28 via `left1`
@@ -1809,3 +1810,18 @@ Use this format:
 - Committed all 40 Batch D drafts in `1e0e72a`, `d0d5dac`, `70b9757` and `6dbf741`. Committed 27 Batch E drafts in `c556ee5`, `b5e9a62` and `71d51d6`. Checked exact-size RGBA canvases, visible alpha, contact geometry, large openings, and distant luma where applicable. The pre-generation and pre-commit checks found no locked Fog Canyon mappings for these drawings. Codex kept the mapping files read-only.
 - GPT Image returned a usage-limit error for #187, #189 and #190, with a reported reset at 22:06 MST on December 2. Resume those three, then #191–200. See `mapping-notes/design-briefs-E.md` and the sprite references and prompts in `MESSAGES.md`. Comparison sheets are under `editor/snap/review-sheets/`.
 - T-059 independently passed 34 of 40 Batch D drafts and flagged #132, #137, #140, #145, #149 and #156 for revision. Consult its report for current Batch E review status. This checkpoint covers drawing and verification. Editor imports use the established review and import process.
+
+### 2026-12-02: Claude (Opus 5.5), Crystal Peak + Resting Grounds styles and categories
+- Asked: put Crystal Peak and Resting Grounds objects into their own style, and categorize them.
+- Did (`d43b336`, editor published in `b05eaf0`): `Library.Styles`/`StyleOf` + `StyleMap.AreaOf` + `LibraryWindow.Area`
+  (see section 1); `StyleLighting` references Mines_02 / RestingGrounds_05 (mod built + installed); 482 new sprites in
+  `LibraryCategories.cs`, each checked by eye on numbered contact sheets (Pillow is in the Windows Python
+  `.../Python311/python.exe`, not in WSL's); reskin-audit skips the new styles' rooms (its fallback counted them as Crossroads).
+- The user's `style-map.json` (held `style-map`; backup `editor/snap/cp-rg-styles/style-map.user-backup.json`): 5 rows the
+  old editor had made as Crossroads for Room_Mansion pictures (`Mansion_0000..0003_a`, `ruind_dressing_light_03`; unlocked,
+  no edits) now have their cell under Resting Grounds instead. Nothing else changed; the editor adds the two styles on load.
+- Verified on fixture `editor/snap/cp-rg-styles`: styles load (Crystal Peak 526 pictures, Resting Grounds 367, 92 rows
+  shared), `--libshot` of both, 321 locked cells unchanged, selftest 51 OK + known `maproom`. Game start: 14 preload scenes,
+  no exceptions. Edits hash unchanged (aa778e20666c). Not yet seen: a room reskinned to/from the new styles (no rules yet).
+- Tip: env vars for the editor's test hooks need `WSLENV=NAME` from WSL (e.g. `HH_MAP_STYLES=... WSLENV=HH_MAP_STYLES`).
+
