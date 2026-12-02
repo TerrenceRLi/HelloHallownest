@@ -414,6 +414,8 @@ namespace HallownestEditor
             {
                 if (z == "FOG_CANYON") return "Fog Canyon";
                 if (z == "ROYAL_GARDENS") return "Queen's Gardens";
+                if (z == "MINES") return "Crystal Peak";
+                if (z == "RESTING_GROUNDS") return "Resting Grounds";
             }
             return LibraryWindow.Area(room);
         }

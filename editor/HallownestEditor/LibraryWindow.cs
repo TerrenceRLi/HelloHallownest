@@ -203,6 +203,8 @@ namespace HallownestEditor
 
         public static string Area(string room)
         {
+            if (room.StartsWith("Mines_")) return "Crystal Peak";
+            if (room.StartsWith("RestingGrounds_") || room is "Room_Mansion" or "Ruins2_10" or "Crossroads_46b") return "Resting Grounds";
             if (room.StartsWith("Crossroads")) return "Crossroads";
             if (room.StartsWith("Cliffs") || room == "Room_nailmaster" || room == "Fungus1_28") return "Howling Cliffs";
             if (room == "Town" || room.StartsWith("Room_") || room.StartsWith("Grimm_")) return room is "Room_Charm_Shop" or "Room_Mender_House" or "Room_ruinhouse" ? "Crossroads" : "Dirtmouth";

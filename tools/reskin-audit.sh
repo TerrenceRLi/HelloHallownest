@@ -25,6 +25,7 @@ def style(r):
     except Exception: return None
     if z == "FOG_CANYON": return "FC"
     if r.startswith("Fungus3_"): return None
+    if z in ("MINES", "RESTING_GROUNDS") or r.startswith(("Mines_", "RestingGrounds_")): return None   # their own styles, not audited yet
     if r in ("Room_nailmaster_02", "Room_Slug_Shrine") or r.startswith("Fungus1_") and r != "Fungus1_28": return "GP"
     return "CR"
 rooms = {r: style(r) for r in sorted(os.listdir(exp)) if os.path.isfile(os.path.join(exp, r, "scene.json"))}

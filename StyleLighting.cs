@@ -19,6 +19,8 @@ namespace HelloHallownest
             ["Crossroads"] = ("Crossroads_01", "_SceneManager"),
             ["Greenpath"] = ("Fungus1_01", "_SceneManager"),
             ["Fog Canyon"] = ("Fungus3_26", "_SceneManager"),
+            ["Crystal Peak"] = ("Mines_02", "_SceneManager"),
+            ["Resting Grounds"] = ("RestingGrounds_05", "_SceneManager"),
         };
         public static IEnumerable<(string, string)> PreloadNames => Reference.Values;
         static readonly string[] Fields = { "saturation", "ignorePlatformSaturationModifiers", "redChannel", "greenChannel", "blueChannel", "defaultColor", "defaultIntensity", "heroLightColor" };

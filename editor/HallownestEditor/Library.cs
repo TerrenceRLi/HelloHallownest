@@ -36,12 +36,17 @@ namespace HallownestEditor
         public class Use { public string room, path; public double z; public float[] rect, color; public bool visible; }
 
         // Map styles: rooms drawn in the same art. "Crossroads" = Crossroads, Howling Cliffs, King's Pass, Dirtmouth.
-        public static readonly string[] Styles = { "Crossroads", "Greenpath", "Fog Canyon" };   // styles that come from rooms
+        public static readonly string[] Styles = { "Crossroads", "Greenpath", "Fog Canyon", "Crystal Peak", "Resting Grounds" };   // styles that come from rooms
         public static Dictionary<string, string> RoomZones = new();
         public static string StyleOf(string room)
         {
             if (room == null || CustomRoomNames.Contains(room)) return null;
-            if (RoomZones.TryGetValue(room, out var zone) && zone == "FOG_CANYON") return "Fog Canyon";
+            RoomZones.TryGetValue(room, out var zone);
+            if (zone == "FOG_CANYON") return "Fog Canyon";
+            // Crystal Peak: map zone MINES plus every Mines_ room (Mines_33, its entrance by the Crossroads, is zone CROSSROADS)
+            if (zone == "MINES" || room.StartsWith("Mines_")) return "Crystal Peak";
+            // Resting Grounds: map zone RESTING_GROUNDS (also the tram station Crossroads_46b, Room_Mansion, the lift Ruins2_10)
+            if (zone == "RESTING_GROUNDS" || room.StartsWith("RestingGrounds_")) return "Resting Grounds";
             if (room.StartsWith("Fungus3_")) return null;
             if (room is "Room_nailmaster_02" or "Room_Slug_Shrine" || room.StartsWith("Fungus1_") && room != "Fungus1_28") return "Greenpath";
             if (room.StartsWith("Crossroads") || room.StartsWith("Cliffs") || room.StartsWith("Tutorial") || room == "Town" ||
