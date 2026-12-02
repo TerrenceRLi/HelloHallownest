@@ -1726,3 +1726,7 @@ Use this format:
 ### 2026-12-02 00:16 MST: Codex, T-036b revised Fog Canyon Batch A
 - Regenerated all 38 Fog Canyon candidates after the initial set was rejected for realistic surface shading. Each GPT Image request referenced the original contact geometry and four area sprites for technique. Revisions are in `dd673eb`, `d0ea477`, `c733b27` and `85e2a95`. Checked exact dimensions and transparency, compared each with the area references, and stored four comparisons in `editor/snap/review-sheets/codex-a2-part-*.png`. T-048 is the independent review.
 - I missed the Batch B pause during generation. The earlier 80 candidates remain in the repo through `325b3fa`. T-040 stayed paused while I redrew Fog Canyon Batch A. The Batch B candidates need the updated visual check before import.
+
+### 2026-12-02 00:39 MST: Codex, T-040 revised Fog Canyon Batch B
+- Following the updated feedback, regenerated all 40 Fog Canyon candidates with actual area references and source contact geometry. The four commits are `0727768`, `ea1dd07`, `cc55944` and `5784f3f`. Verified the revised paths and all 80 Batch B source-size canvases. Fog Canyon comparison sheets are in `editor/snap/review-sheets/codex-b2-part-*.png`.
+- Greenpath has the 40 earlier candidates. Independent visual review is pending for both styles and Greenpath needs the stricter area comparison. Codex did not import any artwork.
