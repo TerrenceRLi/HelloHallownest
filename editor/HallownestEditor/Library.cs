@@ -36,7 +36,7 @@ namespace HallownestEditor
         public class Use { public string room, path; public double z; public float[] rect, color; public bool visible; }
 
         // Map styles: rooms drawn in the same art. "Crossroads" = Crossroads, Howling Cliffs, King's Pass, Dirtmouth.
-        public static readonly string[] Styles = { "Crossroads", "Greenpath", "Fog Canyon", "Crystal Peak", "Resting Grounds" };   // styles that come from rooms
+        public static readonly string[] Styles = { "Crossroads", "Greenpath", "Fog Canyon", "Crystal Peak", "Resting Grounds", "Left City", "Right City" };   // styles that come from rooms
         public static Dictionary<string, string> RoomZones = new();
         public static string StyleOf(string room)
         {
@@ -47,6 +47,12 @@ namespace HallownestEditor
             if (zone == "MINES" || room.StartsWith("Mines_")) return "Crystal Peak";
             // Resting Grounds: map zone RESTING_GROUNDS (also the tram station Crossroads_46b, Room_Mansion, the lift Ruins2_10)
             if (zone == "RESTING_GROUNDS" || room.StartsWith("RestingGrounds_")) return "Resting Grounds";
+            // Queen's Gardens counts as Greenpath (the user, 2026-12-02): map zone ROYAL_GARDENS, and the Queen's room
+            if (zone == "ROYAL_GARDENS" || room == "Room_Queen") return "Greenpath";
+            // City of Tears (the user, 2026-12-02): the rooms right of Ruins1_18 / Ruins1_27 on the map are "Right City",
+            // the rest (those two included, and the Soul Sanctum) "Left City"
+            if (CityZones.Contains(zone ?? "") || room.StartsWith("Ruins") || room == "Room_nailsmith")
+                return RightCity.Contains(room) || room.StartsWith("Ruins2_") || room.StartsWith("Ruins_House") ? "Right City" : "Left City";
             if (room.StartsWith("Fungus3_")) return null;
             // rooms of areas without a style yet (City of Tears, Queen's Gardens...) stay out of the name rules below
             // (Room_ -> Crossroads, Fungus1_ -> Greenpath), which are meant for the old exports without a zone.
@@ -57,6 +63,14 @@ namespace HallownestEditor
                 room.StartsWith("Room_") || room.StartsWith("Grimm_") || room == "Fungus1_28") return "Crossroads";
             return null;
         }
+        static readonly HashSet<string> CityZones = new() { "CITY", "SOUL_SOCIETY", "LURIENS_TOWER", "LOVE_TOWER", "MAGE_TOWER", "KINGS_STATION" };
+        // left edge right of Ruins1_18 (x 1890 + 90) and Ruins1_27 (x 1892 + 80) on the editor's world map, 2026-12-02
+        static readonly HashSet<string> RightCity = new()
+        {
+            "Ruins2_01", "Ruins2_01_b", "Ruins2_Watcher_Room", "Ruins2_03", "Ruins2_03b", "Ruins_Bathhouse", "Ruins2_04", "Ruins_Elevator",
+            "Ruins2_10b", "Ruins_House_01", "Ruins_House_02", "Ruins_House_03", "Ruins2_05", "Ruins2_06", "Ruins2_07", "Ruins2_08",
+            "Ruins2_09", "Ruins2_11", "Ruins2_11_b",
+        };
         static readonly HashSet<string> OtherAreaZones = new()
         {
             "ROYAL_GARDENS", "CITY", "SOUL_SOCIETY", "LURIENS_TOWER", "LOVE_TOWER", "MAGE_TOWER", "KINGS_STATION", "ROYAL_QUARTER",
