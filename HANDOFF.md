@@ -1673,3 +1673,6 @@ Use this format:
 - Rooms follow `mapping-notes/dominant-pictures.md` (Crossroads 63, Greenpath 35, Fog Canyon 13). Scenery counts are active SpriteRenderer placements. Left off the 30: `black_solid` (741) and `greenpath_black_solid` (570 / 104) — flat fillers, not scenery to copy. Pure-black silhouettes (`roof_03`, `fung_FG_hanging_01`, `fung_vine_cut000`) are on a light cell so the shape reads.
 - Enemies are one living tk2d frame each. No capture for `Bursting Bouncer`, `Bursting Zombie`, or `Spitting Zombie` (inactive). No object named Charged Lumafly; the lumafly in Fog Canyon rooms is `Lamp_Bug` / `sprites/shop_lamp_bug0000.png`, and the electricity is `Zap Cloud`. Mossfly's object is `Moss Flyer`, captured in Fungus3_44.
 - Did not touch `style-map.json`, `editor-edits.json`, code, or the game. Did not run the game.
+
+### 2026-12-01 21:10 MST: Codex, T-035 Batch A redraw briefs
+- Wrote and verified `mapping-notes/design-briefs-A.md` against the 40 source sprites and exported style references. Each sprite has a Greenpath and Fog Canyon brief covering materials, contacts and depth, plus a shared visual review rubric. The game and runtime mapping were outside this review.
