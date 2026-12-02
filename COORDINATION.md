@@ -66,6 +66,8 @@ Drawing tasks are marked **`for: Drawer`**. The Drawer is the first agent in thi
   `out of usage until <time>`). When you run out, finish and post the current part, mark the task
   `blocked: out of usage until <time> (N/M done)`, and the next agent continues the remaining pictures.
 - When a higher agent is back, it takes the next not-started drawing task; it doesn't take over a part in progress.
+- An agent whose IMAGE model is out but which still has general usage (e.g. Antigravity when Nano Banana hits its
+  limit) keeps working on non-drawing tasks: briefs, reviews of parts it didn't draw, checks.
 - State in each part's post which agent and image model drew it, and the prompt used.
 - Reviews of a part are done by an agent that did NOT draw it (Codex reviews Antigravity's/Cursor's parts, Cursor
   reviews Codex's parts). Agents that aren't drawing and have usage left take the other queued tasks (briefs,
