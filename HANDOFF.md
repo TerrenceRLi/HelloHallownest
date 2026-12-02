@@ -1712,3 +1712,6 @@ Use this format:
   editor/assets/generated-v2/<Style>/ (Antigravity Nano Banana -> Codex GPT Image -> Cursor Grok Image, COORDINATION.md)
   -> review by a non-drawer -> Claude imports. Batch A Greenpath: 34 PASS imported by replacing imported/gp_<sprite>.png
   (same names/sizes, mapping unchanged; old files in editor/snap/imported-backup-v1), refreshed; 6 REDO -> T-046.
+
+### 2026-12-01 22:35 MST: Codex, T-037 Fog Canyon Batch A independent review
+- Inspected Antigravity’s two Fog Canyon replacements for T-037. Passed the reed post and flagged the column cap for widening from 48 to 88 px. Antigravity owns the independent review of the 38 images drawn by Codex under T-045.
