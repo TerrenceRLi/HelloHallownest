@@ -101,7 +101,7 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   (Shift: free), an edge stretches one way, Alt scales from the centre, Esc cancels. Writes `transform` ops with
   `x, y, sx, sy` (world scale; the mod turns it into localScale, so hitboxes and children follow). One undo step.
 - A press only becomes a drag after the mouse moves **6 px** (`MapView.DragThreshold`). This applies to objects, hitbox points and items.
-- Exported so far (60 rooms + the user's new room):
+- Exported so far (154 rooms + the user's new rooms):
   - Tutorial_01 (King's Pass, exported "fresh", i.e. as in a new game; re-exported fresh 2026-11-29 22:40)
   - Dirtmouth: Town, Room_shop, Room_Sly_Storeroom, Room_Bretta, Room_Bretta_Basement, Room_Town_Stag_Station,
     Room_mapper, Room_Ouiji, Room_Jinn, Room_temple, Grimm_Divine, Grimm_Main_Tent
@@ -111,7 +111,10 @@ Read this whole file before doing anything. **When you finish a piece of work, a
     neighbours Fungus3_34 (zone ROYAL_GARDENS) and Fungus3_archive (MONOMON_ARCHIVE; Fungus3_archive_02 not exported)
   - Greenpath (2026-11-29 23:09): 33 `Fungus1_*` rooms + Room_Slug_Shrine, Room_nailmaster_02. Not exported:
     Fungus1_23 / Fungus1_24 (Queen's Gardens side, no link from Greenpath's rooms) and Fungus1_04_boss (boss variant)
-  - Raw sprites of all of them: `HelloHallownest_export/sprites/` (2076, mod command `sprites`)
+  - Crystal Peak (2026-12-02): 27 `Mines_*` rooms (01-07, 10, 11, 13, 16-20, 23-25, 28-37 as linked); Resting Grounds
+    (2026-12-02): RestingGrounds_02/04/05/06/07/08/09/10/12/17, Room_Mansion, Ruins2_10 (lift), Crossroads_46b (tram,
+    zone CROSSROADS). Mines_34 only exports when entered via `bot1` (from `left1` the Knight falls out into Mines_23 mid-export)
+  - Raw sprites of all of them: `HelloHallownest_export/sprites/` (2773, mod command `sprites`)
 - **Library** (top bar; `Library.cs`, `LibraryWindow.cs`): pictures (plain sprites, one per sprite name) and special
   objects (everything else, one per name stem + kind), in categories (guessed by `Library.GuessPicture` /
   `SpecialKind`; the user's choices and notes in `object-library.json` next to the edits file, git-ignored, the user's
@@ -1771,3 +1774,15 @@ Use this format:
 
 ### 2026-12-02 03:14 Phoenix: Cursor, T-050 Greenpath batch B review of 64aad2e
 - Judged all 40 sprites in `64aad2e` beside `editor/snap/refs/Greenpath-scenery.png`, the export sprites, and `editor/snap/review-sheets/t049-gp-part-1.png` through `t049-gp-part-4.png`. Logged **20 PASS · 20 REDO** in `reviews/T-050-redraw-B-greenpath.md`. `#41`–`#44` change from REDO to PASS. `#45`–`#50` are the same bytes as `a1b8395` and stay REDO. None of the 40 are locked. T-050 stays in progress. Did not edit pictures, `style-map.json`, `editor-edits.json`, code, or the game.
+
+### 2026-12-02: Claude (Opus 5.5), Crystal Peak + Resting Grounds export
+- Asked: export Crystal Peak and Resting Grounds for the editor (the user kept the editor open; other agents drawing).
+- Did: held `game`; `SPRITES=1 FOLLOW='^(Mines_|RestingGrounds_|Room_Mansion$|Ruins2_10$|Crossroads_46b$)' tools/export-rooms.sh
+  Mines_01:left1 Mines_10:left1 Mines_33:left1 RestingGrounds_06:left1` -> 41 rooms (27 MINES, 13 RESTING_GROUNDS, Crossroads_46b).
+  Overviews for all 41 via `editor/dist/HallownestEditor.exe --overviews`. Sprites 2490 -> 2773.
+- Incident: Mines_28 (entered `bot1`) and Mines_34 (entered `left1`) hung the export (600 s timeout): the Knight fell out of the
+  room mid-export, leaving a partial scene.json (~250 objects, no gates). Moved those aside, re-exported Mines_28 via `left1`
+  and Mines_34 via `bot1` (which also found Mines_35). A hung export leaves a partial file: check object counts after a run.
+- Verified: every new scene.json parses, mapZone as expected, no gate of the new rooms points to an unexported room;
+  looked at the Mines_34 / RestingGrounds_08 overviews. Game closed; `editor-edits.json` hash unchanged (aa778e20666c).
+
