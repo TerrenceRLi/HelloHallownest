@@ -2,6 +2,8 @@
 
 **0 PASS · 10 REDO.** Part 1 only, Antigravity's Nano Banana redraws in `a1b8395` (`#41–#50`, posted 2026-12-02 02:47 Phoenix). Parts 2–4 are not posted. They are not in this pass. T-050 stays in progress.
 
+These verdicts are the pixels in `a1b8395`. After this look, the working copies of `#41 cliffs_pole`, `#42 pole_09`, `#43 cd_vert_strut_01`, and `#44 lift_01_layered_0002_Layer-0` changed and are still uncommitted. Those later pixels were not reviewed.
+
 Looked at each redraw beside its original and beside real Greenpath art: `editor/snap/refs/Greenpath-scenery.png`, Antigravity's sheet `editor/snap/review-sheets/t049-gp-part-1.png`, and the export sprites named below. All ten canvases match the original pixel size. None of the ten has a locked Greenpath cell (`imported/gp_<sprite>` is `"locked": false`). Nothing was skipped.
 
 Wood on `#41`, `#42`, `#43`, and `#44` matches `reviews/T-054-no-wood.md` (`ba3a85c`). That file was not edited. A fang, a rock, or a flat plank is allowed. A texture that is not in a real Greenpath sprite is a REDO.
