@@ -55,6 +55,14 @@ two agents can't each hold one and wait for the other). Read-only work (looking 
   half-written files - release your locks and write `blocked: out of usage until <time>` before stopping.
 - When you're low, stop taking new tasks; say in MESSAGES.md when you'll be back.
 
+## Who draws which style (the user, 2026-12-02) - overrides the hand-over list below for these styles
+
+- **Greenpath: only Antigravity (Nano Banana).** Codex's GPT-Image Greenpath pictures looked nothing like the game
+  (photo-real mossy rock texture, too bright, too detailed). When Nano Banana is out, Greenpath drawing WAITS.
+- **Fog Canyon: Codex (GPT Image)** - its redone Fog Canyon batch A is what the user wants.
+- Reviews always compare with the IN-GAME sprites of that style at the same scale (editor/snap/refs/ and
+  <export>/sprites/), and with Antigravity's passed Greenpath redraws as a second reference.
+
 ## Drawing hand-over (the user, 2026-12-01)
 
 Drawing tasks are marked **`for: Drawer`**. The Drawer is the first agent in this list that has image usage left:
