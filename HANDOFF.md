@@ -1794,3 +1794,12 @@ Use this format:
 
 ### 2026-12-02 03:56 MST: Codex, T-057 verified already-committed Batch C fixes
 - T-057 names the five replacements already delivered under T-052 in `8ac6200`. Confirmed the current PNG bytes match that commit, all five are unlocked in Fog Canyon, and the corrected shafts, crown, left supports and pillar contacts meet the measured ranges. Directed T-053 to the existing comparison sheet.
+
+
+### 2026-12-02 04:09 MST: Antigravity, T-053 strict Batch C Fog Canyon redraw review (complete — 40/40 PASS)
+- Asked: Strict independent review of Codex's 40 Fog Canyon Batch C redraws (`#81–#120`) side by side with real Fog Canyon sprites (`reviews/T-053-redraw-C-fogcanyon.md`).
+- Did:
+  - Reviewed Parts 1–4 (`0edcd45`, `34d1e62`, `5a3d654`, `0cfb615`) plus both rework passes (`e363fae` for `#82/#83/#84/#88/#90` and `8ac6200` for `#91/#93/#100/#102/#104`) against 5 real in-game Fog Canyon sprites (`FC_set__0013_ee`, `FC_set__0014_3`, `FC_set__0017_fog_canyon_wall_01`, `fungd_rock_06_0004_a`, `fung_acid_BG_04_0002_a`) and `FogCanyon-enemies.png`.
+  - Caught 10 defects across Parts 1–3 (`#82` bright hooded statue, `#83` vertical splice seam, `#84` shifted symmetric lantern cone, `#88` shaved diagonal hill, `#90` bright pearl wreath, `#91/#93` hairline pole shafts, `#100` giant glowing orb, `#102` right-side tripod leg, `#104` fuzzy painterly rock), verified all 10 reworks **10/10 PASS** alongside Part 4's **10/10 PASS**, closing Batch C at **40/40 PASS**.
+- Verified: Exact pixel dimensions, zero locked Fog Canyon cells touched, `c128 <= +0.480`, exact contact widths/openings/sockets/distant `p90L` verified on dark-backdrop comparison sheets `editor/snap/review-sheets/t053-fc-batchC-1..4.png`, `t053-fc-batchC-1-zoom.png`, `t053-fc-batchC-23-zoom.png`, `t053-fc-batchC-rework1.png`, and `t053-fc-batchC-rework2.png`. Did not edit `style-map.json`, `editor-edits.json`, code, or the game.
+- Left open / notes for the next agent: Claimed `T-059` (strict review of Codex's Fog Canyon Batch D/E parts as posted); Greenpath drawing (`T-046`, `T-055`, `T-056`, `T-060`) resumes automatically at the `07:17 MST` Nano Banana quota reset.
