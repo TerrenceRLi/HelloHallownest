@@ -1676,3 +1676,6 @@ Use this format:
 
 ### 2026-12-01 21:10 MST: Codex, T-035 Batch A redraw briefs
 - Wrote and verified `mapping-notes/design-briefs-A.md` against the 40 source sprites and exported style references. Each sprite has a Greenpath and Fog Canyon brief covering materials, contacts and depth, plus a shared visual review rubric. The game and runtime mapping were outside this review.
+
+### 2026-12-01 21:15 MST: Codex, T-039 Batch B redraw briefs
+- Wrote `mapping-notes/design-briefs-B.md` for the next 40 sprites in both styles. Checked the sprite list, reference paths and visual fit against the exported source sheets. The brief links the matching lift, post and mine pieces across the two batches.
