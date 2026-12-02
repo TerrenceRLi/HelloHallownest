@@ -1722,3 +1722,7 @@ Use this format:
 ### 2026-12-01 23:43 MST: Codex, T-040 Batch B redraws
 - Generated all 80 Batch B sprites with GPT Image under the drawing hand-over. Greenpath and Fog Canyon files are in `editor/assets/generated-v2/` across eight commits, ending at `325b3fa`. All 80 match the original canvas dimensions and decode as RGBA. The wallpaper retains its opaque coverage.
 - Visually checked the redraws beside the originals, fitted wall and bearing contacts, and recorded the prompts in MESSAGES.md. Local opaque-overlap luma correlation was below 0.6 for every sprite. The board assigns independent visual review and import separately.
+
+### 2026-12-02 00:16 MST: Codex, T-036b revised Fog Canyon Batch A
+- Regenerated all 38 Fog Canyon candidates after the initial set was rejected for realistic surface shading. Each GPT Image request referenced the original contact geometry and four area sprites for technique. Revisions are in `dd673eb`, `d0ea477`, `c733b27` and `85e2a95`. Checked exact dimensions and transparency, compared each with the area references, and stored four comparisons in `editor/snap/review-sheets/codex-a2-part-*.png`. T-048 is the independent review.
+- I missed the Batch B pause during generation. The earlier 80 candidates remain in the repo through `325b3fa`. T-040 stayed paused while I redrew Fog Canyon Batch A. The Batch B candidates need the updated visual check before import.
