@@ -1868,3 +1868,16 @@ Use this format:
   nothing removed; locked rules unchanged. Snapshot of Crossroads_01 (46,17): the blue fans are now the mossy Plant T arches.
 - The user's own reskin.json is NOT regenerated: they press ⟳ Refresh in the room view (needs the game closed to install).
 
+### 2026-12-02: Claude (Opus 5.5), Crystal Peak + Resting Grounds matched to Crossroads
+- Asked: match Crystal Peak and Resting Grounds objects to Crossroads objects; stop at 06:54 or <5 % usage.
+- Did (06:20-06:35, held `style-map`): every CP/RG picture without a Crossroads cell got one in its own row, renamed
+  `CP→Cr <picture>` / `RG→Cr <picture>`; the Crossroads cell is one-way, so only CP/RG rooms reskinned to Crossroads use it.
+  471 matched (301 CP, 170 RG), 41 deliberately unmatched (40 rows renamed back to `CP <picture>` / `RG <picture>`).
+  Method, rules and every hand fix: `mapping-notes/CP-RG-to-CR.md`. All 512 pairs looked at on contact sheets.
+- Verified: backup `editor/snap/match-cp-rg/style-map.before.json`; the editor loads the result with the same rows/cells
+  (byte formatting differs on re-save only); locked cells 328 -> 328; test copy with Mines_02 / RestingGrounds_05 / Mines_18
+  reskinned to Crossroads rendered (crystals -> rocks, scaffolds/lamps/fences Crossroads). The user's `apply` list and
+  `reskin.json` are untouched - nothing is reskinned until the user applies the Crossroads style to those rooms.
+- Open: blur/glow planes and special (breakable) crystals in CP rooms aren't pictures, so they keep their look; weak
+  matches listed in the notes.
+
