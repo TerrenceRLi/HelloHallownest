@@ -416,6 +416,7 @@ namespace HallownestEditor
                 if (z == "ROYAL_GARDENS") return "Queen's Gardens";
                 if (z == "MINES") return "Crystal Peak";
                 if (z == "RESTING_GROUNDS") return "Resting Grounds";
+                if (z == "CITY") return "City of Tears";
             }
             return LibraryWindow.Area(room);
         }
@@ -658,6 +659,7 @@ namespace HallownestEditor
             public string Category => StyleMap.CategoryOf(Left?.key) ?? "";
             public Visibility ClearVisible => Right == null || Locked ? Visibility.Hidden : Visibility.Visible;
             public bool Locked => Right?.locked == true;
+            public Visibility CopyLeftVisible => Right == null && Left != null ? Visibility.Visible : Visibility.Collapsed;
             public Visibility LockVisible => Right == null ? Visibility.Hidden : Visibility.Visible;
             public string LockText => Locked ? "🔒" : "🔓";
             public string LockTip => Locked ? "Locked: this mapping is final - nobody (you, the editor or the agents) changes it. Click to unlock."
@@ -683,7 +685,7 @@ namespace HallownestEditor
                 if (shown != null) s += $"\nShown with {(c.tint != null ? "its set colour" : $"its colour in {style}")}: {shown[0]:0.##}, {shown[1]:0.##}, {shown[2]:0.##}" + (c.tint == null ? " (in a reskin it keeps the replaced object's colour unless the cell sets one)" : "");
                 return s + "\nClick to edit it (move, stretch, rotate, flip, crop, join); ⇄ Replace picks another picture";
             }
-            public void Refresh() { foreach (var n in new[] { nameof(Name), nameof(LeftImage), nameof(RightImage), nameof(LeftEdit), nameof(RightEdit), nameof(RightText), nameof(LeftTip), nameof(RightTip), nameof(Category), nameof(ClearVisible), nameof(LeftEditVisible), nameof(Locked), nameof(LockVisible), nameof(LockText), nameof(LockTip), nameof(RightBorder), nameof(Also), nameof(AlsoText), nameof(AlsoVisible) }) Raise(n); }
+            public void Refresh() { foreach (var n in new[] { nameof(Name), nameof(LeftImage), nameof(RightImage), nameof(LeftEdit), nameof(RightEdit), nameof(RightText), nameof(LeftTip), nameof(RightTip), nameof(Category), nameof(ClearVisible), nameof(LeftEditVisible), nameof(CopyLeftVisible), nameof(Locked), nameof(LockVisible), nameof(LockText), nameof(LockTip), nameof(RightBorder), nameof(Also), nameof(AlsoText), nameof(AlsoVisible) }) Raise(n); }
             void Raise(string n) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
             public event PropertyChangedEventHandler PropertyChanged;
         }
@@ -703,6 +705,7 @@ namespace HallownestEditor
     <Button Grid.Column='3' Tag='right' Background='#3F5248' BorderBrush='{Binding RightBorder, Mode=OneWay}' BorderThickness='2' ToolTip='{Binding RightTip, Mode=OneWay}' ClipToBounds='True'>
       <Grid><Image Source='{Binding RightImage, Mode=OneWay}' Stretch='Uniform' Margin='3' RenderTransformOrigin='0.5,0.5' RenderTransform='{Binding RightEdit, Mode=OneWay}'/><TextBlock Text='{Binding RightText, Mode=OneWay}' Foreground='#CDC' FontSize='15' TextDecorations='Underline' HorizontalAlignment='Center' VerticalAlignment='Center'/></Grid>
     </Button>
+    <Button Grid.Column='3' Tag='copyleft' Content='⇐ Copy left' FontSize='11' Padding='5,1' HorizontalAlignment='Center' VerticalAlignment='Bottom' Margin='0,0,0,4' Visibility='{Binding CopyLeftVisible, Mode=OneWay}' ToolTip='Put the same object as the left column here (it stays itself in this style; edit it afterwards to recolour or adjust it)'/>
     <Button Grid.Column='3' Tag='replaceright' Content='⇄ Replace' FontSize='11' Padding='5,0' HorizontalAlignment='Right' VerticalAlignment='Top' Margin='0,3,3,0' Visibility='{Binding ClearVisible, Mode=OneWay}' ToolTip='Pick another picture for this cell (then adjust it in the edit screen)'/>
     <Button Grid.Column='4' Tag='lock' Content='{Binding LockText, Mode=OneWay}' Margin='3,4,3,0' Height='24' VerticalAlignment='Top' Visibility='{Binding LockVisible, Mode=OneWay}' ToolTip='{Binding LockTip, Mode=OneWay}'/>
     <Button Grid.Column='4' Tag='clear' Content='✕' Margin='3,0,3,4' Height='24' VerticalAlignment='Bottom' Visibility='{Binding ClearVisible, Mode=OneWay}' ToolTip='Take this picture out of the row (right column)'/>
@@ -907,6 +910,14 @@ namespace HallownestEditor
             }
             if (btn?.DataContext is not RowVM vm || btn.Tag is not string tag) return;
             e.Handled = true;
+            if (tag == "copyleft")
+            {
+                if (vm.Left == null || vm.Right != null || RightStyle == null) return;
+                var c = vm.Left.Copy(); c.locked = false; c.oneWay = false;
+                StyleMap.SetCell(vm.Row, RightStyle, c);
+                vm.Refresh(); Filter(); Changed?.Invoke();
+                return;
+            }
             if (tag == "lock") { StyleMap.SetLocked(vm.Row, RightStyle, !vm.Locked); vm.Refresh(); Changed?.Invoke(); return; }
             if (vm.Locked && tag != "where" && tag != "delete")   // the left picture's edits are part of the mapping too
             {
@@ -1326,6 +1337,33 @@ namespace HallownestEditor
         bool listSync;
         readonly List<Polygon> pickBoxes = new();
         List<double[]> moveStarts;
+        // group edits: every selected picture follows the main (selected) one's rotation, scale and flip around its
+        // pivot, and takes its tone - so a joined group is turned, sized, mirrored and recoloured as one
+        List<double[]> groupStart; double[] mainStart;
+        List<double[]> SnapGroup() => Picked().Where(i => i != sel && i < layers.Count).Select(i => new[] { i, layers[i].rot, layers[i].sx, layers[i].sy, layers[i].dx, layers[i].dy }).ToList();
+        double[] SnapMain() => new[] { L.rot, L.sx, L.sy, L.dx, L.dy };
+        void GroupFollow(List<double[]> starts, double[] m0)
+        {
+            if (starts == null || m0 == null || starts.Count == 0) return;
+            double kx = Math.Abs(m0[1]) > 1e-9 ? L.sx / m0[1] : 1, ky = Math.Abs(m0[2]) > 1e-9 ? L.sy / m0[2] : 1, dr = L.rot - m0[0];
+            double a0 = -m0[0] * Math.PI / 180, a1 = L.rot * Math.PI / 180;
+            foreach (var st in starts)
+            {
+                var l = layers[(int)st[0]];
+                double ox = st[4] - m0[3], oy = st[5] - m0[4];
+                double lx = ox * Math.Cos(a0) - oy * Math.Sin(a0), ly = ox * Math.Sin(a0) + oy * Math.Cos(a0);   // into the main picture's frame
+                lx *= kx; ly *= ky;
+                l.dx = L.dx + lx * Math.Cos(a1) - ly * Math.Sin(a1); l.dy = L.dy + lx * Math.Sin(a1) + ly * Math.Cos(a1);
+                l.rot = st[1] + dr; l.sx = Math.Max(0.02, st[2] * kx); l.sy = Math.Max(0.02, st[3] * ky);
+            }
+        }
+        void GroupTone()
+        {
+            foreach (var i in Picked().Where(i => i != sel && i < layers.Count))
+            {
+                var l = layers[i]; l.hue = L.hue; l.sat = L.sat; l.light = L.light; l.tint = (double[])L.tint?.Clone(); Retone(l);
+            }
+        }
         readonly Slider opacity = S(0, 1, 0.6), rot = S(-180, 180, 0), sx = S(0.05, 8, 1), sy = S(0.05, 8, 1),
                         cl = S(0, 1, 0), cr = S(0, 1, 1), cb = S(0, 1, 0), ct = S(0, 1, 1);
         readonly Slider shx = S(-20, 20, 0), shy = S(-20, 20, 0);   // x / y shift = the picture's move (dx, dy), room units
@@ -1411,7 +1449,7 @@ namespace HallownestEditor
                 else if (!layerList.SelectedItems.Contains(labels[sel])) sel = labels.IndexOf((string)layerList.SelectedItems[0]);
                 ShowSel(); Draw();
             };
-            panel.Children.Add(new TextBlock { Text = "Selected picture", Foreground = Brushes.White, Margin = new Thickness(0, 8, 0, 0) });
+            panel.Children.Add(new TextBlock { Text = "Selected picture (with several selected: rotate, scale, flip and tone act on all of them)", Foreground = Brushes.White, Margin = new Thickness(0, 8, 0, 0) });
             Row("X shift (room units; dragging the picture moves it too)", WithValue(shx, "0.00"));
             Row("Y shift (room units)", WithValue(shy, "0.00"));
             Row("Rotate (degrees)", WithValue(rot, "0.#"));
@@ -1458,16 +1496,17 @@ namespace HallownestEditor
 
             // the sliders edit the selected picture
             void Bind(Slider s, Action<double> set) => s.ValueChanged += (_, _) => { if (!syncing) { set(s.Value); Draw(); ScheduleCommit(); } };
-            Bind(rot, v => L.rot = v); Bind(cl, v => L.x0 = v); Bind(cr, v => L.x1 = v); Bind(cb, v => L.y0 = v); Bind(ct, v => L.y1 = v);
-            Bind(sx, v => { L.sx = v; if (lockScale.IsChecked == true) { L.sy = v; syncing = true; sy.Value = v; syncing = false; } });
-            Bind(sy, v => { L.sy = v; if (lockScale.IsChecked == true) { L.sx = v; syncing = true; sx.Value = v; syncing = false; } });
+            void GBind(Slider s2, Action<double> set) => s2.ValueChanged += (_, _) => { if (!syncing) { var g = SnapGroup(); var m = SnapMain(); set(s2.Value); GroupFollow(g, m); Draw(); ScheduleCommit(); } };
+            GBind(rot, v => L.rot = v); Bind(cl, v => L.x0 = v); Bind(cr, v => L.x1 = v); Bind(cb, v => L.y0 = v); Bind(ct, v => L.y1 = v);
+            GBind(sx, v => { L.sx = v; if (lockScale.IsChecked == true) { L.sy = v; syncing = true; sy.Value = v; syncing = false; } });
+            GBind(sy, v => { L.sy = v; if (lockScale.IsChecked == true) { L.sx = v; syncing = true; sx.Value = v; syncing = false; } });
             opacity.ValueChanged += (_, _) => Draw();
             Bind(shx, v => L.dx = v); Bind(shy, v => L.dy = v);
             void ToneBind(Slider s, Action<double> set) => s.ValueChanged += (_, _) => { if (!syncing) { set(s.Value); toneTimer.Stop(); toneTimer.Start(); } };
             ToneBind(hueS, v => L.hue = v); ToneBind(satS, v => L.sat = v); ToneBind(lightS, v => L.light = v);
             ToneBind(tr, v => { if (L.tint != null) L.tint[0] = v; }); ToneBind(tg, v => { if (L.tint != null) L.tint[1] = v; }); ToneBind(tb, v => { if (L.tint != null) L.tint[2] = v; });
-            useTint.Click += (_, _) => { L.tint = useTint.IsChecked == true ? new[] { tr.Value, tg.Value, tb.Value } : null; ShowSel(); Retone(L); Commit(); };
-            toneTimer.Tick += (_, _) => { toneTimer.Stop(); ShowSwatch(); Retone(L); Commit(); };
+            useTint.Click += (_, _) => { L.tint = useTint.IsChecked == true ? new[] { tr.Value, tg.Value, tb.Value } : null; ShowSel(); Retone(L); GroupTone(); Commit(); };
+            toneTimer.Tick += (_, _) => { toneTimer.Stop(); ShowSwatch(); Retone(L); GroupTone(); Commit(); };
             commitTimer.Tick += (_, _) => Commit();
 
             var grid = new Grid { Background = Background };
@@ -1844,6 +1883,16 @@ namespace HallownestEditor
         {
             double xm = (L.x0 + L.x1) / 2, ym = (L.y0 + L.y1) / 2;
             var before = PicToRoom(L, xm, ym);
+            // the rest of the group: mirrored across the main picture's own axis (its vertical axis for H, horizontal for V)
+            double phi = (L.rot + (horizontal ? 90 : 0)) * Math.PI / 180, c2 = Math.Cos(2 * phi), s2 = Math.Sin(2 * phi);
+            foreach (var i in Picked().Where(i => i != sel && i < layers.Count))
+            {
+                var l = layers[i];
+                double vx = l.dx - before.X, vy = l.dy - before.Y;
+                l.dx = before.X + c2 * vx + s2 * vy; l.dy = before.Y + s2 * vx - c2 * vy;
+                if (horizontal) l.fx = !l.fx; else l.fy = !l.fy;
+                l.rot = 2 * L.rot - l.rot;
+            }
             if (horizontal) L.fx = !L.fx; else L.fy = !L.fy;
             var after = PicToRoom(L, xm, ym);
             L.dx += before.X - after.X; L.dy += before.Y - after.Y;
@@ -1920,7 +1969,7 @@ namespace HallownestEditor
                         break;
                 }
             }
-            if (drag != Drag.None) canvas.CaptureMouse();
+            if (drag != Drag.None) { groupStart = SnapGroup(); mainStart = SnapMain(); canvas.CaptureMouse(); }
         }
         // Stretching starts only on the selected picture's border line (within a few pixels of it, along the whole edge;
         // near a corner: both edges); anywhere inside it moves the picture. On a small picture the band shrinks so the
@@ -1962,7 +2011,7 @@ namespace HallownestEditor
             switch (drag)
             {
                 case Drag.Pan: pan = new Vector(startA + d.X, startB + d.Y); break;
-                case Drag.Stretch: StretchTo(p); ShowSel(); break;
+                case Drag.Stretch: StretchTo(p); GroupFollow(groupStart, mainStart); ShowSel(); break;
                 case Drag.Move: { var u = ToUnits(d); foreach (var m in moveStarts) { var l = layers[(int)m[0]]; l.dx = m[1] + u.X; l.dy = m[2] + u.Y; } break; }   // every selected picture
                 case Drag.Rotate:
                 {
@@ -1971,7 +2020,7 @@ namespace HallownestEditor
                     double r = startA + (a - startB) * 180 / Math.PI;
                     r = ((r + 180) % 360 + 360) % 360 - 180;
                     if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) r = Math.Round(r / 15) * 15;
-                    L.rot = r; ShowSel();
+                    L.rot = r; GroupFollow(groupStart, mainStart); ShowSel();
                     break;
                 }
                 case Drag.Scale:
@@ -1986,6 +2035,7 @@ namespace HallownestEditor
                         L.sx = Math.Abs(startA * f); L.sy = Math.Abs(startB * f);
                     }
                     else { L.sx = Math.Abs(startA * Math.Max(0.02, fx)); L.sy = Math.Abs(startB * Math.Max(0.02, fy)); }
+                    GroupFollow(groupStart, mainStart);
                     ShowSel();
                     break;
                 }
@@ -2086,6 +2136,10 @@ namespace HallownestEditor
             {
                 var x = t.Trim().ToLowerInvariant();
                 if (x.StartsWith("pick:")) { var p = Picked(); p.Add(int.Parse(x[5..])); SelectMany(p, int.Parse(x[5..])); continue; }
+                if (x.StartsWith("rot:")) { rot.Value = double.Parse(x[4..], System.Globalization.CultureInfo.InvariantCulture); continue; }      // group tests: sliders as the user moves them
+                if (x.StartsWith("scale:")) { sx.Value = double.Parse(x[6..], System.Globalization.CultureInfo.InvariantCulture); continue; }
+                if (x.StartsWith("hue:")) { hueS.Value = double.Parse(x[4..], System.Globalization.CultureInfo.InvariantCulture); toneTimer.Stop(); ShowSwatch(); Retone(L); GroupTone(); Commit(); continue; }
+                if (x == "fliph") { Flip(true); continue; }
                 if (x.StartsWith("nudge:")) { var q = x[6..].Split('/'); foreach (var i in Picked()) { layers[i].dx += double.Parse(q[0], System.Globalization.CultureInfo.InvariantCulture) / 64; layers[i].dy += double.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture) / 64; } Draw(); Commit(); continue; }
                 var mods = x.Contains("ctrl+") ? ModifierKeys.Control : ModifierKeys.None;
                 if (x.Contains("shift+")) mods |= ModifierKeys.Shift;
@@ -2093,7 +2147,7 @@ namespace HallownestEditor
                 Shortcut(key, mods);
             }
         }
-        public string TestLayers() => string.Join(" | ", layers.Select((l, i) => $"{i}:{l.key}@{l.dx:0.##},{l.dy:0.##}" + (Picked().Contains(i) ? "*" : "")));
+        public string TestLayers() => string.Join(" | ", layers.Select((l, i) => $"{i}:{l.key}@{l.dx:0.##},{l.dy:0.##} r{l.rot:0.#} s{l.SX:0.##}/{l.SY:0.##} h{l.hue:0}" + (Picked().Contains(i) ? "*" : "")));
         public void TestMode(string m) => SetMode(m);
         public void TestFlip(bool h) => Flip(h);
         // drags stretch handle (edges bitmask) by (du, dv) screen px, as the mouse would

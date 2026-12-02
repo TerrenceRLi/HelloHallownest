@@ -48,7 +48,7 @@ namespace HallownestEditor
 
         public bool IsHidden(Node n) { for (var x = n; x != null; x = x.Parent) if (HiddenPaths.Contains(x.path)) return true; return false; }
         public bool IsLocked(Node n) { for (var x = n; x != null; x = x.Parent) if (LockedPaths.Contains(x.path)) return true; return false; }
-        public bool ShowHitboxes = true, ShowTriggers, ShowImages = true, ShowGrid = true, ShowOverlays = true;
+        public bool ShowHitboxes = false, ShowTriggers, ShowImages = true, ShowGrid = true, ShowOverlays = true;
 
         public bool ShowPerspective;
 

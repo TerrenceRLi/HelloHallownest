@@ -30,7 +30,7 @@
                         <StackPanel MinWidth="230">
                             <TextBlock Text="Show" Style="{StaticResource Head}" Margin="0,0,0,2"/>
                             <CheckBox x:Name="ImagesBox" Content="Art" IsChecked="True" Click="View_Click"/>
-                            <CheckBox x:Name="HitboxBox" Content="Hitboxes" IsChecked="True" Click="View_Click" ToolTip="Hitboxes, and the outlines of shades, camera limits and darkness areas (those still show while their own tool is on)"/>
+                            <CheckBox x:Name="HitboxBox" Content="Hitboxes" IsChecked="False" Click="View_Click" ToolTip="Hitboxes, and the outlines of shades, camera limits and darkness areas (those still show while their own tool is on)"/>
                             <CheckBox x:Name="TriggerBox" Content="Trigger zones" Click="View_Click"/>
                             <CheckBox x:Name="GridBox" Content="Grid" IsChecked="True" Click="View_Click"/>
                             <CheckBox x:Name="PerspectiveBox" Content="Game perspective" ToolTip="Preview how depth shifts artwork as the game camera moves" Click="View_Click"/>
