@@ -288,23 +288,33 @@ namespace HallownestEditor
         {
             var rules = new List<ReskinRule>();
             foreach (var a in Data.apply.Where(a => a.rooms.Count > 0 && Def(a.style) != null))
+            // The rooms are taken per their own style: a picture mapped in several rows uses the row whose source cell is in
+            // the room's own style first (a Crossroads room uses the Crossroads column's mapping, not the Fog Canyon one).
+            foreach (var group in a.rooms.GroupBy(r => Library.StyleOf(r) ?? ""))
             {
                 var keep = Objects(a.style);
                 var done = new HashSet<string>();
                 // a locked mapping wins: its rows go first, so no newer row can take the same picture
-                foreach (var row in Data.rows.Where(r => r.cells.TryGetValue(a.style, out var c) && c.locked).Concat(Data.rows.Where(r => !(r.cells.TryGetValue(a.style, out var c) && c.locked))))
+                // (locked rows first, each part own style's column first)
+                IEnumerable<(Row row, string style, Cell from)> Part(IEnumerable<Row> rs) =>
+                    rs.SelectMany(r => r.cells.Where(kv => kv.Key == group.Key).Select(kv => (row: r, style: kv.Key, from: kv.Value)))
+                      .Concat(rs.SelectMany(r => r.cells.Where(kv => kv.Key != group.Key).Select(kv => (row: r, style: kv.Key, from: kv.Value))));
+                var cells = Part(Data.rows.Where(r => r.cells.TryGetValue(a.style, out var c) && c.locked).ToList())
+                    .Concat(Part(Data.rows.Where(r => !(r.cells.TryGetValue(a.style, out var c) && c.locked)).ToList()));
+                foreach (var (row, style, from) in cells)
                 {
                     if (!row.cells.TryGetValue(a.style, out var to)) continue;
-                    foreach (var (style, from) in row.cells)
                     {
-                        // a picture already in the target style stays as it is - unless the row recolours it in place
-                        // (same picture, with a tone): that cell also adds the picture to the style, and its tone must still apply
+                        // A picture mapped to itself stays as it is - unless the row recolours it in place (same picture, with
+                        // a tone). A picture that is also in the target style (e.g. fungd_arch_back_02, used in both Crossroads and
+                        // Greenpath rooms) is replaced only by a row that maps it in the room's own style's column (the user's
+                        // Crossroads -> Greenpath choice), or by a locked mapping - not by another column's row.
                         bool selfTone = from.key == to.key && to.HasTone;
-                        // a locked mapping (the user's final choice) applies even when its picture was also added to the target style
-                        if (style == a.style || from.oneWay || from.key == to.key && !to.HasTone || keep.Contains(from.key) && !selfTone && !to.locked || from.key.StartsWith("imported/") || !done.Add(from.key)) continue;
+                        if (style == a.style || from.oneWay || from.key == to.key && !to.HasTone || keep.Contains(from.key) && !selfTone && !to.locked && style != group.Key
+                            || from.key.StartsWith("imported/") || !done.Add(from.key)) continue;
                         rules.Add(new ReskinRule
                         {
-                            from = from.key, to = to.key, rooms = a.rooms.ToList(), fit = "keep", style = a.style,
+                            from = from.key, to = to.key, rooms = group.ToList(), fit = "keep", style = a.style,
                             rot = to.rot - from.rot, sx = to.sx / (from.sx == 0 ? 1 : from.sx), sy = to.sy / (from.sy == 0 ? 1 : from.sy),
                             dx = to.dx - from.dx, dy = to.dy - from.dy,
                             crop = to.crop, note = row.name,

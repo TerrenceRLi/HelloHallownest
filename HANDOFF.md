@@ -141,6 +141,11 @@ Read this whole file before doing anything. **When you finish a piece of work, a
     A cell with `oneWay` is never a source (only a replacement). A picture can map to **itself** when the target cell
     has a tone (used by the "Keep <picture> (<style>)" rows). Several rows can share a picture: each maps a different
     picture into it (many-to-one); the reverse direction uses only the first.
+    - Rules are made **per group of rooms of the same style** (`Library.StyleOf`): locked rows first, and within each,
+      the room's own style's column first (a Crossroads room uses the Crossroads column's mapping of a picture).
+    - A picture that is ALSO in the target style (e.g. `fungd_arch_back_02`, used in Crossroads and Greenpath rooms) is
+      replaced only by a row mapping it in the room's own column, or a locked one - never by another column's row
+      (2026-12-02; before, such pictures were never replaced unless locked).
   - **Table**: one row per left picture (the row the reskin uses); the group's other rows show as "Also turned into
     this" thumbnails (click = edit, ✕ = `RemoveMapping`). Click a picture = edit screen; corner **⇄ Replace** = picker
     then edit screen. Double-click an object in the room view = Library at its row (`StyleMapView.GoTo`).
@@ -1849,4 +1854,17 @@ Use this format:
   the new build (no rows/cells added); none of the 888 QG/City-only pictures was in the user's file (only the old QG34 rows).
   Editor NOT yet published (the user had it open).
 - Note: the user's style-map.json changes while they work - compare against a snapshot taken at the same moment as the test.
+
+### 2026-12-02: Claude (Opus 5.5), shared pictures not replaced (fungd_arch_back_04)
+- Asked: an object `fungd_arch_back_04` in a Greenpath-reskinned Crossroads room "does not get replacement again".
+- Cause: its picture is `fungd_arch_back_02`, used in Crossroads AND Greenpath rooms, so `Rules()` kept it (in the target
+  style); the user's row Plant T (-> `vine_platform_01` + parts) never became a rule. Same for cd_chain, stag_depot_0002_a and
+  two bug corpses. The user chose: mapped pictures apply anyway.
+- Did (`StyleMap.Rules`, see section 1): per-style room groups, own column first, shared pictures only by own-column or locked
+  rows. Published the editor (with `dbf1dbb`; its "hitboxes off" makes the selftest's `item handle` WRONG - told its author).
+- Verified on fixture `editor/snap/rule-shared` (old = published build, new = this; imported pictures must be copied to
+  `<fixture>/editor/assets/imported` or every imported part is "missing"): rules diff = only the 5 wanted pictures added in the
+  61 Crossroads-style rooms; Fungus3_03 (the one Fog Canyon room) now follows its Fog Canyon column (3 shop lamps, 3 pictures);
+  nothing removed; locked rules unchanged. Snapshot of Crossroads_01 (46,17): the blue fans are now the mossy Plant T arches.
+- The user's own reskin.json is NOT regenerated: they press ⟳ Refresh in the room view (needs the game closed to install).
 
