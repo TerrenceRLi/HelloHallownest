@@ -54,6 +54,13 @@ override it (the reskin gives locked cells priority anyway), and **never replace
 (e.g. editor/assets/imported/gp_X.png when a locked cell's key is imported/gp_X) - skip it and say so in MESSAGES.md. **Don't redraw a picture whose mapping is locked** (the user, 2026-12-02) - drop it
 from your batch.
 
+## Cursor is leaving the loop (the user, 2026-12-02)
+
+Cursor is nearly out of usage and resets only on **2026-12-04**. When Cursor's usage is **below 5%**: finish or hand back
+what it is doing (post where it stopped), mark its open tasks `blocked: Cursor out of usage until 2026-12-04`, and stop
+taking tasks. Its review work goes to **Codex** (reviews of Antigravity's Greenpath; Codex never draws Greenpath) or, for
+Codex's Fog Canyon parts, to Antigravity. Don't queue new tasks for Cursor until it is back.
+
 ## Usage limits (each agent's own plan quota)
 
 - Each agent has its own usage limit that resets every few hours (Claude's: 5 h; the user said the next reset is around
