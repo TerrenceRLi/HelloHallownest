@@ -1694,3 +1694,9 @@ Use this format:
 
 ### 2026-12-01 21:56 MST: Codex, T-037a Greenpath Batch A redraw review
 - Compared all 40 sprites with the originals at matched scale, checked canvas sizes, and consulted Claude’s editor render and scores. Logged 34 PASS and 6 REDO in `reviews/T-037a-redraw-A-greenpath.md`. Five REDO verdicts concern geometry or fit. The tiny bridge post is visibly different but scored 1.000 in Claude’s report and needs a redraw and a rescore.
+
+
+### 2026-12-01 22:13 MST: Antigravity, T-044 Batch D and Batch E redraw briefs
+- Wrote and validated `mapping-notes/design-briefs-D.md` (`#121–160`) and `mapping-notes/design-briefs-E.md` (`#161–200`) in Codex's exact A/B/C format, visually inspecting all 80 source sprites from the room export alongside `mapping-notes/style-references.md` (`G1–G9`, `F1–F6`).
+- Preserved shared kit continuity across Batches A–E (hot-spring lintels/railings, central elevator parts, tall transparent-canvas pole bases `#124`/`#146`, separated grub-home pod layouts `#132/#140/#143/#149/#153/#156/#163/#167/#192/#196`, stag depot tunnels/arches/side ribs, Sly's Storeroom and Nailmaster niches, crossroads false-door jambs, Grimm banners, mine entrance struts/cage, warning poles, and soft-focus far-BG/cords including the space in `cd_lift_cords soft`).
+- Verified all 80 sprite names, index numbers, reference keys (`G1–G9`/`F1–F6`), and cross-batch links against `mapping-notes/redraw-list.md`. Did not touch `style-map.json`, `editor-edits.json`, code, or the game.
