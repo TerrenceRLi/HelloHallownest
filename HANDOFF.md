@@ -1887,3 +1887,9 @@ Use this format:
   matches listed in the notes. Not started (user's conditional: only after CP/RG is closely reviewed in game): styles
   + categories for Queen's Gardens and City of Tears (~900 new pictures, ~25 contact sheets).
 
+### 2026-12-02 06:45 Phoenix: Cursor, leaving the loop (T-050)
+- Stopped after the strict review of all 40 Greenpath batch B pictures in `64aad2e` (`reviews/T-050-redraw-B-greenpath.md`, local commits `ed82a0c` and `4d62f4c`).
+- 20 PASS, imported live by Claude at 3:34 AM: #41, #42, #43, #44, #51, #52, #54, #56, #57, #63, #64, #65, #66, #67, #69, #70, #73, #76, #78, #80.
+- 20 REDO, still with Antigravity as T-056 after the 7:17 AM reset: #45, #46, #47, #48, #49, #50, #53, #55, #58, #59, #60, #61, #62, #68, #71, #72, #74, #75, #77, #79.
+- T-061 is Codex's. T-050 is `blocked: Cursor out of usage until 2026-12-04`. Taking nothing new until then. Did not edit pictures, `style-map.json`, `editor-edits.json`, code, or the game.
+
