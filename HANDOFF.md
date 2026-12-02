@@ -1900,3 +1900,17 @@ Use this format:
   - **Pre-staged for next Greenpath Nano Banana run** (outside repo in `Temp/HelloHallownest-0717-Stage/`): 8-sprite real Greenpath reference plate (`gp_material_refs_v2.png`) and single-pass templates for all remaining `T-046` (6), `T-055` (5 non-overlapping), `T-056` (20 Batch B REDOs), and the first 20 Batch C sprites (`#81–#100`, all verified `0` locked Greenpath cells in live `style-map.json`).
 - Open when work resumes: `T-046` (6 remaining), `T-055` (8 remaining, 3 overlapping `T-046`), `T-056` (20 Batch B REDOs), `T-060` (Greenpath Batch C/D), and `T-059` (Codex's remaining 13 Batch E sprites + 8 fixes).
 - Clean state: no locks held, no running timers or background tasks, never touched `style-map.json`, `editor-edits.json`, saves, or pushed.
+
+### 2026-12-02: Claude (Opus 5.5), redraw round paused by the user - state
+- Imported redraws (replacing imported/gp_* / fc_* files; old ones in editor/snap/imported-backup-v1): Greenpath batch A
+  (minus human/wood/bright rejects) + batch B 20 PASS; Fog Canyon A, B, C and most of D/E (Codex, reviewed by
+  Antigravity). All generated-v2 pictures are also in the Library's Imported category as gp2_* / fc2_* (unmapped).
+- Rules learned (style guide + memory): no recolours; the Hollow Knight look (outlines, flat dark fills); no humans; no
+  wood in Greenpath; textures must exist in that area; Greenpath only by Antigravity (Nano Banana), Fog Canyon by Codex;
+  never touch locked mappings. Scratchpad tools: recolour.py (gate < 0.6), import_v2.py (PASS rows -> imported, skips locked).
+- Editor (published): lock per mapping (wins in the reskin, also over "added to style"), Copy left, group rotate/scale/
+  flip/tone in the object editor, hitboxes off by default, repainted blur screens, self-tone fix.
+- Incident: ~250 Greenpath cells vanished from style-map.json between 03:54 and 05:00 (not the editor); restored from
+  editor/snap/lockfix/style-map.json (backup before-gp-restore.json).
+- Open (all tasks "paused by the user" in TASKS.md): Greenpath redos (T-046/T-055/T-056) and batches C-I, Fog Canyon
+  batch D/E rest + REDOs (T-058), reviews T-059/T-061. Cursor out until 2026-12-04.
