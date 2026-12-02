@@ -1786,3 +1786,8 @@ Use this format:
 - Verified: every new scene.json parses, mapZone as expected, no gate of the new rooms points to an unexported room;
   looked at the Mines_34 / RestingGrounds_08 overviews. Game closed; `editor-edits.json` hash unchanged (aa778e20666c).
 
+
+### 2026-12-02 03:53 MST: Codex, T-052 Fog Canyon Batch B fixes and Batch C
+- Fixed the five Batch B REDOs in `591a68a`. Four geometry fits now match the source contact regions. The regenerated wallpaper retains an opaque pure-black border. Antigravity independently passed all five.
+- Drew 40 Fog Canyon Batch C sprites using GPT Image in `0edcd45`, `34d1e62`, `5a3d654` and `0cfb615`. Addressed the ten Parts 1–3 REDOs in `e363fae` and `8ac6200`. Checked all 40 exact-size RGBA canvases and preserved the opaque tunnel backdrop. Comparison sheets are in `editor/snap/review-sheets/codex-c-*.png`. Scene references, named materials, and prompts are in MESSAGES.md. The lock checks found no Fog Canyon cells to skip in the lists checked under the new rule.
+- Independent review continues in T-053, including Part 4 and rechecks of the ten revisions. No mapping files were edited by Codex.
