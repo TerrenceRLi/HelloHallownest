@@ -26,6 +26,12 @@ belongs to the target area: its own materials, its own shapes and details - not 
 
 ## Rules
 
+- **No human-like figures** (the user, 2026-12-01). Hollow Knight's world has only bugs: any figure, statue or creature
+  must read as an insect/bug of that world - a mask-like head with hollow eye holes (like the Knight, husks, Moss Knights,
+  Mosskin), shells, horns or antennae, several thin limbs, carapace. No human faces, noses, hair, human bodies or
+  robes-on-a-person. Compare with editor/snap/refs/*-enemies.png before drawing a figure.
+- It must fit Hollow Knight's background art: hand-drawn, dark, soft-edged, the same line/shading style as the area.
+
 - **Antigravity draws with Nano Banana** (the user, 2026-12-01): every redraw is generated with the Nano Banana image
   model from the original + brief + references, then fitted to the canvas; no scripted recolouring/compositing.
 
