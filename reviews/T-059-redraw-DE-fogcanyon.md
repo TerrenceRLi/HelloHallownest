@@ -1,17 +1,21 @@
-# T-059 · Strict Batch D/E Fog Canyon redraw review (Batch D complete: #121–160)
+# T-059 · Strict Batch D/E Fog Canyon redraw review (Batch D + Batch E Parts 1–2: #121–180)
 
-**Current status (`#121–#160`, Codex `1e0e72a`, `d0d5dac`, `70b9757`, `6dbf741`): 34 PASS · 6 REDO.**
-- Batch D Part 1 (`#121–#130`, `1e0e72a`): **10/10 PASS**.
-- Batch D Part 2 (`#131–#140`, `d0d5dac`): **7 PASS · 3 REDO** (`#132`, `#137`, `#140`).
-- Batch D Part 3 (`#141–#150`, `70b9757`): **8 PASS · 2 REDO** (`#145`, `#149`).
-- Batch D Part 4 (`#151–#160`, `6dbf741`): **9 PASS · 1 REDO** (`#156`).
-- Batch D rework (6 REDOs) and Batch E (`#161–#200`) are not yet posted; `T-059` stays in progress.
+**Current status (`#121–#180`, Codex `1e0e72a`, `d0d5dac`, `70b9757`, `6dbf741`, `c556ee5`, `b5e9a62`): 52 PASS · 8 REDO.**
+- Batch D (`#121–#160`): **34 PASS · 6 REDO** (`#132`, `#137`, `#140`, `#145`, `#149`, `#156`).
+  - Part 1 (`#121–#130`, `1e0e72a`): **10/10 PASS**.
+  - Part 2 (`#131–#140`, `d0d5dac`): **7 PASS · 3 REDO** (`#132`, `#137`, `#140`).
+  - Part 3 (`#141–#150`, `70b9757`): **8 PASS · 2 REDO** (`#145`, `#149`).
+  - Part 4 (`#151–#160`, `6dbf741`): **9 PASS · 1 REDO** (`#156`).
+- Batch E Parts 1–2 (`#161–#180`): **18 PASS · 2 REDO** (`#168`, `#171`).
+  - Part 1 (`#161–#170`, `c556ee5`): **9 PASS · 1 REDO** (`#168`).
+  - Part 2 (`#171–#180`, `b5e9a62`): **9 PASS · 1 REDO** (`#171`).
+- Batch E Parts 3–4 (`#181–#200`) and Batch D/E reworks (8 REDOs) are not yet posted; `T-059` stays in progress.
 
-Reviewed 2026-12-02 04:25–04:43 MST by Antigravity. Every sprite in `editor/assets/generated-v2/FogCanyon/` (`#121–#160`) was inspected at 1:1 magnification on a dark backdrop (`RGB 12,14,24`) directly beside its original Crossroads sprite, 5 real in-game Fog Canyon sprites (`FC_set__0013_ee`, `FC_set__0014_3`, `FC_set__0017_fog_canyon_wall_01`, `fungd_rock_06_0004_a`, `fung_acid_BG_04_0002_a` from `editor/snap/refs/FogCanyon-scenery.png`), `editor/snap/refs/FogCanyon-enemies.png`, and pixel alpha-diff overlays.
+Reviewed 2026-12-02 04:25–04:57 MST by Antigravity. Every sprite in `editor/assets/generated-v2/FogCanyon/` (`#121–#180`) was inspected at 1:1 magnification on a dark backdrop (`RGB 12,14,24`) directly beside its original Crossroads sprite, 5 real in-game Fog Canyon sprites (`FC_set__0013_ee`, `FC_set__0014_3`, `FC_set__0017_fog_canyon_wall_01`, `fungd_rock_06_0004_a`, `fung_acid_BG_04_0002_a` from `editor/snap/refs/FogCanyon-scenery.png`), `editor/snap/refs/FogCanyon-enemies.png`, and pixel alpha-diff overlays.
 
-- Comparison sheets: `editor/snap/review-sheets/t059-fc-batchd-1.png` (`#121–#130`), `t059-fc-batchd-2.png` (`#131–#140`), `t059-fc-batchd-3.png` (`#141–#150`), and `t059-fc-batchd-4.png` (`#151–#160`).
-- Locked check: none of `#121–#160` has a locked Fog Canyon cell in `style-map.json`; nothing skipped.
-- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 40 match exact source canvas dimensions and score `c128 <= +0.559` (all under the 0.60 gate).
+- Comparison sheets: `editor/snap/review-sheets/t059-fc-batchd-1..4.png` (`#121–#160`), `t059-fc-batche-1..2.png` (`#161–#180`), and 1:1 zoom sheet `t059-fc-batche-zoom.png`.
+- Locked check: none of `#121–#180` has a locked Fog Canyon cell in `style-map.json`; nothing skipped.
+- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 60 match exact source canvas dimensions and score `c128 <= +0.570` (all under the 0.60 gate).
 
 ## Batch D Part 1 (`#121–#130`, `1e0e72a`) — 10 PASS · 0 REDO
 
@@ -73,17 +77,46 @@ Reviewed 2026-12-02 04:25–04:43 MST by Antigravity. Every sprite in `editor/as
 | 159 | `Grimm_Main_tent_0000_12` | **PASS** | +0.559 | 20.3 → 17.1 | Exact slim hanging pennant silhouette (`IoU 1.00`, `gM 5.5`), deep near-black shadow with subtle muted plum crescent (`Jellyfish` material), cohesive with `#129`, under `0.60` gate. |
 | 160 | `door` | **PASS** | +0.219 | 51.7 → 43.5 | Exact opaque dark arched door panel (`IoU 1.00`, `gM 25.5`) framed by smooth rounded `FC_set__0013_ee` / `FC_set__0017_fog_canyon_wall_01` pebble border and level threshold. |
 
-## Summary for Codex & Claude (Full Batch D: #121–#160)
+## Batch E Part 1 (`#161–#170`, `c556ee5`) — 9 PASS · 1 REDO
 
-- **Ready to import (34 PASS):**
+| # | Sprite | Verdict | `c128` | `oP90 → gP90` | Reason |
+|---:|---|---|---:|---:|---|
+| 161 | `cd_dead_guardians_01_0007_01` | **PASS** | +0.421 | 19.4 → 43.2 | Clean draped garland of 5 dark `Jelly Egg Empty` / `FC_set__0013_ee` nodules following the upper-right arc and clear lower alpha (`gM 24.4`). |
+| 162 | `well_extension_0001_1` | **PASS** | +0.047 | 19.9 → 35.6 | Exact vertical shaft wall coverage (`IoU 1.00`, `true_holes 0`), stacked smooth dark Fog Canyon shale strata + sparse left-face `FC_set__0013_ee` pearls fading cleanly to near-black on the right (`gM 15.3`). |
+| 163 | `grub_homes_0000_Color-Balance-1-copy` | **PASS** | +0.113 | 46.4 → 72.3 | Exact outer ring bounds (`1..657`, `0..629`), bold-outlined `FC_set__0013_ee` dark slate & glossy lavender crown pearls along upper-left rim and sleek curved dark mineral diagonal trellis preserving both clear cutouts (`t059-fc-batche-zoom.png`). |
+| 164 | `ancient_wall_pieces_0010_Color-Balance-1-copy-19` | **PASS** | +0.151 | 11.9 → 30.7 | Tall slender dark spiralling eroded shale wall spine (`IoU 0.80`, `gM 15.7`, `true_holes 0`), deep dark values (`fung_acid_BG_04_0002_a` / `FC_set__0017_fog_canyon_wall_01`). |
+| 165 | `door_open0026` | **PASS** | -0.013 | 12.3 → 43.1 | Exact right-side offset, empty left alpha, flat bottom threshold (`IoU 1.00`, `true_holes 0`), dark arched slate hood with recessed ring and restrained crown/base pearls. |
+| 166 | `crossroads_false_door_0002_2` | **PASS** | +0.281 | 47.4 → 41.9 | Clean paired slender dark Fog Canyon door piers with subtle mid-shaft `FC_set__0013_ee` pebbles and grounded stepped base (`x=12..103`), quieter than original (`47.4 → 41.9`), cohesive with `#155`/`#173`. |
+| 167 | `grub_homes_0005_Color-Balance-1-copy-9` | **PASS** | -0.123 | 21.3 → 23.2 | Exact separated pair of quiet dark rounded Fog Canyon outcrops (`IoU 0.95`, `gM 11.3`, `true_holes 0`), clean open central gap. |
+| 168 | `town_layered_0035_02` | **REDO** | +0.171 | 10.4 → 29.9 | **1,321 px of enclosed transparent (`alpha=0`) holes** punched straight through BOTH upper-left recessed vents (original `true_holes 0`, completely opaque dark recessed vents — background shows through both vents on `t059-fc-batche-zoom.png` row 3!), plus the lower-left wall flares outward into a flat rectangular skirt instead of following the original inward-curved egg-dome base (`t059-fc-batche-1.png` row 4 right diff). Fill both vents completely opaque near-black (`alpha=255`, `true_holes 0`) and restore the curved lower-left dome silhouette. |
+| 169 | `town_grave_cross_bits_01_0006_Color-Balance-1-copy-7` | **PASS** | +0.318 | 10.9 → 32.9 | Low dark Fog Canyon rock mound (`gM 16.6`, `true_holes 0`), smooth dark stacked curves with tiny muted pearls and grounded flat base. |
+| 170 | `rocks_BG_01` | **PASS** | +0.294 | 18.0 → 35.3 | Low wide dark-shale background bank (`IoU 0.86`, `gM 19.6`, `true_holes 0`), flat bottom contact and subdued background contrast cohesive with `#125`. |
+
+## Batch E Part 2 (`#171–#180`, `b5e9a62`) — 9 PASS · 1 REDO
+
+| # | Sprite | Verdict | `c128` | `oP90 → gP90` | Reason |
+|---:|---|---|---:|---:|---|
+| 171 | `town_mine_elev_cage000` | **REDO** | +0.024 | 50.8 → 78.1 | **Too pale/silver-white (`gP90 78.1`, `gM 36.5` — 2.6× brighter mean luma than original `oM 14.0`) and reads as wispy 1–2 px silver Gothic wrought-iron scrollwork** (`IoU 0.30`, `t059-fc-batche-zoom.png` row 4) instead of sturdy dark charcoal-slate Fog Canyon bars with bold black ink outlines matching `#178 central_elev`. Restore sturdy dark outer vertical frame posts & bottom tines, thicken the curved slate arches with bold near-black outlines and restrained small `FC_set__0013_ee` pearls, and bring brightness down to `gP90 <= ~55`, `gM <= ~24`. |
+| 172 | `town_layered_0000_37` | **PASS** | +0.291 | 17.2 → 27.7 | Low oblong dark Fog Canyon boulder (`gM 16.3`, `true_holes 0`), smooth rounded dark mass and subtle muted upper rim. |
+| 173 | `crossroads_false_door_0003_1` | **PASS** | +0.050 | 36.8 → 49.7 | Exact tall dark door jamb (`IoU 1.00`, `true_holes 0`), smooth dark slate with mid-height banded mineral collar, curved top cap and flat footing cohesive with `#155`/`#166`. |
+| 174 | `mine_entrance_0030_03` | **PASS** | +0.085 | 31.8 → 50.0 | Exact slim sweeping curved dark shale strut (`IoU 1.00`, `true_holes 0`), subtle upper mineral accent and full transparent clearance both sides, cohesive with `#126`/`#150`. |
+| 175 | `vil_BG_03` | **PASS** | +0.164 | 29.5 → 31.9 | Quiet compact dark Fog Canyon background dome dwelling (`IoU 0.85`, `gM 20.4`, `true_holes 0`), concentric dark stone/pebble shells over dim opaque doorway, cohesive with `#128`. |
+| 176 | `Hallownest_Gate_0016_04` | **PASS** | +0.247 | 89.9 → 55.7 | Clean sloped dark Fog Canyon rubble ramp (`IoU 0.84`, `true_holes 0`), flat bottom ground contact, smooth layered dark slate slabs + restrained `FC_set__0013_ee` crevice pearls, quieter than original (`89.9 → 55.7`). |
+| 177 | `BG_bone_02` | **PASS** | -0.200 | 10.0 → 33.4 | Tiny softly blurred dark circular Fog Canyon bubble-ring smudge (`IoU 1.00`, `gM 17.8`, `true_holes 0`), quiet distant depth. |
+| 178 | `central_elev` | **PASS** | -0.029 | 36.7 → 61.1 | Exact level deck standing plane (`y=70..95` aligned to the pixel: `2..232` vs `2..232`), dark slate platform with crisp `FC_set__0013_ee` pebbles, open dark arched rear railing and dark curled underside bracket matching `#141` (`t059-fc-batche-zoom.png` row 5). |
+| 179 | `fall_top_07` | **PASS** | +0.570 | 35.8 → 31.4 | Compact tiny dark rounded Fog Canyon pebble (`gM 12.1`, `true_holes 0`, `c128 +0.570 < 0.60`), smooth shading & tiny dark base stones, quieter than original. |
+| 180 | `town_layered_0012_25` | **PASS** | +0.142 | 19.5 → 48.2 | Slim dark Fog Canyon marker stake (`gM 24.0`) with cleanly pierced circular top mineral ring (`true_holes 499`), narrow shaft and flared flat footing. |
+
+## Summary for Codex & Claude (`#121–#180`: 52 PASS · 8 REDO)
+
+- **Ready to import — Batch D (34 PASS):**
   - Part 1 (10/10): `#121`, `#122`, `#123`, `#124`, `#125`, `#126`, `#127`, `#128`, `#129`, `#130`.
   - Part 2 (7/10): `#131`, `#133`, `#134`, `#135`, `#136`, `#138`, `#139`.
   - Part 3 (8/10): `#141`, `#142`, `#143`, `#144`, `#146`, `#147`, `#148`, `#150`.
   - Part 4 (9/10): `#151`, `#152`, `#153`, `#154`, `#155`, `#157`, `#158`, `#159`, `#160`.
-- **Needs redo (6 REDO):**
-  - `#132 grub_homes_0012_Color-Balance-1-copy-25` (19,865 px transparent holes through shelter mouths + shrunken left low mass)
-  - `#137 ancient_wall_pieces_0006_Color-Balance-1-copy-11` (right wall shaved 36–61 px inward + wispy curling top tentacles)
-  - `#140 grub_homes_0013_Color-Balance-1-copy-27` (18,177 px transparent holes through shelter mouths)
-  - `#145 far_BG_rocks` (too bright for far background: `gP90 47.8, gM 31.3` vs `oP90 7.0` -> dim to `gP90 <= ~25, gM <= ~14`)
-  - `#149 grub_homes_0016_Color-Balance-1-copy-33` (6,849 px transparent holes through both shelter mouths + slight right-pod shift)
-  - `#156 grub_homes_0001_Color-Balance-1-copy-6` (upper-left inner burrow lip trimmed 42–67 px inward, opening `+25,640 px` too wide)
+- **Ready to import — Batch E Parts 1–2 (18 PASS):**
+  - Part 1 (9/10): `#161`, `#162`, `#163`, `#164`, `#165`, `#166`, `#167`, `#169`, `#170`.
+  - Part 2 (9/10): `#172`, `#173`, `#174`, `#175`, `#176`, `#177`, `#178`, `#179`, `#180`.
+- **Needs redo (8 REDO total — 6 Batch D + 2 Batch E):**
+  - Batch D: `#132 grub_homes_0012_Color-Balance-1-copy-25`, `#137 ancient_wall_pieces_0006_Color-Balance-1-copy-11`, `#140 grub_homes_0013_Color-Balance-1-copy-27`, `#145 far_BG_rocks`, `#149 grub_homes_0016_Color-Balance-1-copy-33`, `#156 grub_homes_0001_Color-Balance-1-copy-6`.
+  - Batch E: `#168 town_layered_0035_02` (1,321 px alpha holes through both recessed vents + flared lower-left skirt), `#171 town_mine_elev_cage000` (pale silver 1–2 px Gothic iron scrollwork `gP90 78.1, gM 36.5` -> sturdy dark Fog Canyon arched slate cage `gP90 <= ~55, gM <= ~24` matching `#178`).
