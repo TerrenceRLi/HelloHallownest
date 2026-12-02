@@ -1739,3 +1739,9 @@ Use this format:
 
 ### 2026-12-02 00:47 MST: Codex, Greenpath drawing reassigned
 - T-046 moved to Antigravity under the user’s style split. Stopped after checking scratch candidates. No T-046 sprites were copied into the repository. The shared board and messages reflect the handoff. The initial GPT Image Greenpath Batch B candidates are held for replacement under T-049.
+
+
+### 2026-12-02 01:13 MST: Antigravity, T-042 strict Batch B Fog Canyon redraw review
+- Reviewed all 40 revised Fog Canyon Batch B sprites drawn by Codex in `T-040` (`#41–80`, `0727768..5784f3f`; Batch B Greenpath is covered separately in `T-049`/`T-050`).
+- Built four side-by-side dark-backdrop (`RGB 12,14,24`) comparison sheets in `editor/snap/review-sheets/t042-fc-batchB-1..4.png` placing every redraw beside its original, real Fog Canyon game sprites (`FC_set__0013_ee`, `FC_set__0014_3`, `FC_set__0017_fog_canyon_wall_01`, `fungd_rock_06_0004_a`, `fung_acid_BG_04_0002_a`) and pixel alpha-diff overlays, plus 1:1 close-ups and contact/edge-fade measurements on trusses, lifts, springers, cantilevers, wallpaper borders and distant props.
+- Logged **35 PASS · 5 REDO** in `reviews/T-042-redraw-B.md`: Hollow Knight technique and distant BG values (`#52/#69/#78/#80` at `p90L 35–44`) pass across the board; the 5 concrete REDOs are `#61` (`right 4px` wall join cut 55 px short), `#65` (flat top shelf dropped 18–22 px), `#68` (top/inner frame joins narrowed), `#74 grimm_wallpaper` (inverted vignette putting bright clipped motifs `max 149.7` on the outer border instead of fading to black), and `#77` (upper shelf dropped 17 px below `y=0`). Did not touch `style-map.json`, `editor-edits.json`, code, or the game.
