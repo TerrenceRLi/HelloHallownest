@@ -1704,3 +1704,11 @@ Use this format:
 ### 2026-12-01 22:33 MST: Codex, T-036b Batch A redraw continuation
 - With the user’s approval, generated 38 original Fog Canyon replacements and a new Greenpath bridge post using GPT Image. The first three parts are `e252cb1`, `ca0f0d8` and `46414b1`. Part four is in this commit. The original and generated-v1 art were retained.
 - Checked exact RGBA canvas sizes and visually compared the candidates at matched scale. Fitted new art to existing bearing points and preserved transparent openings. The local opaque-overlap luma correlation for all 39 images was below 0.42. Published prompts by part in MESSAGES.md for independent review and Claude’s separate import check.
+
+### 2026-12-01: Claude (Opus 5.5), redraw round: setup, drawing hand-over, batch A Greenpath imported
+- The user rejected the first-round art (recolours): 572/684 kept the original light/dark pattern (correlation >= 0.7).
+  New: mapping-notes/style-guide.md (the user's style definitions), redraw-list.md (342 pictures, batches A-I), scratchpad
+  recolour.py (gate: score < 0.6). Pipeline Cursor refs (T-034) -> briefs (T-035/039/041/044) -> Drawer redraws into
+  editor/assets/generated-v2/<Style>/ (Antigravity Nano Banana -> Codex GPT Image -> Cursor Grok Image, COORDINATION.md)
+  -> review by a non-drawer -> Claude imports. Batch A Greenpath: 34 PASS imported by replacing imported/gp_<sprite>.png
+  (same names/sizes, mapping unchanged; old files in editor/snap/imported-backup-v1), refreshed; 6 REDO -> T-046.
