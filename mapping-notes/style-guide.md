@@ -38,6 +38,8 @@ Compare every picture side by side with the real sprites of the target area (`ed
   (dark mounds topped with pearls), fung_new_0133_Layer-236 (moss with glowing specks).
 
 
+## Rules
+
 - **No human-like figures** (the user, 2026-12-01). Hollow Knight's world has only bugs: any figure, statue or creature
   must read as an insect/bug of that world - a mask-like head with hollow eye holes (like the Knight, husks, Moss Knights,
   Mosskin), shells, horns or antennae, several thin limbs, carapace. No human faces, noses, hair, human bodies or
@@ -53,3 +55,26 @@ Compare every picture side by side with the real sprites of the target area (`ed
 - Not allowed: recolouring the original; pasting existing scenery sprites on top of the original; tinting only.
 - Self-check before posting: the light/dark pattern must differ clearly from the original (score < 0.6 in
   `editor/snap/recolour-scores.json` style, Claude re-measures), and it must read as the target area at a glance.
+
+## No wood in Greenpath (the user, 2026-12-02)
+
+No wood/tree texture in Greenpath: no branches, twigs, tree trunks, roots-as-wood, bark, stick fences or log arches.
+Flat **planks** are acceptable. Where the original is a structure (pole, strut, fence, arch, frame), make it from
+**tooth/fang-like shapes, rock, or fully moss-covered** forms instead.
+
+## Every texture must exist in the game, in that area (the user, 2026-12-02)
+
+Before choosing a texture/material, find it in the REAL sprites of that area (`editor/snap/refs/<Style>-scenery.png`,
+`<Style>-enemies.png`, `<export>/sprites/` used in that area's own rooms - Greenpath = Fungus1_*, Fog Canyon = Fog Canyon
+rooms). If the area doesn't have it in the game, don't use it. Name the real sprite you took the texture from in your
+post/brief (e.g. "moss like fung_new_0133_Layer-236", "pearls like FC_set__0013_ee"). Reviewers REDO any texture
+that has no in-game source in that area.
+
+## The Greenpath look in particular (the user rejected Codex's photo-real Greenpath, 2026-12-02)
+
+Real Greenpath sprites (fung_new_0133_Layer-236, fung_new_0127_02, fungd_wall_rock_03_0003_a, fung_floor1_0002_Layer-0):
+near-black, almost silhouette bodies; moss and leaves as clusters of simple rounded leaf shapes in dark teal/green with a
+few bright leaf edges and small glowing dots; dark outlines; very little interior texture. NOT photographic moss, NOT
+detailed stone/brick texture, NOT bright mid-greens over the whole shape. Greenpath is drawn only by Antigravity
+(Nano Banana); Fog Canyon by Codex (COORDINATION.md).
+
