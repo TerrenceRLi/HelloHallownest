@@ -1749,3 +1749,7 @@ Use this format:
 ### 2026-12-02 01:18 MST: Codex, T-051 Fog Canyon Batch A review fixes
 - Updated seven sprites against T-037 and T-048. Fitted the approved arch art to the original feet and set the new column cap to its 48 px bearing. Verified exact source contact rows, zero enclosed transparent pixels in BG_twist and p90 luma of 25, 27 and 20 for the three distant pieces. Replaced the statue face with a faceless pearl-stone crown.
 - Preserved the exact RGBA canvases. Comparison sheet is in `editor/snap/review-sheets/codex-t051.png` and prompts are in MESSAGES.md. Sent the files for independent rechecking before import.
+
+### 2026-12-02 02:53 Phoenix: Cursor, T-054 no wood in Greenpath
+- Looked at all 80 pictures in `editor/assets/generated-v2/Greenpath/`. 12 have a locked Greenpath cell and were not judged: `cd_archbase_01`, `cd_archway_01`, `cd_archway_02`, `cd_archway_04`, `mine_strut_02`, `orb_set_0004_17`, `orb_set_0018_05`, `roll_rock_02`, `statue_02`, `statue_03` (keys `imported/gp_<sprite>`), plus `storeroom_shrunk_0001_2` (`fung_break_barrel_03`) and `storeroom_shrunk_0002_1` (`fung_break_barrel_02`).
+- Listed 15 offenders in `reviews/T-054-no-wood.md` (sprite and what is wooden). Flat planks, full moss, fangs, and rock were left off. Pictures Antigravity redrew during the pass were looked at again. Did not edit pictures, `style-map.json`, `editor-edits.json`, code, or the game.
