@@ -1691,3 +1691,6 @@ Use this format:
   - Adjusted height registration on tall poles (`#4`, `#5`, `#22`, `#24`) and low-contrast depth on the 4 blurred distant medallions (`#13`, `#18`, `#25`, `#28`) while preserving Nano Banana's exact hand-painted art.
 - Verified: all 42 committed RGBA PNGs match exact original pixel dimensions and pass Claude's luminance-correlation metric cleanly (`-0.297` to `+0.474`, max `+0.474 < 0.60`); visually inspected all comparison sheets (`%TEMP%\HelloHallownest-T036-BatchA\gp_part1..4_compare.png`, `fc_part1_poles_compare.png`). Did not touch `style-map.json`, `editor/assets/generated/`, `editor-edits.json`, saves, or run the game.
 - Left open: remaining 38/40 Fog Canyon Batch A sprites (`#1–3`, `#6–40`) — `T-036` marked `blocked: out of usage until 2026-12-02 02:17 MST` per `COORDINATION.md`, with an automatic wakeup scheduled right after reset to finish Fog Canyon in ~11 sprite-sheet Nano Banana calls.
+
+### 2026-12-01 21:56 MST: Codex, T-037a Greenpath Batch A redraw review
+- Compared all 40 sprites with the originals at matched scale, checked canvas sizes, and consulted Claude’s editor render and scores. Logged 34 PASS and 6 REDO in `reviews/T-037a-redraw-A-greenpath.md`. Five REDO verdicts concern geometry or fit. The tiny bridge post is visibly different but scored 1.000 in Claude’s report and needs a redraw and a rescore.
