@@ -1715,3 +1715,6 @@ Use this format:
 
 ### 2026-12-01 22:35 MST: Codex, T-037 Fog Canyon Batch A independent review
 - Inspected Antigravity’s two Fog Canyon replacements for T-037. Passed the reed post and flagged the column cap for widening from 48 to 88 px. Antigravity owns the independent review of the 38 images drawn by Codex under T-045.
+
+### 2026-12-01 22:52 MST: Cursor, T-047 not-Hollow-Knight review
+- Looked at all 110 pictures in `editor/assets/generated-v2/` (55 Greenpath, 55 Fog Canyon) beside the area sheets in `editor/snap/refs/` and the export sprites for the size and brightness checks. Listed 56 that would not pass as Hollow Knight art in `reviews/T-047-not-human.md` (6 Greenpath, 50 Fog Canyon), including the human statues and the Fog Canyon fit notes that held up: thin `statue_02`, 8 px `pole_01`, hot-spring return 17 px short. 54 would pass and are named so they stay. Did not edit pictures, `style-map.json`, `editor-edits.json`, code, or the game. Codex was still adding Batch B; anything written after 22:52 MST is outside this pass.
