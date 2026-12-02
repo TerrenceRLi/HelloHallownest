@@ -51,7 +51,8 @@ two agents can't each hold one and wait for the other). Read-only work (looking 
 The user locks mappings they're satisfied with (padlock in the Library; `"locked": true` on a cell in style-map.json).
 **Never change a locked cell** (picture, edits, tone, oneWay), never delete or merge its row, never add a row meant to
 override it (the reskin gives locked cells priority anyway), and **never replace a picture file a locked cell uses**
-(e.g. editor/assets/imported/gp_X.png when a locked cell's key is imported/gp_X) - skip it and say so in MESSAGES.md.
+(e.g. editor/assets/imported/gp_X.png when a locked cell's key is imported/gp_X) - skip it and say so in MESSAGES.md. **Don't redraw a picture whose mapping is locked** (the user, 2026-12-02) - drop it
+from your batch.
 
 ## Usage limits (each agent's own plan quota)
 
