@@ -1730,3 +1730,9 @@ Use this format:
 ### 2026-12-02 00:39 MST: Codex, T-040 revised Fog Canyon Batch B
 - Following the updated feedback, regenerated all 40 Fog Canyon candidates with actual area references and source contact geometry. The four commits are `0727768`, `ea1dd07`, `cc55944` and `5784f3f`. Verified the revised paths and all 80 Batch B source-size canvases. Fog Canyon comparison sheets are in `editor/snap/review-sheets/codex-b2-part-*.png`.
 - Greenpath has the 40 earlier candidates. Independent visual review is pending for both styles and Greenpath needs the stricter area comparison. Codex did not import any artwork.
+
+
+### 2026-12-02 00:40 MST: Antigravity, T-048 strict Batch A Fog Canyon redraw review
+- Reviewed all 38 revised Fog Canyon Batch A sprites drawn by Codex in `T-036b` (`dd673eb`, `d0ea477`, `c733b27`, `85e2a95`; Antigravity's own `#4`/`#5` excluded, covered by Codex in `T-037`).
+- Built four side-by-side dark-backdrop (`RGB 12,14,24`) comparison sheets in `editor/snap/review-sheets/t048-fc-batchA-1..4.png` placing each redraw directly beside its original, real Fog Canyon sprites (`FC_set__0013_ee`, `FC_set__0014_3`, `FC_set__0017_fog_canyon_wall_01`, `fungd_rock_06_0004_a`, `fung_acid_BG_04_0002_a`) and pixel alpha-diff overlays, plus 1:1 / 3× close-ups on arches, statues and distant props.
+- Logged **32 PASS · 6 REDO** in `reviews/T-048-redraw-A-fogcanyon.md`: the technique now matches Hollow Knight's bold dark outlines, flat near-black fills and small glossy lavender pearls; the 6 REDOs are `#6 cd_archway_03` (feet narrow doorway by 51 px), `#17 statue_02` (four-holed sheep/cow snout at 3× zoom -> replace with bug mask or faceless crown), `#28 BG_twist` (1,273 px of alpha=0 holes punched through interior), and `#13 BG_bone_03` / `#18 BG_bone_01` / `#39 bg_highway_bridge_0002_3` (still too bright for distant BG at `p90L 79–105`). Did not touch `style-map.json`, `editor-edits.json`, code, or the game.
