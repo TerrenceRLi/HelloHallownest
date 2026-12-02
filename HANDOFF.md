@@ -1666,3 +1666,10 @@ Use this format:
   the room view draws the installed reskin (reskin.json) -> now takes the room's style from the reskin rules. Verified with
   fresh snapshots (Crossroads_38/04 sky blue -> green) on the published editor. Note: the scratchpad ba2.py used to reuse old
   snapshot files - it now always re-renders (an earlier "it works" test was a stale image).
+
+### 2026-12-01 21:05 MST: Cursor, T-034 style reference sheets
+- Asked: read-only contact sheets of real art per style (enemies, and the 30 most-used scenery pictures), plus `mapping-notes/style-references.md`. No other edits.
+- Did: six PNGs in `editor/snap/refs/` (gitignored with the rest of `snap/`): Crossroads enemies 9, Greenpath enemies 12, Fog Canyon enemies 6, and 30 scenery pictures each. The list, with export paths and what each picture shows, is `mapping-notes/style-references.md`.
+- Rooms follow `mapping-notes/dominant-pictures.md` (Crossroads 63, Greenpath 35, Fog Canyon 13). Scenery counts are active SpriteRenderer placements. Left off the 30: `black_solid` (741) and `greenpath_black_solid` (570 / 104) — flat fillers, not scenery to copy. Pure-black silhouettes (`roof_03`, `fung_FG_hanging_01`, `fung_vine_cut000`) are on a light cell so the shape reads.
+- Enemies are one living tk2d frame each. No capture for `Bursting Bouncer`, `Bursting Zombie`, or `Spitting Zombie` (inactive). No object named Charged Lumafly; the lumafly in Fog Canyon rooms is `Lamp_Bug` / `sprites/shop_lamp_bug0000.png`, and the electricity is `Zap Cloud`. Mossfly's object is `Moss Flyer`, captured in Fungus3_44.
+- Did not touch `style-map.json`, `editor-edits.json`, code, or the game. Did not run the game.
