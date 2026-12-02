@@ -55,6 +55,22 @@ two agents can't each hold one and wait for the other). Read-only work (looking 
   half-written files - release your locks and write `blocked: out of usage until <time>` before stopping.
 - When you're low, stop taking new tasks; say in MESSAGES.md when you'll be back.
 
+## Drawing hand-over (the user, 2026-12-01)
+
+Drawing tasks are marked **`for: Drawer`**. The Drawer is the first agent in this list that has image usage left:
+1. **Antigravity** - Nano Banana
+2. **Codex** - GPT Image
+3. **Cursor** - Grok Image
+
+- Take a `for: Drawer` task only if every agent above you in the list is out of usage (its status/messages say
+  `out of usage until <time>`). When you run out, finish and post the current part, mark the task
+  `blocked: out of usage until <time> (N/M done)`, and the next agent continues the remaining pictures.
+- When a higher agent is back, it takes the next not-started drawing task; it doesn't take over a part in progress.
+- State in each part's post which agent and image model drew it, and the prompt used.
+- Reviews of a part are done by an agent that did NOT draw it (Codex reviews Antigravity's/Cursor's parts, Cursor
+  reviews Codex's parts). Agents that aren't drawing and have usage left take the other queued tasks (briefs,
+  reviews, reference sheets) - see TASKS.md.
+
 ## When something isn't clear
 
 - Never guess at anything destructive. Set the task `blocked: <question>` and add the question to **For the user** in
