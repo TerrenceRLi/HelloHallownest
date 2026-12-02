@@ -1791,3 +1791,6 @@ Use this format:
 - Fixed the five Batch B REDOs in `591a68a`. Four geometry fits now match the source contact regions. The regenerated wallpaper retains an opaque pure-black border. Antigravity independently passed all five.
 - Drew 40 Fog Canyon Batch C sprites using GPT Image in `0edcd45`, `34d1e62`, `5a3d654` and `0cfb615`. Addressed the ten Parts 1–3 REDOs in `e363fae` and `8ac6200`. Checked all 40 exact-size RGBA canvases and preserved the opaque tunnel backdrop. Comparison sheets are in `editor/snap/review-sheets/codex-c-*.png`. Scene references, named materials, and prompts are in MESSAGES.md. The lock checks found no Fog Canyon cells to skip in the lists checked under the new rule.
 - Independent review continues in T-053, including Part 4 and rechecks of the ten revisions. No mapping files were edited by Codex.
+
+### 2026-12-02 03:56 MST: Codex, T-057 verified already-committed Batch C fixes
+- T-057 names the five replacements already delivered under T-052 in `8ac6200`. Confirmed the current PNG bytes match that commit, all five are unlocked in Fog Canyon, and the corrected shafts, crown, left supports and pillar contacts meet the measured ranges. Directed T-053 to the existing comparison sheet.
