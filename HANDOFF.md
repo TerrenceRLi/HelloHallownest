@@ -1679,3 +1679,6 @@ Use this format:
 
 ### 2026-12-01 21:15 MST: Codex, T-039 Batch B redraw briefs
 - Wrote `mapping-notes/design-briefs-B.md` for the next 40 sprites in both styles. Checked the sprite list, reference paths and visual fit against the exported source sheets. The brief links the matching lift, post and mine pieces across the two batches.
+
+### 2026-12-01 21:23 MST: Codex, T-041 Batch C redraw briefs
+- Wrote `mapping-notes/design-briefs-C.md` for 40 sprites in both styles. Checked the roster, reference paths and source silhouettes, including the visible shelter openings, station joints and lift assemblies. Added references to both earlier batches where pieces share a kit.
