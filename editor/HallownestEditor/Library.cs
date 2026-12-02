@@ -48,11 +48,21 @@ namespace HallownestEditor
             // Resting Grounds: map zone RESTING_GROUNDS (also the tram station Crossroads_46b, Room_Mansion, the lift Ruins2_10)
             if (zone == "RESTING_GROUNDS" || room.StartsWith("RestingGrounds_")) return "Resting Grounds";
             if (room.StartsWith("Fungus3_")) return null;
+            // rooms of areas without a style yet (City of Tears, Queen's Gardens...) stay out of the name rules below
+            // (Room_ -> Crossroads, Fungus1_ -> Greenpath), which are meant for the old exports without a zone.
+            // Room_nailsmith is in the City but the game files it under CROSSROADS.
+            if (OtherAreaZones.Contains(zone ?? "") || room.StartsWith("Ruins") || room == "Room_nailsmith") return null;
             if (room is "Room_nailmaster_02" or "Room_Slug_Shrine" || room.StartsWith("Fungus1_") && room != "Fungus1_28") return "Greenpath";
             if (room.StartsWith("Crossroads") || room.StartsWith("Cliffs") || room.StartsWith("Tutorial") || room == "Town" ||
                 room.StartsWith("Room_") || room.StartsWith("Grimm_") || room == "Fungus1_28") return "Crossroads";
             return null;
         }
+        static readonly HashSet<string> OtherAreaZones = new()
+        {
+            "ROYAL_GARDENS", "CITY", "SOUL_SOCIETY", "LURIENS_TOWER", "LOVE_TOWER", "MAGE_TOWER", "KINGS_STATION", "ROYAL_QUARTER",
+            "MONOMON_ARCHIVE", "WASTES", "QUEENS_STATION", "DEEPNEST", "DEEPNEST_EAST", "BEASTS_DEN", "WATERWAYS", "ACID_LAKE", "ABYSS",
+            "HIVE", "BONE_FOREST", "COLOSSEUM", "OUTSKIRTS", "WHITE_PALACE", "GODS_GLORY", "GODSEEKER_WASTE", "DREAM_WORLD",
+        };
         public static HashSet<string> CustomRoomNames = new();
         public static Dictionary<string, float[]> RoomSizes = new();
         // "used in a style" = visible in at least one room of that style

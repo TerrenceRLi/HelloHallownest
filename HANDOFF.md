@@ -101,7 +101,7 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   (Shift: free), an edge stretches one way, Alt scales from the centre, Esc cancels. Writes `transform` ops with
   `x, y, sx, sy` (world scale; the mod turns it into localScale, so hitboxes and children follow). One undo step.
 - A press only becomes a drag after the mouse moves **6 px** (`MapView.DragThreshold`). This applies to objects, hitbox points and items.
-- Exported so far (154 rooms + the user's new rooms):
+- Exported so far (211 rooms + the user's new rooms):
   - Tutorial_01 (King's Pass, exported "fresh", i.e. as in a new game; re-exported fresh 2026-11-29 22:40)
   - Dirtmouth: Town, Room_shop, Room_Sly_Storeroom, Room_Bretta, Room_Bretta_Basement, Room_Town_Stag_Station,
     Room_mapper, Room_Ouiji, Room_Jinn, Room_temple, Grimm_Divine, Grimm_Main_Tent
@@ -114,7 +114,15 @@ Read this whole file before doing anything. **When you finish a piece of work, a
   - Crystal Peak (2026-12-02): 27 `Mines_*` rooms (01-07, 10, 11, 13, 16-20, 23-25, 28-37 as linked); Resting Grounds
     (2026-12-02): RestingGrounds_02/04/05/06/07/08/09/10/12/17, Room_Mansion, Ruins2_10 (lift), Crossroads_46b (tram)
     - all zone RESTING_GROUNDS; Mines_33 is zone CROSSROADS but counts as Crystal Peak. Mines_34 only exports when entered via `bot1` (from `left1` the Knight falls out into Mines_23 mid-export)
-  - Raw sprites of all of them: `HelloHallownest_export/sprites/` (2773, mod command `sprites`)
+  - Queen's Gardens (2026-12-02): 15 rooms of zone ROYAL_GARDENS (Fungus3_04/05/08/10/11/13/21/22/23/39/40/48/49,
+    Fungus1_23/24) + Room_Queen (reached only by `goto`: Fungus3_48's door to it is hidden in the game data)
+  - City of Tears (2026-12-02): 39 rooms (zones CITY, SOUL_SOCIETY, LURIENS_TOWER): Ruins1_*, Ruins2_*, Ruins_House_01-03,
+    Ruins_Elevator, Ruins_Bathhouse, Ruins2_Watcher_Room, Room_nailsmith (Ruins1_04's door names it `Room_nailmsith`, a
+    scene that doesn't exist; the room itself is zone CROSSROADS). Not exported: Room_GG_Shortcut (Godhome junk pit).
+    Retries needed: Fungus3_40 via `top1`, Ruins_House_03 via `right1` (from the other gates the Knight walks out at once)
+  - These two areas have no style yet: `Library.StyleOf` returns null for them (`OtherAreaZones`, `Ruins*`, Room_nailsmith)
+    so the old name rules (Room_ -> Crossroads, Fungus1_ -> Greenpath) don't pull them into those styles
+  - Raw sprites of all of them: `HelloHallownest_export/sprites/` (3837, mod command `sprites`)
 - **Library** (top bar; `Library.cs`, `LibraryWindow.cs`): pictures (plain sprites, one per sprite name) and special
   objects (everything else, one per name stem + kind), in categories (guessed by `Library.GuessPicture` /
   `SpecialKind`; the user's choices and notes in `object-library.json` next to the edits file, git-ignored, the user's
@@ -1830,3 +1838,15 @@ Use this format:
 
 - The user's app showed 2 h 58 min remaining at 05:27 MST. Retry GPT Image around 08:25 MST on December 2. The earlier 22:06 estimate came from the image tool error.
 - T-059 independently reviewed all 67 drafts. It passed 59 and called for eight revisions in `reviews/T-059-redraw-DE-fogcanyon.md`. The user asked Codex to resume the 13 remaining drafts and those eight revisions at reset.
+
+### 2026-12-02: Claude (Opus 5.5), Queen's Gardens + City of Tears export
+- Asked: export Queen's Gardens and City of Tears (the user had the editor open and kept working in it).
+- Did: held `game`; `SPRITES=1 FOLLOW='^(Fungus3_(?!archive)|Fungus1_2[34]$|Room_Queen$|Ruins1_|Ruins2_|Ruins_|Room_nailsmith$)'
+  tools/export-rooms.sh Fungus3_04:right1 Fungus3_22:right1 Ruins1_01:left1` -> 53 rooms; retries for Fungus3_40, Ruins_House_03,
+  Room_nailsmith, Room_Queen (see section 1). 57 overviews (`--overviews`). Sprites 2773 -> 3837.
+- Editor (`Library.StyleOf` guard, `StyleMap.AreaOf` CITY, `LibraryWindow.Area` City/Queen's Gardens) and reskin-audit: the new
+  rooms belong to no style. Verified on fixture `editor/snap/qg-city-styles`: the user's style-map.json loads byte-identical with
+  the new build (no rows/cells added); none of the 888 QG/City-only pictures was in the user's file (only the old QG34 rows).
+  Editor NOT yet published (the user had it open).
+- Note: the user's style-map.json changes while they work - compare against a snapshot taken at the same moment as the test.
+

@@ -72,6 +72,7 @@ def style_of(room, zone):
     if zone == "FOG_CANYON": return "FC"
     if room.startswith("Fungus3_"): return None
     if zone in ("MINES", "RESTING_GROUNDS") or room.startswith(("Mines_", "RestingGrounds_")): return None   # their own styles, not audited yet
+    if zone in ("ROYAL_GARDENS", "CITY", "SOUL_SOCIETY", "LURIENS_TOWER", "LOVE_TOWER", "MONOMON_ARCHIVE") or room.startswith("Ruins") or room == "Room_nailsmith": return None   # no style yet
     if room in ("Room_nailmaster_02", "Room_Slug_Shrine") or room.startswith("Fungus1_") and room != "Fungus1_28": return "GP"
     return "CR"
 
