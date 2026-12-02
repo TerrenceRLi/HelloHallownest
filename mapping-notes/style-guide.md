@@ -26,6 +26,9 @@ belongs to the target area: its own materials, its own shapes and details - not 
 
 ## Rules
 
+- **Antigravity draws with Nano Banana** (the user, 2026-12-01): every redraw is generated with the Nano Banana image
+  model from the original + brief + references, then fitted to the canvas; no scripted recolouring/compositing.
+
 - Same pixel size (canvas) as the original sprite; transparent background; the outline MAY change inside the canvas.
 - Keep where it touches the room (its base on the ground, its edge on a wall, its hanging point) so it still sits right.
 - Blurred backdrops stay blurred; far-away pieces stay low-contrast and dark.
