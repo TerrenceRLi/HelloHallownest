@@ -1682,3 +1682,12 @@ Use this format:
 
 ### 2026-12-01 21:23 MST: Codex, T-041 Batch C redraw briefs
 - Wrote `mapping-notes/design-briefs-C.md` for 40 sprites in both styles. Checked the roster, reference paths and source silhouettes, including the visible shelter openings, station joints and lift assemblies. Added references to both earlier batches where pieces share a kit.
+
+### 2026-12-01: Antigravity, T-036 Batch A Nano Banana redraws — partial checkpoint (40/40 Greenpath + 2/40 Fog Canyon)
+- Asked (TASKS.md T-036): redraw all 40 Batch A sprites (`mapping-notes/redraw-list.md`) in Greenpath and Fog Canyon styles using **Nano Banana** (`image-generator`) following `mapping-notes/design-briefs-A.md` and `mapping-notes/style-guide.md` into `editor/assets/generated-v2/<Style>/<sprite>.png` (real redesigns, correlation `< 0.6`, exact canvas sizes, keeping `editor/assets/generated/` untouched).
+- Did:
+  - Generated **all 40/40 Greenpath Batch A sprites** with Nano Banana across 4 committed parts (`18186b4` Part 1 `#1–10`, `c3a1af5` Part 2 `#11–20`, `39c99df` Part 3 `#21–30`, `1f3c334` Part 4 `#31–40`), plus **2/40 Fog Canyon sprites** (`#4 pole_10`, `#5 town_grave_cross_bits_01_0009` in this commit) before `generate_image` hit the 5-hour model capacity quota (`HTTP 429 RESOURCE_EXHAUSTED`, resets ~`2026-12-02 02:17 MST`).
+  - Redid `#20 mine_strut_02` (Greenpath) via a dedicated Nano Banana call without the old straight timber silhouette after self-check caught straight geometry & corner ironwork (`corr` dropped `+0.517 -> -0.124`).
+  - Adjusted height registration on tall poles (`#4`, `#5`, `#22`, `#24`) and low-contrast depth on the 4 blurred distant medallions (`#13`, `#18`, `#25`, `#28`) while preserving Nano Banana's exact hand-painted art.
+- Verified: all 42 committed RGBA PNGs match exact original pixel dimensions and pass Claude's luminance-correlation metric cleanly (`-0.297` to `+0.474`, max `+0.474 < 0.60`); visually inspected all comparison sheets (`%TEMP%\HelloHallownest-T036-BatchA\gp_part1..4_compare.png`, `fc_part1_poles_compare.png`). Did not touch `style-map.json`, `editor/assets/generated/`, `editor-edits.json`, saves, or run the game.
+- Left open: remaining 38/40 Fog Canyon Batch A sprites (`#1–3`, `#6–40`) — `T-036` marked `blocked: out of usage until 2026-12-02 02:17 MST` per `COORDINATION.md`, with an automatic wakeup scheduled right after reset to finish Fog Canyon in ~11 sprite-sheet Nano Banana calls.
