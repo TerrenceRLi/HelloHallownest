@@ -1878,6 +1878,12 @@ Use this format:
   (byte formatting differs on re-save only); locked cells 328 -> 328; test copy with Mines_02 / RestingGrounds_05 / Mines_18
   reskinned to Crossroads rendered (crystals -> rocks, scaffolds/lamps/fences Crossroads). The user's `apply` list and
   `reskin.json` are untouched - nothing is reskinned until the user applies the Crossroads style to those rooms.
+- In game (06:34-06:38, test copy `editor/snap/match-cp-rg` via `editortest ... keep`, its own `Reskin/`; user edits and
+  saves unchanged): 9 rooms reskinned to Crossroads - Mines_02/10/18/25/31, RestingGrounds_02/05/08/10. All read as
+  Crossroads (shells, eggs, fences, stalactites, Crossroads lighting). Seen: RestingGrounds_02's row of graves becomes a row
+  of identical `statue_07` masks (repetitive); RestingGrounds_05 keeps a big pale blurred background mask; Mines_02 keeps
+  its soft dark haze and pink glow; crystal particles/enemies stay purple. The other 32 rooms were not looked at in game.
 - Open: blur/glow planes and special (breakable) crystals in CP rooms aren't pictures, so they keep their look; weak
-  matches listed in the notes.
+  matches listed in the notes. Not started (user's conditional: only after CP/RG is closely reviewed in game): styles
+  + categories for Queen's Gardens and City of Tears (~900 new pictures, ~25 contact sheets).
 
