@@ -1825,3 +1825,8 @@ Use this format:
   no exceptions. Edits hash unchanged (aa778e20666c). Not yet seen: a room reskinned to/from the new styles (no rules yet).
 - Tip: env vars for the editor's test hooks need `WSLENV=NAME` from WSL (e.g. `HH_MAP_STYLES=... WSLENV=HH_MAP_STYLES`).
 
+
+### 2026-12-02 05:27 MST: Codex, T-058 reset update
+
+- The user's app showed 2 h 58 min remaining at 05:27 MST. Retry GPT Image around 08:25 MST on December 2. The earlier 22:06 estimate came from the image tool error.
+- T-059 independently reviewed all 67 drafts. It passed 59 and called for eight revisions in `reviews/T-059-redraw-DE-fogcanyon.md`. The user asked Codex to resume the 13 remaining drafts and those eight revisions at reset.
