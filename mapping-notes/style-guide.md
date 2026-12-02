@@ -24,7 +24,19 @@ belongs to the target area: its own materials, its own shapes and details - not 
 - Reference sheets of in-game art (enemies + scenery per area) are in `mapping-notes/style-references.md` (Cursor).
 - Per-picture design briefs (what it becomes, which reference to follow) are in `mapping-notes/design-briefs-<batch>.md` (Codex).
 
-## Rules
+## The Hollow Knight look (must match the real sprites - put yours next to them)
+
+Compare every picture side by side with the real sprites of the target area (`editor/snap/refs/<Style>-scenery.png`,
+`-enemies.png`, and the sprites in `<export>/sprites/`). It must be indistinguishable in technique:
+- bold, dark, slightly wobbly hand-drawn **outlines** around shapes;
+- **flat, very dark fills** (near black, dark teal/blue) with simple soft shading - NOT painterly, photographic or
+  realistic rock/stone texture, NOT noise, NOT 3D rendering, NOT airbrushed gradients over the whole shape;
+- highlights only as small accents: Fog Canyon = glossy **lavender/white pearls** with a sharp white highlight, small
+  glowing specks in moss; Greenpath = bright leaf edges and glowing moss dots;
+- simple readable silhouettes; openings stay open (an arch keeps its hole); backgrounds soft and dark.
+- Examples of Fog Canyon: FC_set__0013_ee, FC_set__0014_3, FC_set__0017_fog_canyon_wall_01, fungd_rock_06_0004_a
+  (dark mounds topped with pearls), fung_new_0133_Layer-236 (moss with glowing specks).
+
 
 - **No human-like figures** (the user, 2026-12-01). Hollow Knight's world has only bugs: any figure, statue or creature
   must read as an insect/bug of that world - a mask-like head with hollow eye holes (like the Knight, husks, Moss Knights,
