@@ -67,9 +67,17 @@ namespace HallownestEditor
                         StyleMap.Ensure();
                         row = StyleMap.Data.rows.FirstOrDefault(r => r.cells.TryGetValue(i.from, out var c) && c.key == i.sprite);
                     }
+                    if (row == null && i.from != null && Library.Sprites.ContainsKey(i.sprite))
+                    {
+                        // a picture in no style (e.g. only switched on by the game): give it its own row
+                        row = new StyleMap.Row { name = i.row ?? i.sprite, cells = { [i.from] = new StyleMap.Cell { key = i.sprite } } };
+                        StyleMap.Data.rows.Add(row);
+                        log.Add($"{i.sprite}: new row {row.name}");
+                    }
                     if (row == null) { log.Add($"{i.sprite}: row not found"); continue; }
                     if (row.cells.TryGetValue(i.style, out var cur) && cur.locked) { locked++; log.Add($"{i.sprite}: {row.name} is locked - not changed"); continue; }
-                    row.cells[i.style] = new StyleMap.Cell { key = "imported/" + name };
+                    // a redraw of a picture already in this cell keeps the cell's edits (rotation, scale, tone...)
+                    if (cur == null || cur.key != "imported/" + name) row.cells[i.style] = new StyleMap.Cell { key = "imported/" + name };
                     mapped++;
                     if (i.queue)
                     {
