@@ -516,7 +516,7 @@ namespace HallownestEditor
             catch { return null; }
         }
         public static string Label(string key) => key == null ? null : key.StartsWith("imported/") ? key[9..] + " (imported)" : key;
-        public static string CategoryOf(string key) => key == null ? null : key.StartsWith("imported/") ? "Imported" : Pic(key)?.Category;
+        public static string CategoryOf(string key) => key == null ? null : key.StartsWith("imported/") ? Library.ImportedCategory(key.Substring(9)) : Pic(key)?.Category;
     }
 
     // Lazily loaded thumbnail (decoded in the background at 44 px or the given height).
@@ -834,7 +834,7 @@ namespace HallownestEditor
         {
             StyleMap.Load();
             FillStyles(LeftStyle, RightStyle);
-            catFilter.ItemsSource = new[] { "All categories" }.Concat(Library.PictureCategories).ToList();
+            catFilter.ItemsSource = new[] { "All categories" }.Concat(Library.FilterCategories).ToList();
             if (catFilter.SelectedItem == null) catFilter.SelectedIndex = 0;
             Rows();
         }
@@ -1245,11 +1245,11 @@ namespace HallownestEditor
                 Info = string.Join(", ", StyleMap.StyleNames.Where(s => StyleMap.InStyle(p.Key, s))) is var ss && ss.Length > 0 ? ss : "in no style",
                 T = { Path = p.Image },
             }).OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
-            all.AddRange(Library.Imported.Select(kv => new Item { Key = "imported/" + kv.Key, Name = kv.Key + " (imported)", Category = "Imported", Info = $"{kv.Value.w}×{kv.Value.h} px", T = { Path = System.IO.Path.Combine(Library.ImportDir, kv.Value.key + ".png") } }));
+            all.AddRange(Library.Imported.Select(kv => new Item { Key = "imported/" + kv.Key, Name = kv.Key + " (imported)", Category = Library.ImportedCategory(kv.Key), Info = $"{kv.Value.w}×{kv.Value.h} px", T = { Path = System.IO.Path.Combine(Library.ImportDir, kv.Value.key + ".png") } }));
             from.ItemsSource = StyleMap.StyleNames.Concat(new[] { AllStyles, ImportedSet }).ToList();
             from.SelectedItem = style;
-            cat.ItemsSource = new[] { "All categories" }.Concat(Library.PictureCategories).ToList();
-            cat.SelectedItem = category != null && Library.PictureCategories.Contains(category) ? category : "All categories";
+            cat.ItemsSource = new[] { "All categories" }.Concat(Library.FilterCategories).ToList();
+            cat.SelectedItem = category != null && Library.FilterCategories.Contains(category) ? category : "All categories";
             search.TextChanged += (_, _) => Filter();
             cat.SelectionChanged += (_, _) => Filter();
             notMapped.Click += (_, _) => Filter();
@@ -1278,8 +1278,8 @@ namespace HallownestEditor
                 inRegion = new HashSet<string>(Library.AllPictures.Where(p => p.Uses.Any(u => u.room == room && u.visible && u.rect != null &&
                     new Rect(new Point(u.rect[0], u.rect[1]), new Point(u.rect[2], u.rect[3])).IntersectsWith(r))).Select(p => p.Key));
             var shown = all.Where(i =>
-                (set == AllStyles || (set == ImportedSet ? i.Key.StartsWith("imported/") : StyleMap.InStyle(i.Key, set)) || c == "Imported" && i.Key.StartsWith("imported/")) &&   // the Imported category: every imported picture, whatever "From" says (they belong to no style)
-                (c == "All categories" || i.Category == c) &&
+                (set == AllStyles || (set == ImportedSet ? i.Key.StartsWith("imported/") : StyleMap.InStyle(i.Key, set)) || c.StartsWith("Imported") && i.Key.StartsWith("imported/")) &&   // the Imported category: every imported picture, whatever "From" says (they belong to no style)
+                (c == "All categories" || i.Category == c || c == "Imported" && i.Key.StartsWith("imported/")) &&   // "Imported": every group
                 (q.Length == 0 || i.Name.ToLowerInvariant().Contains(q)) &&
                 (notMapped.IsChecked != true || !inMap.Contains(i.Key)) &&
                 (inRegion == null || inRegion.Contains(i.Key))).ToList();

@@ -233,14 +233,14 @@ namespace HallownestEditor
                 r.Info = $"{r.Spec.Uses.Count}× in {rooms} room{(rooms == 1 ? "" : "s")}";
                 r.Replaced = "";
             }
-            else { r.Category = "Imported"; var m = Library.Imported[r.ImportedName]; r.Info = $"{m.w}×{m.h} px, {m.ppu} px/unit"; r.Replaced = ""; }
+            else { r.Category = Library.ImportedCategory(r.ImportedName); var m = Library.Imported[r.ImportedName]; r.Info = $"{m.w}×{m.h} px, {m.ppu} px/unit"; r.Replaced = ""; }
             r.Refresh();
         }
         static string Short(string key) => key.StartsWith("imported/") ? key[9..] + " (imported)" : key;
 
         void FillCategories()
         {
-            var cats = OnPictures ? Library.PictureCategories : Library.SpecialCategories;
+            var cats = OnPictures ? Library.FilterCategories : Library.SpecialCategories.ToList();
             var rows = OnPictures ? picRows : specRows;
             var counts = rows.GroupBy(r => r.Category).ToDictionary(g => g.Key ?? "", g => g.Count());
             object keep = catFilter.SelectedItem;
@@ -255,7 +255,7 @@ namespace HallownestEditor
             string q = search.Text.Trim().ToLowerInvariant(), cat = (string)catFilter.SelectedItem, room = (string)roomFilter.SelectedItem;
             bool RoomOk(IEnumerable<string> rooms) => room == "All rooms" || (room.StartsWith("area: ") ? rooms.Any(x => Area(x) == room[6..]) : rooms.Contains(room));
             var rows = (OnPictures ? picRows : specRows).Where(r =>
-                (cat == "All categories" || r.Category == cat) &&
+                (cat == "All categories" || r.Category == cat || cat == "Imported" && r.ImportedName != null) &&
                 (q.Length == 0 || r.Name.ToLowerInvariant().Contains(q) || (r.Spec?.What.ToLowerInvariant().Contains(q) ?? false)) &&
                 (r.ImportedName != null ? room == "All rooms" : RoomOk(r.Pic?.Rooms ?? r.Spec.Rooms)) &&
                 (onlyReplaced.IsChecked != true || r.Replaced?.Length > 0)).ToList();

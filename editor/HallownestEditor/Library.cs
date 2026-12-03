@@ -18,6 +18,10 @@ namespace HallownestEditor
     // next to editor-edits.json (their work: never committed, never used by tests).
     public static class Library
     {
+        // the category of an imported picture: its group (by area / version), else "Imported"
+        public static string ImportedCategory(string name) => name != null && Imported.TryGetValue(name, out var m) && !string.IsNullOrEmpty(m.group) ? m.group : "Imported";
+        // the picture categories plus the imported groups (for filters)
+        public static List<string> FilterCategories => PictureCategories.Concat(Imported.Values.Select(m => m.group).Where(g => !string.IsNullOrEmpty(g)).Distinct().OrderBy(g => g)).ToList();
         public static readonly string[] PictureCategories =
         {
             "Walls", "Floors", "Platforms", "Roofs & ceilings", "Rocks & rubble", "Hangings", "Plants", "Bones & shells",
@@ -185,6 +189,7 @@ namespace HallownestEditor
         // HelloHallownest_export/sprites/index.json (written by the mod's `sprites` command)
         public class SpriteMeta
         {
+            public string group { get; set; }     // imported pictures: their category in the Library (e.g. "Imported · Greenpath (version 1)")
             public string key { get; set; }
             public string name { get; set; }
             public string texture { get; set; }
