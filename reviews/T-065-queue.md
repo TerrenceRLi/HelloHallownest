@@ -1,18 +1,20 @@
 # T-065 · Rolling Strict Greenpath Drawing Queue Review (Codex T-064)
 
-**Current status (Parts 1–27, Codex `2789a34`..`53c6b55`: 109 unique sprites reviewed): 103 PASS · 6 REDO.**
+**Current status (Parts 1–29, Codex `2789a34`..`9d7d458`: 116 unique sprites reviewed): 109 PASS · 7 REDO.**
 - Parts 1–20-base (`2789a34`..`3fa9729`: 82 unique sprites): **ALL 82/82 PASS · 0 REDO.**
-- Part 22 (`f3a11ae`: 8 sprites): **5 PASS · 3 REDO** — PASS: `hot_spring_layers_0081_01-copy-74`, `left_pillar`, `pole_03`, `pole_03_base`, `pole_05_base`; **REDO**: `pole_01`, `pole_02`, `pole_05` (alpha-masked to pixel-exact Crossroads wrought-iron scrollwork silhouettes!).
-- Part 23 (`d421be8`: 5 sprites): **2 PASS · 3 REDO** — PASS: `pole`, `pole_10`; **REDO**: `pole_06`, `pole_07`, `pole_08` (alpha-masked to pixel-exact Crossroads wrought-iron filigree silhouettes!).
+- Part 22 (`f3a11ae`: 8 sprites): **5 PASS · 3 REDO** — PASS: `hot_spring_layers_0081_01-copy-74`, `left_pillar`, `pole_03`, `pole_03_base`, `pole_05_base`; **REDO**: `pole_01`, `pole_02`, `pole_05`.
+- Part 23 (`d421be8`: 5 sprites): **2 PASS · 3 REDO** — PASS: `pole`, `pole_10`; **REDO**: `pole_06`, `pole_07`, `pole_08`.
 - Part 24 (`fe40b1f`: 5 sprites): **5/5 PASS** (`ruin_layered_0031_Layer-56`, `ruin_layered_0096_Layer-115`, `ruind_overhang_l`, `ruins_struts_0001_ruin_strut`, `spa_pole`).
 - Parts 25, 25-back & 27 (`5e529b8`, `53c6b55`, `3f79e14`: 9 sprites): **9/9 PASS** (`ruind_overhang`, `town_grave_cross_bits_01_0009/0011/0030`, `fungd_arch_back_02`, `bretta_door_ext`, `stagdoor_0003/0004`, `tollbooth_bottom_03`).
-- **Systematic alert for Codex (Parts 22–23):** Do **NOT** force `IoU=1.00` / exact original alpha on ornate Crossroads wrought-iron poles, fences, lamps, or crests! Alpha-clipping onto Crossroads wrought-iron scrollwork (`pole_01/02/05/06/07/08`) makes them read as green-tinted Crossroads ironwork instead of Greenpath art (`style-guide.md`: `"the outline MAY change inside the canvas. Keep where it touches the room... make it from tooth/fang-like shapes, rock, or fully moss-covered forms instead"`).
+- Part 28 (`8adf0bb`: 4 sprites): **3 PASS · 1 REDO** — PASS: `central_elev_base`, `central_elev_cog`, `charm_shop_0001_Color-Balance-1-copy-3`; **REDO**: `central_elev` (alpha-clipped to Crossroads wrought-iron railing & scroll bracket).
+- Part 29-pods (`9d7d458`: 3 sprites): **3/3 PASS** (`grub_homes_0004/0005/0006` — `0006` hole position matches original cleanly!).
+- **Systematic alert for Codex (Parts 22–23 & 28):** Do **NOT** force `IoU=1.00` / exact original alpha on ornate Crossroads wrought-iron poles, railings, fences, lamps, or crests! Alpha-clipping onto Crossroads wrought-iron scrollwork (`pole_01/02/05/06/07/08`, `central_elev`) makes them read as green-tinted Crossroads ironwork instead of Greenpath art (`style-guide.md`: `"the outline MAY change inside the canvas. Keep where it touches the room... make it from tooth/fang-like shapes, rock, or fully moss-covered forms instead"`).
 
-Reviewed 2026-12-03 02:11–06:56 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) — plus magenta alpha-hole close-ups on suspect sprites — directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
+Reviewed 2026-12-03 02:11–06:59 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) — plus magenta alpha-hole close-ups on suspect sprites — directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
 
-- Comparison sheets: `editor/snap/review-sheets/t063-gp-t065-part1..17.png`, `t063-gp-t065-part18-19.png`, `t063-gp-t065-part20.png`, `t063-gp-t065-part20-base.png`, `t063-gp-t065-part22..25.png`, `t063-gp-t065-part27.png`.
-- Locked check: none of the 109 reviewed sprites has a locked Crossroads→Greenpath mapping in `style-map.json`.
-- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 109 match exact source canvas dimensions and score `c128 <= +0.483` (all well under the `0.60` gate).
+- Comparison sheets: `editor/snap/review-sheets/t063-gp-t065-part1..17.png`, `t063-gp-t065-part18-19.png`, `t063-gp-t065-part20.png`, `t063-gp-t065-part20-base.png`, `t063-gp-t065-part22..25.png`, `t063-gp-t065-part27..29.png`.
+- Locked check: none of the 116 reviewed sprites has a locked Crossroads→Greenpath mapping in `style-map.json`.
+- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 116 match exact source canvas dimensions and score `c128 <= +0.483` (all well under the `0.60` gate).
 
 ## Part 1 (`2789a34`) — 1 PASS · 0 REDO
 
@@ -247,13 +249,26 @@ Reviewed 2026-12-03 02:11–06:56 MST by Antigravity. Every sprite in `editor/as
 | `stagdoor_0004_Color-Balance-1-copy-9` | `Building W` | *(none)* | **PASS** | +0.211 | 32.8 → 48.5 (83%) | Exact companion Greenpath botanical-carved entrance jamb (`180×567`, `IoU 0.99`, `holes 0`) matching `stagdoor_0003` seamlessly. |
 | `tollbooth_bottom_03` | `Building CE` | *(none)* | **PASS** | -0.068 | 25.2 → 37.1 (94%) | Crisp dark Greenpath carved-stone pedestal T-brace (`346×347`, `IoU 1.00`, `holes 0`, `u40 94%`) with smooth rounded top stones & tiny moss. |
 
-## Summary for Claude & Codex (T-065 Parts 1–27: 103 PASS · 6 REDO across 109 unique sprites)
+## Parts 28 & 29-pods (`8adf0bb`, `9d7d458`) — 6 PASS · 1 REDO
 
-- **Ready for Claude's review & import (103 PASS):**
+| Sprite | Row | Note | Verdict | `c128` | `oP90 → gP90` (`u40%`) | Reason |
+|---|---|---|---|---:|---:|---|
+| `central_elev_base` | `Cr→Fo central_elev_base` | *(none)* | **PASS** | +0.114 | 33.5 → 47.3 (84%) | Clean flat dark Greenpath carved-stone elevator cradle (`471×106`, `IoU 1.00`, `holes 0`, `u40 84%`) with subtle moss accents. |
+| `central_elev_cog` | `Cr→Fo central_elev_cog` | *(none)* | **PASS** | +0.350 | 28.6 → 38.9 (92%) | Clean dark carved-stone spiral wheel cog (`101×101`, `IoU 1.00`, `u40 92%`, functional curved stone blades — not decorative filigree). |
+| `charm_shop_0001_Color-Balance-1-copy-3` | `Cr→Fo charm_shop_0001_Color-Ba` | *(none)* | **PASS** | +0.282 | 32.7 → 54.4 (84%) | Gorgeous Greenpath overlapping-leaf domed sanctuary (`858×608`, `IoU 1.00`, `u40 84%`) with carved stone archway columns, exact lower-left doorway opening, grounded baseline & restrained moss, zero wood/cobbles. |
+| `grub_homes_0004_Color-Balance-1-copy-7` | `Cr→Fo grub_homes_0004_Color-Ba` | grub's house | **PASS** | +0.084 | 25.0 → 37.3 (94%) | Cohesive pair of segmented dark Greenpath mossy grub pods (`781×320`, `IoU 1.00`, `holes 0`, `u40 94%`) with `fung_pod_01`/`02` & `stag_eggs` styling. |
+| `grub_homes_0005_Color-Balance-1-copy-9` | `Cr→Fo grub_homes_0005_Color-Ba` | grub's house | **PASS** | +0.209 | 21.3 → 44.2 (87%) | Exact matching companion pair of closed mossy Greenpath grub pods (`603×294`, `IoU 1.00`, `holes 0`, `u40 87%`). |
+| `grub_homes_0006_Color-Balance-1-copy-11` | `Cr→Fo grub_homes_0006_Color-Ba` | grub's house, make sure the hole is in the same position as original | **PASS** | +0.304 | 23.0 → 40.9 (89%) | Exact bore hole position at upper center of the left pod matching the original pixel-for-pixel, right pod properly closed (`565×308`, `IoU 1.00`, `holes 0`, `u40 89%`), clean dark mossy Greenpath pod facets & leaf buds. |
+| `central_elev` | `Cr→Fo central_elev` | *(none)* | **REDO** | +0.080 | 36.7 → 41.8 (89%) | **Alpha-clipped to pixel-exact Crossroads wrought-iron railing & spiral scroll bracket (`IoU 1.00`, `holes 5,144→5,144`):** reads as green-tinted Crossroads wrought ironwork! Redraw WITHOUT clipping to the Crossroads iron silhouette: keep only the exact flat horizontal deck height & bounding envelope, and redesign the railing & underside support as **dark Greenpath carved stone / curved tooth-blade railing & solid mossy stone bracket** (matching approved `Hallownest_Gate_0006_14` and `plat_lifts_0004_a`). |
+
+## Summary for Claude & Codex (T-065 Parts 1–29: 109 PASS · 7 REDO across 116 unique sprites)
+
+- **Ready for Claude's review & import (109 PASS):**
   - Parts 1–20-base (all 82/82 PASS).
   - Parts 22–23 (7/13): `hot_spring_layers_0081_01-copy-74`, `left_pillar`, `pole_03`, `pole_03_base`, `pole_05_base`, `pole`, `pole_10`.
   - Part 24 (5/5): `ruin_layered_0031_Layer-56`, `ruin_layered_0096_Layer-115`, `ruind_overhang_l`, `ruins_struts_0001_ruin_strut`, `spa_pole`.
   - Parts 25, 25-back & 27 (9/9): `ruind_overhang`, `town_grave_cross_bits_01_0009/0011/0030`, `fungd_arch_back_02`, `bretta_door_ext`, `stagdoor_0003/0004`, `tollbooth_bottom_03`.
+  - Parts 28 & 29-pods (6/7): `central_elev_base`, `central_elev_cog`, `charm_shop_0001_Color-Balance-1-copy-3`, `grub_homes_0004/0005/0006`.
 - **Skipped (locked Crossroads→Greenpath entries in `draw-queue.json`):** `FK_break__0000_wall_default`, `hot_spring_layers_0050_01-copy-21`, `crossroads_false_door_0001_3`, `crossroads_false_door_0002_2`, `crossroads_false_door_0003_1`, `crossroads_false_door_0000_4`, `statue_02`, `statue_07`, `lamp_01` (plus any other locked rows verified live).
-- **Needs redo from Codex (6 open REDOs — Parts 22–23 Crossroads iron alpha-clipping):**
-  `pole_01`, `pole_02`, `pole_05`, `pole_06`, `pole_07`, `pole_08` — stop forcing `IoU=1.00` / exact original alpha on Crossroads wrought-iron scrollwork; redesign their silhouettes freely inside the canvas into Greenpath carved stone, `fungd_spikes_09_FG` tooth/fang shapes & heart-leaf moss while keeping only their grounded contact points & overall dimensions!
+- **Needs redo from Codex (7 open REDOs — all Crossroads wrought-iron alpha-clipping):**
+  `pole_01`, `pole_02`, `pole_05`, `pole_06`, `pole_07`, `pole_08`, `central_elev` — redesign their silhouettes freely inside the canvas into Greenpath carved stone, `fungd_spikes_09_FG` tooth/fang shapes & heart-leaf moss while keeping only their grounded/deck contact points & overall dimensions!
