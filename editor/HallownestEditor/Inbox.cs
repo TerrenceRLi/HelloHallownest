@@ -73,8 +73,9 @@ namespace HallownestEditor
                     mapped++;
                     if (i.queue)
                     {
+                        // finished and matched: off the queue (the user, 2026-12-03)
                         var q = DrawQueue.Load();
-                        foreach (var e in q.Where(e => e.sprite == i.sprite && e.style == i.style)) e.status = "drawn";
+                        q.RemoveAll(e => e.sprite == i.sprite && e.style == i.style);
                         DrawQueue.Save(q);
                     }
                 }

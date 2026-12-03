@@ -66,7 +66,8 @@ Codex's Fog Canyon parts, to Antigravity. Don't queue new tasks for Cursor until
 The user queues pictures to be drawn with "☆ Draw later" in the Library (list: "✎ Drawing queue"). `draw-queue.json`
 (next to style-map.json; git-ignored user data) holds entries {sprite, from, style, row, note, status}. Drawers: take
 entries with `status: "queued"` for YOUR style (Greenpath -> Antigravity, Fog Canyon -> Codex), set `"drawing"` while
-you work and `"drawn"` when the picture is in editor/assets/generated-v2/<Style>/<sprite>.png (follow the note and the
+you work and `"drawn"` when the picture is in editor/assets/generated-v2/<Style>/<sprite>.png (once it is reviewed,
+imported and mapped, the editor/Claude removes the entry from the queue) (follow the note and the
 style guide). Edit only the status of your own entries; never remove entries (the user does).
 
 ## While the user's editor is open: editor-inbox.json (2026-12-03)
