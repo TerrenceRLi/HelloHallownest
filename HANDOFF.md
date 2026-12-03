@@ -1952,3 +1952,5 @@ Use this format:
 
 - Superseded the four initial Queen's Gardens redesigns in `c5606fa` at the user's request. `428b67e` uses the exported `boss_door`, `boss_door_pieces_0004_boss_door_back_02`, `temple_ext_01` and `temple_ext_BG_0000_03` as the base, with new GPT Image moss clumps fitted inside their original alpha.
 - Verified source alpha equality for every pixel and RGB equality outside the moss overlay. Coverage by nonzero overlay mask was 4.19%, 6.29%, 5.70% and 5.71%, respectively. Comparison sheet `editor/snap/review-sheets/codex-t068-part-1.png`; references and prompt in `MESSAGES.md`. All four are unlocked and committed. T-069 independently reviews these overlays. No mapping edits.
+
+- The user rejected the detached-clump appearance of `428b67e`. In `87d4600`, GPT Image painted fresh moss directly onto each original sprite. The resulting growth follows the cracks, domes and horn seams. I restored original RGB away from the newly painted growth and retained exact original alpha across all four sprites. New sheet `editor/snap/review-sheets/codex-t068-part-2.png`. Requested a new T-069 review.
