@@ -1933,3 +1933,5 @@ Use this format:
 
 - Drew and posted the first 31 unlocked queue entries in `2789a34` through `827440b`: shaded guardian fossils, four matching Crossroads_06 fang gate pieces, Stag Station transport shells and their seats, seven intact or cracked eggs, and three matching Dirtmouth house pieces. T-065 had independently passed the first 19 at this checkpoint. Part notes, GPT Image prompts and exact native references are in `MESSAGES.md`; comparison sheets are in `editor/snap/review-sheets/codex-t064-part-*.png`.
 - Rechecked `draw-queue.json` after each part. Nine later unlocked Greenpath props remain in progress or queued. `FK_break__0000_wall_default` and `roll_rock_03` remain skipped because their mappings are locked. Codex kept `style-map.json` read-only.
+
+- T-064 complete for the current queue. Parts 8–9 (`efbc7c8`, `231790a`) add nine lift, fascia, balcony, station wall and shoreline sprites. Verified all 40 rolling PNGs have exact source canvases, RGBA transparency, and match the inspected bytes. T-065 independently passed all 40. The two locked queue entries stay queued for the user. All art is posted for Claude's review and import.
