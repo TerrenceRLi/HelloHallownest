@@ -78,3 +78,10 @@ few bright leaf edges and small glowing dots; dark outlines; very little interio
 detailed stone/brick texture, NOT bright mid-greens over the whole shape. Greenpath is drawn only by Antigravity
 (Nano Banana); Fog Canyon by Codex (COORDINATION.md).
 
+## Black Egg Temple pieces -> Queen's Gardens look (the user, 2026-12-03)
+
+Queen's Gardens is part of the Greenpath style. The building pieces around the **Black Egg Temple** (Room_temple and the
+temple exterior in Crossroads_02 - 26 pictures: `boss_door`, `boss_door_pieces_0003_boss_door_back_01`, `boss_door_pieces_0004_boss_door_back_02`, `roof_top`, `temple_ext_01`, `temple_ext_BG_0000_03`, `temple_ext_BG_0001_02`, `temple_ext_BG_0002_01`, `temple_ext_floor_01`, `temple_ext_floor_02`, `temple_int_egg_outside2`, `temple_plat_wall_01`, `tmpl_left_0000_Layer-0`, `tmpl_left_0001_Layer-1`, `tmpl_left_0002_Layer-2`, `tmpl_left_0003_Layer-3`, `tmpl_left_0004_Layer-4`, `tmpl_left_0005_Layer-5`, `tmpl_right_0000_Layer-0`, `tmpl_right_0001_Layer-1`, `tmpl_right_0002_Layer-2`, `tmpl_right_0003_Layer-3`, `tmpl_right_0004_Layer-4`, `tmpl_right_0005_Layer-5`, `tmpl_right_0006_Layer-7`, `tmpl_right_0007_Layer-6`) must use the **Queen's Gardens**
+look inside Greenpath: its pale-edged, finely built royal stonework and platforms with moss, not the rough mossy-rock look.
+References (in-game Queen's Gardens sprites, `<export>/sprites/`): royal_plat_top, royal_plat_thin, royal_garden_plat_01 (+ _base), royal_garden_plat_strut, royal_garden_BG_structure_0000_Layer-4, bridge_back_royal garden, royal_garden_slide_door, fung3_shortwall, fungd_wall_06.
+
