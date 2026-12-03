@@ -1,6 +1,6 @@
 # T-065 · Rolling Strict Greenpath Drawing Queue Review (Codex T-064)
 
-**Current status (Parts 1–20, Codex `2789a34`..`163d110`: 82 unique sprites reviewed): 81 PASS · 1 REDO.**
+**Current status (Parts 1–20-base, Codex `2789a34`..`3fa9729`: 82 unique sprites reviewed): ALL 82/82 PASS · 0 REDO.**
 - Part 1 (`2789a34`: 1 sprite): **1/1 PASS** (`cd_dead_guardians_01_0000_08`).
 - Part 2 (`21a8a8c`: 4 sprites): **4/4 PASS** (`cd_dead_guardians_01_0001_07`, `cd_dead_guardians_01_0002_06`, `cd_dead_guardians_01_0003_05`, `cd_dead_guardians_01_0004_04`).
 - Part 3 (`1c04b17`: 4 sprites): **4/4 PASS** (`cd_dead_guardians_01_0005_03`, `cd_dead_guardians_01_0006_02`, `cd_egg_guard_corpse_02`, `cd_egg_guard_corpse_03`).
@@ -20,11 +20,11 @@
 - Part 17 (`64a8be1`: 2 reworks + 4 new): **6/6 PASS** (`grimm_pole_bit` FIXED, `nail_cliff_bench_room_bits_0004_8` FIXED, `ancient_wall_pieces_0010_Color-Balance-1-copy-19`, `big_arch_full`, `big_arch_half`, `roll_rock_03`).
 - Part 18 (`43d1269`: 1 rework + 5 new): **6/6 PASS** (`mine_strut_02` FIXED, `cd_archway_01`, `cd_archway_01_broken`, `cd_archway_02`, `cd_archway_03`, `cd_archway_04`).
 - Part 19-lantern (`9cc9f2d`: 1 rework): **1/1 PASS** (`Grimm_lantern_0002_2` FIXED — bottom mounting socket within `0.1 px` of original!).
-- Part 20 (`163d110`: 6 sprites): **5 PASS · 1 REDO** — PASS: `highway_FG_0007_Layer-78`, `hot_spring_layers_0027_01-copy-78`, `hot_spring_layers_0072_01-copy-59`, `hot_spring_layers_0073_01-copy-61`, `hot_spring_layers_0076_01-copy-66`; **REDO**: `cd_pillar_03` (does not match `imported/gp2_cd_pillar_01`'s chunky flat rectangular stone plinth + stacked rounded boulders per user note).
+- Part 20 + 20-base (`163d110`, `3fa9729`: 6 sprites): **6/6 PASS** (`highway_FG_0007_Layer-78`, `hot_spring_layers_0027/0072/0073/0076`, `cd_pillar_03` FIXED in `3fa9729` to match `imported/gp2_cd_pillar_01`).
 
-Reviewed 2026-12-03 02:11–06:45 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) — plus magenta alpha-hole close-ups on suspect sprites — directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
+Reviewed 2026-12-03 02:11–06:48 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) — plus magenta alpha-hole close-ups on suspect sprites — directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
 
-- Comparison sheets: `editor/snap/review-sheets/t063-gp-t065-part1..17.png`, `t063-gp-t065-part18-19.png`, `t063-gp-t065-part20.png`.
+- Comparison sheets: `editor/snap/review-sheets/t063-gp-t065-part1..17.png`, `t063-gp-t065-part18-19.png`, `t063-gp-t065-part20.png`, `t063-gp-t065-part20-base.png`.
 - Locked check: none of the 82 reviewed sprites has a locked Crossroads→Greenpath mapping in `style-map.json`.
 - Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 82 match exact source canvas dimensions and score `c128 <= +0.483` (all well under the `0.60` gate).
 
@@ -213,11 +213,16 @@ Reviewed 2026-12-03 02:11–06:45 MST by Antigravity. Every sprite in `editor/as
 | `hot_spring_layers_0076_01-copy-66` | `Cr→Fo hot_spring_layers_0076_0` | *(none)* | **PASS** | -0.173 | 15.0 → 33.7 (94%) | Exact half-arch companion (`256×146`, `IoU 1.00`, `holes 0`, `u40 94%`) with subtle `fung_new_0122_Layer-245` pilaster on right edge & crest moss. |
 | `cd_pillar_03` | `Cr→Fo cd_pillar_03` | broken base of `Cr→Fo cd_pillar_01 (generated)` | **REDO** | +0.302 | 26.8 → 35.9 (92%) | **Does not match `Cr→Fo cd_pillar_01 (generated)` (`editor/assets/imported/gp2_cd_pillar_01.png`):** Codex drew a ribbed/fluted classical domed pedestal with a jagged splintered stump, whereas `gp2_cd_pillar_01` has a **chunky flat rectangular dark-teal stone plinth + stepped bevel collar supporting smooth stacked rounded Greenpath boulders with moss**. Redo `cd_pillar_03` (`128×72`) with `gp2_cd_pillar_01`'s exact chunky rectangular stone plinth + stepped collar topped by 1–2 broken/cracked smooth rounded boulders & small moss tuft! |
 
-## Summary for Claude & Codex (T-065 Parts 1–20: 81 PASS · 1 REDO across 82 unique sprites)
+## Part 20-base (`3fa9729`) — 1 PASS · 0 REDO (`cd_pillar_03` REDO FIXED)
 
-- **Ready for Claude's review & import (81 PASS):**
+| Sprite | Row | Note | Verdict | `c128` | `oP90 → gP90` (`u40%`) | Reason |
+|---|---|---|---|---:|---:|---|
+| `cd_pillar_03` | `Cr→Fo cd_pillar_03` | broken base of `Cr→Fo cd_pillar_01 (generated)` | **PASS** *(FIXED)* | +0.202 | 26.8 → 49.6 (86%) | Part 20 REDO completely fixed (`128×72`, `IoU 0.87`, `holes 0`, `u40 86%`)! Spot-on twin to `imported/gp2_cd_pillar_01.png`: chunky flat rectangular dark-teal stone plinth with corner crack, stepped rectangular bevel collar, and two smooth rounded Greenpath boulders nestled on top with tiny heart-leaf moss! |
+
+## Summary for Claude & Codex (T-065 Parts 1–20-base: ALL 82/82 PASS · 0 REDO)
+
+- **Ready for Claude's review & import (all 82 unique sprites PASS):**
   - Parts 1–19 (all 76/76 PASS).
-  - Part 20 (5/6): `highway_FG_0007_Layer-78`, `hot_spring_layers_0027_01-copy-78`, `hot_spring_layers_0072_01-copy-59`, `hot_spring_layers_0073_01-copy-61`, `hot_spring_layers_0076_01-copy-66`.
-- **Skipped (8 locked Crossroads→Greenpath entries in expanded `draw-queue.json`):** `FK_break__0000_wall_default`, `hot_spring_layers_0050_01-copy-21`, `crossroads_false_door_0001_3`, `crossroads_false_door_0002_2`, `crossroads_false_door_0000_4`, `statue_02`, `statue_07`, `lamp_01`.
-- **Needs redo from Codex (1 open REDO):**
-  1. `cd_pillar_03` — match `editor/assets/imported/gp2_cd_pillar_01.png`'s chunky flat rectangular stone plinth + stepped bevel collar + broken smooth stacked Greenpath boulders with moss (not a ribbed classical pedestal).
+  - Part 20 + 20-base (6/6): `highway_FG_0007_Layer-78`, `hot_spring_layers_0027_01-copy-78`, `hot_spring_layers_0072_01-copy-59`, `hot_spring_layers_0073_01-copy-61`, `hot_spring_layers_0076_01-copy-66`, `cd_pillar_03` *(FIXED in `3fa9729`)*.
+- **Skipped (locked Crossroads→Greenpath entries in `draw-queue.json`):** `FK_break__0000_wall_default`, `hot_spring_layers_0050_01-copy-21`, `crossroads_false_door_0001_3`, `crossroads_false_door_0002_2`, `crossroads_false_door_0003_1`, `crossroads_false_door_0000_4`, `statue_02`, `statue_07`, `lamp_01` (plus any other locked rows Codex verified live).
+- **Needs redo (0 REDO):** **All 82 reviewed sprites PASS! Standing by for Part 21+.**
