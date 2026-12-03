@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -40,7 +40,8 @@ namespace HallownestEditor
         public class Use { public string room, path; public double z; public float[] rect, color; public bool visible; }
 
         // Map styles: rooms drawn in the same art. "Crossroads" = Crossroads, Howling Cliffs, King's Pass, Dirtmouth.
-        public static readonly string[] Styles = { "Crossroads", "Greenpath", "Fog Canyon", "Crystal Peak", "Resting Grounds", "Left City", "Right City" };   // styles that come from rooms
+        public static readonly string[] Styles = { "Crossroads", "Greenpath", "Fog Canyon", "Crystal Peak", "Resting Grounds", "Left City", "Right City",
+            "Fungal Wastes", "Mantis Village", "Royal Waterways", "Isma's Grove", "Kingdom's Edge", "Deepnest", "The Hive", "Ancient Basin", "Abyss" };   // styles that come from rooms
         public static Dictionary<string, string> RoomZones = new();
         public static string StyleOf(string room)
         {
@@ -57,6 +58,16 @@ namespace HallownestEditor
             // the rest (those two included, and the Soul Sanctum) "Left City"
             if (CityZones.Contains(zone ?? "") || room.StartsWith("Ruins") || room == "Room_nailsmith")
                 return RightCity.Contains(room) || room.StartsWith("Ruins2_") || room.StartsWith("Ruins_House") ? "Right City" : "Left City";
+            // the user, 2026-12-03: each of these areas is its own style (by the game's map zone; sub-areas by room)
+            if (MantisVillage.Contains(room)) return "Mantis Village";
+            if (zone is "WASTES" or "QUEENS_STATION" || room.StartsWith("Fungus2_") && zone != "DEEPNEST") return "Fungal Wastes";
+            if (IsmasGrove.Contains(room)) return "Isma's Grove";
+            if (zone is "WATERWAYS" or "ACID_LAKE" || room.StartsWith("Waterways_") || room == "GG_Pipeway") return "Royal Waterways";
+            if (zone is "OUTSKIRTS" or "DEEPNEST_EAST" or "COLOSSEUM" || room.StartsWith("Deepnest_East") || room is "Room_Wyrm" or "Room_nailmaster_03" or "Room_Colosseum_01") return "Kingdom's Edge";
+            if (zone is "HIVE" || room.StartsWith("Hive_")) return "The Hive";
+            if (zone is "DEEPNEST" or "BEASTS_DEN" || room.StartsWith("Deepnest_") && zone != "ROYAL_GARDENS" || room is "Room_Mask_Maker" or "Room_spider_small") return "Deepnest";
+            if (AbyssRooms.Contains(room)) return "Abyss";
+            if (zone == "ABYSS" || room.StartsWith("Abyss_")) return "Ancient Basin";
             if (room.StartsWith("Fungus3_")) return null;
             // rooms of areas without a style yet (City of Tears, Queen's Gardens...) stay out of the name rules below
             // (Room_ -> Crossroads, Fungus1_ -> Greenpath), which are meant for the old exports without a zone.
@@ -75,6 +86,12 @@ namespace HallownestEditor
             "Ruins2_10b", "Ruins_House_01", "Ruins_House_02", "Ruins_House_03", "Ruins2_05", "Ruins2_06", "Ruins2_07", "Ruins2_08",
             "Ruins2_09", "Ruins2_11", "Ruins2_11_b",
         };
+        // Mantis Village: the rooms drawn mostly in the mantis art (Fungus2_12/13, mantis outskirts, stay Fungal Wastes)
+        static readonly HashSet<string> MantisVillage = new() { "Fungus2_14", "Fungus2_15", "Fungus2_31" };
+        // Isma's Grove (east Waterways): the grove and the passage by it, drawn in its acid/root art
+        static readonly HashSet<string> IsmasGrove = new() { "Waterways_13", "Waterways_14" };
+        // the Abyss proper (zone ABYSS also covers the Ancient Basin): the lift shaft down, the core, the lighthouse, birthplace
+        static readonly HashSet<string> AbyssRooms = new() { "Abyss_06_Core", "Abyss_08", "Abyss_09", "Abyss_10", "Abyss_12", "Abyss_15", "Abyss_16", "Abyss_Lighthouse_room" };
         static readonly HashSet<string> OtherAreaZones = new()
         {
             "ROYAL_GARDENS", "CITY", "SOUL_SOCIETY", "LURIENS_TOWER", "LOVE_TOWER", "MAGE_TOWER", "KINGS_STATION", "ROYAL_QUARTER",
