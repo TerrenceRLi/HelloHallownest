@@ -1,24 +1,24 @@
 # T-063 · Strict Greenpath Drawing Queue Review (Codex T-062)
 
-**Current status (Parts 1–10 + Reworks 1–2, Codex `75f35d1`..`7ec2cc3`: 42 reviewed): 41 PASS · 1 REDO.**
+**Current status (Parts 1–10 + Reworks 1–3, Codex `75f35d1`..`af173e8`: all 42 unlocked entries reviewed): 42/42 PASS · 0 REDO.**
 - Part 1 (`75f35d1`: 4 sprites): **4/4 PASS** (`tut_wall_l_0005_04`, `dunes_0001_a`, `dunes_0002_a`, `dunes_0003_a`).
 - Part 2 (`bc6bfd6` + rework `feec6cb`: 5 sprites): **5/5 PASS** (`cr21_break_wall`, `Sly_Storeroom_0012_15`, `Grimm_Main_tent_0006_6`, plus reworked `Grimm_Main_tent_0009_3` & `Grimm_Main_tent_0010_2`).
 - Part 3 (`2c29ff9`: 4 sprites): **4/4 PASS** (`Sly_Storeroom_0021_7`, `Sly_Storeroom_0022_6`, `nail_cliff_bench_room_bits_0006_6`, `nailmaster_hut_01_0007_roof_01`).
 - Part 4 (`a153d24`: 5 sprites): **5/5 PASS** (`Grimm_Main_tent_0008_4`, `break_door_large_piece_05`, `break_door_large_piece_06`, `stagdoor_0000_Color-Balance-1-copy-12`, `stagdoor_0001_Color-Balance-1-copy-13`).
 - Part 5 (`e839046`: 5 sprites): **5/5 PASS** (`Blue_Lake_0000_blue_lake`, `Blue_Lake_0002_blue_lake`, `deepnest_blur_hive`, `Grimm_Main_tent_0000_12`, `Grimm_Main_tent_0004_8`).
 - Part 6 (`b349923`: 2 sprites): **2/2 PASS** (`Divine_Room_0002_4`, `Grimm_Main_tent_0011_1`).
-- Part 7 (`5bcd7e8`: 4 sprites): **3 PASS · 1 REDO** (PASS: `Main_tent_chain_02`, `Mighty_Zote_0017_5`, `Sly_Storeroom_0001_24`; REDO: `Sly_Storeroom_0005_20` — currently `drawing` by Codex).
-- Part 8 (`f58d1be` + rework `7ec2cc3`: 5 sprites): **5/5 PASS** (`Sly_Storeroom_0006_19`, `Sly_Storeroom_0009_17`, `grimm_curtain`, `grimm_curtain_02`, plus reworked `Grimm_u_chart_extra`).
+- Part 7 (`5bcd7e8` + rework `af173e8`: 4 sprites): **4/4 PASS** (`Main_tent_chain_02`, `Mighty_Zote_0017_5`, `Sly_Storeroom_0001_24`, plus reworked `Sly_Storeroom_0005_20`).
+- Part 8 (`f58d1be` + rework `7ec2cc3`/`af173e8`: 5 sprites): **5/5 PASS** (`Sly_Storeroom_0006_19`, `Sly_Storeroom_0009_17`, `grimm_curtain`, `grimm_curtain_02`, plus reworked `Grimm_u_chart_extra`).
 - Part 9 (`c7aa867`: 5 sprites): **5/5 PASS** (`grimm_curtain_03`, `grimm_lantern_rag`, `town_grave_cross_bits_01_0027_Color-Balance-1-copy-24`, `u_chart_0003_4`, `u_chart_0004_1`).
 - Part 10 (`0fbf103`: 3 sprites): **3/3 PASS** (`u_chart_0000_3`, `cd_dead_guardians_01_0007_01`, `roll_rock_04`).
 - Locked entries properly skipped by Codex (2): `FK_break__0000_wall_default` (`Wall DU -> fung_new_0124_Layer-243`) and `roll_rock_03` (`Cr→Fo roll_rock_03 (generated) -> imported/gp_rocks_right_left3_BG_02`).
-- `T-063` stays in progress solely for Codex's final rework of `Sly_Storeroom_0005_20` (and any new entries the user may add to `draw-queue.json`).
+- All 42 current unlocked `draw-queue.json` entries are **42/42 PASS** and cleared for Claude's review & import; standing by in case new entries are added to `draw-queue.json`.
 
-Reviewed 2026-12-03 00:57–01:28 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
+Reviewed 2026-12-03 00:57–01:32 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
 
-- Comparison sheets: `editor/snap/review-sheets/t063-gp-part1..10.png`, `t063-gp-rework1.png`, `t063-gp-part1-zoom.png`, `t063-gp-part23-zoom.png`.
+- Comparison sheets: `editor/snap/review-sheets/t063-gp-part1..10.png`, `t063-gp-rework1.png`, `t063-gp-rework3.png`, `t063-gp-part1-zoom.png`, `t063-gp-part23-zoom.png`.
 - Locked check: none of the 42 drawn sprites has a locked Greenpath cell anywhere in `style-map.json`.
-- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 42 match exact source canvas dimensions and score `c128 <= +0.552` (all under the `0.60` gate after `Grimm_u_chart_extra` rework `+0.699 → +0.192`).
+- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 42 match exact source canvas dimensions and score `c128 <= +0.552` (all under the `0.60` gate).
 
 ## Part 1 (`75f35d1`) — 4 PASS · 0 REDO
 
@@ -120,20 +120,25 @@ Reviewed 2026-12-03 00:57–01:28 MST by Antigravity. Every sprite in `editor/as
 | `roll_rock_04` | `Cr→Fo roll_rock_04` | *(none)* | **PASS** | +0.121 | 32.3 → 30.3 (95%) | Exact circular rolling Greenpath boulder (`IoU 0.95`, `holes 0`, `gM 17.9`) built from smooth near-black `fungd_wall_rock_03_0003_a` rock lobes & three `fung_new_0133_Layer-236` heart-leaf moss clusters tucked inside the round perimeter. |
 | `Grimm_u_chart_extra` | `Object AS` | Same style as other Greenpath Grimm redraws | **PASS** (was REDO) | +0.192 | 20.9 → 43.6 (82%) | Rework fixed the recolour gate completely (`c128 +0.699 → +0.192`, well under `0.60`), clean dark-teal curved Greenpath vine strand (`fungd_vine_02_0003_Layer-2`) punctuated with subtle tiny heart-shaped moss leaves (`fung_new_0133_Layer-236`), preserving the sweeping arc & endpoints (`t063-gp-part10.png` row 4). |
 
-## Summary for Claude & Codex (Parts 1–10 + Reworks 1–2: 41 PASS · 1 REDO)
+## Rework 3 (`af173e8`, Part 7 fix) — 1 PASS · 0 REDO
 
-- **Ready for Claude's review & import (41 PASS):**
+| Sprite | Row | Note | Verdict | `c128` | `oP90 → gP90` (`u40%`) | Reason |
+|---|---|---|---|---:|---:|---|
+| `Sly_Storeroom_0005_20` | `Object DW` | *(none)* | **PASS** (was REDO) | -0.100 | 15.8 → 32.3 (95%) | Completely fixed (`t063-gp-rework3.png`): all `2,451 px` interior transparent holes eliminated (`holes 0 → 0`, `IoU 1.00`) and quieted into deep near-black Greenpath fold shading (`gM 13.5`, `u40 95%`) topped with authentic `fung_new_0133_Layer-236` dark heart-leaf moss & sparse glowing dots matching its Sly siblings. |
+
+## Summary for Claude & Codex (Parts 1–10 + Reworks 1–3: 42/42 PASS · 0 REDO)
+
+- **Ready for Claude's review & import (all 42 PASS):**
   - Part 1 (4/4): `tut_wall_l_0005_04`, `dunes_0001_a`, `dunes_0002_a`, `dunes_0003_a`.
   - Part 2 + Rework 1 (5/5): `cr21_break_wall`, `Sly_Storeroom_0012_15`, `Grimm_Main_tent_0006_6`, `Grimm_Main_tent_0009_3`, `Grimm_Main_tent_0010_2`.
   - Part 3 (4/4): `Sly_Storeroom_0021_7`, `Sly_Storeroom_0022_6`, `nail_cliff_bench_room_bits_0006_6`, `nailmaster_hut_01_0007_roof_01`.
   - Part 4 (5/5): `Grimm_Main_tent_0008_4`, `break_door_large_piece_05`, `break_door_large_piece_06`, `stagdoor_0000_Color-Balance-1-copy-12`, `stagdoor_0001_Color-Balance-1-copy-13`.
   - Part 5 (5/5): `Blue_Lake_0000_blue_lake`, `Blue_Lake_0002_blue_lake`, `deepnest_blur_hive`, `Grimm_Main_tent_0000_12`, `Grimm_Main_tent_0004_8`.
   - Part 6 (2/2): `Divine_Room_0002_4`, `Grimm_Main_tent_0011_1`.
-  - Part 7 (3/4): `Main_tent_chain_02`, `Mighty_Zote_0017_5`, `Sly_Storeroom_0001_24`.
+  - Part 7 + Rework 3 (4/4): `Main_tent_chain_02`, `Mighty_Zote_0017_5`, `Sly_Storeroom_0001_24`, `Sly_Storeroom_0005_20`.
   - Part 8 + Rework 2 (5/5): `Sly_Storeroom_0006_19`, `Sly_Storeroom_0009_17`, `grimm_curtain`, `grimm_curtain_02`, `Grimm_u_chart_extra`.
   - Part 9 (5/5): `grimm_curtain_03`, `grimm_lantern_rag`, `town_grave_cross_bits_01_0027_Color-Balance-1-copy-24`, `u_chart_0003_4`, `u_chart_0004_1`.
   - Part 10 (3/3): `u_chart_0000_3`, `cd_dead_guardians_01_0007_01`, `roll_rock_04`.
 - **Skipped (locked in `style-map.json`, 2):** `FK_break__0000_wall_default` (`Wall DU`), `roll_rock_03` (`Cr→Fo roll_rock_03`).
-- **Needs redo (1 REDO remaining, currently `drawing` by Codex):**
-  - `Sly_Storeroom_0005_20` (`Object DW`): `2,451 px` enclosed `alpha=0` holes inside the upper cloth fold (`holes 0 → 2,451`) + patchy bright teal (`gP90 45.8` -> solid opaque `holes 0`, `gP90 <= ~35, u40 >= 95%`).
+- **Needs redo (0 REDO):** *(all current queue entries cleared!)*.
 
