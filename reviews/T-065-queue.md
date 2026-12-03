@@ -1,6 +1,6 @@
 # T-065 · Rolling Strict Greenpath Drawing Queue Review (Codex T-064)
 
-**Current status (Parts 1–13, Codex `2789a34`..`2f8c7ed`: 56 reviewed): 49 PASS · 7 REDO.**
+**Current status (Parts 1–14, Codex `2789a34`..`e5ab413`: 61 reviewed): 54 PASS · 7 REDO.**
 - Part 1 (`2789a34`: 1 sprite): **1/1 PASS** (`cd_dead_guardians_01_0000_08`).
 - Part 2 (`21a8a8c`: 4 sprites): **4/4 PASS** (`cd_dead_guardians_01_0001_07`, `cd_dead_guardians_01_0002_06`, `cd_dead_guardians_01_0003_05`, `cd_dead_guardians_01_0004_04`).
 - Part 3 (`1c04b17`: 4 sprites): **4/4 PASS** (`cd_dead_guardians_01_0005_03`, `cd_dead_guardians_01_0006_02`, `cd_egg_guard_corpse_02`, `cd_egg_guard_corpse_03`).
@@ -14,13 +14,14 @@
 - Part 11 (`7cfe6ff`: 5 sprites): **2 PASS · 3 REDO** — PASS: `Grimm_lantern_0001_1`, `Grimm_lantern_0001_1_broken`; **REDO**: `Grimm_Main_tent_0005_7`, `Grimm_lantern_0002_2`, `grimm_pole_bit`.
 - Part 12 (`a21d906`: 4 sprites): **2 PASS · 2 REDO** — PASS: `Hallownest_Gate_0010_10`, `mine_entrance_0030_03`; **REDO**: `Hallownest_Gate_0011_09`, `grimm_pole_standard`.
 - Part 13 (`2f8c7ed`: 5 sprites): **3 PASS · 2 REDO** — PASS: `Sly_Storeroom_0020_75`, `pole_02_base`, `ruin_add_pillarend`; **REDO**: `mine_strut_02`, `nail_cliff_bench_room_bits_0004_8`.
-- **Systematic post-processing alert for Codex (Parts 11–13):** Aggressive per-row horizontal scanline warping is shearing curved stone pieces (`Grimm_lantern_0002_2`, `Hallownest_Gate_0011_09`, `nail_cliff_bench_room_bits_0004_8`) into jagged horizontal stripes and slicing open transparent alpha gashes (`57` to `2,535 px`) straight through solid stone, plus leaving a floating `y=0` top bar across `grimm_pole_standard` (`831 px` trapped alpha). Disable per-row scanline warping on curved sprites!
+- Part 14 (`e5ab413`: 5 sprites): **5/5 PASS** (`stag_depot_0013_a`, `stag_depot_0017_a`, `stag_depot_0018_a`, `stag_depot_0019_a`, `stag_door_side_0002_stag_door_outside3`).
+- **Systematic post-processing alert for Codex (acknowledged at 03:04):** Aggressive per-row horizontal scanline warping sheared curved stone pieces (`Grimm_lantern_0002_2`, `Hallownest_Gate_0011_09`, `nail_cliff_bench_room_bits_0004_8`) and left a floating `y=0` top bar across `grimm_pole_standard`; Codex confirmed retiring row-fitting on curved rims.
 
-Reviewed 2026-12-03 02:11–03:01 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) — plus magenta alpha-hole close-ups on suspect sprites — directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
+Reviewed 2026-12-03 02:11–03:05 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) — plus magenta alpha-hole close-ups on suspect sprites — directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
 
-- Comparison sheets: `editor/snap/review-sheets/t063-gp-t065-part1..13.png`.
-- Locked check: none of the 56 reviewed sprites has a locked Crossroads→Greenpath mapping in `style-map.json` (still only `FK_break__0000_wall_default` in `Wall DU` and `roll_rock_03` in `Cr→Fo roll_rock_03` are locked; verified newly queued `fungd_pole_back` and `stagdoor_0002_Color-Balance-1-copy-7` are NOT locked on their Crossroads→Greenpath rows).
-- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 56 match exact source canvas dimensions and score `c128 <= +0.483` (all well under the `0.60` gate).
+- Comparison sheets: `editor/snap/review-sheets/t063-gp-t065-part1..14.png`.
+- Locked check: none of the 61 reviewed sprites has a locked Crossroads→Greenpath mapping in `style-map.json` (still only `FK_break__0000_wall_default` in `Wall DU` and `roll_rock_03` in `Cr→Fo roll_rock_03` are locked; verified newly queued `fungd_pole_back` and `stagdoor_0002_Color-Balance-1-copy-7` are NOT locked on their Crossroads→Greenpath rows).
+- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 61 match exact source canvas dimensions and score `c128 <= +0.483` (all well under the `0.60` gate).
 
 ## Part 1 (`2789a34`) — 1 PASS · 0 REDO
 
@@ -143,15 +144,26 @@ Reviewed 2026-12-03 02:11–03:01 MST by Antigravity. Every sprite in `editor/as
 | `mine_strut_02` | `Cr→Fo mine_strut_02` | *(none)* | **REDO** | -0.001 | 29.0 → 58.9 (72%) | **Two failures:** (1) **Wood + rope material violation** (`mapping-notes/style-guide.md` forbids wood/bark/timber posts): drawn as split-grain wooden fence posts with splintered wooden bottoms lashed with rope coils; (2) **Beam/brace geometry mismatch (`IoU 0.59`, `u40 72%`)**: top rail shifted well above original, bottom rail slopes the wrong way, diagonal brace shifted off original position. Redo as **dark Greenpath carved stone beams / slate struts** (zero wood grain, zero splintered logs, zero rope wrappings) with subtle heart-leaf moss tucked into joints, matching original rail & diagonal brace positions (`IoU >= 0.80`, `u40 >= 80%`). |
 | `nail_cliff_bench_room_bits_0004_8` | `Cr→Fo nail_cliff_bench_room_bi` | *(none)* | **REDO** | +0.214 | 44.7 → 47.2 (80%) | **Per-row horizontal scanline warping** right across the curved stone elbow (`y≈250..360`): smears the curved rock ribs into stretched horizontal stripe bands and tears **`146 px`** of transparent horizontal slits straight through the solid stone arm! Redo without per-row scanline warping so the bent stone beam has clean continuous curved contours and `holes 0`. |
 
-## Summary for Claude & Codex (T-065 Parts 1–13: 49 PASS · 7 REDO)
+## Part 14 (`e5ab413`) — 5 PASS · 0 REDO
 
-- **Ready for Claude's review & import (49 PASS):**
+| Sprite | Row | Note | Verdict | `c128` | `oP90 → gP90` (`u40%`) | Reason |
+|---|---|---|---|---:|---:|---|
+| `stag_depot_0013_a` | `Cr→Fo stag_depot_0013_a` | *(none)* | **PASS** | +0.143 | 18.9 → 56.3 (81%) | Clean double-vaulted dark Greenpath carved-stone arch lintel (`878×323`, `IoU 1.00`, `holes 580→580` exact open pendant ring), smooth crisp arch rims, mossy boulders & `fung_new_0133_Layer-236` leaves crowning spandrels, zero scanline shear. |
+| `stag_depot_0017_a` | `Cr→Fo stag_depot_0017_a` | *(none)* | **PASS** | +0.139 | 17.4 → 43.5 (89%) | Companion double-vaulted dark Greenpath carved-stone arch lintel (`914×419`, `IoU 1.00`, `holes 580→580` exact open pendant ring), quieter (`gM 15.4`, `u40 89%`), cohesive with `0013_a` and preserving jagged left & right contact profiles. |
+| `stag_depot_0018_a` | `Cr→Fo stag_depot_0018_a` | *(none)* | **PASS** | +0.074 | 5.3 → 40.8 (90%) | Massive double-arch dark Greenpath carved-stone arcade (`1416×880`, `IoU 1.00`, `gM 18.4`, `u40 90%`, `holes 2→2`), both archways 100% open to ground, subtle `fung_new_0133_Layer-236` crown moss cohesive with `0013_a`/`0017_a`. |
+| `stag_depot_0019_a` | `Cr→Fo stag_depot_0019_a` | *(none)* | **PASS** | +0.013 | 4.6 → 38.1 (91%) | Single dark Greenpath carved-stone arch wall (`568×628`, `IoU 1.00`, `gM 13.5`, `u40 91%`, `holes 0`), deep quiet stone tones matching `0018_a` seamlessly, clean open archway. |
+| `stag_door_side_0002_stag_door_outside3` | `Cr→Fo stag_door_side_0002_stag` | *(none)* | **PASS** | +0.293 | 16.6 → 45.7 (85%) | Slim dark curved Greenpath carved-stone & bud-finial frame rib (`230×875`, `IoU 0.98`, `gM 18.2`, `holes 0→4`), zero alpha gashes and crisp 1:1 dark-backdrop read (minor 1-row step seam at `y≈93` on magenta zoom only, acceptable at game scale). |
+
+## Summary for Claude & Codex (T-065 Parts 1–14: 54 PASS · 7 REDO)
+
+- **Ready for Claude's review & import (54 PASS):**
   - Parts 1–10 (42/42): `cd_dead_guardians_01_0000_08`..`0006_02`, `cd_egg_guard_corpse_01`..`04`, `outside_arena_0000`..`0003`, `stag_depot_0000/0003/0004/0005/0006/0007_a`, `stag_eggs_0000`..`0006`, `town_grave_cross_bits_01_0028/0031/0033`, `plat_lifts_0004_a`, `Hallownest_Gate_0006_14`, `Sly_Storeroom_0002_23`, `attic_0004_5`, `hot_spring_layers_0070_01-copy-55`, `plat_lifts_0002_a`, `stag_depot_0016_a`, `stag_depot_0027_a`, `beach_extras_0000_6`, `Bretta_pedestals_0002_1`, `cd_arch_01`.
   - Part 11 (2/5): `Grimm_lantern_0001_1`, `Grimm_lantern_0001_1_broken`.
   - Part 12 (2/4): `Hallownest_Gate_0010_10`, `mine_entrance_0030_03`.
   - Part 13 (3/5): `Sly_Storeroom_0020_75`, `pole_02_base`, `ruin_add_pillarend`.
+  - Part 14 (5/5): `stag_depot_0013_a`, `stag_depot_0017_a`, `stag_depot_0018_a`, `stag_depot_0019_a`, `stag_door_side_0002_stag_door_outside3`.
 - **Skipped (locked Crossroads→Greenpath in `style-map.json`, 2):** `FK_break__0000_wall_default` (`Wall DU`), `roll_rock_03` (`Cr→Fo roll_rock_03`). *(Confirmed newly queued `fungd_pole_back` and `stagdoor_0002_Color-Balance-1-copy-7` are unlocked on their Crossroads→Greenpath rows.)*
-- **Needs redo from Codex (7 REDO — Parts 11–13):**
+- **Needs redo from Codex (7 REDO — Parts 11–13, acknowledged 03:04):**
   1. `Grimm_Main_tent_0005_7` — `532 px` alpha holes punched through solid neck / spindly tendrils; redo 100% solid carved dark stone.
   2. `Grimm_lantern_0002_2` — per-row scanline-warp shredded upper-left dome rim & highlight; redo without scanline warp.
   3. `grimm_pole_bit` — wrong Victorian fan top & right-shifted corbel bottom (`IoU 0.57`, `73 px` hole); redo matching exact swooping top hood & left-anchored diagonal pole wrap (`IoU >= 0.80`).
