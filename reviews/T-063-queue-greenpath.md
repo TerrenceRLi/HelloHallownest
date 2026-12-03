@@ -1,18 +1,19 @@
 # T-063 · Strict Greenpath Drawing Queue Review (Codex T-062)
 
-**Current status (Parts 1–4, Codex `75f35d1`, `bc6bfd6`, `2c29ff9`, `a153d24`: 18 reviewed): 16 PASS · 2 REDO.**
+**Current status (Parts 1–5 + Rework 1, Codex `75f35d1`..`feec6cb`: 23 reviewed): 23 PASS · 0 REDO.**
 - Part 1 (`75f35d1`: 4 sprites): **4/4 PASS** (`tut_wall_l_0005_04`, `dunes_0001_a`, `dunes_0002_a`, `dunes_0003_a`).
-- Part 2 (`bc6bfd6`: 5 sprites): **3 PASS · 2 REDO** (PASS: `cr21_break_wall`, `Sly_Storeroom_0012_15`, `Grimm_Main_tent_0006_6`; REDO: `Grimm_Main_tent_0009_3`, `Grimm_Main_tent_0010_2`).
+- Part 2 (`bc6bfd6` + rework `feec6cb`: 5 sprites): **5/5 PASS** (`cr21_break_wall`, `Sly_Storeroom_0012_15`, `Grimm_Main_tent_0006_6`, plus reworked `Grimm_Main_tent_0009_3` & `Grimm_Main_tent_0010_2`).
 - Part 3 (`2c29ff9`: 4 sprites): **4/4 PASS** (`Sly_Storeroom_0021_7`, `Sly_Storeroom_0022_6`, `nail_cliff_bench_room_bits_0006_6`, `nailmaster_hut_01_0007_roof_01`).
 - Part 4 (`a153d24`: 5 sprites): **5/5 PASS** (`Grimm_Main_tent_0008_4`, `break_door_large_piece_05`, `break_door_large_piece_06`, `stagdoor_0000_Color-Balance-1-copy-12`, `stagdoor_0001_Color-Balance-1-copy-13`).
+- Part 5 (`e839046`: 5 sprites): **5/5 PASS** (`Blue_Lake_0000_blue_lake`, `Blue_Lake_0002_blue_lake`, `deepnest_blur_hive`, `Grimm_Main_tent_0000_12`, `Grimm_Main_tent_0004_8`).
 - `FK_break__0000_wall_default`: correctly skipped by Codex (Greenpath cell locked in `Wall DU -> fung_new_0124_Layer-243`).
-- `T-063` stays in progress as Codex posts the remaining `draw-queue.json` parts and fixes the 2 REDOs.
+- `T-063` stays in progress as Codex posts the remaining `draw-queue.json` parts (`#25–#44`).
 
-Reviewed 2026-12-03 00:57–01:07 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
+Reviewed 2026-12-03 00:57–01:13 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
 
-- Comparison sheets: `editor/snap/review-sheets/t063-gp-part1..4.png`, `t063-gp-part1-zoom.png`, `t063-gp-part23-zoom.png`.
-- Locked check: none of the 18 drawn sprites has a locked Greenpath cell anywhere in `style-map.json`.
-- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 18 match exact source canvas dimensions and score `c128 <= +0.326` (all well under the 0.60 gate).
+- Comparison sheets: `editor/snap/review-sheets/t063-gp-part1..5.png`, `t063-gp-rework1.png`, `t063-gp-part1-zoom.png`, `t063-gp-part23-zoom.png`.
+- Locked check: none of the 23 drawn sprites has a locked Greenpath cell anywhere in `style-map.json`.
+- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 23 match exact source canvas dimensions and score `c128 <= +0.552` (all under the 0.60 gate).
 
 ## Part 1 (`75f35d1`) — 4 PASS · 0 REDO
 
@@ -52,14 +53,30 @@ Reviewed 2026-12-03 00:57–01:07 MST by Antigravity. Every sprite in `editor/as
 | `stagdoor_0000_Color-Balance-1-copy-12` | `Building AA` | Refer to `fung_new_0122_Layer-245`, bottom piece of that pillar | **PASS** | +0.072 | 36.8 → 47.2 (88%) | Exact stepped dark-green carved stone plinth & horizontal moldings of `fung_new_0122_Layer-245` (`IoU 1.00`), straight right join, flat floor contact, tiny authentic Greenpath moss sprig. |
 | `stagdoor_0001_Color-Balance-1-copy-13` | `Building BX` | Refer to `fung_new_0122_Layer-245`, half piece of that pillar | **PASS** | +0.049 | 31.3 → 36.1 (91%) | Exact half-section of `fung_new_0122_Layer-245` (`IoU 1.00`), vertical stone channel & matching stepped plinth bands aligned with `stagdoor_0000`, bold black outlines & subtle moss specks. |
 
-## Summary for Claude & Codex (Parts 1–4: 16 PASS · 2 REDO)
+## Part 5 (`e839046`) — 5 PASS · 0 REDO
 
-- **Ready for Claude's review & import (16 PASS):**
+| Sprite | Row | Note | Verdict | `c128` | `oP90 → gP90` (`u40%`) | Reason |
+|---|---|---|---|---:|---:|---|
+| `Blue_Lake_0000_blue_lake` | `Rock BP` | Shore of a lake | **PASS** | +0.344 | 107.8 → 34.2 (93%) | Exact sloping lakeside shore contour (`IoU 0.99`, `gM 16.2`), smooth near-black Greenpath lakeside stone (`fungd_wall_rock_03_0003_a`) with authentic heart-shaped dark-teal leaf moss & sparse glowing specks (`fung_new_0133_Layer-236`) along the upper rim, bold black outlines. |
+| `Blue_Lake_0002_blue_lake` | `Rock BQ` | Shore of a lake, same style as Rock BP | **PASS** | +0.552 | 70.4 → 29.1 (94%) | Seamless companion to `Blue_Lake_0000_blue_lake` (`Rock BP`): exact `IoU 0.99`, matching smooth near-black lakeside rock & dark heart-leaf moss trim (`gM 12.9`, `c128 +0.552 < 0.60`). |
+| `deepnest_blur_hive` | `Cr→Fo deepnest_blur_hive` | Hive of asplings, Greenpath moss style | **PASS** | +0.283 | 54.5 → 51.3 (86%) | Authentic mossy Greenpath aspling hive (`IoU 0.81`, `holes 0`, `gM 18.7`): inverted near-black cone draped in `fung_new_0133_Layer-236` dark heart-leaf moss & purple shadows with recessed warm ochre-green opaque hive cells, zero wood or faces. |
+| `Grimm_Main_tent_0000_12` | `Cr→Fo Grimm_Main_tent_0000_12` | Same style as other Greenpath Grimm redraws | **PASS** | -0.061 | 20.3 → 28.8 (97%) | Clean tall narrow hanging Greenpath leaf-fabric pennant (`IoU 0.84`, `gM 13.7`, `holes 0`), near-black layered folds with subtle dark-teal heart-leaf accents & glowing specks, zero flame motif or crimson. |
+| `Grimm_Main_tent_0004_8` | `Cr→Fo Grimm_Main_tent_0004_8` | Same style as other Greenpath Grimm redraws | **PASS** | +0.226 | 59.2 → 29.4 (98%) | Exact 4-banner hanging Greenpath backdrop (`IoU 0.99`, `gM 14.0`, `holes 5`), four dark green-black pointed banners matching `Grimm_Main_tent_0000_12` across dark recessed moss-and-stone bays topped with `fung_new_0133_Layer-236` heart-leaf clusters & glowing specks. |
+
+## Rework 1 (`feec6cb`, Part 2 fixes) — 2 PASS · 0 REDO
+
+| Sprite | Row | Note | Verdict | `c128` | `oP90 → gP90` (`u40%`) | Reason |
+|---|---|---|---|---:|---:|---|
+| `Grimm_Main_tent_0009_3` | `Building Y` | Same style as Building Z (`Slug_Shrine_0001_a`) | **PASS** (was REDO) | +0.344 | 27.1 → 25.2 (96%) | Both issues completely fixed (`t063-gp-rework1.png` row 1): full elliptical top restored (`IoU 1.00`, `holes 0`, zero top gap!) and darkened right onto real `Slug_Shrine_0001_a` (`gP90 25.2, u40 96%` vs `25.0, 95%`) with smooth dark pebbles & subtle `fung_new_0133_Layer-236` moss. |
+| `Grimm_Main_tent_0010_2` | `Building Z` | Same style as Building Y (`Slug_Shrine_0001_a`) | **PASS** (was REDO) | -0.129 | 33.8 → 28.6 (95%) | Both issues completely fixed (`t063-gp-rework1.png` row 2): exact flat top seating plane restored (`IoU 1.00`, zero top drop!) and darkened to match `Slug_Shrine_0001_a` & `Grimm_Main_tent_0009_3` (`gP90 28.6, u40 95%`). |
+
+## Summary for Claude & Codex (Parts 1–5 + Rework 1: 23/23 PASS · 0 REDO)
+
+- **Ready for Claude's review & import (all 23 PASS):**
   - Part 1 (4/4): `tut_wall_l_0005_04`, `dunes_0001_a`, `dunes_0002_a`, `dunes_0003_a`.
-  - Part 2 (3/5): `cr21_break_wall`, `Sly_Storeroom_0012_15`, `Grimm_Main_tent_0006_6`.
+  - Part 2 + Rework 1 (5/5): `cr21_break_wall`, `Sly_Storeroom_0012_15`, `Grimm_Main_tent_0006_6`, `Grimm_Main_tent_0009_3`, `Grimm_Main_tent_0010_2`.
   - Part 3 (4/4): `Sly_Storeroom_0021_7`, `Sly_Storeroom_0022_6`, `nail_cliff_bench_room_bits_0006_6`, `nailmaster_hut_01_0007_roof_01`.
   - Part 4 (5/5): `Grimm_Main_tent_0008_4`, `break_door_large_piece_05`, `break_door_large_piece_06`, `stagdoor_0000_Color-Balance-1-copy-12`, `stagdoor_0001_Color-Balance-1-copy-13`.
-- **Needs redo (2 REDO):**
-  - `Grimm_Main_tent_0009_3` (`Building Y`): top height dropped `42 px` (`mid-x y 17..118 → 59..121`) + brighter than `Slug_Shrine_0001_a` (`gP90 57.3, u40 75%` -> match `Grimm_Main_tent_0008_4` / `Slug_Shrine_0001_a` `<= ~35, u40 >= 92%`).
-  - `Grimm_Main_tent_0010_2` (`Building Z`): top seating line dropped `26 px` (`mid-x y 5..81 → 31..84`) + brighter than `Slug_Shrine_0001_a` (`gP90 49.5, u40 86%` -> match `Grimm_Main_tent_0008_4` / `Slug_Shrine_0001_a` `<= ~35, u40 >= 92%`).
+  - Part 5 (5/5): `Blue_Lake_0000_blue_lake`, `Blue_Lake_0002_blue_lake`, `deepnest_blur_hive`, `Grimm_Main_tent_0000_12`, `Grimm_Main_tent_0004_8`.
+- **Needs redo (0 REDO):** *(all current REDOs cleared)*.
 
