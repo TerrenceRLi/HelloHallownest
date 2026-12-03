@@ -128,9 +128,9 @@ Read this whole file before doing anything. **When you finish a piece of work, a
     Room_Colosseum_01, Room_Mask_Maker, Room_Wyrm, Room_nailmaster_03, Room_spider_small, Abyss_03_b/_c, GG_Pipeway.
     Not exported: Fungus3_50. Sprites: Fungus2_30 only via top1.
   - Styles (the user, 2026-12-03, `Library.StyleOf`): Fungal Wastes (zones WASTES, QUEENS_STATION), Mantis Village
-    (Fungus2_14/15/31), Royal Waterways (WATERWAYS incl. Abyss_01/02, GG_Pipeway), Isma's Grove (Waterways_13/14),
+    (Fungus2_14/15/31), Royal Waterways (WATERWAYS, GG_Pipeway), Isma's Grove (Waterways_13/14),
     Kingdom's Edge (OUTSKIRTS, COLOSSEUM, Room_Wyrm, Room_nailmaster_03), Deepnest (DEEPNEST incl. Fungus2_25, Abyss_03_b),
-    The Hive, Ancient Basin (ABYSS) and Abyss (Abyss_06_Core/08/09/10/12/15/16, lighthouse). Deepnest_43 stays Greenpath (QG).
+    The Hive, Ancient Basin (ABYSS + Abyss_01/02, which the game files under WATERWAYS) and Abyss (Abyss_06_Core/08/09/10/12/15/16, lighthouse). Deepnest_43 stays Greenpath (QG).
   - Raw sprites of all of them: `HelloHallownest_export/sprites/` (5328, mod command `sprites`)
 - **Library** (top bar; `Library.cs`, `LibraryWindow.cs`): pictures (plain sprites, one per sprite name) and special
   objects (everything else, one per name stem + kind), in categories (guessed by `Library.GuessPicture` /

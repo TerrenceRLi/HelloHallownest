@@ -62,6 +62,8 @@ namespace HallownestEditor
             if (MantisVillage.Contains(room)) return "Mantis Village";
             if (zone is "WASTES" or "QUEENS_STATION" || room.StartsWith("Fungus2_") && zone != "DEEPNEST") return "Fungal Wastes";
             if (IsmasGrove.Contains(room)) return "Isma's Grove";
+            // the two rooms above the Basin (zone WATERWAYS in the game) are Ancient Basin (the user, 2026-12-03)
+            if (room is "Abyss_01" or "Abyss_02") return "Ancient Basin";
             if (zone is "WATERWAYS" or "ACID_LAKE" || room.StartsWith("Waterways_") || room == "GG_Pipeway") return "Royal Waterways";
             if (zone is "OUTSKIRTS" or "DEEPNEST_EAST" or "COLOSSEUM" || room.StartsWith("Deepnest_East") || room is "Room_Wyrm" or "Room_nailmaster_03" or "Room_Colosseum_01") return "Kingdom's Edge";
             if (zone is "HIVE" || room.StartsWith("Hive_")) return "The Hive";
