@@ -1,18 +1,19 @@
 # T-067 & T-069 · Strict Temple Review (Codex T-066 Queen's Gardens + T-068 Original+Moss)
 
-**Current status (8/25 unlocked temple pieces reviewed): 8/8 PASS · 0 REDO.**
+**Current status (13/25 unlocked temple pieces reviewed): 13/13 PASS · 0 REDO.**
 - **T-069 / T-068 (`428b67e`: 4 original+moss sprites, superseding `c5606fa` per user `06:03` rule):** **4/4 PASS** (`boss_door`, `boss_door_pieces_0004_boss_door_back_02`, `temple_ext_01`, `temple_ext_BG_0000_03`).
 - **T-067 / T-066 Part 1 (`c5606fa`: 4 QG sprites):** **4/4 PASS** *(superseded by `T-068` `428b67e` per user request to keep those 4 as original + Greenpath moss only)*.
 - **T-067 / T-066 Part 2 (`2e95275`: 3 QG sprites):** **3/3 PASS** (`temple_ext_BG_0001_02`, `temple_ext_BG_0002_01`, `temple_int_egg_outside2`).
 - **T-067 / T-066 Part 3 (`6d1ec8c`: 1 QG sprite):** **1/1 PASS** (`tmpl_left_0000_Layer-0`).
+- **T-067 / T-066 Part 4 (`a371c56`: 5 QG sprites):** **5/5 PASS** (`tmpl_left_0001_Layer-1`..`tmpl_left_0005_Layer-5`).
 - Skipped (locked Crossroads→Greenpath in `style-map.json`, 4 of 29): `roof_top` (`Roof AT`), `temple_ext_floor_01` (`Floor BO`), `temple_ext_floor_02` (`Floor CV`), `temple_plat_wall_01` (`Wall DQ`).
-- Remaining unlocked in 29-piece `Crossroads_02` / `Room_temple` list: **17 sprites**.
+- Remaining unlocked in 29-piece `Crossroads_02` / `Room_temple` list: **12 sprites**.
 
-Reviewed 2026-12-03 06:03–06:15 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) and a magenta alpha-integrity check directly beside its Crossroads original, real in-game Queen's Gardens sprites (`royal_plat_top`, `royal_plat_thin`, `royal_garden_plat_01` + `_base`, `royal_garden_plat_strut`, `royal_garden_BG_structure_0000_Layer-4`, `bridge_back_royal_garden`, `royal_garden_slide_door`, `fung3_shortwall`, `fungd_wall_06`) and real Greenpath moss sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fung_floor1_0002_Layer-0`), plus pixel diff overlays.
+Reviewed 2026-12-03 06:03–06:19 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) and a magenta alpha-integrity check (plus 4.5× brightened inspection on ultra-dark background parallax pieces) directly beside its Crossroads original, real in-game Queen's Gardens sprites (`royal_plat_top`, `royal_plat_thin`, `royal_garden_plat_01` + `_base`, `royal_garden_plat_strut`, `royal_garden_BG_structure_0000_Layer-4`, `bridge_back_royal_garden`, `royal_garden_slide_door`, `fung3_shortwall`, `fungd_wall_06`) and real Greenpath moss sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fung_floor1_0002_Layer-0`), plus pixel diff overlays.
 
-- Comparison sheets: `editor/snap/review-sheets/t067-qg-part1.png`, `t069-temple-moss.png`, `t067-qg-part2.png`, `t067-qg-part3.png`.
-- Locked check: none of the 8 reviewed sprites has a locked Crossroads→Greenpath cell in `style-map.json`.
-- Dimensions & alpha integrity: all 8 match exact source canvas dimensions with zero interior alpha holes and zero scanline shearing.
+- Comparison sheets: `editor/snap/review-sheets/t067-qg-part1.png`, `t069-temple-moss.png`, `t067-qg-part2..4.png`.
+- Locked check: none of the 13 reviewed sprites has a locked Crossroads→Greenpath cell in `style-map.json`.
+- Dimensions & alpha integrity: all 13 match exact source canvas dimensions with zero interior alpha holes and zero scanline shearing.
 
 ## Part 1 (`c5606fa`) — 4 PASS · 0 REDO
 
@@ -52,11 +53,24 @@ Reviewed 2026-12-03 06:03–06:15 MST by Antigravity. Every sprite in `editor/as
 |---|---|---|---:|---:|---|
 | `tmpl_left_0000_Layer-0` | `Cr→Fo tmpl_left_0000_Layer-0` | **PASS** | +0.287 | 137.4 → 120.1 (53%) | Stunning Queen's Gardens royal temple wing (`664×901`, `IoU 0.82`, quieter than original's bright lit temple wall `137.4 → 120.1`): sweeping botanical leaf-carved arch panel (`royal_garden_slide_door`), stepped horizontal braided cap ledges (`royal_plat_top`/`thin`), vertical oval-studded column with banded plinth & tucked moss (`royal_garden_plat_01`), pale cool lit left arch matching exact outer edge & grounded floor baseline; zero interior holes. |
 
-## Summary for Claude & Codex (T-069 + T-067 Parts 2–3: 8/8 PASS · 0 REDO)
+## T-067 · Part 4 (`a371c56`) — 5 PASS · 0 REDO
 
-- **Ready for Claude's review & import (8 PASS):**
+*(Queen's Gardens look per `T-066`, verified on dark backdrop, magenta & 4.5× brightened zoom. Sheet: `editor/snap/review-sheets/t067-qg-part4.png`.)*
+
+| Sprite | Row | Verdict | `c128` | `oP90 → gP90` (`u40%`) | Reason |
+|---|---|---|---:|---:|---|
+| `tmpl_left_0001_Layer-1` | `Cr→Fo tmpl_left_0001_Layer-1` | **PASS** | +0.213 | 12.0 → 15.7 (100%) | Deep atmospheric Queen's Gardens curved temple colonnade wing (`273×773`, `IoU 0.70`, `gM 7.5`, `u40 100%`): ribbed glasshouse vault crown, slender arched bays with hanging leaf garlands (`royal_garden_BG_structure_0000_Layer-4`) & crisp pale inner arch trim; exact grounded base & top tip, zero interior holes. |
+| `tmpl_left_0002_Layer-2` | `Cr→Fo tmpl_left_0002_Layer-2` | **PASS** | +0.302 | 7.1 → 13.4 (100%) | Matching deeply shadowed curved QG botanical-carved temple rib (`38×128`, `IoU 0.86`, `gM 7.5`, `u40 100%`) with banded stone mouldings & subtle leaf relief (`royal_garden_slide_door` / `royal_garden_plat_01`); zero interior holes. |
+| `tmpl_left_0003_Layer-3` | `Cr→Fo tmpl_left_0003_Layer-3` | **PASS** | +0.121 | 6.0 → 11.4 (100%) | Matching deeply shadowed slender curved QG botanical-carved rib (`34×128`, `IoU 0.67`, `gM 6.4`, `u40 100%`), crisp base & upper tip; zero interior holes. |
+| `tmpl_left_0004_Layer-4` | `Cr→Fo tmpl_left_0004_Layer-4` | **PASS** | +0.110 | 5.3 → 14.0 (100%) | Exact silhouette (`43×128`, `IoU 1.00`, `holes 0`, `gM 8.3`, `u40 100%`), banded QG pillar & botanical carved panel in atmospheric depth matching `0001..0003`. |
+| `tmpl_left_0005_Layer-5` | `Cr→Fo tmpl_left_0005_Layer-5` | **PASS** | -0.182 | 0.9 → 12.8 (100%) | Exact distant spire silhouette (`20×64`, `IoU 1.00`, `holes 0`, `gM 7.2`, `u40 100%`), subtle banded QG tip completing the `tmpl_left` parallax stack. |
+
+## Summary for Claude & Codex (T-069 + T-067 Parts 2–4: 13/13 PASS · 0 REDO)
+
+- **Ready for Claude's review & import (13 PASS):**
   - `T-069` / `T-068` original+moss (`428b67e`, 4/4): `boss_door`, `boss_door_pieces_0004_boss_door_back_02`, `temple_ext_01`, `temple_ext_BG_0000_03`.
   - `T-067` / `T-066` Part 2 QG (`2e95275`, 3/3): `temple_ext_BG_0001_02`, `temple_ext_BG_0002_01`, `temple_int_egg_outside2`.
   - `T-067` / `T-066` Part 3 QG (`6d1ec8c`, 1/1): `tmpl_left_0000_Layer-0`.
+  - `T-067` / `T-066` Part 4 QG (`a371c56`, 5/5): `tmpl_left_0001_Layer-1`, `tmpl_left_0002_Layer-2`, `tmpl_left_0003_Layer-3`, `tmpl_left_0004_Layer-4`, `tmpl_left_0005_Layer-5`.
 - **Skipped (locked, 4):** `roof_top`, `temple_ext_floor_01`, `temple_ext_floor_02`, `temple_plat_wall_01`.
-- **Needs redo (0 REDO):** *(standing by for `T-066` Part 4+)*.
+- **Needs redo (0 REDO):** *(standing by for `T-066` Part 5+)*.
