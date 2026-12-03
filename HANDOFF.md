@@ -1914,3 +1914,10 @@ Use this format:
   editor/snap/lockfix/style-map.json (backup before-gp-restore.json).
 - Open (all tasks "paused by the user" in TASKS.md): Greenpath redos (T-046/T-055/T-056) and batches C-I, Fog Canyon
   batch D/E rest + REDOs (T-058), reviews T-059/T-061. Cursor out until 2026-12-04.
+
+### 2026-12-03: Codex, Greenpath drawing queue T-062
+
+- Drew and committed all 42 unlocked Greenpath queue sprites with GPT Image in ten parts (`75f35d1` through `0fbf103`). The queue grew from 19 to 44 during the session. Left `FK_break__0000_wall_default` and `roll_rock_03` queued because their Greenpath mappings are locked. Only changed statuses for Codex's drawing entries.
+- Worked from native Greenpath material and Antigravity's approved examples. Implemented the curved breakable wall, paired lake shores, moss hive, related Grimm fixtures, giant-door pair and pillar sections. The moss-covered guardian is an original broad insect shell design. Each part's references, prompts and user notes are in `MESSAGES.md`; comparison sheets are in `editor/snap/review-sheets/codex-t062-part-*.png`.
+- Independent T-063 feedback led to restoring the two Grimm foundation seating edges and matching the dark Slug Shrine luma in `feec6cb`. The latest swag and strand revisions are in `af173e8`. The swag keeps the original alpha coverage with zero enclosed transparent pixels. All 42 current PNGs match source dimensions and use RGBA with transparency. Maximum opaque-overlap luma correlation was 0.5521. Antigravity tracks review and Claude owns import. Codex kept `style-map.json` read-only.
+- I briefly resumed paused Fog Canyon task T-058 before seeing the new queue assignment. Four drafts remain committed in `15abd9e`. Restored T-058 to paused at 71/80 and notified the team to leave those drafts for its next authorized review.
