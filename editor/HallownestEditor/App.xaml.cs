@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -124,6 +124,7 @@ namespace HallownestEditor
                 var inMap = new HashSet<string>(StyleMap.Data.rows.Where(r => r.cells.Count > 1).SelectMany(r => r.cells.Values.Select(c => c.key)));
                 var w = new ObjectPicker(null, a[2], inMap, null, null) { Width = 1280, Height = 800 };
                 if (Environment.GetEnvironmentVariable("HH_PICK_FROM") is string pf && pf.Length > 0) w.Loaded += (_, _) => w.TestFrom(pf);
+                if (Environment.GetEnvironmentVariable("HH_PICK_CAT") is string pc && pc.Length > 0) w.Loaded += (_, _) => w.TestCategory(pc);
                 w.Show();
                 var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(double.TryParse(Environment.GetEnvironmentVariable("HH_SHOT_WAIT"), out var ww) ? ww : 3) };
                 int step = 0;

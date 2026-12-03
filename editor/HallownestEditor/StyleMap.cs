@@ -1278,7 +1278,7 @@ namespace HallownestEditor
                 inRegion = new HashSet<string>(Library.AllPictures.Where(p => p.Uses.Any(u => u.room == room && u.visible && u.rect != null &&
                     new Rect(new Point(u.rect[0], u.rect[1]), new Point(u.rect[2], u.rect[3])).IntersectsWith(r))).Select(p => p.Key));
             var shown = all.Where(i =>
-                (set == AllStyles || (set == ImportedSet ? i.Key.StartsWith("imported/") : StyleMap.InStyle(i.Key, set))) &&
+                (set == AllStyles || (set == ImportedSet ? i.Key.StartsWith("imported/") : StyleMap.InStyle(i.Key, set)) || c == "Imported" && i.Key.StartsWith("imported/")) &&   // the Imported category: every imported picture, whatever "From" says (they belong to no style)
                 (c == "All categories" || i.Category == c) &&
                 (q.Length == 0 || i.Name.ToLowerInvariant().Contains(q)) &&
                 (notMapped.IsChecked != true || !inMap.Contains(i.Key)) &&
@@ -1296,6 +1296,7 @@ namespace HallownestEditor
             overview.SetRegion(r); region = r; Filter();
         }
         public void TestFrom(string set) { from.SelectedItem = set; }
+        public void TestCategory(string c) { cat.SelectedItem = c; }
     }
 
     // ---------- the edit screen after picking ----------
