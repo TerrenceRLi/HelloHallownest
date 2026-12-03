@@ -34,12 +34,12 @@ namespace HallownestEditor
             File.WriteAllText(FilePath, JsonSerializer.Serialize(list, new JsonSerializerOptions { WriteIndented = true }));
         public static bool Contains(string sprite, string style) => Load().Any(e => e.sprite == sprite && e.style == style);
         // adds or takes out; true = now queued
-        public static bool Toggle(string sprite, string from, string style, string row)
+        public static bool Toggle(string sprite, string from, string style, string row, string note = null)
         {
             var list = Load();
             var e = list.FirstOrDefault(x => x.sprite == sprite && x.style == style);
             if (e != null) { list.Remove(e); Save(list); return false; }
-            list.Add(new Entry { sprite = sprite, from = from, style = style, row = row, added = DateTime.Now.ToString("yyyy-MM-dd HH:mm") });
+            list.Add(new Entry { sprite = sprite, from = from, style = style, row = row, note = string.IsNullOrWhiteSpace(note) ? null : note, added = DateTime.Now.ToString("yyyy-MM-dd HH:mm") });
             Save(list); return true;
         }
     }

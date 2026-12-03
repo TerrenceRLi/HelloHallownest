@@ -966,7 +966,17 @@ namespace HallownestEditor
                 }
                 case "clear": StyleMap.ClearCell(vm.Row, RightStyle); break;
                 case "where": if (vm.Left != null) ShowWhere(vm.Left.key, vm.Row.name); return;
-                case "queue": if (vm.Left != null && RightStyle != null) { DrawQueue.Toggle(vm.Left.key, LeftStyle, RightStyle, vm.Row.name); vm.Refresh(); } return;
+                case "queue":
+                {
+                    if (vm.Left == null || RightStyle == null) return;
+                    if (vm.Queued) { DrawQueue.Toggle(vm.Left.key, LeftStyle, RightStyle, vm.Row.name); vm.Refresh(); return; }   // take it out
+                    // an optional message for the drawer (empty is fine; Cancel doesn't queue)
+                    var msg = Ask("Draw later", $"Queue \"{StyleMap.Label(vm.Left.key)}\" to be drawn in {RightStyle}.\n\nMessage for the drawer (optional - e.g. what it should become, which in-game picture to follow):", "");
+                    if (msg == null) return;
+                    DrawQueue.Toggle(vm.Left.key, LeftStyle, RightStyle, vm.Row.name, msg.Trim());
+                    vm.Refresh();
+                    return;
+                }
                 case "delete":
                     if (vm.Left == null) return;
                     if (MessageBox.Show(owner, $"Take \"{StyleMap.Label(vm.Left.key)}\" out of the {LeftStyle} style?\n\nIt's no longer counted as a {LeftStyle} picture: in rooms reskinned to {LeftStyle} it is replaced by its row's {LeftStyle} picture (if the row gets one).",
@@ -1078,9 +1088,12 @@ namespace HallownestEditor
             sp.Children.Add(new TextBlock { Text = prompt, Foreground = Brushes.Gainsboro, TextWrapping = TextWrapping.Wrap });
             var tb = new TextBox { Text = value, Margin = new Thickness(0, 8, 0, 8) };
             sp.Children.Add(tb);
-            var ok = new Button { Content = "OK", IsDefault = true, Padding = new Thickness(16, 3, 16, 3), HorizontalAlignment = HorizontalAlignment.Right };
+            var ok = new Button { Content = "OK", IsDefault = true, Padding = new Thickness(16, 3, 16, 3), Margin = new Thickness(0, 0, 6, 0) };
             ok.Click += (_, _) => w.DialogResult = true;
-            sp.Children.Add(ok);
+            var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = new Thickness(12, 3, 12, 3) };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            buttons.Children.Add(ok); buttons.Children.Add(cancel);
+            sp.Children.Add(buttons);
             w.Content = sp;
             w.Loaded += (_, _) => { tb.Focus(); tb.SelectAll(); };
             return w.ShowDialog() == true ? tb.Text : null;
