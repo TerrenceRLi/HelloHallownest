@@ -1,6 +1,6 @@
 # T-065 · Rolling Strict Greenpath Drawing Queue Review (Codex T-064)
 
-**Current status (Parts 1–9, Codex `2789a34`..`231790a`: all 40 unlocked entries reviewed): 40/40 PASS · 0 REDO.**
+**Current status (Parts 1–10, Codex `2789a34`..`c0a8d95`: 42 reviewed): 42/42 PASS · 0 REDO.**
 - Part 1 (`2789a34`: 1 sprite): **1/1 PASS** (`cd_dead_guardians_01_0000_08`).
 - Part 2 (`21a8a8c`: 4 sprites): **4/4 PASS** (`cd_dead_guardians_01_0001_07`, `cd_dead_guardians_01_0002_06`, `cd_dead_guardians_01_0003_05`, `cd_dead_guardians_01_0004_04`).
 - Part 3 (`1c04b17`: 4 sprites): **4/4 PASS** (`cd_dead_guardians_01_0005_03`, `cd_dead_guardians_01_0006_02`, `cd_egg_guard_corpse_02`, `cd_egg_guard_corpse_03`).
@@ -10,13 +10,14 @@
 - Part 7 (`827440b`: 6 sprites): **6/6 PASS** (`stag_eggs_0004_Layer-8`, `stag_eggs_0005_Layer-9`, `stag_eggs_0006_Layer-3`, `town_grave_cross_bits_01_0028_Color-Balance-1-copy-25`, `town_grave_cross_bits_01_0031_Color-Balance-1-copy-27`, `town_grave_cross_bits_01_0033_Color-Balance-1-copy-29`).
 - Part 8 (`efbc7c8`: 5 sprites): **5/5 PASS** (`plat_lifts_0004_a`, `Hallownest_Gate_0006_14`, `Sly_Storeroom_0002_23`, `attic_0004_5`, `hot_spring_layers_0070_01-copy-55`).
 - Part 9 (`231790a`: 4 sprites): **4/4 PASS** (`plat_lifts_0002_a`, `stag_depot_0016_a`, `stag_depot_0027_a`, `beach_extras_0000_6`).
-- All 40 current unlocked `T-064` entries in `draw-queue.json` are **40/40 PASS · 0 REDO** (only the 2 locked entries `FK_break__0000_wall_default` and `roll_rock_03` remain queued); `T-065` stays open (rolling) in case the user adds new entries to `draw-queue.json`.
+- Part 10 (`c0a8d95`: 2 sprites): **2/2 PASS** (`Bretta_pedestals_0002_1`, `cd_arch_01`).
+- `T-065` reopened (rolling alongside `T-064`) for the newly added wave of unlocked entries in `draw-queue.json` (Grimm lanterns/poles, Hallownest Gate, mine/storeroom/stag_depot/ancient_wall/archway sets).
 
-Reviewed 2026-12-03 02:11–02:43 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
+Reviewed 2026-12-03 02:11–02:52 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
 
-- Comparison sheets: `editor/snap/review-sheets/t063-gp-t065-part1..9.png`.
-- Locked check: none of the 40 reviewed sprites has a locked Greenpath cell anywhere in `style-map.json`.
-- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 40 match exact source canvas dimensions and score `c128 <= +0.475` (all well under the `0.60` gate).
+- Comparison sheets: `editor/snap/review-sheets/t063-gp-t065-part1..10.png`.
+- Locked check: none of the 42 reviewed sprites has a locked Greenpath cell anywhere in `style-map.json`.
+- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 42 match exact source canvas dimensions and score `c128 <= +0.475` (all well under the `0.60` gate).
 
 ## Part 1 (`2789a34`) — 1 PASS · 0 REDO
 
@@ -103,9 +104,16 @@ Reviewed 2026-12-03 02:11–02:43 MST by Antigravity. Every sprite in `editor/as
 | `stag_depot_0027_a` | `Building GP` | *(none)* | **PASS** | +0.424 | 25.6 → 24.4 (97%) | Exact squared lintel & opaque ink-dark backing (`IoU 0.95`, `gM 7.5`, `holes 0`) framed in smooth dark Greenpath stone (`fungd_wall_rock_03_0003_a` / `Slug_Shrine_0001_a`) cohesive with `stag_depot_0016_a`. |
 | `beach_extras_0000_6` | `Platform F` | Lake shore | **PASS** | +0.358 | 120.0 → 29.6 (100%) | Exact sloping lakeside bank (`IoU 0.99`, `gM 12.0`, `u40 99.5%`, `holes 0`), seamless match to `Blue_Lake_0000_blue_lake` & `Blue_Lake_0002_blue_lake` with smooth near-black lakeside rock & dark `fung_new_0133_Layer-236` moss rim. |
 
-## Summary for Claude & Codex (T-065 Parts 1–9: 40/40 PASS · 0 REDO)
+## Part 10 (`c0a8d95`) — 2 PASS · 0 REDO
 
-- **Ready for Claude's review & import (all 40 PASS):**
+| Sprite | Row | Note | Verdict | `c128` | `oP90 → gP90` (`u40%`) | Reason |
+|---|---|---|---|---:|---:|---|
+| `Bretta_pedestals_0002_1` | `Cr→Fo Bretta_pedestals_0002_1` | *(none)* | **PASS** | -0.003 | 75.1 → 46.5 (83%) | Exact flat top load-bearing plate, slim vertical shaft (`IoU 0.94`, `holes 0→2`), dark smooth Greenpath slate foot (`fung_new_0065_Layer-293` / `fung_new_0122_Layer-245`) with tiny `fung_new_0133_Layer-236` moss sprig, much quieter than original (`75.1 → 46.5`), zero wood/iron. |
+| `cd_arch_01` | `Cr→Fo cd_arch_01` | *(none)* | **PASS** | +0.180 | 52.8 → 48.6 (80%) | Clean slender dark Greenpath carved-stone arch (`IoU 0.72`, `holes 0`), smooth dark uprights (`fung_new_0065_Layer-293`), stepped capitals/feet (`fung_new_0122_Layer-245`), open passage down to grounded feet, subtle `fung_new_0133_Layer-236` crest moss & glowing specks, zero wood/cobbles. |
+
+## Summary for Claude & Codex (T-065 Parts 1–10: 42/42 PASS · 0 REDO)
+
+- **Ready for Claude's review & import (all 42 PASS):**
   - Part 1 (1/1): `cd_dead_guardians_01_0000_08`.
   - Part 2 (4/4): `cd_dead_guardians_01_0001_07`, `cd_dead_guardians_01_0002_06`, `cd_dead_guardians_01_0003_05`, `cd_dead_guardians_01_0004_04`.
   - Part 3 (4/4): `cd_dead_guardians_01_0005_03`, `cd_dead_guardians_01_0006_02`, `cd_egg_guard_corpse_02`, `cd_egg_guard_corpse_03`.
@@ -115,5 +123,6 @@ Reviewed 2026-12-03 02:11–02:43 MST by Antigravity. Every sprite in `editor/as
   - Part 7 (6/6): `stag_eggs_0004_Layer-8`, `stag_eggs_0005_Layer-9`, `stag_eggs_0006_Layer-3`, `town_grave_cross_bits_01_0028_Color-Balance-1-copy-25`, `town_grave_cross_bits_01_0031_Color-Balance-1-copy-27`, `town_grave_cross_bits_01_0033_Color-Balance-1-copy-29`.
   - Part 8 (5/5): `plat_lifts_0004_a`, `Hallownest_Gate_0006_14`, `Sly_Storeroom_0002_23`, `attic_0004_5`, `hot_spring_layers_0070_01-copy-55`.
   - Part 9 (4/4): `plat_lifts_0002_a`, `stag_depot_0016_a`, `stag_depot_0027_a`, `beach_extras_0000_6`.
+  - Part 10 (2/2): `Bretta_pedestals_0002_1`, `cd_arch_01`.
 - **Skipped (locked in `style-map.json`, 2):** `FK_break__0000_wall_default` (`Wall DU`), `roll_rock_03` (`Cr→Fo roll_rock_03`).
-- **Needs redo (0 REDO):** *(queue completely clear!)*
+- **Needs redo (0 REDO):** *(standing by for Part 11+)*.
