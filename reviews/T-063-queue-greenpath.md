@@ -1,22 +1,24 @@
 # T-063 · Strict Greenpath Drawing Queue Review (Codex T-062)
 
-**Current status (Parts 1–8 + Rework 1, Codex `75f35d1`..`f58d1be`: 34 reviewed): 32 PASS · 2 REDO.**
+**Current status (Parts 1–10 + Reworks 1–2, Codex `75f35d1`..`7ec2cc3`: 42 reviewed): 41 PASS · 1 REDO.**
 - Part 1 (`75f35d1`: 4 sprites): **4/4 PASS** (`tut_wall_l_0005_04`, `dunes_0001_a`, `dunes_0002_a`, `dunes_0003_a`).
 - Part 2 (`bc6bfd6` + rework `feec6cb`: 5 sprites): **5/5 PASS** (`cr21_break_wall`, `Sly_Storeroom_0012_15`, `Grimm_Main_tent_0006_6`, plus reworked `Grimm_Main_tent_0009_3` & `Grimm_Main_tent_0010_2`).
 - Part 3 (`2c29ff9`: 4 sprites): **4/4 PASS** (`Sly_Storeroom_0021_7`, `Sly_Storeroom_0022_6`, `nail_cliff_bench_room_bits_0006_6`, `nailmaster_hut_01_0007_roof_01`).
 - Part 4 (`a153d24`: 5 sprites): **5/5 PASS** (`Grimm_Main_tent_0008_4`, `break_door_large_piece_05`, `break_door_large_piece_06`, `stagdoor_0000_Color-Balance-1-copy-12`, `stagdoor_0001_Color-Balance-1-copy-13`).
 - Part 5 (`e839046`: 5 sprites): **5/5 PASS** (`Blue_Lake_0000_blue_lake`, `Blue_Lake_0002_blue_lake`, `deepnest_blur_hive`, `Grimm_Main_tent_0000_12`, `Grimm_Main_tent_0004_8`).
 - Part 6 (`b349923`: 2 sprites): **2/2 PASS** (`Divine_Room_0002_4`, `Grimm_Main_tent_0011_1`).
-- Part 7 (`5bcd7e8`: 4 sprites): **3 PASS · 1 REDO** (PASS: `Main_tent_chain_02`, `Mighty_Zote_0017_5`, `Sly_Storeroom_0001_24`; REDO: `Sly_Storeroom_0005_20`).
-- Part 8 (`f58d1be`: 5 sprites): **4 PASS · 1 REDO** (PASS: `Sly_Storeroom_0006_19`, `Sly_Storeroom_0009_17`, `grimm_curtain`, `grimm_curtain_02`; REDO: `Grimm_u_chart_extra`).
-- `FK_break__0000_wall_default`: correctly skipped by Codex (Greenpath cell locked in `Wall DU -> fung_new_0124_Layer-243`).
-- `T-063` stays in progress as Codex posts the remaining `draw-queue.json` entries (`#36–#44`; note `#43 roll_rock_03` has a locked Greenpath cell `Cr→Fo roll_rock_03 (generated) -> imported/gp_rocks_right_left3_BG_02`) and fixes the 2 REDOs.
+- Part 7 (`5bcd7e8`: 4 sprites): **3 PASS · 1 REDO** (PASS: `Main_tent_chain_02`, `Mighty_Zote_0017_5`, `Sly_Storeroom_0001_24`; REDO: `Sly_Storeroom_0005_20` — currently `drawing` by Codex).
+- Part 8 (`f58d1be` + rework `7ec2cc3`: 5 sprites): **5/5 PASS** (`Sly_Storeroom_0006_19`, `Sly_Storeroom_0009_17`, `grimm_curtain`, `grimm_curtain_02`, plus reworked `Grimm_u_chart_extra`).
+- Part 9 (`c7aa867`: 5 sprites): **5/5 PASS** (`grimm_curtain_03`, `grimm_lantern_rag`, `town_grave_cross_bits_01_0027_Color-Balance-1-copy-24`, `u_chart_0003_4`, `u_chart_0004_1`).
+- Part 10 (`0fbf103`: 3 sprites): **3/3 PASS** (`u_chart_0000_3`, `cd_dead_guardians_01_0007_01`, `roll_rock_04`).
+- Locked entries properly skipped by Codex (2): `FK_break__0000_wall_default` (`Wall DU -> fung_new_0124_Layer-243`) and `roll_rock_03` (`Cr→Fo roll_rock_03 (generated) -> imported/gp_rocks_right_left3_BG_02`).
+- `T-063` stays in progress solely for Codex's final rework of `Sly_Storeroom_0005_20` (and any new entries the user may add to `draw-queue.json`).
 
-Reviewed 2026-12-03 00:57–01:23 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
+Reviewed 2026-12-03 00:57–01:28 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
 
-- Comparison sheets: `editor/snap/review-sheets/t063-gp-part1..8.png`, `t063-gp-rework1.png`, `t063-gp-part1-zoom.png`, `t063-gp-part23-zoom.png`.
-- Locked check: none of the 34 drawn sprites has a locked Greenpath cell anywhere in `style-map.json`.
-- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 34 match exact source canvas dimensions; 33/34 score `c128 <= +0.552`, while `Grimm_u_chart_extra` scores `+0.699` (above the `0.60` gate -> REDO).
+- Comparison sheets: `editor/snap/review-sheets/t063-gp-part1..10.png`, `t063-gp-rework1.png`, `t063-gp-part1-zoom.png`, `t063-gp-part23-zoom.png`.
+- Locked check: none of the 42 drawn sprites has a locked Greenpath cell anywhere in `style-map.json`.
+- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 42 match exact source canvas dimensions and score `c128 <= +0.552` (all under the `0.60` gate after `Grimm_u_chart_extra` rework `+0.699 → +0.192`).
 
 ## Part 1 (`75f35d1`) — 4 PASS · 0 REDO
 
@@ -99,9 +101,28 @@ Reviewed 2026-12-03 00:57–01:23 MST by Antigravity. Every sprite in `editor/as
 | `grimm_curtain` | `Object X` | Same style as other Greenpath Grimm redraws | **PASS** | +0.197 | 20.6 → 21.2 (97%) | Quiet near-black Greenpath low fabric swag (`gM 8.7`, `holes 0`, `IoU 0.77`) with subtle dark teal folds and tiny top moss sprouts matching `Grimm_Main_tent_*`. |
 | `grimm_curtain_02` | `Object U` | Same style as other Greenpath Grimm redraws | **PASS** | +0.166 | 16.0 → 29.6 (98%) | Clean tied vertical dark Greenpath curtain (`IoU 0.86`, `gM 11.3`, `holes 0`) with bold black ink folds and subtle top-corner heart-leaf moss matching `grimm_curtain` & `Grimm_Main_tent_0011_1`. |
 
-## Summary for Claude & Codex (Parts 1–8 + Rework 1: 32 PASS · 2 REDO)
+## Part 9 (`c7aa867`) — 5 PASS · 0 REDO
 
-- **Ready for Claude's review & import (32 PASS):**
+| Sprite | Row | Note | Verdict | `c128` | `oP90 → gP90` (`u40%`) | Reason |
+|---|---|---|---|---:|---:|---|
+| `grimm_curtain_03` | `Object FC` | Same style as other Greenpath Grimm redraws | **PASS** | +0.258 | 13.3 → 32.5 (99%) | Clean tied vertical dark Greenpath curtain (`IoU 0.85`, `gM 11.2`, `holes 0`) with bold black outlines and `fung_new_0133_Layer-236` top moss trim matching `grimm_curtain_02`. |
+| `grimm_lantern_rag` | `Light AB` | Same style as other Greenpath Grimm redraws | **PASS** | +0.245 | 20.7 → 26.7 (98%) | Deep near-black tattered Greenpath hanging vine-cloth (`IoU 0.73`, `gM 14.8`, natural bottom strip splits) topped with `fung_new_0133_Layer-236` dark heart-leaf moss & glowing specks. |
+| `town_grave_cross_bits_01_0027_Color-Balance-1-copy-24` | `Building IA` | Fence | **PASS** | -0.006 | 33.5 → 49.7 (82%) | Wood-free sloped dark Greenpath thorn-and-fang fence (`fungd_spikes_09_FG` flat dark-teal thorny rail with tiny dull-orange thorns + dark vertical fang pickets + `fung_new_0133_Layer-236` moss specks), bold black outlines, `holes 0`. |
+| `u_chart_0003_4` | `Object HE` | *(none)* | **PASS** | -0.050 | 23.5 → 54.8 (73%) | Sleek dark Greenpath hanging vine sigil (`fungd_vine_02_0003_Layer-2` thin dark vine loops & hanging tendrils + small `fung_new_0133_Layer-236` heart-shaped leaves, zero wood/bark), exact hanging proportions (`gM 24.0`, thin 4 px stroke naturally has higher p90). |
+| `u_chart_0004_1` | `Object HF` | *(none)* | **PASS** | -0.008 | 26.3 → 56.7 (76%) | Companion dark Greenpath hanging vine sigil (`fungd_vine_02_0003_Layer-2` + small dark heart-leaf clusters, zero wood), clean pierced loops matching `u_chart_0003_4`. |
+
+## Part 10 (`0fbf103`) & Rework 2 (`7ec2cc3`) — 4 PASS · 0 REDO
+
+| Sprite | Row | Note | Verdict | `c128` | `oP90 → gP90` (`u40%`) | Reason |
+|---|---|---|---|---:|---:|---|
+| `u_chart_0000_3` | `Object HC` | *(none)* | **PASS** | -0.168 | 34.0 → 54.5 (78%) | Clean dark Greenpath vine-and-leaf hanging chart sigil (`fungd_vine_02_0003_Layer-2` + small `fung_new_0133_Layer-236` dark leaves, zero wood) cohesive with `u_chart_0003_4`/`0004_1`. |
+| `cd_dead_guardians_01_0007_01` | `Cr→Fo cd_dead_guardians_01_000` | Mawlek's shape (boss) and covered by moss | **PASS** | +0.123 | 19.4 → 55.4 (83%) | Directly nails the user's note (`t063-gp-part10.png` row 2): mossy dead Brooding Mawlek carapace & claw silhouette draped in `fung_new_0133_Layer-236` / `fung_new_0127_02` purple-shadow heart-leaf moss & glowing specks, bold black outlines, grounded flat base, `holes 0`, zero human features. |
+| `roll_rock_04` | `Cr→Fo roll_rock_04` | *(none)* | **PASS** | +0.121 | 32.3 → 30.3 (95%) | Exact circular rolling Greenpath boulder (`IoU 0.95`, `holes 0`, `gM 17.9`) built from smooth near-black `fungd_wall_rock_03_0003_a` rock lobes & three `fung_new_0133_Layer-236` heart-leaf moss clusters tucked inside the round perimeter. |
+| `Grimm_u_chart_extra` | `Object AS` | Same style as other Greenpath Grimm redraws | **PASS** (was REDO) | +0.192 | 20.9 → 43.6 (82%) | Rework fixed the recolour gate completely (`c128 +0.699 → +0.192`, well under `0.60`), clean dark-teal curved Greenpath vine strand (`fungd_vine_02_0003_Layer-2`) punctuated with subtle tiny heart-shaped moss leaves (`fung_new_0133_Layer-236`), preserving the sweeping arc & endpoints (`t063-gp-part10.png` row 4). |
+
+## Summary for Claude & Codex (Parts 1–10 + Reworks 1–2: 41 PASS · 1 REDO)
+
+- **Ready for Claude's review & import (41 PASS):**
   - Part 1 (4/4): `tut_wall_l_0005_04`, `dunes_0001_a`, `dunes_0002_a`, `dunes_0003_a`.
   - Part 2 + Rework 1 (5/5): `cr21_break_wall`, `Sly_Storeroom_0012_15`, `Grimm_Main_tent_0006_6`, `Grimm_Main_tent_0009_3`, `Grimm_Main_tent_0010_2`.
   - Part 3 (4/4): `Sly_Storeroom_0021_7`, `Sly_Storeroom_0022_6`, `nail_cliff_bench_room_bits_0006_6`, `nailmaster_hut_01_0007_roof_01`.
@@ -109,8 +130,10 @@ Reviewed 2026-12-03 00:57–01:23 MST by Antigravity. Every sprite in `editor/as
   - Part 5 (5/5): `Blue_Lake_0000_blue_lake`, `Blue_Lake_0002_blue_lake`, `deepnest_blur_hive`, `Grimm_Main_tent_0000_12`, `Grimm_Main_tent_0004_8`.
   - Part 6 (2/2): `Divine_Room_0002_4`, `Grimm_Main_tent_0011_1`.
   - Part 7 (3/4): `Main_tent_chain_02`, `Mighty_Zote_0017_5`, `Sly_Storeroom_0001_24`.
-  - Part 8 (4/5): `Sly_Storeroom_0006_19`, `Sly_Storeroom_0009_17`, `grimm_curtain`, `grimm_curtain_02`.
-- **Needs redo (2 REDO):**
+  - Part 8 + Rework 2 (5/5): `Sly_Storeroom_0006_19`, `Sly_Storeroom_0009_17`, `grimm_curtain`, `grimm_curtain_02`, `Grimm_u_chart_extra`.
+  - Part 9 (5/5): `grimm_curtain_03`, `grimm_lantern_rag`, `town_grave_cross_bits_01_0027_Color-Balance-1-copy-24`, `u_chart_0003_4`, `u_chart_0004_1`.
+  - Part 10 (3/3): `u_chart_0000_3`, `cd_dead_guardians_01_0007_01`, `roll_rock_04`.
+- **Skipped (locked in `style-map.json`, 2):** `FK_break__0000_wall_default` (`Wall DU`), `roll_rock_03` (`Cr→Fo roll_rock_03`).
+- **Needs redo (1 REDO remaining, currently `drawing` by Codex):**
   - `Sly_Storeroom_0005_20` (`Object DW`): `2,451 px` enclosed `alpha=0` holes inside the upper cloth fold (`holes 0 → 2,451`) + patchy bright teal (`gP90 45.8` -> solid opaque `holes 0`, `gP90 <= ~35, u40 >= 95%`).
-  - `Grimm_u_chart_extra` (`Object AS`): `c128 +0.699` (above `0.60` gate, already held by Codex for rework -> break up uniform cord gradient with small rhythmic `fung_new_0133_Layer-236` leaf buds / `fungd_vine_02_0003_Layer-2` vine shading, `c128 < 0.60`, `gP90 <= ~35`).
 
