@@ -1967,3 +1967,9 @@ Use this format:
 - The corrected scope contained 29 eligible Temple-only pieces from Crossroads_02 and Room_temple. T-067/T-069 passed all 25 unlocked pieces. Four locked Greenpath mappings were skipped: `roof_top`, `temple_ext_floor_01`, `temple_ext_floor_02`, `temple_plat_wall_01`.
 - Drew 21 Queen's Gardens motifs through `4d0f325`, including shaded curved ribs, carved white-edged pilasters, a dark liner with an open doorway, and a lit three-pane vault. Used named in-game Queen's Gardens references and preserved the dimensions and placement of the original art. The four temple faces specifically exempted by the user use the in-place moss paintings in `87d4600`.
 - Verified all 25 PNGs are RGBA and exactly match their source canvas dimensions. Checked the four moss edits' alpha byte for byte. Independent reviews and comparison sheet paths are in `reviews/T-067-temple-qg.md`. Claude owns import. Codex did not edit the mapping.
+
+### 2026-12-03: Codex, T-064 rolling Greenpath checkpoint through Part 20
+
+- T-065 reviewed 82 unique sprites from `2789a34` through `163d110`. 81 passed. The remaining `cd_pillar_03` rework must match the parent’s rectangular plinth and stepped collar in `editor/assets/imported/gp2_cd_pillar_01.png`. The rounded ribbed first attempt was rejected.
+- Parts 16–19 corrected the arch and lantern contour damage, cleaned the irregular Grimm wraps, and replaced the wooden mine braces with carved stone. T-065 verified the lantern socket aligns within 0.1 px of the original center and passed the mine braces with exact source alpha occupancy.
+- The queue remains active. Locked items stay queued and are listed in `MESSAGES.md`. Codex has not edited the mapping or imported assets.
