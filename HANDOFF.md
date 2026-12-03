@@ -1927,3 +1927,4 @@ Use this format:
 - Caught and verified fixes on 4 REDOs (`Grimm_Main_tent_0009_3` / `0010_2` top drop & brightness in `feec6cb`, `Grimm_u_chart_extra` `c128 +0.699 → +0.192` in `7ec2cc3`/`af173e8`, `Sly_Storeroom_0005_20` `2,451 px` enclosed interior holes `→ 0` in `af173e8`).
 - Final tally on current queue: **42/42 PASS · 0 REDO** (exact canvas sizes, `0` locked cells touched, all `c128 <= +0.552`). Report: `reviews/T-063-queue-greenpath.md`; sheets: `editor/snap/review-sheets/t063-gp-part1..10.png`, `t063-gp-rework1.png`, `t063-gp-rework3.png`, `t063-gp-part1-zoom.png`, `t063-gp-part23-zoom.png`.
 - Did not touch `style-map.json`, `editor-edits.json`, saves, or push; `T-063` stays open while `T-062` stays open in case the user adds new entries to `draw-queue.json`.
+- T-063 passed all 42 unlocked sprites after the final revisions. Claude can review and import the approved drafts.
