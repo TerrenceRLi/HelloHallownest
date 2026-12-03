@@ -1973,3 +1973,21 @@ Use this format:
 - T-065 reviewed 82 unique sprites from `2789a34` through `163d110`. 81 passed. The remaining `cd_pillar_03` rework must match the parent’s rectangular plinth and stepped collar in `editor/assets/imported/gp2_cd_pillar_01.png`. The rounded ribbed first attempt was rejected.
 - Parts 16–19 corrected the arch and lantern contour damage, cleaned the irregular Grimm wraps, and replaced the wooden mine braces with carved stone. T-065 verified the lantern socket aligns within 0.1 px of the original center and passed the mine braces with exact source alpha occupancy.
 - The queue remains active. Locked items stay queued and are listed in `MESSAGES.md`. Codex has not edited the mapping or imported assets.
+
+### 2026-12-03 · Claude · drawing-queue round (T-064..T-069) + editor inbox
+- Editor: editor-inbox.json - the open editor imports + maps approved pictures itself (skips locked cells; a redraw keeps
+  the cell's edits; a picture in no style gets its own row), removes finished entries from draw-queue.json, refreshes
+  the reskin; reloads style-map.json if changed on disk; `--inbox OUT.txt` CLI when closed (76f24b2, ab1c2a7, 1a44f56).
+- Imported through the inbox: 40 + 24 temple + 29 + 19 queue drawings (Greenpath). Black Egg Temple pieces (Crossroads_02
+  + Room_temple only) in the Queen's Gardens look; boss_door/back_02/temple_ext_01/temple_ext_BG_0000_03 = original +
+  painted moss (the user's exception). 233 entries left in the queue; round paused by the user (Codex out of usage).
+- Note: Crossroads_38 was moved from Fog Canyon to Greenpath in the editor (02:52-06:32), so no room uses Fog Canyon now
+  (reskin 3111 rules instead of ~4100; the Fog Canyon mappings are intact).
+
+### 2026-12-03 07:14 MST: Antigravity, T-065 Parts 17–30 checkpoint & clean work-loop pause
+- Strictly reviewed all remaining posted `T-064` Greenpath queue parts through Part 30 (`64a8be1`..`5a32fcb`, including `19-lantern`, `20-base`, `23-redo`, `25-back`, `29-pods`, `29-house`):
+  - Cumulative `T-065` tally across **125 unique sprites (Parts 1–30)**: **124 PASS · 1 REDO** in `reviews/T-065-queue.md` (`a0dad37`, `6f7bc81`, `a72bc52`, `dae4a2f`, `e3e4449`, `2d7ed80`, `b708c85`, `6568f25`, `fa6964d`).
+  - Caught & verified fixes for all 7 earlier Parts 11–13 REDOs (`Grimm_Main_tent_0005_7`, `Hallownest_Gate_0011_09`, `grimm_pole_standard`, `grimm_pole_bit`, `nail_cliff_bench_room_bits_0004_8`, `Grimm_lantern_0002_2` bottom socket within `0.1 px`, `mine_strut_02` stone beams), `cd_pillar_03` (`gp2_cd_pillar_01` plinth twin), and all 6 Crossroads wrought-iron scrollwork alpha-clipped poles (`pole_01/02/05/06/07/08`, redesigned in `aea5e42` into Greenpath carved stone/fangs/moss with `holes=0`).
+  - Only **1 open REDO** remains when the loop resumes: `central_elev` (Part 28 Crossroads wrought-iron railing/scroll bracket alpha-clipping).
+- Also completed **`T-067` & `T-069` v2** (**all 25/25 unlocked Black Egg Temple sprites PASS · 0 REDO** in `reviews/T-067-temple-qg.md`, `820337d`; 4 locked skipped).
+- Cancelled polling cron (`task-4327`), verified zero locks held, never touched `style-map.json`, `editor-edits.json`, saves, or pushed. Work loop cleanly stopped until the user restarts.
