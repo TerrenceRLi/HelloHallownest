@@ -272,6 +272,14 @@ namespace HallownestEditor
                 Shutdown(0);
                 return;
             }
+            if (a.Length >= 2 && a[0] == "--inbox")   // --inbox OUT.txt: what the open editor does with editor-inbox.json (import + map), then refresh
+            {
+                Library.Scan(); StyleMap.Load();
+                var m = Inbox.Process() ?? "Inbox: nothing to do";
+                File.WriteAllText(a[1], m + " · " + StyleMap.RefreshReskin());
+                Shutdown(0);
+                return;
+            }
             if (a.Length >= 2 && a[0] == "--refresh")   // --refresh OUT.txt: what the room view's ⟳ Refresh does (rebuild + install the reskin from style-map.json)
             {
                 File.WriteAllText(a[1], StyleMap.RefreshReskin());

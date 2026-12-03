@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -28,6 +28,7 @@ namespace HallownestEditor
             Map.FeatureOpened += EditFeature;
             Map.GateOpened += EditGateTarget;
             Map.ObjectOpened += OpenInLibrary;
+            WatchMapFiles();
             Map.FeatureChanged += (f, r) =>
             {
                 if (doc == null || !doc.Ops.Contains(f)) return;
@@ -1387,6 +1388,52 @@ namespace HallownestEditor
             catch (Exception ex) { StatusText.Text = "Couldn't reskin the area: " + ex.Message; }
             finally { Cursor = null; }
         }
+        // Agents change the mapping while the editor is open only through editor-inbox.json (the editor imports + maps it
+        // itself); and if style-map.json changes on disk anyway, the editor reloads it instead of later saving over it.
+        System.IO.FileSystemWatcher mapWatcher;
+        System.Windows.Threading.DispatcherTimer watchTimer;
+        bool inboxPending, mapPending;
+        void WatchMapFiles()
+        {
+            try
+            {
+                string dir = System.IO.Path.GetDirectoryName(StyleMap.FilePath);
+                mapWatcher = new System.IO.FileSystemWatcher(dir) { NotifyFilter = System.IO.NotifyFilters.LastWrite | System.IO.NotifyFilters.FileName | System.IO.NotifyFilters.Size };
+                void Hit(string name)
+                {
+                    if (name == "editor-inbox.json") inboxPending = true;
+                    else if (name == "style-map.json") mapPending = true;
+                    else return;
+                    Dispatcher.BeginInvoke(() => { watchTimer.Stop(); watchTimer.Start(); });   // wait until the writer is done
+                }
+                mapWatcher.Changed += (_, e) => Hit(e.Name); mapWatcher.Created += (_, e) => Hit(e.Name); mapWatcher.Renamed += (_, e) => Hit(e.Name);
+                watchTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+                watchTimer.Tick += (_, _) => { watchTimer.Stop(); OnMapFilesChanged(); };
+                mapWatcher.EnableRaisingEvents = true;
+                if (System.IO.File.Exists(Inbox.FilePath)) { inboxPending = true; watchTimer.Start(); }   // left from while the editor was closed
+            }
+            catch { }
+        }
+        void OnMapFilesChanged()
+        {
+            try
+            {
+                if (mapPending)
+                {
+                    mapPending = false;
+                    string disk = System.IO.File.Exists(StyleMap.FilePath) ? System.IO.File.ReadAllText(StyleMap.FilePath) : null;
+                    if (disk != null && disk != StyleMap.LastText) { Refresh_Click(null, null); StatusText.Text = "style-map.json changed on disk - reloaded. " + StatusText.Text; }
+                }
+                if (inboxPending)
+                {
+                    inboxPending = false;
+                    var msg = Inbox.Process();
+                    if (msg != null) { Refresh_Click(null, null); StatusText.Text = msg + " · " + StatusText.Text; }
+                }
+            }
+            catch (Exception ex) { StatusText.Text = "Couldn't apply the inbox: " + ex.Message; }
+        }
+
         private void Refresh_Click(object sender, RoutedEventArgs e)
         {
             Cursor = Cursors.Wait;

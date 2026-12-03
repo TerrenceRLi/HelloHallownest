@@ -89,6 +89,7 @@ namespace HallownestEditor
                 if (File.Exists(FilePath))
                 {
                     var text = File.ReadAllText(FilePath);
+                    LastText = text;
                     using var doc = JsonDocument.Parse(text);
                     int version = doc.RootElement.TryGetProperty("version", out var v) ? v.GetInt32() : 1;
                     if (version >= 3) Data = JsonSerializer.Deserialize<FileData>(text, Json.Read);
@@ -107,9 +108,12 @@ namespace HallownestEditor
             Save();
         }
 
+        // the text last read or written by this editor: a different file on disk means someone else changed it
+        public static string LastText;
         public static void Save()
         {
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(Data, Json.Write));
+            LastText = JsonSerializer.Serialize(Data, Json.Write);
+            File.WriteAllText(FilePath, LastText);
             Changed?.Invoke();
         }
         public static Action Changed;

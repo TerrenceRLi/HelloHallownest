@@ -69,6 +69,14 @@ entries with `status: "queued"` for YOUR style (Greenpath -> Antigravity, Fog Ca
 you work and `"drawn"` when the picture is in editor/assets/generated-v2/<Style>/<sprite>.png (follow the note and the
 style guide). Edit only the status of your own entries; never remove entries (the user does).
 
+## While the user's editor is open: editor-inbox.json (2026-12-03)
+
+Never write style-map.json while HallownestEditor.exe is running. Write approved pictures to `editor-inbox.json` instead
+(list of {file, sprite, prefix, group, style, from, row, queue}); the open editor imports + maps them itself (locked cells
+are skipped), saves, refreshes the reskin and logs the result in editor-inbox.log. With the editor closed, run
+`editor/dist/HallownestEditor.exe --inbox OUT.txt` to process the same file. The editor also reloads style-map.json if it
+changes on disk, instead of saving its old copy over it.
+
 ## Usage limits (each agent's own plan quota)
 
 - Each agent has its own usage limit that resets every few hours (Claude's: 5 h; the user said the next reset is around
