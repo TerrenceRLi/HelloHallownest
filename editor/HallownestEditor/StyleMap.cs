@@ -1288,7 +1288,26 @@ namespace HallownestEditor
             if (regionBtn.IsChecked == true && roomBox.Items.Count > 0) roomBox.SelectedIndex = 0;
         }
 
-        void Use() { if (list.SelectedItem is Item i) { Picked = i.Key; DialogResult = true; } }
+        void Use()
+        {
+            if (list.SelectedItem is not Item i) return;
+            // a picture the export has no sprite file for (e.g. an animation frame other than the first) can't be installed:
+            // the reskin would skip it ("missing") - say so before it's used
+            if (!i.Key.StartsWith("imported/"))
+            {
+                if (Library.Sprites.Count == 0) Library.LoadSprites();
+                if (!Library.Sprites.ContainsKey(i.Key))
+                {
+                    var frame0 = System.Text.RegularExpressions.Regex.Replace(i.Key, @"\d+$", m => new string('0', m.Value.Length));
+                    string hint = frame0 != i.Key && Library.Sprites.ContainsKey(frame0) ? $"\n\n\"{frame0}\" (the first frame) has a file - use that instead?" : "";
+                    var r = MessageBox.Show(this, $"\"{i.Key}\" has no sprite file in the export (only seen in a room - often an animation frame), so the reskin can't install it: the replacement would not show in the game or the room view.{hint}\n\n{(hint.Length > 0 ? "Yes = use the first frame · No = use it anyway · Cancel = pick another" : "OK = use it anyway · Cancel = pick another")}",
+                                            "No sprite file", hint.Length > 0 ? MessageBoxButton.YesNoCancel : MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+                    if (r == MessageBoxResult.Cancel) return;
+                    if (r == MessageBoxResult.Yes && hint.Length > 0) { Picked = frame0; DialogResult = true; return; }
+                }
+            }
+            Picked = i.Key; DialogResult = true;
+        }
 
         void Filter()
         {
