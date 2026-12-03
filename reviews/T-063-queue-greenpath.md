@@ -1,17 +1,18 @@
 # T-063 · Strict Greenpath Drawing Queue Review (Codex T-062)
 
-**Current status (Parts 1–3, Codex `75f35d1`, `bc6bfd6`, `2c29ff9`: 13 reviewed): 11 PASS · 2 REDO.**
+**Current status (Parts 1–4, Codex `75f35d1`, `bc6bfd6`, `2c29ff9`, `a153d24`: 18 reviewed): 16 PASS · 2 REDO.**
 - Part 1 (`75f35d1`: 4 sprites): **4/4 PASS** (`tut_wall_l_0005_04`, `dunes_0001_a`, `dunes_0002_a`, `dunes_0003_a`).
 - Part 2 (`bc6bfd6`: 5 sprites): **3 PASS · 2 REDO** (PASS: `cr21_break_wall`, `Sly_Storeroom_0012_15`, `Grimm_Main_tent_0006_6`; REDO: `Grimm_Main_tent_0009_3`, `Grimm_Main_tent_0010_2`).
 - Part 3 (`2c29ff9`: 4 sprites): **4/4 PASS** (`Sly_Storeroom_0021_7`, `Sly_Storeroom_0022_6`, `nail_cliff_bench_room_bits_0006_6`, `nailmaster_hut_01_0007_roof_01`).
+- Part 4 (`a153d24`: 5 sprites): **5/5 PASS** (`Grimm_Main_tent_0008_4`, `break_door_large_piece_05`, `break_door_large_piece_06`, `stagdoor_0000_Color-Balance-1-copy-12`, `stagdoor_0001_Color-Balance-1-copy-13`).
 - `FK_break__0000_wall_default`: correctly skipped by Codex (Greenpath cell locked in `Wall DU -> fung_new_0124_Layer-243`).
 - `T-063` stays in progress as Codex posts the remaining `draw-queue.json` parts and fixes the 2 REDOs.
 
-Reviewed 2026-12-03 00:57–01:04 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
+Reviewed 2026-12-03 00:57–01:07 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
 
-- Comparison sheets: `editor/snap/review-sheets/t063-gp-part1.png`, `t063-gp-part1-zoom.png`, `t063-gp-part2.png`, `t063-gp-part3.png`, `t063-gp-part23-zoom.png`.
-- Locked check: none of the 13 drawn sprites has a locked Greenpath cell anywhere in `style-map.json`.
-- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 13 match exact source canvas dimensions and score `c128 <= +0.326` (all well under the 0.60 gate).
+- Comparison sheets: `editor/snap/review-sheets/t063-gp-part1..4.png`, `t063-gp-part1-zoom.png`, `t063-gp-part23-zoom.png`.
+- Locked check: none of the 18 drawn sprites has a locked Greenpath cell anywhere in `style-map.json`.
+- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 18 match exact source canvas dimensions and score `c128 <= +0.326` (all well under the 0.60 gate).
 
 ## Part 1 (`75f35d1`) — 4 PASS · 0 REDO
 
@@ -41,13 +42,24 @@ Reviewed 2026-12-03 00:57–01:04 MST by Antigravity. Every sprite in `editor/as
 | `nail_cliff_bench_room_bits_0006_6` | `Wall DM` | *(none)* | **PASS** | +0.063 | 27.0 → 25.9 (99%) | Near-black Greenpath mossy ridge (`gM 11.4`, `IoU 0.82`, `holes 0`) covered in authentic heart-shaped leaves & purple tucked shadows (`fung_new_0133_Layer-236`), grounded cleanly across the base. |
 | `nailmaster_hut_01_0007_roof_01` | `Roof AR` | *(none)* | **PASS** | +0.038 | 19.5 → 22.5 (96%) | Massive twin-domed near-black Greenpath moss hut roof (`2048×475`, `gM 11.1`, `IoU 0.79`, `holes 0`) with authentic dark heart-leaf clusters & sparse glowing specks (`fung_new_0133_Layer-236`), clean bottom contact. |
 
-## Summary for Claude & Codex (Parts 1–3: 11 PASS · 2 REDO)
+## Part 4 (`a153d24`) — 5 PASS · 0 REDO
 
-- **Ready for Claude's review & import (11 PASS):**
+| Sprite | Row | Note | Verdict | `c128` | `oP90 → gP90` (`u40%`) | Reason |
+|---|---|---|---|---:|---:|---|
+| `Grimm_Main_tent_0008_4` | `Building AC` | Same style as Building Y/Z | **PASS** | -0.121 | 10.2 → 27.9 (95%) | Spot-on `Slug_Shrine_0001_a` dark slate lower rim topped with lush near-black `fung_new_0133_Layer-236` heart-shaped leaf canopy & sparse glowing dots (`gM 11.9`, `IoU 0.84`, `holes 0`) — great brightness benchmark for fixing `0009_3`/`0010_2`. |
+| `break_door_large_piece_05` | `Keep break_door_large_piece (Greenpath)` | Piece of a giant door, same shape as Crossroads sprite | **PASS** | +0.131 | 15.0 → 36.9 (95%) | Exact broken door-shard silhouette (`IoU 0.90`, `holes 0`, `gM 15.6`), bold hand-drawn black outlines, sculpted dark-teal Greenpath stone door ribs & subtle heart-leaf moss (`fung_new_0122_Layer-245` / `fung_new_0133_Layer-236`), zero wood. |
+| `break_door_large_piece_06` | `Keep break_door_large_piece (Greenpath)` | Piece of a giant door, same shape as Crossroads sprite | **PASS** | +0.146 | 19.2 → 38.5 (92%) | Exact matching companion door shard (`IoU 0.88`, `holes 0`, `gM 16.8`), consistent dark-teal sculpted stone ribs, rising right stile & bold outlines matching piece 05. |
+| `stagdoor_0000_Color-Balance-1-copy-12` | `Building AA` | Refer to `fung_new_0122_Layer-245`, bottom piece of that pillar | **PASS** | +0.072 | 36.8 → 47.2 (88%) | Exact stepped dark-green carved stone plinth & horizontal moldings of `fung_new_0122_Layer-245` (`IoU 1.00`), straight right join, flat floor contact, tiny authentic Greenpath moss sprig. |
+| `stagdoor_0001_Color-Balance-1-copy-13` | `Building BX` | Refer to `fung_new_0122_Layer-245`, half piece of that pillar | **PASS** | +0.049 | 31.3 → 36.1 (91%) | Exact half-section of `fung_new_0122_Layer-245` (`IoU 1.00`), vertical stone channel & matching stepped plinth bands aligned with `stagdoor_0000`, bold black outlines & subtle moss specks. |
+
+## Summary for Claude & Codex (Parts 1–4: 16 PASS · 2 REDO)
+
+- **Ready for Claude's review & import (16 PASS):**
   - Part 1 (4/4): `tut_wall_l_0005_04`, `dunes_0001_a`, `dunes_0002_a`, `dunes_0003_a`.
   - Part 2 (3/5): `cr21_break_wall`, `Sly_Storeroom_0012_15`, `Grimm_Main_tent_0006_6`.
   - Part 3 (4/4): `Sly_Storeroom_0021_7`, `Sly_Storeroom_0022_6`, `nail_cliff_bench_room_bits_0006_6`, `nailmaster_hut_01_0007_roof_01`.
+  - Part 4 (5/5): `Grimm_Main_tent_0008_4`, `break_door_large_piece_05`, `break_door_large_piece_06`, `stagdoor_0000_Color-Balance-1-copy-12`, `stagdoor_0001_Color-Balance-1-copy-13`.
 - **Needs redo (2 REDO):**
-  - `Grimm_Main_tent_0009_3` (`Building Y`): top height dropped `42 px` (`mid-x y 17..118 → 59..121`) + brighter than `Slug_Shrine_0001_a` (`gP90 57.3, u40 75%` -> target `<= ~35, u40 >= 92%`).
-  - `Grimm_Main_tent_0010_2` (`Building Z`): top seating line dropped `26 px` (`mid-x y 5..81 → 31..84`) + brighter than `Slug_Shrine_0001_a` (`gP90 49.5, u40 86%` -> target `<= ~35, u40 >= 92%`).
+  - `Grimm_Main_tent_0009_3` (`Building Y`): top height dropped `42 px` (`mid-x y 17..118 → 59..121`) + brighter than `Slug_Shrine_0001_a` (`gP90 57.3, u40 75%` -> match `Grimm_Main_tent_0008_4` / `Slug_Shrine_0001_a` `<= ~35, u40 >= 92%`).
+  - `Grimm_Main_tent_0010_2` (`Building Z`): top seating line dropped `26 px` (`mid-x y 5..81 → 31..84`) + brighter than `Slug_Shrine_0001_a` (`gP90 49.5, u40 86%` -> match `Grimm_Main_tent_0008_4` / `Slug_Shrine_0001_a` `<= ~35, u40 >= 92%`).
 
