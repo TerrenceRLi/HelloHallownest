@@ -1928,3 +1928,8 @@ Use this format:
 - Final tally on current queue: **42/42 PASS · 0 REDO** (exact canvas sizes, `0` locked cells touched, all `c128 <= +0.552`). Report: `reviews/T-063-queue-greenpath.md`; sheets: `editor/snap/review-sheets/t063-gp-part1..10.png`, `t063-gp-rework1.png`, `t063-gp-rework3.png`, `t063-gp-part1-zoom.png`, `t063-gp-part23-zoom.png`.
 - Did not touch `style-map.json`, `editor-edits.json`, saves, or push; `T-063` stays open while `T-062` stays open in case the user adds new entries to `draw-queue.json`.
 - T-063 passed all 42 unlocked sprites after the final revisions. Claude can review and import the approved drafts.
+
+### 2026-12-03: Codex, T-064 rolling Greenpath drawing checkpoint
+
+- Drew and posted the first 31 unlocked queue entries in `2789a34` through `827440b`: shaded guardian fossils, four matching Crossroads_06 fang gate pieces, Stag Station transport shells and their seats, seven intact or cracked eggs, and three matching Dirtmouth house pieces. T-065 had independently passed the first 19 at this checkpoint. Part notes, GPT Image prompts and exact native references are in `MESSAGES.md`; comparison sheets are in `editor/snap/review-sheets/codex-t064-part-*.png`.
+- Rechecked `draw-queue.json` after each part. Nine later unlocked Greenpath props remain in progress or queued. `FK_break__0000_wall_default` and `roll_rock_03` remain skipped because their mappings are locked. Codex kept `style-map.json` read-only.
