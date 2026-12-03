@@ -1,18 +1,20 @@
 # T-065 · Rolling Strict Greenpath Drawing Queue Review (Codex T-064)
 
-**Current status (Parts 1–5, Codex `2789a34`..`44f253d`: 19 reviewed): 19/19 PASS · 0 REDO.**
+**Current status (Parts 1–7, Codex `2789a34`..`827440b`: 31 reviewed): 31/31 PASS · 0 REDO.**
 - Part 1 (`2789a34`: 1 sprite): **1/1 PASS** (`cd_dead_guardians_01_0000_08`).
 - Part 2 (`21a8a8c`: 4 sprites): **4/4 PASS** (`cd_dead_guardians_01_0001_07`, `cd_dead_guardians_01_0002_06`, `cd_dead_guardians_01_0003_05`, `cd_dead_guardians_01_0004_04`).
 - Part 3 (`1c04b17`: 4 sprites): **4/4 PASS** (`cd_dead_guardians_01_0005_03`, `cd_dead_guardians_01_0006_02`, `cd_egg_guard_corpse_02`, `cd_egg_guard_corpse_03`).
 - Part 4 (`f1c12e6`: 6 sprites): **6/6 PASS** (`cd_egg_guard_corpse_01`, `cd_egg_guard_corpse_04`, `outside_arena_0000_Layer-5`, `outside_arena_0001_Layer-6`, `outside_arena_0002_Layer-7`, `outside_arena_0003_Layer-1`).
 - Part 5 (`44f253d`: 4 sprites): **4/4 PASS** (`stag_depot_0000_a`, `stag_depot_0003_a`, `stag_depot_0004_a`, `stag_depot_0006_a`).
-- `T-065` stays in progress (rolling) as Codex posts the remaining `T-064` parts (`stag_depot_0005/0007_a`, `stag_eggs_*`, `town_grave_cross_bits_01_0028/0031/0033` + any new queue additions).
+- Part 6 (`a1dfdaa`: 6 sprites): **6/6 PASS** (`stag_depot_0005_a`, `stag_depot_0007_a`, `stag_eggs_0000_Layer-4`, `stag_eggs_0001_Layer-5`, `stag_eggs_0002_Layer-6`, `stag_eggs_0003_Layer-7`).
+- Part 7 (`827440b`: 6 sprites): **6/6 PASS** (`stag_eggs_0004_Layer-8`, `stag_eggs_0005_Layer-9`, `stag_eggs_0006_Layer-3`, `town_grave_cross_bits_01_0028_Color-Balance-1-copy-25`, `town_grave_cross_bits_01_0031_Color-Balance-1-copy-27`, `town_grave_cross_bits_01_0033_Color-Balance-1-copy-29`).
+- `T-065` stays in progress (rolling) as Codex posts Part 8+ (`plat_lifts_*`, `Hallownest_Gate_0006_14`, `Sly_Storeroom_0002_23`, `attic_0004_5`, `hot_spring_layers_0070_01-copy-55`, `stag_depot_0016/0027_a`, `beach_extras_0000_6` + any new queue additions).
 
-Reviewed 2026-12-03 02:11–02:28 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
+Reviewed 2026-12-03 02:11–02:38 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
 
-- Comparison sheets: `editor/snap/review-sheets/t063-gp-t065-part1..5.png`.
-- Locked check: none of the 19 reviewed sprites has a locked Greenpath cell anywhere in `style-map.json`.
-- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 19 match exact source canvas dimensions and score `c128 <= +0.475` (all well under the `0.60` gate).
+- Comparison sheets: `editor/snap/review-sheets/t063-gp-t065-part1..7.png`.
+- Locked check: none of the 31 reviewed sprites has a locked Greenpath cell anywhere in `style-map.json`.
+- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 31 match exact source canvas dimensions and score `c128 <= +0.475` (all well under the `0.60` gate).
 
 ## Part 1 (`2789a34`) — 1 PASS · 0 REDO
 
@@ -58,12 +60,36 @@ Reviewed 2026-12-03 02:11–02:28 MST by Antigravity. Every sprite in `editor/as
 | `stag_depot_0004_a` | `Building DZ` | Stag's corpse, covered by moss | **PASS** | +0.290 | 36.8 → 35.5 (92%) | Sleek dark-teal moss-covered Stag corpse (`IoU 0.87`, `gM 18.6`, `holes 374→0`, quieter than original) with subtle leaf-swirl shell carving & `fung_new_0133_Layer-236` moss tufts. |
 | `stag_depot_0006_a` | `Building CY` | Stag's corpse, covered by moss, carrying seats | **PASS** | +0.195 | 38.5 → 55.0 (82%) | Companion moss-covered Stag corpse carrying twin mossy Greenpath stone seats (`IoU 0.78`, `holes 291→0`), bold black ink lines & matching shell carving cohesive with `stag_depot_0003_a`. |
 
-## Summary for Claude & Codex (T-065 Parts 1–5: 19/19 PASS · 0 REDO)
+## Part 6 (`a1dfdaa`) — 6 PASS · 0 REDO
 
-- **Ready for Claude's review & import (19 PASS):**
+| Sprite | Row | Note | Verdict | `c128` | `oP90 → gP90` (`u40%`) | Reason |
+|---|---|---|---|---:|---:|---|
+| `stag_depot_0005_a` | `Building BZ` | Stag's corpse, covered by moss | **PASS** | +0.138 | 35.5 → 32.9 (94%) | Sleek near-black moss-covered Stag corpse (`IoU 0.87`, `gM 10.4`, `holes 343→221` leg gaps) matching Part 5 (`stag_depot_0000/0004_a`) seamlessly with subtle `fung_new_0133_Layer-236` moss clusters. |
+| `stag_depot_0007_a` | `Building GO` | Stag's corpse, covered by moss | **PASS** | +0.303 | 35.8 → 55.2 (78%) | Front-quarter horned mossy Stag corpse (`IoU 0.87`, `holes 3306→2526` leg gaps), bold black ink lines, splayed bug legs & authentic `fung_new_0133_Layer-236` / `fung_new_0127_02` moss clusters. |
+| `stag_eggs_0000_Layer-4` | `Building CC` | Stag's egg | **PASS** | +0.359 | 30.1 → 40.9 (89%) | Spiralled dark-green Greenpath Stag egg (`IoU 0.95`, `holes 0`, `gM 21.0`) with bold hand-drawn outlines and subtle moss tufts. |
+| `stag_eggs_0001_Layer-5` | `Building AD` | Stag's egg | **PASS** | +0.149 | 33.5 → 38.9 (91%) | Companion spiralled dark-green Stag egg (`IoU 0.89`, `holes 0`, `gM 17.8`) cohesive with `stag_eggs_0000`. |
+| `stag_eggs_0002_Layer-6` | `Building AX` | Stag's egg, shaded | **PASS** | +0.171 | 32.8 → 29.9 (94%) | Properly darker shaded Stag egg (`"shaded"` note nailed: `gP90 29.9`, `gM 14.6`, `u40 94%`, `IoU 0.89`, `holes 0`). |
+| `stag_eggs_0003_Layer-7` | `Building AN` | Stag's egg | **PASS** | +0.082 | 31.5 → 32.2 (94%) | Companion spiralled dark-green Stag egg leaning right (`IoU 0.92`, `holes 0`, `gM 17.3`). |
+
+## Part 7 (`827440b`) — 6 PASS · 0 REDO
+
+| Sprite | Row | Note | Verdict | `c128` | `oP90 → gP90` (`u40%`) | Reason |
+|---|---|---|---|---:|---:|---|
+| `stag_eggs_0004_Layer-8` | `Building GQ` | Stag's cracked egg piece | **PASS** | -0.057 | 27.8 → 49.0 (79%) | Clean curved cracked dark-green Stag eggshell shard (`63×30`, `holes 0`) matching `stag_eggs_0000..0003`. |
+| `stag_eggs_0005_Layer-9` | `Building GR` | Stag's cracked egg piece | **PASS** | +0.283 | 26.5 → 53.9 (68%) | Exact broken dark-green Stag eggshell shard (`85×59`, `IoU 0.98`, `holes 0`) with tiny muted moss edge. |
+| `stag_eggs_0006_Layer-3` | `Building GS` | Stag's cracked egg piece | **PASS** | +0.355 | 26.4 → 37.5 (90%) | Hatched hollow spiralled Greenpath Stag eggshell (`155×124`, `IoU 0.89`, `holes 0`, `gM 19.1`) matching the intact eggs seamlessly. |
+| `town_grave_cross_bits_01_0028_Color-Balance-1-copy-25` | `Building IB` | House in Dirtmouth, Greenpath style | **PASS** | +0.200 | 42.2 → 47.2 (87%) | Authentic Greenpath Dirtmouth dome house (`IoU 0.89`, `holes 283→1`, `gM 21.1`) built from smooth near-black carved stone bands, bold black outlines, zero wood, topped with `fung_new_0133_Layer-236` dark heart-leaf moss & glowing specks. |
+| `town_grave_cross_bits_01_0031_Color-Balance-1-copy-27` | `Building ID` | Part of a house in Dirtmouth, Greenpath style | **PASS** | +0.065 | 30.9 → 42.8 (88%) | Exact cropped arched house-wall piece (`IoU 0.88`, `holes 0`) preserving the exact concave lower-left cutout & bottom-right join, seamlessly matching `0028`. |
+| `town_grave_cross_bits_01_0033_Color-Balance-1-copy-29` | `Building IE` | Part of a house in Dirtmouth, Greenpath style | **PASS** | +0.209 | 39.1 → 43.3 (89%) | Exact upright domed house-cap piece (`IoU 0.86`, solid opaque wall `holes 1`) matching `0028`/`0031` seamlessly with subtle `fung_new_0133_Layer-236` crown moss. |
+
+## Summary for Claude & Codex (T-065 Parts 1–7: 31/31 PASS · 0 REDO)
+
+- **Ready for Claude's review & import (31 PASS):**
   - Part 1 (1/1): `cd_dead_guardians_01_0000_08`.
   - Part 2 (4/4): `cd_dead_guardians_01_0001_07`, `cd_dead_guardians_01_0002_06`, `cd_dead_guardians_01_0003_05`, `cd_dead_guardians_01_0004_04`.
   - Part 3 (4/4): `cd_dead_guardians_01_0005_03`, `cd_dead_guardians_01_0006_02`, `cd_egg_guard_corpse_02`, `cd_egg_guard_corpse_03`.
   - Part 4 (6/6): `cd_egg_guard_corpse_01`, `cd_egg_guard_corpse_04`, `outside_arena_0000_Layer-5`, `outside_arena_0001_Layer-6`, `outside_arena_0002_Layer-7`, `outside_arena_0003_Layer-1`.
   - Part 5 (4/4): `stag_depot_0000_a`, `stag_depot_0003_a`, `stag_depot_0004_a`, `stag_depot_0006_a`.
+  - Part 6 (6/6): `stag_depot_0005_a`, `stag_depot_0007_a`, `stag_eggs_0000_Layer-4`, `stag_eggs_0001_Layer-5`, `stag_eggs_0002_Layer-6`, `stag_eggs_0003_Layer-7`.
+  - Part 7 (6/6): `stag_eggs_0004_Layer-8`, `stag_eggs_0005_Layer-9`, `stag_eggs_0006_Layer-3`, `town_grave_cross_bits_01_0028_Color-Balance-1-copy-25`, `town_grave_cross_bits_01_0031_Color-Balance-1-copy-27`, `town_grave_cross_bits_01_0033_Color-Balance-1-copy-29`.
 - **Needs redo (0 REDO):** *(none yet)*.
