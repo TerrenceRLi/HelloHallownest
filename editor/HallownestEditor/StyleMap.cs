@@ -669,6 +669,10 @@ namespace HallownestEditor
             public string Category => StyleMap.CategoryOf(Left?.key) ?? "";
             public Visibility ClearVisible => Right == null || Locked ? Visibility.Hidden : Visibility.Visible;
             public bool Locked => Right?.locked == true;
+            public bool Queued => Left != null && View.RightStyle != null && DrawQueue.Contains(Left.key, View.RightStyle);
+            public string QueueText => Queued ? "★ Queued to draw" : "☆ Draw later";
+            public string QueueTip => Queued ? "In the drawing queue (✎ Drawing queue on the toolbar). Click to take it out."
+                                             : "Add this picture to the drawing queue: a drawer redraws it in the right column's style later";
             public Visibility CopyLeftVisible => Right == null && Left != null ? Visibility.Visible : Visibility.Collapsed;
             public Visibility LockVisible => Right == null ? Visibility.Hidden : Visibility.Visible;
             public string LockText => Locked ? "🔒" : "🔓";
@@ -695,7 +699,7 @@ namespace HallownestEditor
                 if (shown != null) s += $"\nShown with {(c.tint != null ? "its set colour" : $"its colour in {style}")}: {shown[0]:0.##}, {shown[1]:0.##}, {shown[2]:0.##}" + (c.tint == null ? " (in a reskin it keeps the replaced object's colour unless the cell sets one)" : "");
                 return s + "\nClick to edit it (move, stretch, rotate, flip, crop, join); ⇄ Replace picks another picture";
             }
-            public void Refresh() { foreach (var n in new[] { nameof(Name), nameof(LeftImage), nameof(RightImage), nameof(LeftEdit), nameof(RightEdit), nameof(RightText), nameof(LeftTip), nameof(RightTip), nameof(Category), nameof(ClearVisible), nameof(LeftEditVisible), nameof(CopyLeftVisible), nameof(Locked), nameof(LockVisible), nameof(LockText), nameof(LockTip), nameof(RightBorder), nameof(Also), nameof(AlsoText), nameof(AlsoVisible) }) Raise(n); }
+            public void Refresh() { foreach (var n in new[] { nameof(Name), nameof(LeftImage), nameof(RightImage), nameof(LeftEdit), nameof(RightEdit), nameof(RightText), nameof(LeftTip), nameof(RightTip), nameof(Category), nameof(ClearVisible), nameof(LeftEditVisible), nameof(CopyLeftVisible), nameof(Queued), nameof(QueueText), nameof(QueueTip), nameof(Locked), nameof(LockVisible), nameof(LockText), nameof(LockTip), nameof(RightBorder), nameof(Also), nameof(AlsoText), nameof(AlsoVisible) }) Raise(n); }
             void Raise(string n) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
             public event PropertyChangedEventHandler PropertyChanged;
         }
@@ -724,6 +728,7 @@ namespace HallownestEditor
         <Button Tag='where' Content='Where used' Padding='8,2' Margin='0,0,6,0' ToolTip='Show the rooms where the left picture is visible'/>
         <Button Tag='delete' Content='Delete from style' Padding='8,2' ToolTip='Take the left picture out of the left style (it gets reskinned in rooms reskinned to this style)'/>
       </StackPanel>
+      <Button Tag='queue' Content='{Binding QueueText, Mode=OneWay}' Padding='8,2' Margin='0,4,0,0' HorizontalAlignment='Left' ToolTip='{Binding QueueTip, Mode=OneWay}'/>
       <StackPanel Orientation='Horizontal' Margin='0,4,0,0' Visibility='{Binding AlsoVisible, Mode=OneWay}'>
         <TextBlock Text='{Binding AlsoText, Mode=OneWay}' Foreground='#AAB' FontSize='11' VerticalAlignment='Center' Margin='0,0,4,0' ToolTip='Other pictures of the right style that become this left picture when their rooms are reskinned to the left style (each is its own mapping)'/>
         <ItemsControl ItemsSource='{Binding Also, Mode=OneWay}'>
@@ -774,6 +779,7 @@ namespace HallownestEditor
             bar.Children.Add(B("＋ Add object", (_, _) => AddObject()));
             bar.Children.Add(B("＋ New style…", (_, _) => NewStyle()));
             bar.Children.Add(B("Delete style…", (_, _) => DeleteStyle()));
+            bar.Children.Add(B("✎ Drawing queue", (_, _) => { new DrawQueueWindow(owner).ShowDialog(); Filter(); }));
             SetDock(bar, Dock.Top); Children.Add(bar);
             SetDock(status, Dock.Bottom); status.Margin = new Thickness(10, 4, 10, 6); Children.Add(status);
 
@@ -929,7 +935,7 @@ namespace HallownestEditor
                 return;
             }
             if (tag == "lock") { StyleMap.SetLocked(vm.Row, RightStyle, !vm.Locked); vm.Refresh(); Changed?.Invoke(); return; }
-            if (vm.Locked && tag != "where" && tag != "delete")   // the left picture's edits are part of the mapping too
+            if (vm.Locked && tag != "where" && tag != "delete" && tag != "queue")   // the left picture's edits are part of the mapping too
             {
                 MessageBox.Show(owner, "This mapping is locked. Click the padlock next to it to unlock it first.", "Locked", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
@@ -960,6 +966,7 @@ namespace HallownestEditor
                 }
                 case "clear": StyleMap.ClearCell(vm.Row, RightStyle); break;
                 case "where": if (vm.Left != null) ShowWhere(vm.Left.key, vm.Row.name); return;
+                case "queue": if (vm.Left != null && RightStyle != null) { DrawQueue.Toggle(vm.Left.key, LeftStyle, RightStyle, vm.Row.name); vm.Refresh(); } return;
                 case "delete":
                     if (vm.Left == null) return;
                     if (MessageBox.Show(owner, $"Take \"{StyleMap.Label(vm.Left.key)}\" out of the {LeftStyle} style?\n\nIt's no longer counted as a {LeftStyle} picture: in rooms reskinned to {LeftStyle} it is replaced by its row's {LeftStyle} picture (if the row gets one).",

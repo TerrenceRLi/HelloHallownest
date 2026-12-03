@@ -61,6 +61,14 @@ what it is doing (post where it stopped), mark its open tasks `blocked: Cursor o
 taking tasks. Its review work goes to **Codex** (reviews of Antigravity's Greenpath; Codex never draws Greenpath) or, for
 Codex's Fog Canyon parts, to Antigravity. Don't queue new tasks for Cursor until it is back.
 
+## The user's drawing queue (draw-queue.json, 2026-12-03)
+
+The user queues pictures to be drawn with "☆ Draw later" in the Library (list: "✎ Drawing queue"). `draw-queue.json`
+(next to style-map.json; git-ignored user data) holds entries {sprite, from, style, row, note, status}. Drawers: take
+entries with `status: "queued"` for YOUR style (Greenpath -> Antigravity, Fog Canyon -> Codex), set `"drawing"` while
+you work and `"drawn"` when the picture is in editor/assets/generated-v2/<Style>/<sprite>.png (follow the note and the
+style guide). Edit only the status of your own entries; never remove entries (the user does).
+
 ## Usage limits (each agent's own plan quota)
 
 - Each agent has its own usage limit that resets every few hours (Claude's: 5 h; the user said the next reset is around
