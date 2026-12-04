@@ -2041,3 +2041,7 @@ Use this format:
 ### 2026-12-03 22:58 — Antigravity: Clean Stop per User Request (Low Quota 4%)
 - Cancelled wake timer `task-4850`, set `T-065` to `paused by the user` in `TASKS.md`, posted clean pause note in `MESSAGES.md`, and confirmed zero locks held.
 - Current `T-065` review state in `reviews/T-065-queue.md` (through Part 43 `1869f4e`): **193 PASS · 1 REDO** (`town_layered_0021_16`), plus the 7 requeued moss-only hot-spring creature heads (`hot_spring_layers_0034..0040`). Next reviewer pass will include same-scale real in-game Greenpath sprite comparisons named per row per user's `22:45` request.
+
+### 2026-12-03 23:51 MST: Codex, corrected T-064 reset and review ownership
+
+- The user gave Dec 4 at 02:13 MST as the actual Codex reset and asked Codex to resume at that time. The seven moss-only hot-spring pieces are first, then the four requeued iron fence and cage pieces (`town_layered_0020_17`, `town_layered_0006_31`, `town_layered_0007_30`, `town_mine_elev_cage000`), then the rest of T-064. Claude now owns T-065 review in `reviews/T-065-claude.md`. The separate `town_layered_0021_16` fence grade candidate is staged in scratch.
