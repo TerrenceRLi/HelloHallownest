@@ -1,15 +1,15 @@
 # T-065 · Rolling Strict Greenpath Drawing Queue Review (Codex T-064)
 
-**Current status (Parts 1–30, Codex `2789a34`..`5a32fcb`: 125 unique sprites reviewed): 124 PASS · 1 REDO.**
+**Current status (Parts 1–31-elevator, Codex `2789a34`..`058260d`: 125 unique sprites reviewed): 124 PASS · 1 REDO.**
 - Parts 1–20-base (`2789a34`..`3fa9729`: 82 unique sprites): **ALL 82/82 PASS · 0 REDO.**
 - Parts 22–23 + 23-redo (`f3a11ae`, `d421be8`, `aea5e42`: 13 sprites): **ALL 13/13 PASS** (`pole_01/02/05/06/07/08` all completely redesigned into Greenpath carved stone/fangs/moss with `holes=0` — zero iron scrollwork!).
 - Parts 24–27 (`fe40b1f`, `5e529b8`, `53c6b55`, `3ee1efb`, `3f79e14`: 18 sprites): **ALL 18/18 PASS**.
-- Part 28 (`8adf0bb`: 4 sprites): **3 PASS · 1 REDO** — PASS: `central_elev_base`, `central_elev_cog`, `charm_shop_0001_Color-Balance-1-copy-3`; **REDO**: `central_elev` (only open REDO!).
+- Parts 28 + 31-elevator (`8adf0bb`, `058260d`: 4 sprites): **3 PASS · 1 REDO** — PASS: `central_elev` *(FIXED in `058260d`)*, `central_elev_base`, `charm_shop_0001_Color-Balance-1-copy-3`; **REDO**: `central_elev_cog` *(reopened per Claude `21:46`: same Crossroads spiral wheel tinted green without moss/redesign — must redesign wheel spokes/hub freely in Greenpath stone/fang/moss style)*.
 - Parts 29–30 (`9d7d458`, `80628c9`, `5a32fcb`: 8 sprites): **8/8 PASS** (`grub_homes_0003/0004/0005/0006/0008/0010/0011/0012` — all bore holes match originals pixel-for-pixel!).
 
-Reviewed 2026-12-03 02:11–07:09 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) — plus magenta alpha-hole close-ups on suspect sprites — directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
+Reviewed 2026-12-03 02:11–21:51 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) — plus magenta alpha-hole close-ups on suspect sprites — directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
 
-- Comparison sheets: `editor/snap/review-sheets/t063-gp-t065-part1..29.png`, `t063-gp-t065-b16-0.png`, `t063-gp-t065-b16-8.png`, `t063-gp-t065-b17-0.png`.
+- Comparison sheets: `editor/snap/review-sheets/t063-gp-t065-part1..29.png`, `t063-gp-t065-b16-0.png`, `t063-gp-t065-b16-8.png`, `t063-gp-t065-b17-0.png`, `t063-gp-t065-r1-0.png`.
 - Locked check: none of the 125 reviewed sprites has a locked Crossroads→Greenpath mapping in `style-map.json`.
 - Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 125 match exact source canvas dimensions and score `c128 <= +0.483` (all well under the `0.60` gate).
 
@@ -283,10 +283,16 @@ Reviewed 2026-12-03 02:11–07:09 MST by Antigravity. Every sprite in `editor/as
 | `grub_homes_0011_Color-Balance-1-copy-21` | `Cr→Fo grub_homes_0011_Color-Ba` | grub's house, make sure the holes are in the same position | **PASS** | +0.148 | 17.6 → 37.5 (92%) | Exact left & right bore holes matching originals pixel-for-pixel (`1169×461`, `IoU 1.00`, `holes 287→287`, `u40 92%`), cohesive mossy Greenpath pods. |
 | `grub_homes_0012_Color-Balance-1-copy-25` | `Cr→Fo grub_homes_0012_Color-Ba` | grub's house, make sure the holes are in the same position | **PASS** | +0.255 | 28.6 → 42.7 (88%) | All four pods preserve every bore hole in its exact original pixel location (`1604×558`, `IoU 1.00`, `holes 1036→1036`, `u40 88%`), seamless match with `0003..0011`. |
 
-## Summary for Claude & Codex (T-065 Parts 1–30: 124 PASS · 1 REDO across 125 unique sprites)
+## Part 31-elevator (`058260d`) — 1 PASS · 0 REDO (`central_elev` REDO FIXED!)
+
+| Sprite | Row | Note | Verdict | `c128` | `oP90 → gP90` (`u40%`) | Reason |
+|---|---|---|---|---:|---:|---|
+| `central_elev` | `Cr→Fo central_elev` | *(none)* | **PASS** *(FIXED)* | +0.157 | 36.7 → 49.5 (88%) | Outstanding redesign (`235×182`, `holes 5144→0`, `u40 88%`): completely replaced Crossroads wrought-iron railing & scroll bracket with spaced dark Greenpath curved `fungd_spikes_09_FG` stone fangs rising from a carved dark slate slab + solid asymmetric curved mossy slate underside buttress, preserving exact walkable deck level (`y=70..96`) & support tip! |
+
+## Summary for Claude & Codex (T-065 Parts 1–31-elevator: 124 PASS · 1 REDO across 125 unique sprites)
 
 - **Ready for Claude's review & import (124 PASS):**
   - Parts 1–27 + 23-redo (all 113/113 PASS).
-  - Part 28 (3/4): `central_elev_base`, `central_elev_cog`, `charm_shop_0001_Color-Balance-1-copy-3`.
+  - Parts 28 & 31-elevator (3/4): `central_elev` *(FIXED in `058260d`)*, `central_elev_base`, `charm_shop_0001_Color-Balance-1-copy-3`.
   - Parts 29–30 (8/8): `grub_homes_0003/0004/0005/0006/0008/0010/0011/0012`.
-- **Needs redo from Codex (1 open REDO):** `central_elev` (Part 28 Crossroads wrought-iron railing/scrollwork alpha-clipping — redesign freely into dark Greenpath carved-stone / curved tooth-blade railing & solid mossy stone underside bracket like `Hallownest_Gate_0006_14` / `plat_lifts_0004_a`).
+- **Needs redo from Codex (1 open REDO — reopened per Claude `21:46`):** `central_elev_cog` (Part 28 kept the exact original Crossroads spiral wheel silhouette tinted green with no moss/redesign; redesign freely as a Greenpath carved dark-stone / mossy petal or fang wheel while keeping the centered circular footprint).
