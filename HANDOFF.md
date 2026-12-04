@@ -2065,3 +2065,11 @@ Use this format:
 - Final Greenpath parts 57–62 (`3f42e1f`, `e8e81b2`, `ef5f07a`, `c737041`, `15711be`, `665b84e`) add fogged lamps, light textures, interiors, tunnel layers, town backdrops, a matching lit/unlit forge and the mineral backdrop with moss. Each is posted with its source comparison in MESSAGES. The well-arch redo (`9f7665b`) passed. Claude reported 83 passes and two returns from the 03:50 review.
 - The two moss-only revisions (`6680387`) significantly increase attached moss coverage. The user entries limit the requested art change to moss, so the new moss covers 16.8% of the Sycophant and 25.3% of the ruin fork's visible area while preserving alpha and original RGB outside the indicated patches. The 1:1 review comparison is in `editor/snap/review-sheets/codex-t064-part-62-moss-detail.png`.
 - No eligible Greenpath entries remained. Forty drawn entries were with Claude. Fifteen locked entries and the base that waits for locked `statue_07` remain queued. The live Fog Canyon queue grew from 94 to 96 before the T-070 claim. T-071 is Claude's Fog Canyon review. Codex keeps `style-map.json` read-only.
+
+### 2026-12-04 · Claude · reskin keeps hitboxes
+- Reskin.cs: a replaced object that carries colliders (itself or children) keeps its transform; the replacement is drawn by a
+  world-space companion (ReskinShadow) that now follows the object when it moves/turns. Before, rotation/scale/offset of a
+  rule moved the object, so platform hitboxes tilted with the picture (the user's screenshot).
+- Verified: Crossroads_27 plat_float_01 (rule rot 6) collider [11.15,47.16]-[13.54,47.86] = the export's; picture drawn by
+  'HHReskin FC_set__0013_ee'; screenshot editor/snap/hitbox-fix-Crossroads_27.png (all boxes axis-aligned, Knight stands on it).
+  Save/edits hashes unchanged.

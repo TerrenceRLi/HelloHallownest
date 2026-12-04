@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -95,11 +95,19 @@ namespace HelloHallownest
         {
             public GameObject src;
             SpriteRenderer r;
+            Vector3 srcPos0, myPos0; Quaternion srcRot0, myRot0; bool init;
             void LateUpdate()
             {
                 if (!src) { Destroy(gameObject); return; }
                 r ??= GetComponent<SpriteRenderer>();
                 if (r) r.enabled = src.activeInHierarchy;
+                // follow the object when it moves or turns (moving/falling platforms), keeping the placement made at the start
+                var st = src.transform;
+                if (!init) { srcPos0 = st.position; srcRot0 = st.rotation; myPos0 = transform.position; myRot0 = transform.rotation; init = true; return; }
+                if (st.position == srcPos0 && st.rotation == srcRot0) return;
+                var dq = st.rotation * Quaternion.Inverse(srcRot0);
+                transform.position = st.position + dq * (myPos0 - srcPos0);
+                transform.rotation = dq * myRot0;
             }
         }
         static readonly List<SpriteRenderer> hidden = new();
@@ -220,7 +228,10 @@ namespace HelloHallownest
                 if (neu == null) { missing.Add(rule.to); continue; }
                 var t = sr.transform;
                 var orig = (pos: t.localPosition, scale: t.localScale, rot: t.localRotation, fx: sr.flipX, fy: sr.flipY, color: sr.color);
-                if (UnevenParent(t) && (rule.rot != 0 || (rule.parts ?? new List<Part>()).Any(p => p.rot != 0)))
+                // hitboxes stay as in the game (the user, 2026-12-04): an object whose own transform carries colliders (on it or its
+                // children) keeps its transform - the replacement is drawn by a companion object instead of moving/scaling/turning it
+                bool hasCollider = sr.GetComponentsInChildren<Collider2D>(true).Length > 0;
+                if (hasCollider || UnevenParent(t) && (rule.rot != 0 || (rule.parts ?? new List<Part>()).Any(p => p.rot != 0)))
                 {
                     // world-space companions (see ReskinShadow); the object keeps its picture, hidden
                     Vector3 wpos = t.position, lossy = t.lossyScale; float wrot = t.eulerAngles.z;
