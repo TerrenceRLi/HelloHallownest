@@ -1036,6 +1036,9 @@ namespace HallownestEditor
                 style = host.Key;
             }
             if (style != LeftStyle) { leftBox.SelectedItem = style; }   // StylesChanged refills the rows
+            // the right column: the style this room is reskinned to (the user, 2026-12-04), when it isn't the left one
+            var applied = room != null ? StyleMap.ApplyFor(room)?.style : null;
+            if (applied != null && applied != style && names.Contains(applied) && applied != RightStyle) rightBox.SelectedItem = applied;
             search.Text = ""; catFilter.SelectedIndex = 0; mappedFilter.SelectedIndex = 0;
             Filter();
             var vm = rows.FirstOrDefault(r => r.Left?.key == key) ?? rows.FirstOrDefault(r => r.Left?.parts?.Any(pt => pt.key == key) == true);
