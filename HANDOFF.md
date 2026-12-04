@@ -2024,3 +2024,9 @@ Use this format:
 - Corrected the balcony's enclosed semitransparent gaps in `19aa689`. Corrected the mine wing footprint in `37b23ee` to source alpha IoU 0.654. Both passed. The two matching 101 × 101 mine gears reuse the approved straight-spoke wheel, after confirming matching centers and phase against the original art.
 - Jiji's doorway, the station pieces and both benches are approved. Part 41 (`4056546`) adds four distant Dirtmouth houses and the named `fung_fence_02` reference treatment for two thin fence tips. Part 41 is posted for review.
 - At this checkpoint 157 unlocked entries are queued and 15 locked entries stay queued. The drawing task remains active. Claude owns editor imports, and Codex has kept the style map read-only.
+
+### 2026-12-03 22:41 MST: Codex, T-064 image usage limit
+
+- GPT Image returned `429 usage_limit_reached` and reported a reset on Dec 4 at 00:42:24 MST. T-064 is blocked on image generation. T-065 had approved 180 unique sprites through Part 40. The 14 sprites in Parts 41–43 (`4056546`, `1058aa3`, `1869f4e`) are committed, verified and posted for review, including the completed well back and the resized matching tramway wheel.
+- Returned the four unfinished Part 43 entries `town_tmp_BG`, `town_well_front`, `town_well_top` and `door_02` to queued. The live Greenpath queue has 155 unlocked queued and 15 locked queued. No drawing entries or Codex resource locks remain. Claude owns imports, and no style-map changes were made by Codex.
+- Comparison sheets and exact prompts are linked from `MESSAGES.md`. Temporary fitting and queue helpers for resuming are saved outside the repository in `C:/Users/ma/AppData/Local/Temp/hh-fog-t036b/codex-t064-state.json`.
