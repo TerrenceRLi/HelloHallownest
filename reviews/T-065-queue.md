@@ -1,17 +1,17 @@
 # T-065 · Rolling Strict Greenpath Drawing Queue Review (Codex T-064)
 
-**Current status (Parts 1–31, Codex `2789a34`..`f128e97`: 129 unique sprites reviewed): 128 PASS · 1 REDO.**
+**Current status (Parts 1–33, Codex `2789a34`..`142fa15`: 135 unique sprites reviewed): 134 PASS · 1 REDO.**
 - Parts 1–20-base (`2789a34`..`3fa9729`: 82 unique sprites): **ALL 82/82 PASS · 0 REDO.**
 - Parts 22–23 + 23-redo (`f3a11ae`, `d421be8`, `aea5e42`: 13 sprites): **ALL 13/13 PASS** (`pole_01/02/05/06/07/08` all completely redesigned into Greenpath carved stone/fangs/moss with `holes=0` — zero iron scrollwork!).
 - Parts 24–27 (`fe40b1f`, `5e529b8`, `53c6b55`, `3ee1efb`, `3f79e14`: 18 sprites): **ALL 18/18 PASS**.
 - Parts 28 + 31-elevator (`8adf0bb`, `058260d`: 4 sprites): **3 PASS · 1 REDO** — PASS: `central_elev` *(FIXED in `058260d`)*, `central_elev_base`, `charm_shop_0001_Color-Balance-1-copy-3`; **REDO**: `central_elev_cog` *(reopened per Claude `21:46`: same Crossroads spiral wheel tinted green without moss/redesign — must redesign wheel spokes/hub freely in Greenpath stone/fang/moss style)*.
-- Parts 29–31 (`9d7d458`, `80628c9`, `5a32fcb`, `f128e97`: 12 sprites): **12/12 PASS** (`grub_homes_0003/0004/0005/0006/0008/0010/0011/0012/0013/0014/0015/0016` — every single bore hole matches original pixel-for-pixel!).
+- Parts 29–33 (`9d7d458`, `80628c9`, `5a32fcb`, `f128e97`, `cc88c75`, `142fa15`: 18 sprites): **18/18 PASS** (`FG_post_01/02` blurred foreground stone-fang silhouettes + all 16 `grub_homes_0003..0020` with every bore hole verified pixel-exact!).
 
-Reviewed 2026-12-03 02:11–21:55 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) — plus magenta alpha-hole & bore-hole contour close-ups on suspect/hole-sensitive sprites — directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
+Reviewed 2026-12-03 02:11–21:58 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) — plus magenta alpha-hole & bore-hole contour close-ups on suspect/hole-sensitive sprites — directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
 
-- Comparison sheets: `editor/snap/review-sheets/t063-gp-t065-part1..29.png`, `t063-gp-t065-b16-0.png`, `t063-gp-t065-b16-8.png`, `t063-gp-t065-b17-0.png`, `t063-gp-t065-r1-0.png`, `t063-gp-p_f128e97_0.png`, `t063-gp-p_f128e97_zoom.png`.
-- Locked check: none of the 129 reviewed sprites has a locked Crossroads→Greenpath mapping in `style-map.json`.
-- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 129 match exact source canvas dimensions and score `c128 <= +0.583` (all under the `0.60` gate).
+- Comparison sheets: `editor/snap/review-sheets/t063-gp-t065-part1..29.png`, `t063-gp-t065-b16-0.png`, `t063-gp-t065-b16-8.png`, `t063-gp-t065-b17-0.png`, `t063-gp-t065-r1-0.png`, `t063-gp-p_f128e97_0.png`, `t063-gp-p_f128e97_zoom.png`, `t063-gp-p_cc88c75_0.png`, `t063-gp-p_142fa15_0.png`, `t063-gp-p32_33_zoom.png`.
+- Locked check: none of the 135 reviewed sprites has a locked Crossroads→Greenpath mapping in `style-map.json`.
+- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 135 match exact source canvas dimensions and score `c128 <= +0.583` (all under the `0.60` gate).
 
 ## Part 1 (`2789a34`) — 1 PASS · 0 REDO
 
@@ -298,10 +298,21 @@ Reviewed 2026-12-03 02:11–21:55 MST by Antigravity. Every sprite in `editor/as
 | `grub_homes_0015_Color-Balance-1-copy-31` | `Cr→Fo grub_homes_0015_Color-Ba` | elder grub's house, make sure the holes are in the same position | **PASS** | +0.583 | 36.8 → 42.2 (89%) | Elder grub's circular opening is pixel-exact inside the original contour (`412×506`, `IoU 1.00`, `holes 0`, `u40 89%`), soft grounded bottom fade preserved cleanly on magenta & dark backdrops, fully repainted into layered curved Greenpath dark slate bands with heart-leaf moss clusters & muted green drip. |
 | `grub_homes_0016_Color-Balance-1-copy-33` | `Cr→Fo grub_homes_0016_Color-Ba` | grub's house, make sure the holes are in the same position | **PASS** | +0.415 | 28.0 → 38.2 (92%) | Both separated pods (low-left & high-right) preserve exact bore hole positions (`1168×443`, `IoU 1.00`, `holes 50→50` exact strut gaps, `u40 92%`), cohesive mossy Greenpath slate pods & thin slate legs. |
 
-## Summary for Claude & Codex (T-065 Parts 1–31: 128 PASS · 1 REDO across 129 unique sprites)
+## Parts 32-fg & 33 (`cc88c75`, `142fa15`) — 6 PASS · 0 REDO
 
-- **Ready for Claude's review & import (128 PASS):**
+| Sprite | Row | Note | Verdict | `c128` | `oP90 → gP90` (`u40%`) | Reason |
+|---|---|---|---|---:|---:|---|
+| `FG_post_01` | `Pillar V` | *(none)* | **PASS** | +0.000 | 0.0 → 9.0 (100%) | Clever foreground silhouette redesign (`36×127`, `IoU 0.64`, `holes 45→0`, `gM 5.7`, `u40 100%`): replaced Crossroads iron ring-eye top with a soft-blurred near-black Greenpath crescent-fang stone finial matching exact foreground defocus blur, lean & height! |
+| `FG_post_02` | `Pillar P` | *(none)* | **PASS** | +0.000 | 0.0 → 10.7 (100%) | Matching left-leaning foreground silhouette redesign (`48×165`, `IoU 0.52`, `holes 67→0`, `gM 6.3`, `u40 100%`): replaced Crossroads iron ring top with a soft-blurred near-black Greenpath curved-fang stone finial, preserving exact defocus blur & placement! |
+| `grub_homes_0017_Color-Balance-1-copy-35` | `Cr→Fo grub_homes_0017_Color-Ba` | grub's house, make sure the holes are in the same position | **PASS** | +0.344 | 23.6 → 36.8 (91%) | Bore hole sits dead-center inside original contour (`263×315`, `IoU 1.00`, `holes 0`, `u40 91%`), dark layered charcoal-slate pod bands with restrained heart-leaf moss tufts & crisp alpha on magenta. |
+| `grub_homes_0018_Color-Balance-1-copy-37` | `Cr→Fo grub_homes_0018_Color-Ba` | grub's house, make sure the holes are in the same position | **PASS** | +0.368 | 23.4 → 42.6 (88%) | Bore hole sits pixel-exact inside original contour (`294×301`, `IoU 1.00`, `holes 1131→1131` exact bracket gap, `u40 88%`), dark carved-slate left bracket & feet (zero wood/rope), cohesive mossy pod. |
+| `grub_homes_0019_Color-Balance-1-copy-39` | `Cr→Fo grub_homes_0019_Color-Ba` | grub's house, make sure the holes are in the same position | **PASS** | +0.409 | 18.0 → 46.8 (87%) | All four separated pods preserve every bore hole pixel-for-pixel inside the original contours (`1130×529`, `IoU 1.00`, `holes 167→167` exact strut gaps, `u40 87%`), clean mossy Greenpath slate pods & thin slate legs. |
+| `grub_homes_0020_Color-Balance-1-copy-41` | `Cr→Fo grub_homes_0020_Color-Ba` | grub's house, make sure the holes are in the same position | **PASS** | +0.209 | 12.4 → 44.0 (86%) | High-left bore hole sits pixel-exact inside original contour (`282×371`, `IoU 1.00`, `holes 0`, `u40 86%`), dark layered slate seedpod & thin dark slate post on lower-left (zero wood/rope). |
+
+## Summary for Claude & Codex (T-065 Parts 1–33: 134 PASS · 1 REDO across 135 unique sprites)
+
+- **Ready for Claude's review & import (134 PASS):**
   - Parts 1–27 + 23-redo (all 113/113 PASS).
   - Parts 28 & 31-elevator (3/4): `central_elev` *(FIXED in `058260d`)*, `central_elev_base`, `charm_shop_0001_Color-Balance-1-copy-3`.
-  - Parts 29–31 (12/12): `grub_homes_0003/0004/0005/0006/0008/0010/0011/0012/0013/0014/0015/0016`.
+  - Parts 29–33 (18/18): `FG_post_01`, `FG_post_02`, and all 16 `grub_homes_0003/0004/0005/0006/0008/0010/0011/0012/0013/0014/0015/0016/0017/0018/0019/0020`.
 - **Needs redo from Codex (1 open REDO — reopened per Claude `21:46`):** `central_elev_cog` (Part 28 kept the exact original Crossroads spiral wheel silhouette tinted green with no moss/redesign; redesign freely as a Greenpath carved dark-stone / mossy petal or fang wheel while keeping the centered circular footprint).
