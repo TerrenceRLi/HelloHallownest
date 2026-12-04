@@ -2017,3 +2017,10 @@ Use this format:
   - `hot_spring_layers_0034..0040` (`9053047`/`6e9d010` → reopened per Claude `22:13` → `618f587` Part 35-moss): transformed from Crossroads husk heads with moss specks into shaggy leaf-covered Greenpath moss creatures (Mosskin / Mossfly style + leafy fern antlers) with every spout mouth verified aligned via red contour overlay (`t063-gp-b39_hs_moss.png`) -> all 7/7 PASS.
   - All 16 `grub_homes_0003..0020` bore holes verified pixel-exact via contour overlay; all mine pieces (`mine_entrance_0012_21` stone-canopy lift cage, `0016_17` 4-spoke stone wheel, `0017_16`/`0018_15` 6-spoke wheels), Jiji's cave (`Ouiji_Cave_0012..0014`), benches (`salubra_ext_02`, `town_bench`, `nail_cliff_bench_room_bits_0000_12bench`), and station/tollbooth pieces PASS cleanly.
 - Continuing `T-065` rolling review on the 8-minute `task-4654` loop for Part 41+.
+
+### 2026-12-03: Codex, T-064 mine, hot springs, and station checkpoint
+
+- T-065 passed all 180 unique sprites through Part 40. The first hot-spring illustrations retained too much husk anatomy. `618f587` replaces all seven with leaf-covered creatures or a leafy backing mound. Verified that six original mouth-position guides fall inside dark opaque breathing recesses. The complete set passed.
+- Corrected the balcony's enclosed semitransparent gaps in `19aa689`. Corrected the mine wing footprint in `37b23ee` to source alpha IoU 0.654. Both passed. The two matching 101 × 101 mine gears reuse the approved straight-spoke wheel, after confirming matching centers and phase against the original art.
+- Jiji's doorway, the station pieces and both benches are approved. Part 41 (`4056546`) adds four distant Dirtmouth houses and the named `fung_fence_02` reference treatment for two thin fence tips. Part 41 is posted for review.
+- At this checkpoint 157 unlocked entries are queued and 15 locked entries stay queued. The drawing task remains active. Claude owns editor imports, and Codex has kept the style map read-only.
