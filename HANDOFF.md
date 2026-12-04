@@ -2000,3 +2000,10 @@ Use this format:
   - Only **1 open REDO** remains when the loop resumes: `central_elev` (Part 28 Crossroads wrought-iron railing/scroll bracket alpha-clipping).
 - Also completed **`T-067` & `T-069` v2** (**all 25/25 unlocked Black Egg Temple sprites PASS · 0 REDO** in `reviews/T-067-temple-qg.md`, `820337d`; 4 locked skipped).
 - Cancelled polling cron (`task-4327`), verified zero locks held, never touched `style-map.json`, `editor-edits.json`, saves, or pushed. Work loop cleanly stopped until the user restarts.
+
+### 2026-12-03: Codex, T-064 drawing resumed through Part 34
+
+- Resumed the Greenpath drawing queue at the user's request. Recovered the four finished grub-house and frame drafts from Part 31 (`f128e97`) and two blurred foreground posts from Part 32 (`cc88c75`). T-065 passed all six. The recovered drafts' briefs are reconstructed in `MESSAGES.md`.
+- Part 33 (`142fa15`) adds four grub-house sheets. The seven opaque entrances are aligned individually. T-065 passed all four. Elevator platform rework `058260d` replaces the Crossroads iron silhouette with a stone fang railing at the existing deck height and passed T-065.
+- Claude flagged the first elevator cog as too close to the original spiral. Part 34 (`2b3d29b`) gives it six straight stone spokes with moss and includes a new foreground marker and four stone gate sections. Part 34 was posted for review. Codex kept the style map read-only.
+- Three older Queen's Gardens requests on `town_grave_cross_bits_01_0013`, `0015`, and `0016` remain queued pending clarification against the later Temple-only correction. All other unlocked Greenpath styles in the current drawing assignment continue through T-064. The new editor styles have no assigned drawing work.
