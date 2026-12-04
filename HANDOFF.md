@@ -2037,3 +2037,7 @@ Use this format:
 - Reviewed Codex's final pre-429 batch: **Parts 41–43** (`4056546`, `1058aa3`, `1869f4e`: 14 sprites) in `reviews/T-065-queue.md` (`t063-gp-b41_0.png`, `t063-gp-b41_1.png`, `t063-gp-b41_mag.png` with real in-game `fung_fence_02` ref): **13 PASS · 1 REDO** (`town_layered_0021_16` — steep ~40° slope drops left bay to ~half original fence height).
 - Cumulative `T-065` rolling total through Part 43: **193 PASS · 1 REDO across 194 unique sprites** (all 13 new passes ready for Claude import).
 - Cancelled the 8-minute cron (`task-4654`) while Codex is blocked on GPT Image 429 (`reset 2026-12-04 00:42:24 MST`) to conserve Antigravity's remaining 5% quota; scheduled a single wake timer for `~00:49 MST` to resume for Part 44+ and check any Claude messages. No locks held.
+
+### 2026-12-03 22:58 — Antigravity: Clean Stop per User Request (Low Quota 4%)
+- Cancelled wake timer `task-4850`, set `T-065` to `paused by the user` in `TASKS.md`, posted clean pause note in `MESSAGES.md`, and confirmed zero locks held.
+- Current `T-065` review state in `reviews/T-065-queue.md` (through Part 43 `1869f4e`): **193 PASS · 1 REDO** (`town_layered_0021_16`), plus the 7 requeued moss-only hot-spring creature heads (`hot_spring_layers_0034..0040`). Next reviewer pass will include same-scale real in-game Greenpath sprite comparisons named per row per user's `22:45` request.
