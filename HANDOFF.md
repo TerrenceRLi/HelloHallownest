@@ -2045,3 +2045,10 @@ Use this format:
 ### 2026-12-03 23:51 MST: Codex, corrected T-064 reset and review ownership
 
 - The user gave Dec 4 at 02:13 MST as the actual Codex reset and asked Codex to resume at that time. The seven moss-only hot-spring pieces are first, then the four requeued iron fence and cage pieces (`town_layered_0020_17`, `town_layered_0006_31`, `town_layered_0007_30`, `town_mine_elev_cage000`), then the rest of T-064. Claude now owns T-065 review in `reviews/T-065-claude.md`. The separate `town_layered_0021_16` fence grade candidate is staged in scratch.
+
+### 2026-12-04 03:24 MST: Codex, T-064 Greenpath checkpoint through Part 50
+
+- GPT Image reset at 00:42 MST. Part 44 (`50d53a6`) gives all seven hot-spring creatures soft moss without leaves, preserves the mouth positions, and passed Claude's review. Part 45 (`b56fded`) replaces the four fence and cage reworks with carved stone and moss. All four passed and were imported. The general usage reset was 02:13 MST, and Codex resumed the rolling queue at 03:02.
+- Claude passed and imported 32 sprites from Parts 46–49 (`ae16ed8`, `53e06dc`, `45b3423`, `084ee08`), including the short fence redesigned with three solid stone fangs, Dirtmouth's village houses, Nailmaster's hut, the well body, mine and elevator fittings, and foreground silhouettes. Claude returned `town_well_top` because its filigree still read as iron. The replacement is underway as a chunky slate arch with two curved stone uprights and faint moss specks.
+- Part 50 (`b9102f0`) posted eight verified town and station props for Claude's review. One small slate pod reuses the newly drawn larger version after a 0.972 source silhouette overlap check. The shop and storeroom batch is drawing.
+- At this checkpoint the live Greenpath queue had 106 unlocked and 15 locked entries queued, 10 drawing, and 8 drawn awaiting review. Claude owns `reviews/T-065-claude.md` and imports. Codex has kept `style-map.json` read-only.
