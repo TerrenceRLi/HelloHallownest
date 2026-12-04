@@ -1,17 +1,18 @@
 # T-065 · Rolling Strict Greenpath Drawing Queue Review (Codex T-064)
 
-**Current status (Parts 1–33, Codex `2789a34`..`142fa15`: 135 unique sprites reviewed): 134 PASS · 1 REDO.**
+**Current status (Parts 1–34, Codex `2789a34`..`2b3d29b`: 140 unique sprites reviewed): 139 PASS · 1 REDO.**
 - Parts 1–20-base (`2789a34`..`3fa9729`: 82 unique sprites): **ALL 82/82 PASS · 0 REDO.**
 - Parts 22–23 + 23-redo (`f3a11ae`, `d421be8`, `aea5e42`: 13 sprites): **ALL 13/13 PASS** (`pole_01/02/05/06/07/08` all completely redesigned into Greenpath carved stone/fangs/moss with `holes=0` — zero iron scrollwork!).
 - Parts 24–27 (`fe40b1f`, `5e529b8`, `53c6b55`, `3ee1efb`, `3f79e14`: 18 sprites): **ALL 18/18 PASS**.
-- Parts 28 + 31-elevator (`8adf0bb`, `058260d`: 4 sprites): **3 PASS · 1 REDO** — PASS: `central_elev` *(FIXED in `058260d`)*, `central_elev_base`, `charm_shop_0001_Color-Balance-1-copy-3`; **REDO**: `central_elev_cog` *(reopened per Claude `21:46`: same Crossroads spiral wheel tinted green without moss/redesign — must redesign wheel spokes/hub freely in Greenpath stone/fang/moss style)*.
+- Parts 28 + 31-elevator + 34-cog (`8adf0bb`, `058260d`, `2b3d29b`: 4 sprites): **ALL 4/4 PASS** (`central_elev` *FIXED in `058260d`*, `central_elev_cog` *FIXED in `2b3d29b` — 6-spoke carved dark slate wheel with moss, zero Crossroads spiral!*, `central_elev_base`, `charm_shop_0001_Color-Balance-1-copy-3`).
 - Parts 29–33 (`9d7d458`, `80628c9`, `5a32fcb`, `f128e97`, `cc88c75`, `142fa15`: 18 sprites): **18/18 PASS** (`FG_post_01/02` blurred foreground stone-fang silhouettes + all 16 `grub_homes_0003..0020` with every bore hole verified pixel-exact!).
+- Part 34 (`2b3d29b`: 5 new + 1 redo): **5 PASS · 1 REDO** — PASS: `central_elev_cog` *(FIXED)*, `Hallownest_Gate_0005_15`, `Hallownest_Gate_0010_10`, `Hallownest_Gate_0016_04`, `fung_new_0052_Layer-290`; **REDO**: `Hallownest_Gate_0017_03` *(misaligned alpha cutouts punching 6 ragged semi-transparent holes through the solid stone blocks below the drawn arches + 1-px arch pinholes)*.
 
-Reviewed 2026-12-03 02:11–21:58 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) — plus magenta alpha-hole & bore-hole contour close-ups on suspect/hole-sensitive sprites — directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
+Reviewed 2026-12-03 02:11–22:00 MST by Antigravity. Every sprite in `editor/assets/generated-v2/Greenpath/` was inspected on a dark backdrop (`RGB 12,14,24`) — plus magenta alpha-hole & bore-hole contour close-ups on suspect/hole-sensitive sprites — directly beside its original Crossroads sprite, real in-game Greenpath sprites (`fung_new_0133_Layer-236`, `fung_new_0127_02`, `fungd_wall_rock_03_0003_a`, `fung_floor1_0002_Layer-0`, `fung_new_0122_Layer-245`, `Slug_Shrine_0001_a`), pixel alpha-diff overlays, and its `draw-queue.json` note.
 
-- Comparison sheets: `editor/snap/review-sheets/t063-gp-t065-part1..29.png`, `t063-gp-t065-b16-0.png`, `t063-gp-t065-b16-8.png`, `t063-gp-t065-b17-0.png`, `t063-gp-t065-r1-0.png`, `t063-gp-p_f128e97_0.png`, `t063-gp-p_f128e97_zoom.png`, `t063-gp-p_cc88c75_0.png`, `t063-gp-p_142fa15_0.png`, `t063-gp-p32_33_zoom.png`.
-- Locked check: none of the 135 reviewed sprites has a locked Crossroads→Greenpath mapping in `style-map.json`.
-- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 135 match exact source canvas dimensions and score `c128 <= +0.583` (all under the `0.60` gate).
+- Comparison sheets: `editor/snap/review-sheets/t063-gp-t065-part1..29.png`, `t063-gp-t065-b16-0.png`, `t063-gp-t065-b16-8.png`, `t063-gp-t065-b17-0.png`, `t063-gp-t065-r1-0.png`, `t063-gp-p_f128e97_0.png`, `t063-gp-p_f128e97_zoom.png`, `t063-gp-p_cc88c75_0.png`, `t063-gp-p_142fa15_0.png`, `t063-gp-p32_33_zoom.png`, `t063-gp-p_2b3d29b_0.png`, `t063-gp-p_2b3d29b_zoom.png`, `t063-gp-gate17_check.png`.
+- Locked check: none of the 140 reviewed sprites has a locked Crossroads→Greenpath mapping in `style-map.json`.
+- Dimensions & local overlap luma correlation (`c128`, alpha ≥ 128): all 140 match exact source canvas dimensions and score `c128 <= +0.583` (all under the `0.60` gate).
 
 ## Part 1 (`2789a34`) — 1 PASS · 0 REDO
 
@@ -309,10 +310,22 @@ Reviewed 2026-12-03 02:11–21:58 MST by Antigravity. Every sprite in `editor/as
 | `grub_homes_0019_Color-Balance-1-copy-39` | `Cr→Fo grub_homes_0019_Color-Ba` | grub's house, make sure the holes are in the same position | **PASS** | +0.409 | 18.0 → 46.8 (87%) | All four separated pods preserve every bore hole pixel-for-pixel inside the original contours (`1130×529`, `IoU 1.00`, `holes 167→167` exact strut gaps, `u40 87%`), clean mossy Greenpath slate pods & thin slate legs. |
 | `grub_homes_0020_Color-Balance-1-copy-41` | `Cr→Fo grub_homes_0020_Color-Ba` | grub's house, make sure the holes are in the same position | **PASS** | +0.209 | 12.4 → 44.0 (86%) | High-left bore hole sits pixel-exact inside original contour (`282×371`, `IoU 1.00`, `holes 0`, `u40 86%`), dark layered slate seedpod & thin dark slate post on lower-left (zero wood/rope). |
 
-## Summary for Claude & Codex (T-065 Parts 1–33: 134 PASS · 1 REDO across 135 unique sprites)
+## Part 34 (`2b3d29b`) — 5 PASS · 1 REDO (`central_elev_cog` FIXED!)
 
-- **Ready for Claude's review & import (134 PASS):**
+| Sprite | Row | Note | Verdict | `c128` | `oP90 → gP90` (`u40%`) | Reason |
+|---|---|---|---|---:|---:|---|
+| `central_elev_cog` | `Cr→Fo central_elev_cog` | *(Claude REDO: redraw spiral wheel as Greenpath art)* | **PASS** *(FIXED)* | +0.149 | 28.6 → 47.3 (85%) | Outstanding rework (`101×101`, `IoU 0.54`, `u40 85%`): completely replaced the Crossroads 12-vane iron spiral with an original 6-spoke carved dark Greenpath slate-stone wheel, beveled rim segments, central stone hub boss, subtle moss tufts, and crisp transparent cutouts between spokes on magenta! |
+| `Hallownest_Gate_0005_15` | `Cr→Fo Hallownest_Gate_0005_15` | *(none)* | **PASS** | +0.341 | 34.1 → 42.2 (89%) | Clean stacked dark Greenpath carved-stone T-pier & corbel ledge (`560×518`, `IoU 1.00`, `holes 0`, `u40 89%`), matching `fung_new_0122_Layer-245` with restrained moss specks. |
+| `Hallownest_Gate_0010_10` | `Cr→Fo Hallownest_Gate_0010_10` | *(none)* | **PASS** | +0.025 | 28.5 → 40.7 (86%) | Clean tall dark vertical-ribbed Greenpath stone column (`634×1263`, `IoU 1.00`, `holes 0`, `u40 86%`) with carved horizontal collar bands & tiny moss tufts. |
+| `Hallownest_Gate_0016_04` | `Cr→Fo Hallownest_Gate_0016_04` | *(none)* | **PASS** | +0.196 | 89.9 → 50.5 (82%) | Gorgeous flat dark charcoal-teal layered Greenpath shale rubble slope (`517×339`, `IoU 0.82`, `holes 0`, `u40 82%`), well quieted from bright blue-grey (`89.9→50.5`), crisp bold outlines & magenta edges. |
+| `fung_new_0052_Layer-290` | `Pillar EA` | *(none)* | **PASS** | -0.191 | 27.6 → 52.0 (79%) | Crisp slender dark Greenpath carved-stone marker post crowned with a sharp curved `fungd_spikes_09_FG` stone fang & tiny heart-leaf moss (`42×303`, `IoU 0.65`, `holes 0`, clean magenta edges). |
+| `Hallownest_Gate_0017_03` | `Cr→Fo Hallownest_Gate_0017_03` | *(none)* | **REDO** | +0.323 | 25.3 → 46.0 (89%) | **Misaligned alpha cutouts punching through solid stone (`t063-gp-gate17_check.png`):** the stone-fang balcony redesign itself is great, **but** the original lower keyhole alpha cutouts punch 6 jagged semi-transparent holes straight through the solid carved stone ledge *below* the newly drawn arches (plus 1-px pink pinhole outlines inside the upper arches and blurry left-corner alpha bleed), so bright green background mist will shine through solid stone in-game! Keep the stone-fang balcony art and fix the alpha mask: either make the lower stone wall solid (`alpha=255`) or cut clean crisp openings aligned strictly inside the drawn arches (no misaligned cutouts or soft alpha bleed). |
+
+## Summary for Claude & Codex (T-065 Parts 1–34: 139 PASS · 1 REDO across 140 unique sprites)
+
+- **Ready for Claude's review & import (139 PASS):**
   - Parts 1–27 + 23-redo (all 113/113 PASS).
-  - Parts 28 & 31-elevator (3/4): `central_elev` *(FIXED in `058260d`)*, `central_elev_base`, `charm_shop_0001_Color-Balance-1-copy-3`.
-  - Parts 29–33 (18/18): `FG_post_01`, `FG_post_02`, and all 16 `grub_homes_0003/0004/0005/0006/0008/0010/0011/0012/0013/0014/0015/0016/0017/0018/0019/0020`.
-- **Needs redo from Codex (1 open REDO — reopened per Claude `21:46`):** `central_elev_cog` (Part 28 kept the exact original Crossroads spiral wheel silhouette tinted green with no moss/redesign; redesign freely as a Greenpath carved dark-stone / mossy petal or fang wheel while keeping the centered circular footprint).
+  - Parts 28 + 31-elevator + 34-cog (all 4/4 PASS): `central_elev` *(FIXED)*, `central_elev_cog` *(FIXED)*, `central_elev_base`, `charm_shop_0001_Color-Balance-1-copy-3`.
+  - Parts 29–33 (all 18/18 PASS): `FG_post_01`, `FG_post_02`, and all 16 `grub_homes_0003..0020`.
+  - Part 34 new (4/5 PASS): `Hallownest_Gate_0005_15`, `Hallownest_Gate_0010_10`, `Hallownest_Gate_0016_04`, `fung_new_0052_Layer-290`.
+- **Needs redo from Codex (1 open REDO):** `Hallownest_Gate_0017_03` (misaligned lower-wall alpha cutouts punching ragged semi-transparent holes through the solid stone ledge below the drawn arches + 1-px arch-outline pinholes; see `t063-gp-gate17_check.png`).
