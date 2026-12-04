@@ -2238,19 +2238,29 @@ namespace HallownestEditor
     // Room view > Area...: reskin every room of an area (or some of them) at once
     public class AreaReskinWindow : Window
     {
-        readonly ComboBox areaBox = new() { Width = 240, Margin = new Thickness(6, 0, 12, 0) }, styleBox = new() { Width = 160, Margin = new Thickness(6, 0, 0, 0) };
+        readonly ComboBox areaBox = new() { Width = 330, Margin = new Thickness(6, 0, 12, 0) }, styleBox = new() { Width = 160, Margin = new Thickness(6, 0, 0, 0) };
         readonly ListBox roomList = new() { Height = 330, Margin = new Thickness(0, 8, 0, 8) };
         readonly TextBlock note = new() { Foreground = Brushes.Gainsboro, TextWrapping = TextWrapping.Wrap };
         readonly Dictionary<string, List<string>> areas;
         public List<string> Rooms = new();
         public string Style;
+        const string StylePrefix = "★ ";
 
         public AreaReskinWindow(Window owner, string room, string style)
         {
-            Owner = owner; Title = "Reskin a whole area"; Width = 640; Height = 580; WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Owner = owner; Title = "Reskin a whole area or style"; Width = 720; Height = 580; WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Background = new SolidColorBrush(Color.FromRgb(35, 38, 58));
             if (Library.AllPictures.Count == 0) Library.Scan();
-            areas = StyleMap.ExportedRooms().GroupBy(StyleMap.AreaOf).OrderBy(g => g.Key).ToDictionary(g => g.Key, g => g.ToList());
+            // whole styles first (the user, 2026-12-04: e.g. Crossroads style = King's Pass, Dirtmouth, Howling Cliffs, Crossroads),
+            // then the single map areas
+            var exported = StyleMap.ExportedRooms().ToList();
+            areas = new Dictionary<string, List<string>>();
+            foreach (var st in Library.Styles)
+            {
+                var rs = exported.Where(r => Library.StyleOf(r) == st).OrderBy(r => r).ToList();
+                if (rs.Count > 0) areas[StylePrefix + st + " style (all its areas)"] = rs;
+            }
+            foreach (var g in exported.GroupBy(StyleMap.AreaOf).OrderBy(g => g.Key)) areas[g.Key] = g.ToList();
             var panel = new StackPanel { Margin = new Thickness(12), Background = Background };
             var top = new StackPanel { Orientation = Orientation.Horizontal };
             top.Children.Add(new TextBlock { Text = "Area", Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center });
@@ -2273,7 +2283,8 @@ namespace HallownestEditor
             Content = panel;
 
             areaBox.ItemsSource = areas.Select(kv => $"{kv.Key} ({kv.Value.Count} rooms)").ToList();
-            var mine = room != null ? StyleMap.AreaOf(room) : areas.Keys.FirstOrDefault();
+            var mine = room != null && Library.StyleOf(room) is string rs0 && areas.ContainsKey(StylePrefix + rs0 + " style (all its areas)")
+                ? StylePrefix + rs0 + " style (all its areas)" : room != null ? StyleMap.AreaOf(room) : areas.Keys.FirstOrDefault();
             areaBox.SelectedIndex = Math.Max(0, areas.Keys.ToList().IndexOf(mine));
             var styles = new[] { StyleMap.Original }.Concat(StyleMap.ReadStyleNames()).ToList();
             styleBox.ItemsSource = styles;
@@ -2307,6 +2318,7 @@ namespace HallownestEditor
                 : $"{rooms.Count - own} room(s) will be reskinned to {st}" + (own > 0 ? $"; {own} already {st} stay original" : "") + ". Undo any time: Area… > Original (or each room's Style list).";
         }
         // --areashot
-        public void TestSelect(string area, string style) { areaBox.SelectedIndex = Math.Max(0, areas.Keys.ToList().IndexOf(area)); if (style != null) styleBox.SelectedItem = style; }
+        public void TestSelect(string area, string style) { var ks = areas.Keys.ToList(); int i = ks.IndexOf(area); if (i < 0) i = ks.FindIndex(k => k.StartsWith(StylePrefix + area + " style")); areaBox.SelectedIndex = Math.Max(0, i); if (style != null) styleBox.SelectedItem = style; }
+        public string TestSummary() => $"{AreaName}: {Checked().Count} rooms -> {styleBox.SelectedItem} | {note.Text}";
     }
 }
