@@ -94,13 +94,26 @@ namespace HelloHallownest
         internal class ReskinShadow : MonoBehaviour
         {
             public GameObject src;
+            public SpriteRenderer srcSr;   // the object's own renderer: shows a transparent picture while the companion draws
+            public Sprite blank, old;
             SpriteRenderer r;
             Vector3 srcPos0, myPos0; Quaternion srcRot0, myRot0; bool init;
             void LateUpdate()
             {
                 if (!src) { Destroy(gameObject); return; }
                 r ??= GetComponent<SpriteRenderer>();
-                if (r) r.enabled = src.activeInHierarchy;
+                bool show = src.activeInHierarchy;
+                if (srcSr && blank)
+                {
+                    // the game keeps control of its renderer: switched off (broken), or given another picture (broken
+                    // state / opened door) -> the companion steps aside and the game's picture shows (reskinned if mapped)
+                    var cur = srcSr.sprite;
+                    if (cur == old) { srcSr.sprite = blank; cur = blank; }   // back to the intact picture
+                    if (cur != blank && cur != null && !cur.name.StartsWith("HHReskin") && roomRules != null && roomRules.TryGetValue(cur.name, out var rr) && Get(rr.to, rr.crop) is Sprite alt)
+                        srcSr.sprite = alt;
+                    show = show && srcSr.enabled && srcSr.sprite == blank;
+                }
+                if (r) r.enabled = show;
                 // follow the object when it moves or turns (moving/falling platforms), keeping the placement made at the start
                 var st = src.transform;
                 if (!init) { srcPos0 = st.position; srcRot0 = st.rotation; myPos0 = transform.position; myRot0 = transform.rotation; init = true; return; }
@@ -111,6 +124,16 @@ namespace HelloHallownest
             }
         }
         static readonly List<SpriteRenderer> hidden = new();
+        static readonly List<(SpriteRenderer r, Sprite old, Sprite blank)> blanked = new();
+        static Texture2D blankTex;
+        // a fully transparent picture: the object's renderer stays under the game's control (on/off, sprite swaps) but draws nothing
+        static Sprite Blank(Sprite old)
+        {
+            if (!blankTex) { blankTex = new Texture2D(1, 1, TextureFormat.RGBA32, false); blankTex.SetPixel(0, 0, new Color(0, 0, 0, 0)); blankTex.Apply(); }
+            var b = Sprite.Create(blankTex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 100f);
+            b.name = "HHReskin blank " + old.name;
+            return b;
+        }
         static bool UnevenParent(Transform t)
         {
             if (!t.parent) return false;
@@ -230,22 +253,25 @@ namespace HelloHallownest
                 var orig = (pos: t.localPosition, scale: t.localScale, rot: t.localRotation, fx: sr.flipX, fy: sr.flipY, color: sr.color);
                 // hitboxes stay as in the game (the user, 2026-12-04): an object whose own transform carries colliders (on it or its
                 // children) keeps its transform - the replacement is drawn by a companion object instead of moving/scaling/turning it
-                bool hasCollider = sr.GetComponentsInChildren<Collider2D>(true).Length > 0;
+                // (solid hitboxes only: trigger zones like grass, and animated objects, keep the earlier way - ReskinKeep)
+                bool hasCollider = sr.GetComponentsInChildren<Collider2D>(true).Any(c => !c.isTrigger) && !Animated(sr.gameObject);
                 if (hasCollider || UnevenParent(t) && (rule.rot != 0 || (rule.parts ?? new List<Part>()).Any(p => p.rot != 0)))
                 {
                     // world-space companions (see ReskinShadow); the object keeps its picture, hidden
                     Vector3 wpos = t.position, lossy = t.lossyScale; float wrot = t.eulerAngles.z;
                     bool wfx = sr.flipX ^ rule.flipX, wfy = sr.flipY ^ rule.flipY;
-                    Companion($"HHReskin {rule.to}", sr, wpos, wrot, lossy, old, neu, rule.fit, rule.sx, rule.sy, rule.dx, rule.dy, rule.rot, wfx, wfy, Tinted(orig.color, rule.tint), 0);
+                    var blank = Blank(old);
+                    void Link(GameObject g) { var sh = g.GetComponent<ReskinShadow>(); sh.srcSr = sr; sh.blank = blank; sh.old = old; g.GetComponent<SpriteRenderer>().enabled = sr.enabled && sr.gameObject.activeInHierarchy; }
+                    Link(Companion($"HHReskin {rule.to}", sr, wpos, wrot, lossy, old, neu, rule.fit, rule.sx, rule.sy, rule.dx, rule.dy, rule.rot, wfx, wfy, Tinted(orig.color, rule.tint), 0));
                     int j = 0;
                     foreach (var part in rule.parts ?? new List<Part>())
                     {
                         var ps = Get(part.to, part.crop);
                         if (ps == null) { missing.Add(part.to); continue; }
-                        Companion($"HHReskin part {++j} {part.to}", sr, wpos, wrot, lossy, old, ps, "keep", part.sx, part.sy, part.dx, part.dy, part.rot, wfx, wfy, Tinted(orig.color, part.tint), -0.0005f * j);
+                        Link(Companion($"HHReskin part {++j} {part.to}", sr, wpos, wrot, lossy, old, ps, "keep", part.sx, part.sy, part.dx, part.dy, part.rot, wfx, wfy, Tinted(orig.color, part.tint), -0.0005f * j));
                         extra++;
                     }
-                    if (sr.enabled) { sr.enabled = false; hidden.Add(sr); }
+                    sr.sprite = blank; blanked.Add((sr, old, blank));
                     n++; shadowed++;
                     continue;
                 }
@@ -326,6 +352,8 @@ namespace HelloHallownest
             partObjects.Clear();
             foreach (var h in hidden) if (h) h.enabled = true;
             hidden.Clear();
+            foreach (var bl in blanked) if (bl.r && bl.r.sprite == bl.blank) bl.r.sprite = bl.old;
+            blanked.Clear();
             for (int i = changed.Count - 1; i >= 0; i--)
             {
                 var c = changed[i];

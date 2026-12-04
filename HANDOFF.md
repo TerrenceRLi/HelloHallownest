@@ -2073,3 +2073,12 @@ Use this format:
 - Verified: Crossroads_27 plat_float_01 (rule rot 6) collider [11.15,47.16]-[13.54,47.86] = the export's; picture drawn by
   'HHReskin FC_set__0013_ee'; screenshot editor/snap/hitbox-fix-Crossroads_27.png (all boxes axis-aligned, Knight stands on it).
   Save/edits hashes unchanged.
+
+### 2026-12-04 · Claude · breakables with reskinned pictures
+- Reskin.cs: objects drawn by a companion (solid hitbox, not animated) now keep their renderer under the game's control: its
+  picture is swapped for a transparent one (not switched off). The companion shows only while the object is active, its renderer
+  is on and the picture is unchanged; a broken/opened picture the game swaps in shows instead (reskinned if mapped). Trigger-only
+  objects (grass) and animated ones use the old path again.
+- Verified: Crossroads_04 brk_cart_01 (Greenpath gp_brk_cart_01) broken by real nail swings - companion off, cart pieces and bug
+  shown (editor/snap/breakable-fix-Crossroads_04.png). Save/edits unchanged.
+- Editor: opening an object in the Library says whether the room is reskinned (and to which style) in the status bar.

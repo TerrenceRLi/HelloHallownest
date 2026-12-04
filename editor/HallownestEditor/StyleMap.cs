@@ -1050,6 +1050,12 @@ namespace HallownestEditor
             list.UpdateLayout();
             list.ScrollIntoView(vm);
             Dispatcher.BeginInvoke(new Action(() => { list.ScrollIntoView(vm); (list.ItemContainerGenerator.ContainerFromItem(vm) as ListBoxItem)?.Focus(); }), System.Windows.Threading.DispatcherPriority.Loaded);
+            // say whether the room uses the right column at all (the user, 2026-12-04: a mapping that "doesn't match" the room view)
+            string roomNote = room == null ? null
+                : applied == null ? $"{room} isn't reskinned: it shows its own {roomStyle ?? "original"} pictures, so the {RightStyle} column isn't used there. Reskin it (room view Style box, or Area…) to see it."
+                : applied == RightStyle ? $"{room} is reskinned to {applied}: it shows the {applied} column."
+                : $"{room} is reskinned to {applied}, not {RightStyle}.";
+            if (roomNote != null) Dispatcher.BeginInvoke(new Action(() => status.Text = roomNote), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             return true;
         }
 
