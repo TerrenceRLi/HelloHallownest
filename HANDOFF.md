@@ -2059,3 +2059,9 @@ Use this format:
 - The old Queen's Gardens notes for grave pieces 0013, 0015 and 0016 were resolved using the user's later Temple scope. Those sprites occur only in Crossroads_01 across 334 exported scenes, so they were drawn in ordinary Greenpath style. The three shared architecture silhouettes retain exact alpha.
 - `statue_06_base` blends into the actual approved parent redraw. `statue_07_base` remains queued because its note says to wait for `statue_07`, whose Archive Tube S mapping is locked. This dependency is recorded in MESSAGES.
 - At the checkpoint 38 entries were ready, 15 locked, one waiting on the locked parent, 21 drawing in Parts 57–58 and 64 drawn in the live queue. Claude owns review and imports. Codex has kept `style-map.json` read-only.
+
+### 2026-12-04 03:57 MST: Codex, T-064 drawing complete and T-070 started
+
+- Final Greenpath parts 57–62 (`3f42e1f`, `e8e81b2`, `ef5f07a`, `c737041`, `15711be`, `665b84e`) add fogged lamps, light textures, interiors, tunnel layers, town backdrops, a matching lit/unlit forge and the mineral backdrop with moss. Each is posted with its source comparison in MESSAGES. The well-arch redo (`9f7665b`) passed. Claude reported 83 passes and two returns from the 03:50 review.
+- The two moss-only revisions (`6680387`) significantly increase attached moss coverage. The user entries limit the requested art change to moss, so the new moss covers 16.8% of the Sycophant and 25.3% of the ruin fork's visible area while preserving alpha and original RGB outside the indicated patches. The 1:1 review comparison is in `editor/snap/review-sheets/codex-t064-part-62-moss-detail.png`.
+- No eligible Greenpath entries remained. Forty drawn entries were with Claude. Fifteen locked entries and the base that waits for locked `statue_07` remain queued. The live Fog Canyon queue grew from 94 to 96 before the T-070 claim. T-071 is Claude's Fog Canyon review. Codex keeps `style-map.json` read-only.
