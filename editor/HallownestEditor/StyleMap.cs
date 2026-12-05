@@ -156,6 +156,9 @@ namespace HallownestEditor
                 var set = new HashSet<string>(d.added);
                 if (d.fromRooms) foreach (var p in Library.AllPictures) if (Library.InStyle(p, d.name)) set.Add(p.Key);
                 set.ExceptWith(d.removed);
+                // a picture used in this style's column belongs to the style (the user, 2026-12-05: a Greenpath picture used
+                // for Fog Canyon shows under Fog Canyon in the picker), even if it was once taken out of the style
+                foreach (var r in Data.rows) if (r.cells.TryGetValue(d.name, out var c) && c.key != null) set.Add(c.key);
                 objects[d.name] = set;
             }
         }
@@ -233,6 +236,7 @@ namespace HallownestEditor
             if (IsLocked(row, style)) return;
             row.cells.Remove(style);
             if (row.cells.Count <= 1 && Data.rows.Any(r => r != row && row.cells.All(kv => r.cells.TryGetValue(kv.Key, out var c) && c.key == kv.Value.key))) Data.rows.Remove(row);
+            Rebuild();   // a picture only in the style because this cell used it leaves it again
             Ensure();
             Save();
         }
@@ -240,6 +244,7 @@ namespace HallownestEditor
         {
             if (IsLocked(row, style)) return;
             row.cells.Remove(style);
+            Rebuild();
             Ensure();
             Save();
         }

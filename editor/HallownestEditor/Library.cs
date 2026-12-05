@@ -47,7 +47,8 @@ namespace HallownestEditor
         {
             if (room == null || CustomRoomNames.Contains(room)) return null;
             RoomZones.TryGetValue(room, out var zone);
-            if (zone == "FOG_CANYON") return "Fog Canyon";
+            // Fog Canyon, and the Teacher's Archives inside it (zone MONOMON_ARCHIVE; the user, 2026-12-05)
+            if (zone is "FOG_CANYON" or "MONOMON_ARCHIVE" || room.StartsWith("Fungus3_archive")) return "Fog Canyon";
             // Crystal Peak: map zone MINES plus every Mines_ room (Mines_33, its entrance by the Crossroads, is zone CROSSROADS)
             if (zone == "MINES" || room.StartsWith("Mines_")) return "Crystal Peak";
             // Resting Grounds: map zone RESTING_GROUNDS (also the tram station Crossroads_46b, Room_Mansion, the lift Ruins2_10)

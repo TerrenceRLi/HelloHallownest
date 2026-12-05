@@ -104,3 +104,5 @@ fung_new_0083_c/0084_c/0086_a/0088_a, fung_floor1_*, BG_bush_set). Match these, 
   bold-outlined surface (fung_new_0083_c, 0084_c, 0086_a) - the surface itself stays flat and dark, not covered in texture.
 - Bold dark outlines, flat dark fills, almost no shading or noise; no photographic or painterly detail.
 Reviews put every Greenpath drawing next to this sheet; moss that doesn't read like these lobed clusters is a REDO.
+
+No pasted game sprites (the user, 2026-12-05): 'cover with moss' means DRAW moss with the image model; never cut moss/plant sprites out of the game and overlay them on the original picture.

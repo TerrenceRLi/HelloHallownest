@@ -2102,3 +2102,11 @@ Use this format:
 - Parts 9–12 (`ba41559`, `f37f281`, `1d9ce2c`, `8b3ebc6`) were posted to Claude. The normal and broken Grimm lanterns share identical upper pixels through y=422, with the broken version transparent from y=440 down. Grave supports reference `fungd_wall_02` and use exact source alpha. The three new jelly husks and two shallow platforms were also posted.
 - The lift, Gate, and Stag depot redos replaced iron scrollwork with sculpted dark stone and glossy pink/lilac pearl groups. Their painted deck edges meet the original y=52, 54, and 57 rows respectively. See `editor/snap/review-sheets/codex-t070-part-10.png` for comparison with the native reference.
 - Verified all 107 distinct Fog Canyon PNGs on their original RGBA canvases. Claude had reported 51 imports, and 56 further entries were `drawn` for review at the queue check. Zero Fog Canyon entries remained queued or drawing. No live game check. Claude owns review and editor imports. Codex keeps `style-map.json` read-only and continues the task-board loop.
+
+### 2026-12-05 · Claude · archive, categories, picker
+- Teacher's Archives counts as Fog Canyon (zone MONOMON_ARCHIVE, Fungus3_archive*); Fungus3_archive_02 exported (+49 sprites, 5377 total).
+- LibraryCategories: 1581 pictures of the seven new areas + 45 Archive pictures categorized by eye (contact sheets, tools/review/catsheet.py).
+- Picker/styles: a picture used in a style's column always belongs to that style (StyleMap.Rebuild), so a Greenpath picture used for Fog
+  Canyon shows under Fog Canyon in the picker even after it was once removed from the style; clearing a cell rebuilds. Same reskin rules
+  (old/new build: identical 7121 rules on a copy of the mapping).
+- Review scripts now in tools/review (queue_tick.py, sheet.py, catsheet.py); reference sheets in mapping-notes/refs/.
