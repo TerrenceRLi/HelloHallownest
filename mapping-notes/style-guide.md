@@ -91,3 +91,16 @@ Exception (the user, 2026-12-03 06:03): `boss_door`, `boss_door_pieces_0004_boss
 Review practice (the user, 2026-12-03): compare each drawing side by side with real in-game Greenpath sprites at the same scale (Mosskin/Moss Knight/Mossfly for creatures, fung_/fungd_ moss rocks and clumps, grass/vines) and name the sprite(s) compared with; moss = soft dark lumps with glowing specks, not leaves.
 
 Openings must fit (the user, 2026-12-04, Jiji's house): a piece drawn in front of another (cave/house fronts over doors, windows, gates) keeps its see-through opening exactly as in the original (same transparent pixels), so the piece behind still fills it. Reviews check such pairs by placing both at their exported positions.
+
+
+## How Hollow Knight draws Greenpath moss (the user, 2026-12-05: Codex's moss looked less like Hollow Knight)
+
+Reference sheet: `mapping-notes/refs/greenpath-moss-refs.png` (real in-game sprites: fung_mid_bush, fung_new_0128_01/0127_02,
+fung_new_0083_c/0084_c/0086_a/0088_a, fung_floor1_*, BG_bush_set). Match these, not a generic "mossy" texture:
+- Moss is a **cluster of many small rounded lobes** (tiny clover/scale-like leaflets), each with its own dark outline - not
+  soft cloud-like lumps, fuzz, or airbrushed gradients.
+- Colours: very dark green / teal mixed with dark navy-purple lobes; **a few small pale-green glowing dots** scattered in it.
+- On rocks and structures moss is a **fringe of those small lobes along top edges and cracks** of a smooth, near-black,
+  bold-outlined surface (fung_new_0083_c, 0084_c, 0086_a) - the surface itself stays flat and dark, not covered in texture.
+- Bold dark outlines, flat dark fills, almost no shading or noise; no photographic or painterly detail.
+Reviews put every Greenpath drawing next to this sheet; moss that doesn't read like these lobed clusters is a REDO.
