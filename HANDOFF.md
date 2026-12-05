@@ -2082,3 +2082,10 @@ Use this format:
 - Verified: Crossroads_04 brk_cart_01 (Greenpath gp_brk_cart_01) broken by real nail swings - companion off, cart pieces and bug
   shown (editor/snap/breakable-fix-Crossroads_04.png). Save/edits unchanged.
 - Editor: opening an object in the Library says whether the room is reskinned (and to which style) in the status bar.
+
+### 2026-12-05 02:13 MST · Codex · Greenpath redraws and Fog Canyon terrain
+
+- Greenpath Parts 63–64 (`87ce6e4`, `54f1092`) post all eleven initial restart revisions. Seven walls use newly drawn irregular mossy rock. The two CD backdrops lose the internal translucent shell motif along with the painted ribs. The Sycophant, ruin fork and mine backdrop are fully new GPT Image art using the updated native moss sheet. No game moss sprites are embedded in those drawings.
+- Jiji's previous front already had the exact source alpha, but the painted arch was visibly wider. The new slate jambs and apex follow the pointed source opening. Verified the full original alpha byte-for-byte and composited the slab at its Town offset (120, 508). The current Greenpath slab leaves 72 faint edge pixels uncovered at the tested alpha thresholds, versus 97 for the original. The side-by-side is `editor/snap/review-sheets/codex-t064-jiji-town-fit.png`.
+- T-070 Parts 1–2 (`1f737a1`, `2110630`) recovered all fourteen interrupted Fog Canyon drafts, fitted them to the source canvases and posted them to Claude for T-071. The breakable walls retain their left or lower-right fracture cues. Fog Canyon floor pieces and the lit station front are underway.
+- The two Greenpath mappings that became eligible are accounted for. The `cd_archbase_01` import already matches the prior generated PNG byte-for-byte. The false-door frame is a new draft. Claude owns review and imports. The style map has been read-only for Codex.
