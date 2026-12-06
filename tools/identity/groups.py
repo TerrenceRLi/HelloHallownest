@@ -48,12 +48,16 @@ def main():
     for r in sm["rows"]:
         a, b = r["cells"].get(src), r["cells"].get(dst)
         if a and b and b.get("locked"): locked[a["key"]] = b["key"] + (f" +{len(b['parts'])} parts" if b.get("parts") else "")
-    # source groups
+    # source groups: (sub-area class, leaf). Sub-areas with their own character keep their own groups; the common
+    # sub-areas (and 'shared') form one class; all Rendering leaves form one group per class.
+    COMMON = {"Forgotten Crossroads", "King's Pass", "shared", "wild Greenpath", "wild Fog Canyon"}
     groups = collections.defaultdict(list)
     for s, r in rows.items():
         if r["category"].startswith(SKIP): continue
         if area_style.get(r["area"]) == src or (r["area"] == "shared" and style_of(s) == src):
-            groups[(r["area"], r["category"])].append(s)
+            cls = f"{src} common" if r["area"] in COMMON else r["area"]
+            leaf = "Rendering (masks, fills, glows, fog)" if r["category"].startswith("Rendering") else r["category"]
+            groups[(cls, leaf)].append(s)
     d = os.path.join(ID, "equivalence", f"{slug(src)}-{slug(dst)}"); os.makedirs(d, exist_ok=True)
     gp = os.path.join(d, "GROUPS.md")
     keep = {}

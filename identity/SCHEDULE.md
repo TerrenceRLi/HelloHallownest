@@ -86,8 +86,16 @@ Order: Crossroads -> Fog Canyon first, then Crossroads -> Greenpath.
   `equivalence/Crossroads-FogCanyon/GROUPS.md`: the source groups (sub-area x leaf), each with a rotating judge and the
   number already locked by the user. It also writes `equivalence/inventory/<Style>.md`, what every catalogued style has by
   sub-area and leaf.
-- **Starting signal.** Phase 3 for a mapping starts when Claude posts it in MESSAGES.md (both styles judged). Until then
-  GROUPS.md is a draft.
+- **Starting signal.** Crossroads -> Fog Canyon opened early (2026-12-06 12:40) for the groups whose batches are judged.
+  The target side comes from the kits in `equivalence/kits/` (T-081) and from the Fog Canyon catalog as it is judged.
+  - Groups are keyed by sub-area class x leaf. Each sub-area with its own character (Black Egg Temple, Dirtmouth, Howling
+    Cliffs, Grimm tent, Grubfather's home, stag stations, Ancestral Mound, hot spring, Blue Lake) is a class of its own.
+    Forgotten Crossroads, King's Pass and shared sprites form one class, 'Crossroads common'.
+  - New sprites join a group as batches are judged; ids stay. A proposal is about the group's kind, so it covers the late
+    additions too.
+  - Catalog work comes first; `status.py` lists proposals after it.
+- **Proposals and merge in the files.** Proposals go in `<Gnn>.<agent>.md`. The judge merges into `<Gnn>.md` once all
+  four have proposed, or three when the fourth is away.
 - **Proposals.** For each group, all four write `Crossroads-FogCanyon/<Gnn>.<agent>.md` blind, in the README's
   equivalence-record format. Each proposal:
   - picks the target sub-area by role and importance (user-patterns.md: Black Egg Temple -> Teacher's Archives as a

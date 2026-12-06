@@ -52,6 +52,20 @@ def nxt(agent):
             labels = [a for a in A if ex("catalog", f"{b}.{a}.tsv")]
             if not ex("catalog", f"{b}.tsv") and len(labels) >= 2 and agent not in labels and agent != j and away(j):
                 todo.append(f"substitute judge {b} (for away {j}; compare.py {b})"); break
+    # phase 3: blind equivalence proposals for every listed group (after any catalog work above)
+    if not todo:
+        for gp in sorted(glob.glob(os.path.join(ID, "equivalence", "*", "GROUPS.md"))):
+            d = os.path.dirname(gp); m = os.path.basename(d)
+            groups = re.findall(r"^\| (G\d+) \| (.+?) \| (.+?) \| \d+ \| (\w+) \|", open(gp, encoding="utf-8").read(), re.M)
+            mine = [g for g in groups if not os.path.exists(os.path.join(d, f"{g[0]}.{agent}.md"))]
+            if mine: todo.append(f"propose {m} {mine[0][0]} ({mine[0][1]} > {mine[0][2]}; blind) - {len(mine)} groups left"); break
+        for gp in sorted(glob.glob(os.path.join(ID, "equivalence", "*", "GROUPS.md"))):
+            d = os.path.dirname(gp); m = os.path.basename(d)
+            for g in re.findall(r"^\| (G\d+) \| (.+?) \| (.+?) \| \d+ \| (\w+) \|", open(gp, encoding="utf-8").read(), re.M):
+                props = [a for a in A if os.path.exists(os.path.join(d, f"{g[0]}.{a}.md"))]
+                done = os.path.exists(os.path.join(d, f"{g[0]}.md"))
+                if g[3] == agent and not done and (len(props) == 4 or len(props) >= 3 and all(away(a) for a in A if a not in props)):
+                    todo.append(f"merge {m} {g[0]} ({len(props)} proposals) -> {m}/{g[0]}.md"); break
     return todo or ["nothing ready: wait and check again"]
 
 import time, glob
