@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+deepnest_blur_hive	Terrain > Rock > Shell and egg clusters	glowing hive mass	background scenery far	Forgotten Crossroads	shell	hive	Crossroads-21-1; Crossroads_22	2	median z 84.25
+Divine_Room_0001_5	Architecture > Landmarks > Grimm tent	tent arch	play-layer prop	Grimm Troupe tent	cloth	divine	Crossroads-21-1; Grimm_Divine	3	median z -0.11
+Divine_Room_0002_4	Architecture > Landmarks > Grimm tent	hanging tassel	play-layer prop	Grimm Troupe tent	cloth	divine	Crossroads-21-1; Grimm_Divine	2	median z 0.53
+Divine_Room_0003_3	Architecture > Landmarks > Grimm tent	claw motif	play-layer prop	Grimm Troupe tent	cloth	divine	Crossroads-21-1; Grimm_Divine	2	median z -0.08
+Divine_Room_0005_1	Architecture > Landmarks > Grimm tent	tent interior	background scenery near	Grimm Troupe tent	cloth	divine	Crossroads-21-1; Grimm_Divine	3	median z 1.29
+door_02	Architecture > Openings > Doorway backings	door panel	background scenery near	Forgotten Crossroads	stone	door	Crossroads-21-1; Crossroads_04	2	median z 2.56
+door_03	Architecture > Machines > Chains and counterweights	beaded strands	background scenery near	Forgotten Crossroads	metal	door	Crossroads-21-1; Crossroads_04	2	median z 1.76
+door_glow_01	Rendering > Glows	dripping light	light/glow	King's Pass	light	door_glow	Crossroads-21-1; Tutorial_01	2	median z 2.60
+dunes_0000_a	Terrain > Distant land	cliff hill	foreground framing	Howling Cliffs	stone	dunes	Crossroads-21-1; Cliffs_01	2	median z -6.32
+dunes_0001_a	Terrain > Distant land	cliff hill	background scenery far	Howling Cliffs	stone	dunes	Crossroads-21-1; Cliffs_01	2	median z 5.30
+dunes_0002_a	Terrain > Distant land	cliff hill	background scenery far	Howling Cliffs	stone	dunes	Crossroads-21-2; Cliffs_01	2	median z 5.89
+dunes_0003_a	Terrain > Distant land	dune lip	play-layer prop	Howling Cliffs	stone	dunes	Crossroads-21-2; Cliffs_01	2	median z -0.15
+dunes_0004_a	Terrain > Distant land	distant speck	background scenery far	Howling Cliffs	stone	dunes	Crossroads-21-2; Cliffs_01	1	export frame is blank; room crop is a speck; median z 5.55
+dunes_0005_a	Terrain > Distant land	cliff hill	background scenery far	Howling Cliffs	stone	dunes	Crossroads-21-2; Cliffs_01	3	median z 39.07
+edges	Props > Furnishings	draped panels	play-layer prop	Howling Cliffs	cloth	edges	Crossroads-21-2; Cliffs_03, Room_Town_Stag_Station	2	median z -0.17
+elev_lift	Architecture > Machines > Chains and counterweights	lift cage	walkable surface	shared	metal	elev	Crossroads-21-2; Crossroads_49, Ruins2_10	2	one use in each of three areas; solid; median z -0.52
+elev_mid_back	Architecture > Machines > Chains and counterweights	carved lift panel	background scenery far	Forgotten Crossroads	stone	elev	Crossroads-21-2; Crossroads_07	2	median z 17.19
+elev_plat_l	Architecture > Machines > Chains and counterweights	lift platform	walkable surface	shared	metal	elev	Crossroads-21-2; Crossroads_49, Ruins2_10	2	Forgotten Crossroads 2 of 6; solid; median z -0.06
+far_BG_rocks	Terrain > Distant land	far hill silhouette	background scenery far	Dirtmouth	stone	far_rocks	Crossroads-21-2; Town	2	median z 113.60
+fence_01	Architecture > Supports > Fences and railings	iron fence	play-layer prop	Forgotten Crossroads	metal	fence	Crossroads-21-2; Crossroads_07, Crossroads_08	3	median z 0.21
+Fog	Rendering > Fog and mist	fog bank	fog/atmosphere	shared	air	fog	Crossroads-21-3; Crossroads_49, Crossroads_50	3	Forgotten Crossroads 2 of 5; median z 1.89
+front_stones	Terrain > Floors > Built floors	stone course	foreground framing	Dirtmouth	stone	front_stones	Crossroads-21-3; Town	2	median z -2.26
+fung_FG_03	Plants > Pods and eggs	glowing buds	play-layer prop	Forgotten Crossroads	plant	fung_fg	Crossroads-21-3; Crossroads_11_alt	2	median z 0.42
+fury_plinth_0000_3	Props > Shrines and totems	dark plinth mass	foreground framing	King's Pass	stone	fury_plinth	Crossroads-21-3; Tutorial_01	2	pure black; median z -3.38
+fury_plinth_0001_2	Props > Shrines and totems	cracked plinth lip	foreground framing	King's Pass	stone	fury_plinth	Crossroads-21-3; Tutorial_01	2	median z -0.60
+fury_plinth_0002_1	Props > Shrines and totems	thorned shrine	background scenery near	King's Pass	stone	fury_plinth	Crossroads-21-3; Tutorial_01	3	median z 2.44
+ghost_shrines_0012_brain-slug	Props > Shrines and totems	brain statue	play-layer prop	Howling Cliffs	stone	ghost_shrine	Crossroads-21-3; Cliffs_02	3	median z 0.01
+giant_hatcher_corpse0002	Props > Remains	large husk	play-layer prop	Forgotten Crossroads	shell	hatcher	Crossroads-21-3; Crossroads_22	1	no export png; room crop is a dark mound; median z 0.03
+gome_fossil_layered_0008_1	Props > Remains	layered fossil	background scenery far	Forgotten Crossroads	bone	gome_fossil	Crossroads-21-3; Crossroads_52	3	median z 7.37
+grimm_curtain	Architecture > Landmarks > Grimm tent	folded cloth	foreground framing	Grimm Troupe tent	cloth	grimm_curtain	Crossroads-21-3; Grimm_Main_Tent	2	median z -12.52
+grimm_curtain_02	Architecture > Landmarks > Grimm tent	hanging curtain	background scenery near	Grimm Troupe tent	cloth	grimm_curtain	Crossroads-21-4; Grimm_Main_Tent	3	median z 2.42
+grimm_curtain_03	Architecture > Landmarks > Grimm tent	hanging curtain	play-layer prop	Grimm Troupe tent	cloth	grimm_curtain	Crossroads-21-4; Grimm_Main_Tent	2	median z -0.40
+Grimm_lantern_0000_9	Props > Lamps	crescent shade	foreground framing	Howling Cliffs	metal	grimm_lantern	Crossroads-21-4; Cliffs_06	2	pure black crescent; median z -8.51
+Grimm_lantern_0005_5	Props > Poles > Decorative poles	forked staff	background scenery near	Howling Cliffs	metal	grimm_lantern	Crossroads-21-4; Cliffs_06, Cliffs_01	2	median z 0.66
+Grimm_lantern_0001_1_broken	Architecture > Supports > Pillars and columns	broken column	foreground framing	Howling Cliffs	stone	grimm_lantern	Crossroads-21-4; Cliffs_06	2	median z -0.60
+Grimm_lantern_0004_4_rubble	Terrain > Rock > Loose rock	rock pile	background scenery near	Howling Cliffs	stone	grimm_lantern	Crossroads-21-4; Cliffs_06	2	median z 1.77
+Grimm_lantern_0003_3_rubble_floor	Terrain > Floors > Natural floor strips	pebble lip	walkable surface	Howling Cliffs	stone	grimm_lantern	Crossroads-21-4; Cliffs_06	2	median z -0.05
+Grimm_Main_tent_0000_12	Architecture > Landmarks > Grimm tent	cloth-wrapped pole	background scenery far	Grimm Troupe tent	cloth	main_tent	Crossroads-21-4; Grimm_Main_Tent	2	median z 16.25
+Grimm_Main_tent_0005_7	Architecture > Landmarks > Grimm tent	ornamented pole	background scenery far	Grimm Troupe tent	cloth	main_tent	Crossroads-21-4; Grimm_Main_Tent	2	median z 12.01
+Grimm_Main_tent_0006_6	Architecture > Landmarks > Grimm tent	fan ornament	play-layer prop	Grimm Troupe tent	cloth	main_tent	Crossroads-21-4; Grimm_Main_Tent	2	median z -0.20
