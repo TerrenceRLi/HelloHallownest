@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+rg_mantis_extras_0013_mantis_tent_bg	Props > Furnishings	tent cloth and cushions	background scenery near	Queen's Gardens	cloth	mantis_tent	Greenpath-08-1; Fungus3_10	2	median z 3.88
+royal_garden_plat_strut	Architecture > Supports > Beams, rails and planks	platform strut	play-layer prop	Queen's Gardens	stone	rg_plat	Greenpath-08-1; Fungus3_04, Fungus3_08	2	median z 0.06
+tramway_0001_Color-Balance-1-copy-33	Architecture > Supports > Pillars and columns	fluted girder	play-layer prop	shared	stone	tramway	Greenpath-08-1; Fungus1_26, Deepnest_14	2	Unn's shelter / Lake of Unn 3 of 7; median z -0.26
+fung_big_roof_0000_a	Plants > Hanging growth	hanging moss roof	background scenery far	shared	plant	fung_big_roof	Greenpath-08-1; Fungus3_24, Fungus1_06	3	wild Greenpath 72 of 198; median z 10.44
+plant_spit_mask	Rendering > Secret masks	dripping secret cover	shadow/mask shape	wild Greenpath	flat black	plant_spit	Greenpath-08-1; Fungus1_12	3	secret-mask; median z -2.00
+slug_mask_01	Rendering > Secret masks	root-fringed secret cover	shadow/mask shape	Unn's shelter / Lake of Unn	flat black	slug_mask	Greenpath-08-1; Fungus1_Slug	3	secret-mask on 2 of 2; median z -1.34
+simple_grass0000	Plants > Stalks and fungi	grass blades	play-layer prop	wild Greenpath	plant	simple_grass	Greenpath-08-1; Fungus1_13, Fungus1_24	3	median z -0.22
+Mini_totems_0002_5	Props > Shrines and totems	small horned soul totem	play-layer prop	shared	stone	mini_totem	Greenpath-08-1; Crossroads_18, Abyss_04	2	export frame is blank; room crop shows the totem; median z 0.01
+Spike_BGs_0000_Layer-33	Terrain > Distant land	far teal silhouette	background scenery far	shared	stone	spike_bg	Greenpath-08-1; Fungus1_09, Fungus3_22	2	Queen's Gardens 24 and wild Greenpath 24 of 57; median z 18.90
+Spike_BGs_0002_Layer-35	Terrain > Distant land	far teal silhouette	background scenery far	shared	stone	spike_bg	Greenpath-08-1; Fungus1_09, Fungus3_22	2	wild Greenpath 16 of 40; median z 28.67
+Spike_BGs_0004_Layer-37	Terrain > Distant land	far teal silhouette	background scenery far	shared	stone	spike_bg	Greenpath-08-2; Fungus3_05, Fungus1_09	2	Queen's Gardens 27 of 55; median z 26.07
+Spike_BGs_0005_Layer-32	Terrain > Distant land	far teal silhouette	background scenery far	wild Greenpath	stone	spike_bg	Greenpath-08-2; Fungus1_09, Fungus3_22	2	median z 30.42
+fung_new_0017_Layer-332	Terrain > Distant land	distant shell blur	background scenery near	Unn's shelter / Lake of Unn	stone	tall_building	Greenpath-08-2; Fungus1_26	1	median z 3.14
+fung_new_0018_Layer-331	Terrain > Walls > Built walls	ribbed shell tower	background scenery near	Unn's shelter / Lake of Unn	stone	tall_building	Greenpath-08-2; Fungus1_26	2	lake shell, not the small shrine; median z 1.00
+fung_new_0019_Layer-330	Rendering > Glows	light shaft	light/glow	Unn's shelter / Lake of Unn	light	tall_building	Greenpath-08-2; Fungus1_26	2	median z 0.78
+fung_new_0043_Layer-305	Terrain > Ceilings > Built eaves	curved roof horn	background scenery near	Unn's shelter / Lake of Unn	stone	tall_building	Greenpath-08-2; Fungus1_26	2	median z 3.38
+thorn_mid_back_02	Plants > Thorns	scaled thorn vine	background scenery near	shared	plant	thorn_mid	Greenpath-08-2; Fungus3_49, Fungus1_14	2	Queen's Gardens 24 of 55; median z 3.27
+fung_floor1_0001_Layer-2	Terrain > Floors > Natural floor strips	mossy floor lip	walkable surface	wild Greenpath	plant	fung_floor	Greenpath-08-2; Fungus3_48, Fungus1_22	3	median z -0.34
+fung_floor1_0002_Layer-0	Terrain > Floors > Natural floor strips	mossy floor lip	walkable surface	wild Greenpath	plant	fung_floor	Greenpath-08-2; Fungus3_48, Fungus1_22	3	median z -0.10
+vine_platform_01	Terrain > Floors > Floating platforms	leafy platform	walkable surface	wild Greenpath	plant	vine_platform	Greenpath-08-2; Fungus1_06, Fungus1_07	3	median z 0.00
+fung_new_0033_Color-Balance-1-copy-6	Plants > Bushes	spotted round mass	foreground framing	shared	plant	vine_set	Greenpath-08-3; Fungus1_16_alt, Fungus3_40	2	Stag station 7 of 16; median z -2.64
+fung_new_0112_Layer-270	Plants > Hanging growth	hanging leaf vine	foreground framing	Queen's Gardens	plant	vine_set	Greenpath-08-3; Fungus1_24, Fungus1_16_alt	3	median z -8.52
+fung_new_0116_Layer-266	Plants > Hanging growth	hanging leaf vine	foreground framing	Stag station	plant	vine_set	Greenpath-08-3; Fungus1_16_alt, Fungus1_01	3	median z -6.07
+highlight_020	Rendering > Glows	waterfall streak	light/glow	Queen's Gardens	light	highlight	Greenpath-08-3; Fungus3_39	2	no export png; room crop is the streak; median z 9.41
+highlight_021	Rendering > Glows	waterfall streak	light/glow	Queen's Gardens	light	highlight	Greenpath-08-3; Fungus3_39	2	no export png; room crop is the streak; median z 9.41
+highlight_023	Rendering > Glows	waterfall streak	light/glow	Queen's Gardens	light	highlight	Greenpath-08-3; Fungus3_39	3	no export png; room crop is the streak; median z 9.41
+highlight_025	Rendering > Glows	waterfall streak	light/glow	Queen's Gardens	light	highlight	Greenpath-08-3; Fungus3_39	3	median z 9.44
+highlight_037	Rendering > Glows	waterfall streak	light/glow	Queen's Gardens	light	highlight	Greenpath-08-3; Fungus3_39	2	no export png; room crop is the streak; median z 9.41
+waterfall_base	Terrain > Liquids > Water	waterfall column	background scenery far	Queen's Gardens	water	waterfall	Greenpath-08-3; Fungus3_39	2	median z 9.59
+ancient_wall_pieces_0004_Color-Balance-1-copy-7 - Copy	Terrain > Floors > Natural floor strips	ribbed floor lip	walkable surface	wild Greenpath	stone	ancient_wall	Greenpath-08-3; Fungus1_03	2	median z -0.04
+back_mid_wall_no_eyes_temple	Architecture > Landmarks > No Eyes temple	windowed temple wall	background scenery far	No Eyes temple / Stone Sanctuary	stone	no_eyes	Greenpath-08-4; Fungus1_35	3	median z 20.67
+BG_bush_set	Plants > Bushes	leafy bush mass	background scenery far	shared	plant	bg_bush	Greenpath-08-4; Fungus1_26, Fungus3_11	3	wild Greenpath 59 of 148; median z 21.66
+BG_vines_0008_f	Plants > Hanging growth	hanging vine mass	background scenery far	wild Greenpath	plant	bg_vines	Greenpath-08-4; Fungus1_11, Fungus1_31	2	median z 29.85
+big_arch_back	Architecture > Supports > Arches	fan arch	background scenery near	Queen's Gardens	stone	big_arch	Greenpath-08-4; Fungus3_08, Fungus3_44	3	median z 1.82
+big_arch_full	Architecture > Supports > Arches	ornamented arch	background scenery near	Queen's Gardens	stone	big_arch	Greenpath-08-4; Fungus3_04, Fungus3_22	3	median z 4.52
+bridge_back_royal garden	Architecture > Supports > Arches	arched garden bridge	background scenery far	Queen's Gardens	stone	rg_bridge	Greenpath-08-4; Fungus3_08, Fungus3_11	2	median z 35.80
+cd_bridge_collapse_02	Terrain > Rock > Loose rock	cut-stone heap	background scenery near	shared	stone	bridge_collapse	Greenpath-08-4; Crossroads_11_alt, Fungus1_01	2	wild Greenpath 3 of 7; median z 0.65
+cd_highway_break_front_01	Terrain > Walls > Rock and shell walls	stacked stone end	wall face	wild Greenpath	stone	highway_break	Greenpath-08-4; Fungus1_01	2	median z 0.01
+church_pieces_0007_a	Architecture > Supports > Arches	pointed arch frame	foreground framing	Queen's Gardens	stone	church	Greenpath-08-4; Fungus3_39	2	pure black; median z -2.33
+church_pieces_0011_a	Architecture > Supports > Pillars and columns	molded pier	play-layer prop	Queen's Gardens	stone	church	Greenpath-08-4; Fungus3_39	2	median z -0.10
