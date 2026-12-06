@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+fungd_BG_b08_0001_b	Rendering > Glows	distant green lights	light/glow	shared	light	fungd_BG	Greenpath-04-1; Fungus3_01, Fungus1_26	2	wild Fog Canyon 12 of 29; median z 59.80
+fungd_BG_b08_0000_c	Rendering > Glows	distant green lights	light/glow	shared	light	fungd_BG	Greenpath-04-1; Fungus3_01, Fungus1_26	2	wild Fog Canyon 12 of 29; median z 60.92
+fung_big_roof_0001_a	Plants > Hanging growth	hanging vine curtains	background scenery far	shared	plant	fung_big_roof	Greenpath-04-1; Fungus3_34, Fungus1_13	3	wild Greenpath 153 of 454; median z 15.40
+fung_big_roof_0002_a	Plants > Hanging growth	hanging moss canopy	background scenery far	shared	plant	fung_big_roof	Greenpath-04-1; Fungus1_19, Fungus3_34	2	wild Greenpath 57 of 125; median z 20.27
+fung_big_roof_0003_a	Plants > Hanging growth	hanging moss canopy	background scenery far	shared	plant	fung_big_roof	Greenpath-04-1; Fungus3_34, Fungus1_19	2	wild Greenpath 94 of 214; median z 23.46
+fung_new_0053_Layer-289	Props > Furnishings	urn with trailing plants	play-layer prop	wild Greenpath	stone	fung_dressing	Greenpath-04-1; Fungus1_32, Fungus1_07	3	median z 0.57
+fung_new_0054_Layer-288	Plants > Bushes	leaf bush	background scenery near	wild Greenpath	plant	fung_dressing	Greenpath-04-1; Fungus1_07, Fungus1_12	3	median z 1.61
+fung_floor1_0000_Layer-1	Terrain > Floors > Natural floor strips	mossy floor lip	foreground framing	shared	plant	fung_floor	Greenpath-04-1; Fungus1_08, Fungus1_23	2	wild Greenpath 100 of 273; median z -0.52
+ruins_resting_extra_bits_0017_v5	Plants > Vines and roots	ivy leaves	foreground framing	Queen's Gardens	plant	fung_ivy	Greenpath-04-1; Fungus3_34, Fungus1_24	2	median z -1.10
+ruins_resting_extra_bits_0018_v4	Plants > Vines and roots	ivy leaves	foreground framing	Queen's Gardens	plant	fung_ivy	Greenpath-04-1; Fungus3_34, Fungus1_24	2	median z -0.98
+ruins_resting_extra_bits_0019_v3	Plants > Vines and roots	ivy leaves	foreground framing	Queen's Gardens	plant	fung_ivy	Greenpath-04-2; Fungus3_34, Fungus1_24	2	median z -0.53
+ruins_resting_extra_bits_0020_v2	Plants > Vines and roots	ivy leaves	foreground framing	Queen's Gardens	plant	fung_ivy	Greenpath-04-2; Fungus3_34, Fungus1_24	2	median z -0.76
+ruins_resting_extra_bits_0021_v1	Plants > Vines and roots	ivy leaves	foreground framing	Queen's Gardens	plant	fung_ivy	Greenpath-04-2; Fungus3_34, Fungus1_24	2	median z -0.82
+fung_new_0064_Layer-294	Props > Lamps	lamp post	light source object	Queen's Gardens	metal	fung_lamp	Greenpath-04-2; Fungus3_04, Fungus3_05	3	median z 0.37
+fung_new_0063_Layer-295	Props > Lamps	lamp post	light source object	Queen's Gardens	metal	fung_lamp	Greenpath-04-2; Fungus3_34, Fungus3_35	3	median z 0.40
+fung_new_0135_Layer-234	Terrain > Floors > Built floors	stone floor band	walkable surface	No Eyes temple / Stone Sanctuary	stone	fung_stone	Greenpath-04-2; Fungus1_34, Fungus3_23	2	median z -0.07
+fung_new_0136_Layer-233	Terrain > Floors > Built floors	stone floor band	walkable surface	No Eyes temple / Stone Sanctuary	stone	fung_stone	Greenpath-04-2; Fungus1_35, Fungus1_10	2	median z -0.06
+BG_vines_0020_a	Plants > Hanging growth	hanging vine arch	background scenery far	wild Greenpath	plant	BG_vines	Greenpath-04-2; Fungus1_11, Fungus1_05	2	median z 35.27
+BG_vines_0021_a	Plants > Vines and roots	curved vine	background scenery far	wild Greenpath	plant	BG_vines	Greenpath-04-2; Fungus1_11, Fungus1_05	2	median z 36.87
+BG_vines_0022_a	Plants > Vines and roots	curved vine	background scenery far	wild Greenpath	plant	BG_vines	Greenpath-04-2; Fungus1_11, Fungus1_05	2	median z 39.43
+BG_vines_0023_a	Plants > Hanging growth	hanging vine mass	background scenery far	wild Greenpath	plant	BG_vines	Greenpath-04-3; Fungus1_11, Fungus1_05	2	median z 42.71
+BG_vines_0024_a	Plants > Hanging growth	hanging drip curtain	background scenery far	wild Greenpath	plant	BG_vines	Greenpath-04-3; Fungus1_11, Fungus1_05	2	median z 36.36
+BG_vines_0016_b	Plants > Vines and roots	twisted vine	background scenery far	wild Greenpath	plant	BG_vines	Greenpath-04-3; Fungus1_10, Fungus3_01	2	median z 25.38
+BG_vines_0017_b	Plants > Vines and roots	wavy vine	background scenery far	wild Greenpath	plant	BG_vines	Greenpath-04-3; Fungus1_10, Fungus3_01	2	median z 28.96
+BG_vines_0018_b	Plants > Vines and roots	short vine	background scenery far	wild Greenpath	plant	BG_vines	Greenpath-04-3; Fungus1_10, Fungus3_01	2	median z 27.61
+BG_vines_0019_b	Plants > Hanging growth	hanging vine	background scenery far	wild Greenpath	plant	BG_vines	Greenpath-04-3; Fungus1_10, Fungus3_01	2	median z 30.80
+BG_vines_0005_g	Plants > Vines and roots	curved vine	background scenery far	wild Greenpath	plant	BG_vines	Greenpath-04-3; Fungus1_03	2	median z 38.29
+BG_vines_0006_g	Plants > Vines and roots	long vine	background scenery far	wild Greenpath	plant	BG_vines	Greenpath-04-3; Fungus1_03	2	median z 39.94
+BG_vines_0007_g	Plants > Vines and roots	long wavy vine	background scenery far	wild Greenpath	plant	BG_vines	Greenpath-04-3; Fungus1_03	2	median z 41.15
+BG_vines_0000_h	Plants > Vines and roots	tiny dark vine bit	background scenery far	shared	plant	BG_vines	Greenpath-04-3; Fungus1_24, Fungus1_10	1	Queen's Gardens 4 of 8; median z 37.52
+BG_vines_0001_h	Plants > Hanging growth	hanging drips	background scenery far	shared	plant	BG_vines	Greenpath-04-4; Fungus1_24, Fungus1_10	2	Queen's Gardens 4 of 8; median z 38.26
+BG_vines_0002_h	Plants > Hanging growth	hanging vine	background scenery far	shared	plant	BG_vines	Greenpath-04-4; Fungus1_24, Fungus1_10	2	Queen's Gardens 4 of 8; median z 35.50
+BG_vines_0003_h	Plants > Vines and roots	curved dark vine	background scenery far	shared	plant	BG_vines	Greenpath-04-4; Fungus1_24, Fungus1_10	2	Queen's Gardens 4 of 8; median z 38.75
+BG_vines_0004_h	Plants > Hanging growth	hanging moss	background scenery far	Queen's Gardens	plant	BG_vines	Greenpath-04-4; Fungus1_24, Fungus1_10	2	median z 38.20
+BG_vines_0014_c	Plants > Vines and roots	thick curved vine	background scenery far	wild Greenpath	plant	BG_vines	Greenpath-04-4; Fungus1_03	2	median z 40.49
+BG_vines_0015_c	Plants > Vines and roots	curved mossy vine	background scenery far	wild Greenpath	plant	BG_vines	Greenpath-04-4; Fungus1_03	2	median z 42.81
+fungd_corner	Terrain > Floors > Built floors	carved floor corner	walkable surface	Queen's Gardens	stone	fungd_floor	Greenpath-04-4; Fungus3_22, Fungus3_23	3	median z -0.03
+fungd_floor_02_0000_a	Terrain > Floors > Built floors	carved floor end	walkable surface	Queen's Gardens	stone	fungd_floor	Greenpath-04-4; Fungus3_34	2	median z -0.28
+fungd_floor_02_0001_a	Terrain > Floors > Built floors	carved floor stones	walkable surface	Queen's Gardens	stone	fungd_floor	Greenpath-04-4; Fungus3_34	3	median z -0.09
+fungd_floor_rock_03_0000_a	Plants > Bushes	glowing moss clump	foreground framing	wild Greenpath	plant	fungd_floor_rock	Greenpath-04-4; Fungus1_22, Fungus1_05	2	median z -0.68
