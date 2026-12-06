@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+left_pillar	Architecture > Landmarks > Dirtmouth	town column	background scenery near	Dirtmouth	stone	left_pillar	Crossroads-23-1; Town	3	the town column; median z 1.99
+left_rubble	Terrain > Rock > Shell and egg clusters	shell-scale pile	play-layer prop	shared	shell	left_rubble	Crossroads-23-1; Fungus2_01, Crossroads_06, Crossroads_11_alt	2	Queen's Station 2 of 4; median z 0.11
+left_rubble_03	Terrain > Rock > Shell and egg clusters	scattered shell scales	play-layer prop	shared	shell	left_rubble	Crossroads-23-1; Crossroads_06, Crossroads_11_alt	2	one use in each area; median z 0.27
+left_rubble_04	Terrain > Rock > Shell and egg clusters	curved shell-scale pile	background scenery near	Ancestral Mound	shell	left_rubble	Crossroads-23-1; Crossroads_06	2	on the mound gate; median z 0.63
+left_rubble_05	Terrain > Rock > Shell and egg clusters	shell-scale bank	play-layer prop	Ancestral Mound	shell	left_rubble	Crossroads-23-1; Crossroads_06	2	median z 0.37
+left_rubble_06	Terrain > Rock > Shell and egg clusters	stacked shell scales	play-layer prop	Ancestral Mound	shell	left_rubble	Crossroads-23-1; Crossroads_06	2	median z 0.04
+level_tile	Rendering > Solid fills	flat black fill	shadow/mask shape	shared		level_tile	Crossroads-23-1; Abyss_01, Crossroads_01	3	64 by 64 black square; Forgotten Crossroads 136 of 1332; median z 0.00
+lift_bushes	Plants > Bushes	bush of heart-shaped leaves	foreground framing	Forgotten Crossroads	plant	lift_bushes	Crossroads-23-1; Crossroads_07	3	median z -2.33
+Lore_0002_blocker_04	Terrain > Rock > Shell and egg clusters	round shell boulder	play-layer prop	Howling Cliffs	shell	Lore	Crossroads-23-1; Fungus1_28	2	median z 0.22
+Lore_0003_blocker_03	Terrain > Rock > Shell and egg clusters	round shell boulder	background scenery near	Howling Cliffs	shell	Lore	Crossroads-23-1; Fungus1_28	2	median z 1.27
+Lore_0004_blocker_02	Terrain > Rock > Shell and egg clusters	round shell boulder	background scenery near	Howling Cliffs	shell	Lore	Crossroads-23-2; Fungus1_28	2	median z 2.49
+Lore_0005_blocker_01	Terrain > Rock > Shell and egg clusters	round shell boulder	background scenery near	Howling Cliffs	shell	Lore	Crossroads-23-2; Fungus1_28	2	median z 1.42
+lore_blocker_0000_4	Terrain > Rock > Shell and egg clusters	curved shell shard	play-layer prop	Howling Cliffs	shell	lore_blocker	Crossroads-23-2; Fungus1_28	2	median z -0.15
+lore_blocker_0001_3	Terrain > Rock > Shell and egg clusters	curved shell shard	foreground framing	Howling Cliffs	shell	lore_blocker	Crossroads-23-2; Fungus1_28	2	median z -3.45
+lore_blocker_0002_2	Terrain > Rock > Shell and egg clusters	pointed shell shard	play-layer prop	Howling Cliffs	shell	lore_blocker	Crossroads-23-2; Fungus1_28	2	median z 0.01
+lore_blocker_0003_1	Terrain > Rock > Shell and egg clusters	domed shell shard	play-layer prop	Howling Cliffs	shell	lore_blocker	Crossroads-23-2; Fungus1_28	2	median z 0.52
+Main_tent_chain	Architecture > Machines > Chains and counterweights	hanging chain with a tassel	background scenery near	Grimm Troupe tent	metal	Main_tent	Crossroads-23-2; Grimm_Main_Tent	3	median z 3.25
+Main_tent_entrance	Architecture > Landmarks > Grimm tent	red entrance cloth	background scenery near	Grimm Troupe tent	cloth	Main_tent	Crossroads-23-2; Grimm_Main_Tent	3	median z 1.57
+Main_tent_entrance_front	Architecture > Landmarks > Grimm tent	dark curved entrance flap	foreground framing	Grimm Troupe tent	cloth	Main_tent	Crossroads-23-2; Grimm_Main_Tent	2	pure black, so the shape is the alpha; median z -1.42
+main_tent_short_pole	Architecture > Landmarks > Grimm tent	short pole with a winged top	foreground framing	Grimm Troupe tent	cloth	main_tent	Crossroads-23-2; Grimm_Main_Tent	2	median z -8.56
+Mapper_home_0000_a	Architecture > Landmarks > Dirtmouth	map shop interior	play-layer prop	Dirtmouth	stone	Mapper_home	Crossroads-23-3; Room_mapper	2	light shaft and paper stack are part of the room shell; median z -0.10
+Mapper_home_0001_a	Props > Furnishings	carved counter with a kettle	play-layer prop	Dirtmouth	stone	Mapper_home	Crossroads-23-3; Room_mapper	2	median z 0.16
+Mapper_home_0002_a	Props > Lamps	hanging lamp	light source object	Dirtmouth	metal	Mapper_home	Crossroads-23-3; Room_mapper	3	median z -0.05
+Mapper_home_0003_a_02	Architecture > Landmarks > Dirtmouth	map shop dome	background scenery near	Dirtmouth	shell	Mapper_home	Crossroads-23-3; Room_mapper	3	windows, ladder, and scrolls are on the shell; median z 0.90
+mask_shard_plinth_0000_2	Props > Furnishings	shell stand for a mask shard	play-layer prop	shared	shell	mask_shard_plinth	Crossroads-23-3; Crossroads_13, Fungus2_01, Hive_04, Waterways_04b	2	the stand, not the shard; secret-mask on 3 of 4; one use in each area; median z 0.06
+Mighty_Zote_0016_6	Props > Furnishings	stage curtains and a floor lip	play-layer prop	Dirtmouth	cloth	Mighty_Zote	Crossroads-23-3; Room_Bretta_Basement	2	no landmark leaf for this basement; median z -0.15
+Mighty_Zote_0017_5	Props > Furnishings	tied curtain	background scenery near	Dirtmouth	cloth	Mighty_Zote	Crossroads-23-3; Room_Bretta_Basement	3	median z 0.68
+Mighty_Zote_0018_4	Props > Poles > Decorative poles	pale vertical pole	play-layer prop	Dirtmouth	wood	Mighty_Zote	Crossroads-23-3; Room_Bretta_Basement	2	the sheet shows a pole, not a glow; median z 0.21
+Mighty_Zote_0019_3	Props > Poles > Decorative poles	thin pole	play-layer prop	Dirtmouth	wood	Mighty_Zote	Crossroads-23-3; Room_Bretta_Basement	2	median z 0.21
+Mighty_Zote_0021_2	Props > Shrines and totems	statue of a horned bug holding cloth	play-layer prop	Dirtmouth	stone	Mighty_Zote	Crossroads-23-3; Room_Bretta_Basement	2	scenery statue, not an interactive shrine; median z 0.01
+Mighty_Zote_0022_1	Terrain > Walls > Built walls	carved basement wall with a curtain	background scenery near	Dirtmouth	stone	Mighty_Zote	Crossroads-23-4; Room_Bretta_Basement	2	no landmark leaf for this basement; median z 2.43
+mine_crystal_01	Terrain > Rock > Loose rock	pink crystal points	play-layer prop	Forgotten Crossroads	crystal	mine_crystal	Crossroads-23-4; Crossroads_45, Mines_01	2	12 of 18; median z -0.26
+miner_glow_bit	Terrain > Rock > Loose rock	glowing crystal pile	background scenery near	Forgotten Crossroads	crystal	miner_glow	Crossroads-23-4; Crossroads_45	2	the warm light is part of the pile; median z 1.33
+mines_additions_03_0001_a	Props > Furnishings	ornate cradle	play-layer prop	shared	shell	mines_additions	Crossroads-23-4; Crossroads_45, Mines_37	2	no breakable tag; one use in each area; median z 0.32
+Mines_Layered_0020_a_small	Terrain > Rock > Loose rock	pile of smooth stones	play-layer prop	Forgotten Crossroads	stone	Mines_Layered	Crossroads-23-4; Crossroads_21, Mines_20, Crossroads_07	3	19 of 27; median z -0.17
+nail_cliff_arch	Architecture > Supports > Pillars and columns	column with a flared capital	foreground framing	Howling Cliffs	stone	nail_cliff	Crossroads-23-4; Room_nailmaster	2	pure black, so the shape is the alpha; the cliff nailmaster hut has no landmark leaf; median z -0.94
+nail_cliff_bench_room1	Terrain > Floors > Natural floor strips	floor lip	walkable surface	Howling Cliffs	stone	nail_cliff_bench	Crossroads-23-4; Room_nailmaster, Room_nailmaster_02	2	3 of 4; median z -0.10
+nail_cliff_bench_room3	Terrain > Walls > Rock and shell walls	stacked shell courses	background scenery near	Howling Cliffs	shell	nail_cliff_bench	Crossroads-23-4; Room_nailmaster	2	median z 1.30
+nail_cliff_bench_room_bits_0001_11	Props > Furnishings	folded cloth beside a post	background scenery near	Howling Cliffs	cloth	nail_cliff_bench	Crossroads-23-4; Room_nailmaster	2	median z 1.40
+nail_cliff_bench_room_bits_0002_10	Architecture > Machines > Chains and counterweights	hanging loop	foreground framing	Howling Cliffs	metal	nail_cliff_bench	Crossroads-23-4; Room_nailmaster	2	pure black U; median z -5.62
