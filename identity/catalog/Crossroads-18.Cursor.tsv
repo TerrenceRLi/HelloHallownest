@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+hot_spring_layers_0073_01-copy-61	Props > Furnishings	winged crest	foreground framing	shared	shell	wing_symbol	Crossroads-18-1; Cliffs_03, Crossroads_07	2	Forgotten Crossroads 2 of 6; median z -0.57
+01000	Plants > Stalks and fungi	grass blades	interactive	Dirtmouth	plant	town_grass	Crossroads-18-1; Town	2	interactive on 18 of 18; median z -1.63
+_0000_blue_shell1	Terrain > Rock > Shell and egg clusters	braided shell cliff	background scenery far	Blue Lake	shell	blue_shell	Crossroads-18-1; Crossroads_50, Deepnest_East_14b	2	median z 27.68
+_0001_blue_shell1	Terrain > Rock > Shell and egg clusters	shell chunk	foreground framing	Blue Lake	shell	blue_shell	Crossroads-18-1; Crossroads_50	2	median z -0.68
+_0002_blue_shell1	Terrain > Rock > Shell and egg clusters	spiral shell	play-layer prop	Blue Lake	shell	blue_shell	Crossroads-18-1; Crossroads_50	2	median z 0.51
+_0003_blue_shell1	Terrain > Rock > Shell and egg clusters	conical shell	play-layer prop	Blue Lake	shell	blue_shell	Crossroads-18-1; Crossroads_50	2	median z 0.19
+_0004_blue_shell1	Terrain > Rock > Shell and egg clusters	spiral shell	foreground framing	Blue Lake	shell	blue_shell	Crossroads-18-1; Crossroads_50	2	median z -2.99
+_0005_blue_shell1	Terrain > Rock > Shell and egg clusters	twisted shell	foreground framing	Blue Lake	shell	blue_shell	Crossroads-18-1; Crossroads_50	2	median z -7.38
+_0006_blue_shell1	Terrain > Rock > Shell and egg clusters	braided shell cliff	background scenery far	Blue Lake	shell	blue_shell	Crossroads-18-1; Crossroads_50	2	median z 36.29
+abyss_0008_blue_root_08	Plants > Lifeblood	blue root with buds	play-layer prop	Howling Cliffs	plant	lifeblood	Crossroads-18-1; Cliffs_05, Abyss_08	3	median z 0.30
+ancient_wall_pieces_0005_Color-Balance-1-copy-9	Architecture > Supports > Arches	ribbed shell horn	background scenery near	Forgotten Crossroads	shell	ancient_wall	Crossroads-18-2; Crossroads_45, Cliffs_02	2	median z 1.78
+ancient_wall_pieces_0006_Color-Balance-1-copy-11	Terrain > Walls > Rock and shell walls	shell wall face	background scenery near	Forgotten Crossroads	shell	ancient_wall	Crossroads-18-2; Crossroads_36, Crossroads_45	2	median z 1.61
+ancient_wall_pieces_0007_Color-Balance-1-copy-13	Terrain > Walls > Rock and shell walls	curved shell pier	background scenery near	Forgotten Crossroads	shell	ancient_wall	Crossroads-18-2; Crossroads_36, Crossroads_45	2	median z 1.74
+ancient_wall_pieces_0008_Color-Balance-1-copy-15	Architecture > Supports > Arches	ribbed shell rib	play-layer prop	Forgotten Crossroads	shell	ancient_wall	Crossroads-18-2; Crossroads_36	2	median z -0.41
+ancient_wall_pieces_0000_roof	Terrain > Ceilings > Built eaves	shell roof cap	foreground framing	Forgotten Crossroads	shell	ancient_wall	Crossroads-18-2; Crossroads_36	2	pure black dome; median z -1.36
+attic_0002_3	Architecture > Landmarks > Grimm tent	draped tent finial	background scenery near	Grimm Troupe tent	cloth	attic	Crossroads-18-2; Grimm_Main_Tent	3	median z 3.73
+attic_0003_4	Architecture > Landmarks > Grimm tent	draped tent cap	background scenery near	Grimm Troupe tent	cloth	attic	Crossroads-18-2; Grimm_Main_Tent	3	median z 2.88
+attic_0004_5	Architecture > Landmarks > Grimm tent	rope-bound beam	play-layer prop	Grimm Troupe tent	wood	attic	Crossroads-18-2; Grimm_Main_Tent	3	median z -0.18
+attic_0005_6	Rendering > Soft masks	cloud shade	foreground framing	Grimm Troupe tent	flat black	attic	Crossroads-18-2; Grimm_Main_Tent	2	pure black; median z -2.83
+attic_0006_7	Props > Furnishings	piled masks	background scenery near	Grimm Troupe tent	shell	attic	Crossroads-18-2; Grimm_Main_Tent	2	median z 1.65
+attic_0007_8	Props > Furnishings	heaped masks	background scenery far	Grimm Troupe tent	shell	attic	Crossroads-18-3; Grimm_Main_Tent	2	median z 5.53
+attic_0008_9	Architecture > Landmarks > Grimm tent	clasped cloth crown	background scenery near	Grimm Troupe tent	cloth	attic	Crossroads-18-3; Grimm_Main_Tent	3	median z 4.68
+beach_extras_0000_6	Terrain > Floors > Natural floor strips	layered shore lip	walkable surface	Blue Lake	stone	beach	Crossroads-18-3; Crossroads_50	2	median z -0.01
+beach_extras_0001_5	Terrain > Rock > Shell and egg clusters	small shell	play-layer prop	Blue Lake	shell	beach	Crossroads-18-3; Crossroads_50	2	median z -0.24
+beach_extras_0002_4	Terrain > Rock > Shell and egg clusters	ridged shell	play-layer prop	Blue Lake	shell	beach	Crossroads-18-3; Crossroads_50	2	median z 0.41
+beach_extras_0003_3	Terrain > Rock > Shell and egg clusters	spiral shell	play-layer prop	Blue Lake	shell	beach	Crossroads-18-3; Crossroads_50	2	median z 0.31
+beach_extras_0005_1	Plants > Stalks and fungi	shore grass tuft	background scenery near	Blue Lake	plant	beach	Crossroads-18-3; Crossroads_50	3	median z 1.86
+bell0000	Props > Furnishings	hanging bell	play-layer prop	shared	metal	bell	Crossroads-18-3; Cliffs_03, Ruins2_07	2	Howling Cliffs 1 of 2; median z -0.12
+bell_appear_broken	Props > Furnishings	broken bell frame	play-layer prop	Howling Cliffs	metal	bell	Crossroads-18-3; Cliffs_03	2	median z 0.01
+BG_bone_02	Terrain > Rock > Shell and egg clusters	spiral shell	background scenery far	Forgotten Crossroads	shell	bg_bone	Crossroads-18-3; Crossroads_39	2	median z 88.10
+BG_bone_03	Terrain > Rock > Shell and egg clusters	spiral shell	background scenery far	Forgotten Crossroads	shell	bg_bone	Crossroads-18-4; Fungus1_20_v02, Crossroads_07	2	median z 29.40
+BG_bone_06	Terrain > Rock > Shell and egg clusters	curved shell	background scenery far	Forgotten Crossroads	shell	bg_bone	Crossroads-18-4; Crossroads_40, Crossroads_05	2	median z 29.90
+BG_bug_corpse_01	Props > Remains	horned bug husk	play-layer prop	Howling Cliffs	shell	bug_corpse	Crossroads-18-4; Cliffs_01	3	median z 0.01
+BG_bug_corpse_03	Props > Remains	bug husk	background scenery near	Howling Cliffs	shell	bug_corpse	Crossroads-18-4; Cliffs_01	3	median z 2.78
+BG_bug_corpse_05	Props > Remains	horned bug husk	foreground framing	Howling Cliffs	shell	bug_corpse	Crossroads-18-4; Cliffs_01	3	median z -5.94
+black_wall	Rendering > Soft masks	bumpy black patch	play-layer prop	shared	flat black	black_wall	Crossroads-18-4; Crossroads_06, Town	2	Ancestral Mound 4 and Dirtmouth 4 of 9; pure black; median z -0.03
+blue_child_joni_corpse	Props > Remains	blue child corpse	play-layer prop	Howling Cliffs	shell	joni	Crossroads-18-4; Cliffs_05	3	median z 0.02
+blue_door_0006_blue_vine_04	Plants > Lifeblood	blue vine	foreground framing	Howling Cliffs	plant	lifeblood	Crossroads-18-4; Cliffs_05, Abyss_06_Core	3	median z -3.73
+blue_door_0009_blue_vine_01	Plants > Lifeblood	blue vine	foreground framing	shared	plant	lifeblood	Crossroads-18-4; Cliffs_05, Abyss_08	3	Howling Cliffs 2 of 4; median z -3.19
+Blue_Lake_0000_blue_lake	Terrain > Distant land	layered shore rock	background scenery far	Blue Lake	stone	blue_lake	Crossroads-18-4; Crossroads_50	3	median z 5.21
