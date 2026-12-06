@@ -324,3 +324,15 @@ Definition: a haze, gradient, or mist with no hard object outline.
 Inclusion: fog sheets and mist over water. See D-010 for the function word.
 Examples: `town_layered_0027_10`, `water_fog`.
 Not to confuse with: a glow, a distant hill, and a solid fill.
+
+### Rendering > UI
+Definition: menu, shop, bank, and HUD interface graphics (icons, window masks/borders, UI frames).
+Inclusion: interface sprites parented to UI/menu containers (`Shop Menu`, `Bank Menu`, `Window`). Mappings skip this leaf: UI is never reskinned (D-014).
+Examples: `HUD_coin_v020004`, `shop_mask_top`, `shop_mask_bottom`.
+Not to confuse with: world secret masks, soft silhouette masks, and world glows.
+
+### Rendering > Effects and particles
+Definition: transient animated cues, sparkles, dust puffs, and pickup plinks rather than persistent scenery.
+Inclusion: short-lived gameplay or pickup effect frames (`ground_plink_*`, impact sparks, transient particle bursts; D-014).
+Examples: `ground_plink_000`.
+Not to confuse with: persistent room glows (`Rendering > Glows`), fog sheets, and lamps.
