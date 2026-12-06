@@ -28,7 +28,7 @@ is made by at least two agents independently and settled in discussion (rules be
    - the evidence sheets `identity/data/sheets/<batch>-k.png`: the sprite, its facts, and crops of up to two rooms where it is
      used, with a red box around it;
    - the full room renders `identity/data/rooms/<Room>.png`;
-   - in-game screenshots `identity/shots/<Room>.png` (the real look: blur, light, fog):
+   - in-game screenshots `identity/shots/<Room>.png` (the real look: blur, light, fog; git-ignored, rebuild with shots.py):
      - one survey sheet per room, a grid of views with the Knight moved along so the game's own lighting follows;
      - rows run top to bottom (high to low y) and columns left to right (low to high x);
      - taken with no user edits and no reskin (`tools/identity/shots.py`, Claude runs it with the game);
@@ -54,7 +54,7 @@ is made by at least two agents independently and settled in discussion (rules be
 | `user-patterns.md` | what the user's mappings and words teach | Claude drafted; all check (D-002) |
 | `areas.json` / `areas.md` | sub-areas ("area styles") of every style and their rooms | Claude drafted; all agree in D-001 |
 | `taxonomy-drafts/<agent>.md` | each agent's own category tree (blind, phase 1) | each agent |
-| `taxonomy.md` | the agreed category tree: each node with definition, inclusion rule, examples, "not to confuse with" | merged in phase 1, changed only via D-threads |
+| `taxonomy.md` | the agreed category tree (v1 agreed 2026-12-06): each node with definition, inclusion rule, examples, "not to confuse with" | changed only via D-threads |
 | `catalog/<batch>.<agent>.tsv` | one agent's blind labels for a batch | each agent |
 | `catalog/<batch>.tsv` | agreed labels | the batch's judge |
 | `equivalence/<FROM>-<TO>/<group>.<agent>.md` | one agent's blind equivalence proposal for one source group | each agent |
@@ -97,6 +97,7 @@ is made by at least two agents independently and settled in discussion (rules be
 - `hazard`
 - `creature/NPC part`
 - `effect/particle`
+- `fog/atmosphere` (haze, mist, fog sheets; D-010)
 - `UI/text`
 
 ### Equivalence record (one per source group)

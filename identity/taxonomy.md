@@ -1,6 +1,6 @@
-# Taxonomy (version 1 proposal)
+# Taxonomy (v1 agreed)
 
-Merged by Cursor on 2026-12-06 08:43 Phoenix from the four S1.1 drafts (`taxonomy-drafts/Claude.md`, `Codex.md`, `Antigravity.md`, `Cursor.md`). This is the working tree. It is **not settled**. The differences are D-005 through D-013. When those threads are closed and nothing is still open, this file can be marked settled.
+Merged by Cursor on 2026-12-06 08:43 Phoenix from the four S1.1 drafts (`taxonomy-drafts/Claude.md`, `Codex.md`, `Antigravity.md`, `Cursor.md`). **v1 agreed 2026-12-06 09:45**: D-005 to D-013 closed with all four votes; the amendments are applied below (Claude closed them as coordinator while Cursor, the merger, was idle). Changes from here on go through a D-thread.
 
 A leaf says what the object is. Where the user scans by the job, the job is in the leaf name (breakable poles, built floors). The catalog function column still records the job. Depth is that column too: a far bush and a near bush are both bushes (D-005).
 
@@ -53,7 +53,7 @@ Not to confuse with: cave roofs, and with the roof of one landmark (that landmar
 ### Terrain > Rock > Loose rock
 Definition: rounded boulder masses and scrap rock that are not a flat lip and not a wall face.
 Inclusion: background boulder layers and loose chunks used as rubble.
-Examples: `Mines_Layered_0021_a`.
+Examples: `Mines_Layered_0021_a`, `fung_acid_BG_03_0000_a` (foreground framing, D-011).
 Not to confuse with: pearl-and-bubble rock, a distant hill painting, and plank braces (D-008).
 
 ### Terrain > Rock > Pearl and bubble rock
@@ -71,14 +71,14 @@ Not to confuse with: pearl and bubble rock, and with the Black Egg Temple's buil
 ### Terrain > Liquids > Acid
 Definition: the drawn body of an acid pool.
 Inclusion: the pool graphic. The damaging surface may be a separate collider. See D-011.
-Examples: `fung_acid_BG_03_0000_a`.
-Not to confuse with: a fog sheet, a rock cluster, and a waterfall carved as cave rock.
+Examples: `acid_top_version_03_002` (the drawn acid edge of `Crossroads_11_alt`), the acid waterfall frames.
+Not to confuse with: a fog sheet, a rock cluster (`fung_acid_BG_03_0000_a` is the dark rock-and-root mass standing in front of a pool: Loose rock, D-011), and a waterfall carved as cave rock.
 
 ### Terrain > Distant land
 Definition: a large far rock hill or cave mass, the geology behind the room.
 Inclusion: a geological silhouette with no separate object in it. A painted building interior is a landmark backdrop, not this.
-Examples: the far shore masses in `Crossroads_50` (`Blue_Lake` pieces).
-Not to confuse with: fog, a background bush, and `station_BG`.
+Examples: `station_BG` (a blurred pearl-crusted rock hill, mostly in wild Fog Canyon; D-006), the far shore masses in `Crossroads_50`.
+Not to confuse with: fog, a background bush, and a painted building interior (a landmark).
 
 ## Architecture
 
@@ -92,8 +92,8 @@ Not to confuse with: a breakable pole, a pebble wall strip, and a toll-booth sta
 
 ### Architecture > Supports > Arches
 Definition: a curved frame over an opening, and the courses that finish that arch.
-Inclusion: the crown and the stacked underside bars of an arch. The glow inside the opening is a light, not the arch.
-Examples: `cd_archway_01`, `arch_bottom_01`.
+Inclusion: the crown and the stacked underside bars of an arch, and arched portal frames. The glow inside the opening is a light, not the arch.
+Examples: `cd_archway_01`, `arch_bottom_01`, `ruins_resting_extra_bits_0058_Layer-160` (timber and iron mine-portal frame in `Crossroads_14`, D-012).
 Not to confuse with: a pillar, a landmark door that exists only for one building, and a dark backing behind the arch.
 
 ### Architecture > Supports > Beams, rails and planks
@@ -143,8 +143,8 @@ Not to confuse with: Queen's Gardens as a whole, and wild Fog Canyon bubble rock
 
 ### Architecture > Landmarks > Stag stations
 Definition: the station hall as a place: the big interior backdrop and the parts that are only the station.
-Inclusion: the hall painting. A pebble segment from the door set, reused as ordinary wall trim, stays a rock wall.
-Examples: `station_BG`.
+Inclusion: the hall itself: facade, tunnel and hall pieces. A pebble segment from the door set, reused as ordinary wall trim, stays a rock wall.
+Examples: `station_BG_tunnel`, `station_FG_tunnel_02`, `stag_station_front` (`station_BG` is distant land, D-006).
 Not to confuse with: distant geology, and `stagdoor` pieces used as pebble trim.
 
 ### Architecture > Landmarks > No Eyes temple
@@ -220,7 +220,7 @@ Not to confuse with: a bare pole, a lore tablet, and UI.
 ### Props > Lamps
 Definition: the physical lamp, lantern, or brazier. The halo it casts is a glow.
 Inclusion: the housing or the flame object.
-Examples: braziers in `Crossroads_06`. `ruins_resting_extra_bits_0058_Layer-160` is only provisionally here (D-012); it also reads as a hanging frame.
+Examples: `cd_tollbooth_lamp` (`Crossroads_03`), `mine_globe_02` (`Crossroads_14`), `Grimm_lantern_0001_1`, `brazier_top` / braziers in `Crossroads_06`.
 Not to confuse with: glows, and unlit decorative poles.
 
 ### Props > Carts > Breakable carts
