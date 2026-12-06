@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+fungd_rock_07_0001_Layer-4	Terrain > Rock > Pearl and bubble rock	bubble rock lip	background scenery near	wild Fog Canyon	shell	fungd_rock	FogCanyon-03-1; Fungus3_02, Fungus3_27	3	median z 1.17
+mines_additions_02_0003_a	Architecture > Openings > Doorway backings	dark oval backing	background scenery near	shared	stone	mines_additions	FogCanyon-03-1; Fungus3_archive_02, Ruins1_05	3	Teacher's Archives 37 of 83; median z 2.21
+fung_temple_bench	Props > Furnishings	iron bench	play-layer prop	Teacher's Archives	metal	fung_temple	FogCanyon-03-1; Fungus3_archive	3	interactive on 1 of 2; median z 0.01
+fung_door_back	Architecture > Openings > Doorway backings	dark arched backing	background scenery near	Teacher's Archives	stone	fung_door	FogCanyon-03-1; Fungus3_archive_02	2	median z 0.90
+Fung_Temple2_0000_3	Architecture > Landmarks > Teacher's Archives	wide arch band	play-layer prop	Teacher's Archives	metal	Fung_Temple	FogCanyon-03-1; Fungus3_archive_02	2	median z -0.09
+Fung_Temple_0020_15	Architecture > Landmarks > Teacher's Archives	chevron wall panel	background scenery near	Teacher's Archives	metal	Fung_Temple	FogCanyon-03-1; Fungus3_archive_02, Fungus3_archive	2	median z 1.45
+Fung_temple_corner	Architecture > Landmarks > Teacher's Archives	column and beam corner	play-layer prop	Teacher's Archives	metal	Fung_Temple	FogCanyon-03-1; Fungus3_archive_02	3	median z -0.06
+fung_temple_flat_roof	Architecture > Landmarks > Teacher's Archives	flat roof lip	background scenery near	Teacher's Archives	metal	fung_temple	FogCanyon-03-1; Fungus3_archive_02	2	median z 1.14
+fung_temple_light_arch	Architecture > Landmarks > Teacher's Archives	curved arch rib	background scenery near	Teacher's Archives	metal	fung_temple	FogCanyon-03-1; Fungus3_archive_02	2	median z 0.89
+fung_temple_roof_02	Architecture > Landmarks > Teacher's Archives	domed window roof	background scenery near	Teacher's Archives	metal	fung_temple	FogCanyon-03-1; Fungus3_archive_02	3	median z 1.17
+fung_temple_short_cap	Architecture > Landmarks > Teacher's Archives	short fluted cap	background scenery near	Teacher's Archives	metal	fung_temple	FogCanyon-03-2; Fungus3_archive_02	2	median z 1.05
+archive_rag	Plants > Hanging growth	hanging moss	foreground framing	Teacher's Archives	plant	archive_rag	FogCanyon-03-2; Fungus3_archive_02	3	median z -0.89
+empty	Plants > Pods and eggs	single pale bubble	foreground framing	wild Fog Canyon	shell	empty	FogCanyon-03-2; Fungus3_28	3	median z -1.90
+FC_set__0015_fog-canyon-roof	Terrain > Rock > Pearl and bubble rock	bubble roof mass	background scenery far	wild Fog Canyon	shell	FC_set	FogCanyon-03-2; Fungus3_26, Fungus3_25	3	median z 25.07
+FC_set__0017_fog_canyon_wall_01_mid	Terrain > Rock > Pearl and bubble rock	bubble wall cluster	background scenery far	wild Fog Canyon	shell	FC_set	FogCanyon-03-2; Fungus3_26	3	median z 59.70
+FC_set__0007_white_flower	Plants > Stalks and fungi	white flower on a stalk	background scenery near	wild Fog Canyon	plant	FC_set	FogCanyon-03-2; Fungus3_28	3	median z 1.85
+fog_canyon_bush_mid	Plants > Bushes	leafy bubble bush	background scenery near	wild Fog Canyon	plant	fog_canyon_bush	FogCanyon-03-2; Fungus3_25, Fungus3_26	2	median z 4.68
+fog_canyon_FG	Terrain > Rock > Pearl and bubble rock	far bubble field	background scenery far	wild Fog Canyon	shell	fog_canyon	FogCanyon-03-2; Fungus3_25, Fungus3_28	2	median z 71.90
+fog_canyon_plants_0000_6	Plants > Stalks and fungi	bubble stalks	background scenery near	wild Fog Canyon	plant	fog_canyon_plants	FogCanyon-03-2; Fungus3_28, Fungus3_26	3	median z 1.36
+fog_canyon_plants_0008_5	Plants > Stalks and fungi	three-bubble stalk	foreground framing	wild Fog Canyon	plant	fog_canyon_plants	FogCanyon-03-2; Fungus3_26	3	breakable on 4 of 8; median z -1.52
+fog_canyon_plants_0009_4	Plants > Stalks and fungi	four-bubble stalk	play-layer prop	wild Fog Canyon	plant	fog_canyon_plants	FogCanyon-03-3; Fungus3_25b	3	breakable on 6 of 12; median z 0.01
+fog_canyon_plants_0010_3	Plants > Stalks and fungi	twisted bubble stalk	foreground framing	wild Fog Canyon	plant	fog_canyon_plants	FogCanyon-03-3; Fungus3_27	3	breakable on 2 of 13; median z -5.77
+fog_canyon_plants_0011_2	Plants > Stalks and fungi	tall bubble stalk	play-layer prop	wild Fog Canyon	plant	fog_canyon_plants	FogCanyon-03-3; Fungus3_28	3	breakable on 5 of 11; median z 0.13
+fog_canyon_plants_0012_1	Plants > Stalks and fungi	long bubble stalks	foreground framing	wild Fog Canyon	plant	fog_canyon_plants	FogCanyon-03-3; Fungus3_26, Fungus3_28	3	median z -3.09
+fung temple_half arch	Architecture > Landmarks > Teacher's Archives	half arch band	play-layer prop	Teacher's Archives	metal	fung_temple	FogCanyon-03-3; Fungus3_archive_02	2	median z -0.08
+fung temple_plat_float_small	Terrain > Floors > Floating platforms	small columned platform	walkable surface	Teacher's Archives	metal	fung_temple	FogCanyon-03-3; Fungus3_archive_02	3	solid on all 11; median z 0.00
+fung temple_short cap	Architecture > Landmarks > Teacher's Archives	short fluted cap	play-layer prop	Teacher's Archives	metal	fung_temple	FogCanyon-03-3; Fungus3_archive_02	2	median z -0.12
+fung_cross_guard_corpse	Props > Remains	mossy curled corpse	play-layer prop	wild Fog Canyon	bone	fung_cross_guard	FogCanyon-03-3; Fungus3_25b	3	median z 0.28
+fung_cross_guard_corpse_02	Props > Remains	mossy curled corpse	background scenery near	wild Fog Canyon	bone	fung_cross_guard	FogCanyon-03-3; Fungus3_25b	3	median z 0.79
+fung_fence_03	Architecture > Supports > Fences and railings	iron fence end	play-layer prop	wild Fog Canyon	metal	fung_fence	FogCanyon-03-3; Fungus3_01, Fungus3_02	3	median z 0.34
+Fung_Temple2_0002_1	Architecture > Landmarks > Teacher's Archives	ribbed dome roof	background scenery far	Teacher's Archives	metal	Fung_Temple	FogCanyon-03-4; Fungus3_archive_02	2	median z 5.86
+Fung_Temple_0014_9	Plants > Vines and roots	four brown horns	foreground framing	wild Fog Canyon	plant	Fung_Temple	FogCanyon-03-4; Fungus3_47	2	median z -1.48
+Fung_Temple_0015_10	Plants > Vines and roots	two brown horns	foreground framing	wild Fog Canyon	plant	Fung_Temple	FogCanyon-03-4; Fungus3_47	2	median z -2.08
+Fung_Temple_0016_11	Plants > Pods and eggs	loose green bubbles	background scenery far	Teacher's Archives	shell	Fung_Temple	FogCanyon-03-4; Fungus3_archive	2	median z 6.26
+Fung_Temple_0017_12	Architecture > Machines > Glass tanks	tall capsule	play-layer prop	Teacher's Archives	glass	Fung_Temple	FogCanyon-03-4; Fungus3_archive_02	2	median z -0.14
+Fung_Temple_0018_13	Architecture > Landmarks > Teacher's Archives	draped canopy	play-layer prop	Teacher's Archives	metal	Fung_Temple	FogCanyon-03-4; Fungus3_archive_02	2	median z -0.18
+Fung_Temple_0019_14	Architecture > Landmarks > Teacher's Archives	thin gallery strip	background scenery near	Teacher's Archives	metal	Fung_Temple	FogCanyon-03-4; Fungus3_archive	2	median z 3.21
+Fung_Temple_0021_16	Props > Lamps	domed lamp post	breakable (intact)	Teacher's Archives	metal	Fung_Temple	FogCanyon-03-4; Fungus3_archive_02	3	breakable on all 9; median z 0.04
+Fung_Temple_0023_18	Terrain > Floors > Built floors	molded floor lip	walkable surface	Teacher's Archives	metal	Fung_Temple	FogCanyon-03-4; Fungus3_archive_02, Fungus3_archive	2	median z 0.30
+Fung_Temple_0024_19	Architecture > Machines > Glass tanks	ribbed green tube	background scenery near	Teacher's Archives	glass	Fung_Temple	FogCanyon-03-4; Fungus3_archive_02	2	median z 3.33
