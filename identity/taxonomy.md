@@ -86,6 +86,12 @@ Inclusion: the pool graphic. The damaging surface may be a separate collider. Se
 Examples: `acid_top_version_03_002` (the drawn acid edge of `Crossroads_11_alt`), the acid waterfall frames.
 Not to confuse with: a fog sheet, a rock cluster (`fung_acid_BG_03_0000_a` is the dark rock-and-root mass standing in front of a pool: Loose rock, D-011), and a waterfall carved as cave rock.
 
+### Terrain > Liquids > Water
+Definition: a drawn body or surface of water that does no damage: pools, lakes, streams (D-023).
+Inclusion: the water graphic; waterfalls carved as rock stay rock.
+Examples: `hot_spring_layers_0030_Layer-9` (hot-spring pool surface), the Blue Lake surface.
+Not to confuse with: acid (hurts), fog over water (Rendering > Fog and mist).
+
 ### Terrain > Distant land
 Definition: a large far rock hill or cave mass, the geology behind the room.
 Inclusion: a geological silhouette with no separate object in it. A painted building interior is a landmark backdrop, not this.
