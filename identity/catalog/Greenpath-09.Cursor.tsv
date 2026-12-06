@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+church_pieces_0015_a	Architecture > Openings > Windows	pointed window	background scenery far	Queen's Gardens	stone	qg_church	Greenpath-09-1; Fungus3_39	2	median z 18.83
+church_pieces_0016_a	Architecture > Supports > Arches	gothic arch	foreground framing	Queen's Gardens	stone	qg_church	Greenpath-09-1; Fungus3_39	2	pure black; median z -2.22
+church_pieces_0004_floor	Terrain > Floors > Natural floor strips	stone lip	walkable surface	Queen's Gardens	stone	qg_church	Greenpath-09-1; Fungus3_39, Deepnest_01	2	Queen's Gardens 27 of 31; median z -0.18
+church_pieces_0005_floor	Terrain > Floors > Built floors	stone course	walkable surface	Queen's Gardens	stone	qg_church	Greenpath-09-1; Fungus3_39	2	median z 0.34
+church_window_01	Rendering > Glows	light shaft	light/glow	Queen's Gardens	light	qg_church	Greenpath-09-1; Fungus3_39	2	median z 24.90
+city_station_mask	Rendering > Secret masks	secret mask	shadow/mask shape	shared	mask	secret	Greenpath-09-1; Fungus3_48, Ruins2_06	3	secret-mask on all 4; Queen's Gardens 2, Right City 2
+dash_cloak_corpse0000	Props > Remains	fallen knight	play-layer prop	wild Greenpath	bone	corpse	Greenpath-09-1; Fungus1_04	3	median z 0.11
+floor_pool	Terrain > Liquids > Water	pool surface	play-layer prop	wild Greenpath	water	pool	Greenpath-09-1; Fungus1_03, Fungus3_25b	2	pure black jagged surface; wild Greenpath 25 of 36; median z 0.00
+fung_acid_bg_01	Plants > Bushes	leafy mass	background scenery far	Unn's shelter / Lake of Unn	plant	unn_bush	Greenpath-09-1; Fungus1_Slug	2	median z 12.76
+fung_bench_pole	Architecture > Supports > Pillars and columns	carved post	background scenery near	wild Greenpath	stone	carved_post	Greenpath-09-1; Fungus1_11	2	median z 1.11
+fung_bg_rocks_full_01	Plants > Bushes	pod bush	background scenery far	shared	plant	bush	Greenpath-09-2; Fungus3_39, Fungus1_01b	2	wild Greenpath 18 of 47; median z 18.81
+fung_BG_v08	Rendering > Glows	spore lights	light/glow	shared	light	spores	Greenpath-09-2; Fungus1_04, Fungus1_06	3	wild Greenpath 61 of 147; median z 59.20
+fung_big_roof_0004_a	Terrain > Ceilings > Cave roofs and stalactites	hanging roof	background scenery far	Queen's Gardens	stone	cave_roof	Greenpath-09-2; Deepnest_43	3	median z 15.89
+fung_break_barrel_01	Props > Furnishings	mossy barrel	breakable (intact)	wild Greenpath	plant	break_barrel	Greenpath-09-2; Fungus1_10, Fungus1_30	2	breakable and interactive on both uses
+fung_break_barrel_02	Props > Furnishings	mossy barrel	breakable (intact)	wild Greenpath	plant	break_barrel	Greenpath-09-2; Fungus1_19, Fungus1_10	2	breakable and interactive on all 4 uses
+fung_break_barrel_03	Props > Furnishings	mossy barrel	breakable (intact)	wild Greenpath	plant	break_barrel	Greenpath-09-2; Fungus1_10, Fungus1_19	2	breakable and interactive on all 3 uses
+fung_break_cart_02	Props > Carts > Breakable carts	mossy cart	background scenery far	wild Greenpath	wood	break_cart	Greenpath-09-2; Fungus1_19	2	not tagged breakable; median z 24.92
+fung_fence_02	Architecture > Supports > Fences and railings	iron fence	play-layer prop	wild Greenpath	metal	fence	Greenpath-09-2; Fungus1_01, Fungus1_01b	3	wild Greenpath 16 of 29; median z 0.51
+fung_mask_01	Rendering > Secret masks	secret mask	shadow/mask shape	wild Greenpath	mask	secret	Greenpath-09-2; Fungus1_19, Fungus1_21	3	secret-mask on all 3; median z -1.71
+fung_mask_02	Rendering > Secret masks	secret mask	shadow/mask shape	wild Greenpath	mask	secret	Greenpath-09-2; Fungus1_17, Fungus1_06	3	secret-mask on all 4; median z -0.83
+fung_mid_bush	Plants > Bushes	round bush	background scenery near	wild Greenpath	plant	bush	Greenpath-09-3; Fungus3_48, Fungus1_01b	3	wild Greenpath 240 of 386; median z 2.57
+fung_new_0030_Color-Balance-1	Terrain > Rock > Pearl and bubble rock	holed stone	background scenery far	Unn's shelter / Lake of Unn	stone	bubble_rock	Greenpath-09-3; Fungus1_26	2	median z 18.20
+fung_new_0032_Color-Balance-1-copy-5	Terrain > Rock > Pearl and bubble rock	holed stone	background scenery far	Unn's shelter / Lake of Unn	stone	bubble_rock	Greenpath-09-3; Fungus1_26	2	median z 15.50
+fung_new_0027_Layer-321	Architecture > Supports > Pillars and columns	spiral column	background scenery far	Unn's shelter / Lake of Unn	stone	carved_post	Greenpath-09-3; Fungus1_26	2	median z 49.30
+fung_new_0028_Layer-320	Architecture > Supports > Pillars and columns	spiral column	background scenery far	Unn's shelter / Lake of Unn	stone	carved_post	Greenpath-09-3; Fungus1_Slug, Fungus1_26	2	median z 37.57
+fung_new_0031_Layer-318	Terrain > Rock > Pearl and bubble rock	holed stone	background scenery far	Unn's shelter / Lake of Unn	stone	bubble_rock	Greenpath-09-3; Fungus1_26	2	median z 19.00
+fung_new_0042_Layer-306	Plants > Stalks and fungi	blade fan	background scenery far	Queen's Gardens	plant	grass	Greenpath-09-3; Fungus3_40	2	median z 11.04
+fung_new_0067_Layer-291	Architecture > Supports > Pillars and columns	carved post	breakable (intact)	Queen's Gardens	stone	carved_post	Greenpath-09-3; Fungus3_04, Fungus1_23	2	breakable 19 of 33; median z 0.25
+fung_new_0094_Layer-263	Plants > Stalks and fungi	grass blades	background scenery far	wild Greenpath	plant	grass	Greenpath-09-3; Fungus1_13	2	median z 10.29
+fung_new_0095_Layer-262	Plants > Stalks and fungi	grass blades	background scenery far	wild Greenpath	plant	grass	Greenpath-09-3; Fungus1_13	2	median z 11.35
+fung_new_0096_Layer-261	Plants > Stalks and fungi	grass blades	background scenery far	wild Greenpath	plant	grass	Greenpath-09-4; Fungus1_13	2	median z 5.04
+fung_new_0098_Layer-259	Plants > Stalks and fungi	blade fan	background scenery far	Queen's Gardens	plant	grass	Greenpath-09-4; Fungus3_40	2	median z 5.01
+fung_new_0099_Layer-258	Plants > Stalks and fungi	blade bundle	background scenery near	wild Greenpath	plant	grass	Greenpath-09-4; Fungus1_20_v02, Fungus1_04	2	median z 0.72
+fung_new_0101_Layer-256	Plants > Stalks and fungi	blade bundle	play-layer prop	wild Greenpath	plant	grass	Greenpath-09-4; Fungus1_31	2	median z 0.40
+fung_new_0102_Layer-255	Plants > Stalks and fungi	tied blades	background scenery near	wild Greenpath	plant	grass	Greenpath-09-4; Fungus1_02, Fungus1_31	2	median z 3.10
+fung_new_0107_Layer-253	Plants > Stalks and fungi	grass blades	background scenery near	wild Greenpath	plant	grass	Greenpath-09-4; Fungus1_31, Fungus1_21	2	wild Greenpath 9 of 11; median z 0.82
+fung_new_0108_Layer-252	Plants > Stalks and fungi	grass blades	background scenery near	wild Greenpath	plant	grass	Greenpath-09-4; Fungus1_32, Fungus1_21	2	wild Greenpath 12 of 14; median z 0.85
+fung_new_0109_Layer-251	Plants > Stalks and fungi	grass clump	background scenery near	wild Greenpath	plant	grass	Greenpath-09-4; Fungus1_21, Fungus1_20_v02	2	wild Greenpath 12 of 14; median z 1.80
+fung_new_0110_Layer-250	Plants > Stalks and fungi	grass blades	foreground framing	wild Greenpath	plant	grass	Greenpath-09-4; Fungus1_21, Fungus1_31	2	median z -2.22
+fung_new_0111_Layer-249	Plants > Stalks and fungi	grass blades	foreground framing	wild Greenpath	plant	grass	Greenpath-09-4; Fungus1_21, Fungus1_24	2	wild Greenpath 29 of 49; median z -1.88
