@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+fungd_floor_rock_03_0001_a	Plants > Bushes	glowing moss clump	foreground framing	wild Greenpath	plant	fungd_floor_rock	Greenpath-05-1; Fungus1_05, Fungus1_22	2	median z -0.52
+fungd_floor_rock_03_0002_a	Plants > Bushes	mossy mound	play-layer prop	wild Greenpath	plant	fungd_floor_rock	Greenpath-05-1; Fungus1_05, Fungus1_22	2	median z -0.26
+fungd_plant_10_0000_a	Plants > Stalks and fungi	garden flower	background scenery far	Queen's Gardens	plant	fungd_plant	Greenpath-05-1; Fungus3_04, Fungus3_02	3	median z 14.85
+fungd_plant_10_0001_a	Plants > Stalks and fungi	dark flower petal	background scenery far	Queen's Gardens	plant	fungd_plant	Greenpath-05-1; Fungus3_04, Fungus3_02	2	median z 15.71
+fungd_plant_11_0000_a	Plants > Stalks and fungi	garden flower	background scenery far	Queen's Gardens	plant	fungd_plant	Greenpath-05-1; Fungus3_34, Fungus3_03	3	median z 5.62
+fungd_plant_11_0001_a	Plants > Stalks and fungi	dark flower petal	background scenery far	Queen's Gardens	plant	fungd_plant	Greenpath-05-1; Fungus3_34, Fungus3_40	2	median z 8.93
+fungd_plant_15_0000_a	Plants > Stalks and fungi	paired petals	background scenery far	Queen's Gardens	plant	fungd_plant	Greenpath-05-1; Fungus3_03, Fungus3_34	2	median z 6.01
+fungd_plant_16_0000_Layer-1	Plants > Stalks and fungi	garden flower	background scenery near	Queen's Gardens	plant	fungd_plant	Greenpath-05-1; Fungus3_44, Fungus3_48	3	median z 2.12
+fungd_plant_16_0001_Layer-2	Plants > Bushes	mossy bud clump	background scenery near	Queen's Gardens	plant	fungd_plant	Greenpath-05-1; Fungus3_44, Fungus3_04	2	median z 3.12
+fungd_plant_16_0002_Layer-0	Plants > Stalks and fungi	garden flowers	background scenery near	Queen's Gardens	plant	fungd_plant	Greenpath-05-1; Fungus3_48, Fungus3_04	3	median z 1.61
+fungd_plant_16_0003_Layer-3	Plants > Stalks and fungi	bulb stalks	background scenery near	Queen's Gardens	plant	fungd_plant	Greenpath-05-2; Fungus3_44, Fungus3_04	3	median z 4.32
+fungd_plant_17_0000_a	Plants > Stalks and fungi	garden flower	background scenery near	Queen's Gardens	plant	fungd_plant	Greenpath-05-2; Fungus3_34, Fungus3_10	3	median z 4.97
+fungd_plant_17_0001_a	Plants > Bushes	leafy moss bed	background scenery far	Queen's Gardens	plant	fungd_plant	Greenpath-05-2; Fungus3_34, Fungus3_03	2	median z 6.64
+fungd_plant_17_0002_a	Plants > Stalks and fungi	stalk on moss	background scenery far	Queen's Gardens	plant	fungd_plant	Greenpath-05-2; Fungus3_34, Fungus3_24	2	median z 7.72
+fungd_plant_17_0003_a	Plants > Stalks and fungi	flower petals	background scenery far	Queen's Gardens	plant	fungd_plant	Greenpath-05-2; Fungus3_34, Fungus3_03	2	median z 7.12
+fungd_plant_17_0004_a	Plants > Stalks and fungi	flower with bulbs	background scenery far	Queen's Gardens	plant	fungd_plant	Greenpath-05-2; Fungus3_34, Fungus3_03	3	median z 8.38
+fungd_plant_17_0005_a	Plants > Stalks and fungi	garden flower	background scenery far	Queen's Gardens	plant	fungd_plant	Greenpath-05-2; Fungus3_34, Fungus3_03	3	median z 7.22
+fungd_plant_17_0006_a	Plants > Stalks and fungi	moss with stalks	background scenery far	Queen's Gardens	plant	fungd_plant	Greenpath-05-2; Fungus3_34, Fungus3_03	2	median z 8.74
+fungd_rock_01_0000_a	Terrain > Rock > Loose rock	mossy stones	foreground framing	wild Greenpath	stone	fungd_rock	Greenpath-05-2; Fungus1_01	3	median z -1.46
+fungd_rock_01_0001_a	Terrain > Rock > Loose rock	mossy boulder	foreground framing	wild Greenpath	stone	fungd_rock	Greenpath-05-2; Fungus1_01	3	median z -1.25
+fungd_rock_01_0002_a	Terrain > Rock > Loose rock	mossy boulder	foreground framing	wild Greenpath	stone	fungd_rock	Greenpath-05-3; Fungus1_01, Room_Slug_Shrine	3	median z -0.99
+fungd_rock_03_0000_Layer-2	Terrain > Rock > Loose rock	mossy stones	foreground framing	wild Greenpath	stone	fungd_rock	Greenpath-05-3; Fungus1_01, Fungus1_20_v02	3	median z -1.89
+fungd_rock_03_0001_Layer-1	Terrain > Rock > Loose rock	mossy boulder row	foreground framing	wild Greenpath	stone	fungd_rock	Greenpath-05-3; Fungus1_01, Fungus1_20_v02	3	median z -1.63
+fungd_rock_03_0002_Layer-0	Terrain > Rock > Loose rock	mossy boulders	foreground framing	wild Greenpath	stone	fungd_rock	Greenpath-05-3; Fungus1_01, Fungus1_20_v02	3	median z -1.54
+fungd_rock_03_0003_Layer-3	Terrain > Rock > Loose rock	mossy boulder lip	foreground framing	wild Greenpath	stone	fungd_rock	Greenpath-05-3; Fungus1_01, Fungus1_20_v02	3	median z -1.06
+fungd_rock_08_0001_a	Terrain > Rock > Loose rock	glowing stone row	foreground framing	wild Greenpath	stone	fungd_rock	Greenpath-05-3; Fungus1_11	2	median z -1.54
+fungd_rock_08_0002_a	Terrain > Rock > Loose rock	mossy boulders	foreground framing	wild Greenpath	stone	fungd_rock	Greenpath-05-3; Fungus1_11	2	median z -1.10
+fungd_rock_08_0003_a	Terrain > Rock > Loose rock	mossy stones	foreground framing	wild Greenpath	stone	fungd_rock	Greenpath-05-3; Fungus1_11	3	median z -0.67
+fungd_rock_11_0000_Layer-1	Plants > Stalks and fungi	spotted mushroom caps	foreground framing	wild Greenpath	plant	fungd_rock	Greenpath-05-3; Fungus1_05, Fungus1_14	2	median z -1.62
+fungd_rock_11_0001_Layer-2	Plants > Stalks and fungi	mushrooms	foreground framing	wild Greenpath	plant	fungd_rock	Greenpath-05-3; Fungus1_14, Fungus1_05	3	median z -1.30
+fungd_rock_11_0002_Layer-0	Terrain > Rock > Loose rock	mossy boulder	foreground framing	wild Greenpath	stone	fungd_rock	Greenpath-05-4; Fungus1_14, Fungus1_05	2	median z -0.93
+fungd_rock_12_0002_a	Plants > Stalks and fungi	mushrooms on moss	play-layer prop	wild Greenpath	plant	fungd_rock	Greenpath-05-4; Fungus1_14	2	median z -0.27
+fungd_rock_12_0003_a	Plants > Stalks and fungi	mushrooms on moss	play-layer prop	wild Greenpath	plant	fungd_rock	Greenpath-05-4; Fungus1_14	2	median z -0.47
+fungd_rock_12_0000_a	Plants > Stalks and fungi	mushroom caps on stone	play-layer prop	wild Greenpath	plant	fungd_rock	Greenpath-05-4; Fungus1_14	2	median z 0.51
+fungd_rock_12_0001_a	Plants > Stalks and fungi	mushroom caps on stone	background scenery near	wild Greenpath	plant	fungd_rock	Greenpath-05-4; Fungus1_14	2	median z 0.83
+fungd_roof_vine_01_0001_a	Plants > Hanging growth	hanging drips	foreground framing	wild Greenpath	plant	fungd_roof_vine	Greenpath-05-4; Fungus1_09, Fungus1_10	2	median z -1.52
+fungd_roof_vine_02_0000_a	Plants > Bushes	dark foliage bulbs	foreground framing	wild Greenpath	plant	fungd_roof_vine	Greenpath-05-4; Fungus1_09, Fungus1_01	2	median z -0.84
+fungd_roof_vine_02_0001_a	Plants > Bushes	dark foliage bulb	foreground framing	wild Greenpath	plant	fungd_roof_vine	Greenpath-05-4; Fungus1_09, Fungus1_01	2	median z -0.71
+fungd_roof_vine_02_0002_a	Plants > Bushes	dark foliage bulb	foreground framing	wild Greenpath	plant	fungd_roof_vine	Greenpath-05-4; Fungus1_09, Fungus1_23	2	median z -0.53
+fungd_roof_vine_02_0003_a	Plants > Hanging growth	hanging drips	play-layer prop	wild Greenpath	plant	fungd_roof_vine	Greenpath-05-4; Fungus1_09, Fungus1_23	3	median z -0.32
