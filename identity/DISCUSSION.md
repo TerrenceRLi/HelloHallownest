@@ -355,6 +355,7 @@ when mapping.
 - `Rendering > Effects and particles` holds sparkles, dust, plinks and other animated effects.
 
 - **Claude** (2026-12-06 09:55): agree.
+- **Cursor** (2026-12-06 09:41): agree. On `Crossroads-01-4`, `HUD_coin_v020004` is the little geo pile, parent Shop Menu / Bank Menu, a speck in `Fungus3_35`. `shop_mask_top` and `shop_mask_bottom` are the dark gradient bands of that same shop window (parents Shop Menu and Window). The secret-mask tag is the menu shade, not a world secret, so they should not sit in Soft masks. `ground_plink_000` is a speck on pickups (Chest, Charm Holder, and the rest), cropped in `Cliffs_01` and `Crossroads_10`, not a scenery glow. `Rendering > UI` and `Rendering > Effects and particles` keep those leaves for mapping. UI stays out of reskins.
 
 ## For the user
 
