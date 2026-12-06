@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+fung_new_0113_Layer-269	Plants > Hanging growth	hanging vine	foreground framing	Queen's Gardens	plant	vine	Greenpath-10-1; Fungus1_24	2	median z -5.32
+fung_new_0117_Layer-265	Architecture > Supports > Pillars and columns	ribbed column	background scenery near	wild Greenpath	stone	carved_post	Greenpath-10-1; Fungus1_04	2	median z 2.81
+fung_new_0118_Layer-248	Architecture > Supports > Pillars and columns	spiral stone	background scenery far	wild Greenpath	stone	carved_post	Greenpath-10-1; Fungus1_04	2	median z 12.76
+fung_new_0119_Layer-247	Architecture > Supports > Pillars and columns	spiral stone	background scenery far	wild Greenpath	stone	carved_post	Greenpath-10-1; Fungus1_04	2	median z 14.49
+fung_new_0120_Layer-246	Architecture > Supports > Pillars and columns	spiral stone	background scenery far	wild Greenpath	stone	carved_post	Greenpath-10-1; Fungus1_04	2	median z 6.88
+fung_new_0122_Layer-245	Architecture > Supports > Pillars and columns	fluted column	play-layer prop	No Eyes temple / Stone Sanctuary	stone	sanctuary	Greenpath-10-1; Fungus1_35, Fungus3_23	2	No Eyes 9 of 14; median z 0.50
+fung_new_0123_Layer-244	Architecture > Supports > Pillars and columns	fluted column	background scenery near	No Eyes temple / Stone Sanctuary	stone	sanctuary	Greenpath-10-1; Fungus1_35, Fungus1_36	2	median z 1.99
+fung_new_0124_Layer-243	Architecture > Supports > Pillars and columns	fluted column	background scenery near	No Eyes temple / Stone Sanctuary	stone	sanctuary	Greenpath-10-1; Fungus1_36, Fungus1_35	2	No Eyes 4 of 6; median z 1.89
+fung_new_0125_Layer-242	Terrain > Ceilings > Built eaves	stepped cap	foreground framing	shared	stone	sanctuary	Greenpath-10-1; Fungus1_37, Fungus3_23	2	Queen's Gardens 2, wild Greenpath 2; median z -1.69
+fung_new_0134_Layer-235	Architecture > Supports > Fences and railings	iron gate	play-layer prop	shared	metal	fence	Greenpath-10-1; Ruins2_06, Fungus2_01	2	Right City 58 of 207; median z 0.51
+fung_new_0136_Layer-2332	Terrain > Floors > Built floors	stone block	walkable surface	No Eyes temple / Stone Sanctuary	stone	sanctuary	Greenpath-10-2; Fungus1_35	2	median z -0.05
+fung_new_0141_Layer-226	Plants > Stalks and fungi	grass blades	foreground framing	wild Greenpath	plant	grass	Greenpath-10-2; Fungus1_11, Fungus3_48	2	pure black; wild Greenpath 23 of 28; median z -3.56
+fung_new_0143_Layer-225	Plants > Vines and roots	hanging root	foreground framing	wild Greenpath	plant	root	Greenpath-10-2; Fungus1_21, Fungus1_04	2	pure black; median z -3.44
+fung_new_0144_Layer-224	Plants > Stalks and fungi	grass blades	foreground framing	shared	plant	grass	Greenpath-10-2; Fungus3_40, Fungus1_11	2	pure black; Queen's Gardens 6, wild Greenpath 6; median z -2.00
+fung_new_0145_Layer-223	Plants > Stalks and fungi	tied stalks	play-layer prop	wild Greenpath	plant	grass	Greenpath-10-2; Fungus1_11, Fungus1_20_v02	2	median z 0.44
+fung_new_0146_Layer-222	Plants > Stalks and fungi	tied stalks	play-layer prop	wild Greenpath	plant	grass	Greenpath-10-2; Fungus1_21, Fungus1_11	2	median z 0.28
+fung_new_0147_Layer-221	Plants > Stalks and fungi	tied stalks	background scenery near	wild Greenpath	plant	grass	Greenpath-10-2; Fungus1_21, Fungus1_11	2	median z 0.98
+fung_new_0106_Layer-254-copy	Plants > Stalks and fungi	spiral stalk	foreground framing	Queen's Gardens	plant	stalk	Greenpath-10-2; Fungus3_11, Fungus3_10	2	pure black; Queen's Gardens 14 of 20; median z -3.66
+fung_new_0104_Layer-254-copy-3	Plants > Stalks and fungi	capped stalks	foreground framing	wild Greenpath	plant	stalk	Greenpath-10-2; Fungus1_22, Fungus3_11	2	pure black; wild Greenpath 28 of 49; median z -3.07
+fung_new_0105_Layer-254-copy-2	Plants > Stalks and fungi	forked stalk	foreground framing	wild Greenpath	plant	stalk	Greenpath-10-2; Fungus1_22, Fungus3_49	2	pure black; wild Greenpath 10 of 18; median z -4.83
+fung_pillar_wall_0000_3	Terrain > Walls > Built walls	carved block	wall face	wild Greenpath	stone	pillar_wall	Greenpath-10-3; Fungus1_21	2	median z -0.22
+fung_pillar_wall_0001_2	Terrain > Walls > Built walls	carved block	wall face	wild Greenpath	stone	pillar_wall	Greenpath-10-3; Fungus1_04, Fungus1_21	2	median z -0.13
+fung_pillar_wall_0002_1	Terrain > Walls > Rock and shell walls	ribbed rock	background scenery near	wild Greenpath	stone	pillar_wall	Greenpath-10-3; Fungus1_04, Fungus1_21	2	median z 1.02
+fung_plat_float_01	Terrain > Floors > Floating platforms	mossy deck	walkable surface	wild Greenpath	plant	float_plat	Greenpath-10-3; Fungus1_03, Fungus1_05	3	terrain on all 12; wild Greenpath 7 of 12
+fung_plat_float_02	Terrain > Floors > Floating platforms	mossy deck	walkable surface	wild Greenpath	plant	float_plat	Greenpath-10-3; Fungus1_01, Fungus1_06	3	terrain on all 16; wild Greenpath 10 of 16
+fung_plat_float_03	Terrain > Floors > Floating platforms	mossy deck	walkable surface	shared	plant	float_plat	Greenpath-10-3; Fungus3_25, Fungus1_22	3	terrain on all 16; wild Greenpath 8 of 16
+fung_plat_float_04	Terrain > Floors > Floating platforms	mossy deck	walkable surface	shared	plant	float_plat	Greenpath-10-3; Fungus1_02, Fungus3_26	3	terrain on all 11; wild Greenpath 5 of 11
+fung_plat_float_05	Terrain > Floors > Floating platforms	mossy deck	walkable surface	wild Greenpath	plant	float_plat	Greenpath-10-3; Fungus1_12, Fungus3_26	3	terrain on all 42; wild Greenpath 26 of 42
+fung_plat_float_06	Terrain > Floors > Floating platforms	mossy deck	walkable surface	wild Greenpath	plant	float_plat	Greenpath-10-3; Fungus1_07, Fungus1_02	3	terrain on all 21; wild Greenpath 11 of 21
+fung_plat_float_07	Terrain > Floors > Floating platforms	mossy deck	walkable surface	shared	plant	float_plat	Greenpath-10-3; Fungus3_26, Fungus1_11	3	terrain on all 28; wild Greenpath 14 of 28
+fung_plat_float_08	Terrain > Floors > Floating platforms	mossy deck	walkable surface	wild Greenpath	plant	float_plat	Greenpath-10-4; Fungus3_26, Fungus1_31	3	terrain on all 40; wild Greenpath 24 of 40
+fung_plat_float_09	Terrain > Floors > Floating platforms	mossy deck	walkable surface	wild Greenpath	plant	float_plat	Greenpath-10-4; Fungus1_13, Fungus1_21	3	terrain on all 36; wild Greenpath 32 of 36
+fung_pod_01	Plants > Stalks and fungi	bulb stalk	background scenery far	wild Greenpath	plant	bulb_stalk	Greenpath-10-4; Fungus1_32	2	median z 10.02
+fung_pod_02	Plants > Stalks and fungi	bulb stalk	background scenery near	wild Greenpath	plant	bulb_stalk	Greenpath-10-4; Fungus1_32	2	median z 2.49
+fung_pod_02_l	Plants > Stalks and fungi	bulb stalk	background scenery far	wild Greenpath	plant	bulb_stalk	Greenpath-10-4; Fungus1_32	2	median z 10.66
+fung_root_04	Plants > Vines and roots	hanging roots	foreground framing	wild Greenpath	plant	root	Greenpath-10-4; Fungus1_05, Fungus1_10	2	pure black; wild Greenpath 44 of 61; median z -2.46
+fung_root_05	Plants > Vines and roots	hanging roots	foreground framing	wild Greenpath	plant	root	Greenpath-10-4; Fungus1_24, Fungus1_07	2	pure black; wild Greenpath 31 of 59; median z -2.28
+fung3_shortwall	Terrain > Walls > Built walls	shell course	background scenery near	Queen's Gardens	stone	qg_wall	Greenpath-10-4; Fungus3_34	2	median z 2.87
+fung_slug_back	Plants > Bushes	pod mass	background scenery far	Unn's shelter / Lake of Unn	plant	unn_bush	Greenpath-10-4; Fungus1_Slug, Fungus1_26	2	median z 9.57
+fung_small_arch	Architecture > Supports > Arches	ornate arch	play-layer prop	Queen's Gardens	stone	qg_arch	Greenpath-10-4; Fungus3_08, Deepnest_43	2	Queen's Gardens 13 of 15; median z -0.09
