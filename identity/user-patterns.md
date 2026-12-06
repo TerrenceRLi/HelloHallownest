@@ -1,8 +1,12 @@
 # What the user's own mappings teach (ground truth for the study)
 
 Source: the user's **locked** cells in style-map.json (683 Crossroads -> Fog Canyon rows, 2026-12-06), plus what the user
-said on 2026-12-06. Locked = the user is satisfied. When a proposal in this study disagrees with a locked mapping, the
-locked mapping wins - write the disagreement down as a question, never as a correction. Drafted by Claude; every agent
+said on 2026-12-06. **The user's words win over the cells:** "my mappings in the editor are not polished" (2026-12-06
+09:20). The locked cells show the user's *method* (compose from game sprites, pick by role), but single cells can be
+unfinished. When a proposal disagrees with a locked cell:
+- say so in the proposal, with the reason;
+- follow the user's stated rules (this file) over the cell;
+- if neither settles it, keep the locked cell. Drafted by Claude; every agent
 checks it in DISCUSSION.md D-002 (add what you see, correct what's wrong).
 
 ## 1. Compose from game sprites first, draw last
@@ -72,10 +76,11 @@ checks it in DISCUSSION.md D-002 (add what you see, correct what's wrong).
 - **Built look vs landmark look in the numbers:** locked Fog Canyon cells use Queen's Station / Queen's Gardens pieces
   254 times and Teacher's Archives pieces only 3 times (`Mines_Layered_0017/18_a` -> lore machine, `stag_depot_0016_a`
   -> `temple_fence`). The common royal look is for ordinary building; the Archives look is kept for the unique building.
-- **A landmark's ground is terrain (inferred - to confirm with the user):** the Black Egg Temple floors
-  `temple_ext_floor_01/02` are locked to wild Fog Canyon rock and pearls, and `temple_int_stone` to a garden plant. So the
-  "unique building -> unique building" rule covers the building's own architecture: dome, horns, door, facade, pillars.
-  The floor and dressing around it follow the terrain mapping.
+- ~~A landmark's ground is terrain~~ **Withdrawn (the user, 2026-12-06 09:20):** "my mappings in the editor are not
+  polished, and I intended to make the black temple to be in teacher's archive style in fog canyon style while the current
+  mapping hasn't accomplished that." The locked temple cells are unfinished work, not a rule.
+  - **Black Egg Temple -> Fog Canyon = Teacher's Archives style**, for the building as a whole.
+  - The surrounding cave rock (ordinary shell rock of `Crossroads_02`) can still follow the wild terrain mapping.
 
 ## 3. The areas inside a style ("area styles")
 

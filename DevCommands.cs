@@ -385,7 +385,8 @@ namespace HelloHallownest
                     case "survey":
                     {
                         float step = a.Count > 6 ? F(a[6]) : 6f, zoom = a.Count > 7 ? F(a[7]) : 1f;
-                        deferred = Survey(a[1], F(a[2]), F(a[3]), F(a[4]), F(a[5]), step, zoom, deferredResult);
+                        bool follow = a.Count > 8 && a[8] == "follow";   // move the (frozen) Knight to each view: the hero light follows
+                        deferred = Survey(a[1], F(a[2]), F(a[3]), F(a[4]), F(a[5]), step, zoom, deferredResult, follow);
                         return null;
                     }
 
@@ -424,8 +425,15 @@ namespace HelloHallownest
             f?.SetValue(null, value);
         }
 
-        private static IEnumerator Survey(string name, float x0, float y0, float x1, float y1, float step, float zoom, Action<object> done)
+        private static IEnumerator Survey(string name, float x0, float y0, float x1, float y1, float step, float zoom, Action<object> done, bool follow = false)
         {
+            // follow: the Knight is moved to every view with physics frozen, so rooms that are dark away from the hero
+            // (the hero's light/vignette) look as a player would see them there
+            var hero = HeroController.instance;
+            var rb = follow && hero ? hero.GetComponent<Rigidbody2D>() : null;
+            Vector3 heroWas = hero ? hero.transform.position : Vector3.zero;
+            bool kinWas = rb && rb.isKinematic;
+            if (rb) { rb.velocity = Vector2.zero; rb.isKinematic = true; }
             var xs = new List<float>(); for (float x = x0; x <= x1 + 1e-4f; x += step) xs.Add(x);
             var ys = new List<float>(); for (float y = y1; y >= y0 - 1e-4f; y -= step) ys.Add(y);   // top row first
             int cw = 480, ch = Mathf.RoundToInt(cw * (float)Screen.height / Screen.width);
@@ -441,7 +449,8 @@ namespace HelloHallownest
             for (int c = 0; c < xs.Count; c++)
             {
                 DevCamera.Target = new Vector2(xs[c], ys[r]);
-                yield return new WaitForSecondsRealtime(0.4f);
+                if (rb) { rb.velocity = Vector2.zero; hero.transform.position = new Vector3(xs[c], ys[r] - 3f, hero.transform.position.z); }
+                yield return new WaitForSecondsRealtime(follow ? 0.8f : 0.4f);
                 yield return new WaitForEndOfFrame();
                 var shot = ScreenCapture.CaptureScreenshotAsTexture();
                 var rt = RenderTexture.GetTemporary(cw, ch);
@@ -463,6 +472,7 @@ namespace HelloHallownest
             UnityEngine.Object.Destroy(sheet);
 
             DevCamera.Release();
+            if (rb) { hero.transform.position = heroWas; rb.velocity = Vector2.zero; rb.isKinematic = kinWas; }
             hud.SetActive(hudWas);
             done?.Invoke(new { ok = true, path, columnsX = xs, rowsY = ys, zoom });
         }

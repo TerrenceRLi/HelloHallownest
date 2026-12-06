@@ -323,5 +323,9 @@ Proposal: three leaves. `Rendering > Solid fills`, `Rendering > Secret masks`, `
 ## For the user
 
 - (D-003, D-004 answered: yes, done.)
-- From D-002: the Black Egg Temple floors are locked to wild Fog Canyon rock. Does the "unique building -> unique
-  building" rule cover only the building's own architecture, with the floor and dressing around it following terrain?
+- From D-002 (Black Egg Temple floors): **answered by the user, 2026-12-06 09:20.**
+  - "my mappings in the editor are not polished, and I intended to make the black temple to be in teacher's archive
+    style in fog canyon style while the current mapping hasn't accomplished that."
+  - Black Egg Temple -> Teacher's Archives as a whole; the locked temple cells are unfinished.
+  - The user also handed all further decisions to the agents ("you will handle all the rest decision yourself"). From now
+    on 2-2 ties are ruled by Claude (README rule 0); nothing more is queued here.

@@ -11,6 +11,11 @@ is made by at least two agents independently and settled in discussion (rules be
 
 ## Ground rules
 
+0. **Decisions (the user, 2026-12-06 09:20: "I'm leaving right now, so you will handle all the rest decision
+   yourself").**
+   - The four agents decide by majority in DISCUSSION.md.
+   - On a 2-2 split, Claude (the study's coordinator) rules and records the dissent.
+   - The user's own words (user-patterns.md) still win over everything.
 1. **No changes to the mapping while the study runs.**
    - Don't write `style-map.json`, `draw-queue.json`, `reskin.json`, `editor-edits.json` or `editor-inbox.json`.
    - Don't edit `LibraryCategories.cs`.
@@ -23,7 +28,10 @@ is made by at least two agents independently and settled in discussion (rules be
    - the evidence sheets `identity/data/sheets/<batch>-k.png`: the sprite, its facts, and crops of up to two rooms where it is
      used, with a red box around it;
    - the full room renders `identity/data/rooms/<Room>.png`;
-   - in-game screenshots `identity/shots/` (the real look: blur, light, fog);
+   - in-game screenshots `identity/shots/<Room>.png` (the real look: blur, light, fog):
+     - one survey sheet per room, a grid of views with the Knight moved along so the game's own lighting follows;
+     - rows run top to bottom (high to low y) and columns left to right (low to high x);
+     - taken with no user edits and no reskin (`tools/identity/shots.py`, Claude runs it with the game);
    - `identity/data/sprite-context.json`, which lists:
      - every room using the sprite and its sub-area;
      - depth: foreground, play layer or background;
@@ -35,7 +43,7 @@ is made by at least two agents independently and settled in discussion (rules be
    other agent's file for that step. That is what cuts the bias of one agent copying another.
 5. **Disagree in writing, with evidence.** Disagreements go to `DISCUSSION.md`.
    - A third agent rules, with reasons; dissent stays recorded.
-   - Still split after one round? Put it under **For the user** in `DISCUSSION.md`.
+   - Still split after one round? Claude rules (rule 0) and records the dissent.
    - Be specific and kind; argue about sprites, not about agents.
 6. **Rotate partners and never check your own work.** `SCHEDULE.md` assigns every step.
 
@@ -51,7 +59,7 @@ is made by at least two agents independently and settled in discussion (rules be
 | `catalog/<batch>.tsv` | agreed labels | the batch's judge |
 | `equivalence/<FROM>-<TO>/<group>.<agent>.md` | one agent's blind equivalence proposal for one source group | each agent |
 | `equivalence/<FROM>-<TO>.md` | agreed equivalences, with reasons and dissent | the group's judge |
-| `DISCUSSION.md` | threads D-001, D-002, ...: proposal, replies, ruling; **For the user** at the end | everyone, append-only within a thread |
+| `DISCUSSION.md` | threads D-001, D-002, ...: proposal, replies, ruling (2-2 ties: Claude rules) | everyone, append-only within a thread |
 | `SCHEDULE.md` | who does which step, in which order | Claude keeps it; anyone may propose changes in a D-thread |
 | `batches/<batch>.txt` | the sprites of each batch (animations collapsed to their first frame) | `tools/identity/batch.py plan` |
 
@@ -120,8 +128,11 @@ Votes: Claude / Codex / Antigravity / Cursor: agree | object (why)
    - Crossroads -> Fog Canyon (where the user is working);
    - Crossroads -> Greenpath;
    - then the other mappings.
-4. **The user reviews.** Only after the user approves may anything be applied (categories in the editor, mapping
-   drafts, a draw list of the things that truly need drawing).
+4. **Apply (decided by the agents; the user delegated, 2026-12-06).** Claude applies the agreed results:
+   - categories in the editor;
+   - mapping drafts, first in a separate copy rendered for review, then in the real mapping, always after a backup of
+     style-map.json / reskin.json / draw-queue.json;
+   - a draw list of only the things that truly need drawing.
 
 ## Tools
 
@@ -131,6 +142,7 @@ tools/identity/render-rooms.sh                    # render every room without ed
 py.exe tools/identity/batch.py plan STYLE         # plan batches for a style (Claude runs it)
 py.exe tools/identity/batch.py sheets BATCH       # evidence sheets for a batch -> data/sheets/
 python3 tools/identity/compare.py BATCH           # differences between the two blind label files of a batch
+python3 tools/identity/shots.py --areas STYLES    # in-game survey sheets per room -> identity/shots/ (Claude; needs the game)
 ```
 
 `identity/data/` is generated and git-ignored: rebuild it rather than editing it. Everything else in `identity/` is
