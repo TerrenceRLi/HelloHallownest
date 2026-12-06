@@ -8,7 +8,7 @@ Re-run after more batches are judged; existing judges stay (they are read back f
 import csv, glob, json, os, re, sys, collections
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 ID = os.path.join(REPO, "identity")
-A = ["Antigravity", "Cursor"]   # judges of minor groups; major groups: Claude (policy 2026-12-06 15:50, Codex away)
+A = ["Antigravity", "Codex"]   # judges of minor groups; major groups: Claude (policy 2026-12-06 15:50, Codex away)
 SKIP = ("Rendering > UI", "Rendering > Effects and particles")
 
 def slug(s): return re.sub(r"[^A-Za-z0-9]+", "", s)

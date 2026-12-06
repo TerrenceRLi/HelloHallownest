@@ -70,18 +70,21 @@ and writes `catalog/<batch>.tsv`. A taxonomy change found on the way = a new D-t
 | FogCanyon-04 | Claude, Antigravity | Cursor |
 | Greenpath-01 | Cursor, Antigravity | Claude |
 | Greenpath-02 | Cursor, Antigravity | Claude |
-| Greenpath-03 | Antigravity, Cursor | Claude |
+| Greenpath-03 | Antigravity, Cursor | Codex |
 | Greenpath-04 | Cursor, Antigravity | Claude |
-| Greenpath-05 | Antigravity, Cursor | Claude |
+| Greenpath-05 | Antigravity, Cursor | Codex |
 | Greenpath-06 | Antigravity, Cursor | Claude |
-| Greenpath-07 | Cursor, Antigravity | Claude |
+| Greenpath-07 | Cursor, Antigravity | Codex |
 | Greenpath-08 | Cursor, Antigravity | Claude |
-| Greenpath-09 | Antigravity, Cursor | Claude |
+| Greenpath-09 | Antigravity, Cursor | Codex |
 | Greenpath-10 | Antigravity, Cursor | Claude |
-| Greenpath-11 | Antigravity, Cursor | Claude |
+| Greenpath-11 | Antigravity, Cursor | Codex |
 | Greenpath-12 | Antigravity, Cursor | Claude |
-| Greenpath-13 | Cursor, Antigravity | Claude |
+| Greenpath-13 | Cursor, Antigravity | Codex |
 | Greenpath-14 | Cursor, Antigravity | Claude |
+
+**2026-12-06 16:55 (the user):** Cursor reached its weekly usage limit (back Dec 11) and has left the group; Codex is back.
+The remaining catalog judges are split between Codex and Claude (rows above).
 
 ## Phase 3 - equivalence (after the source and target styles are catalogued)
 
@@ -113,5 +116,6 @@ Order: Crossroads -> Fog Canyon first, then Crossroads -> Greenpath.
 - **Policy, 2026-12-06 15:50 (Codex away):**
   - **Major groups** (landmarks, buildings, or 8+ sprites): Claude judges. Claude's merge is the third
     independent view beside the Antigravity and Cursor proposals.
-  - **Minor groups:** Antigravity or Cursor judges from the two proposals.
-  - A group is ready to merge once Antigravity and Cursor have both proposed.
+  - **Minor groups:** Antigravity or Codex judges from the two proposals.
+  - A group is ready to merge once Antigravity and a second agent (Codex, or Cursor's earlier proposal) have proposed.
+  - Cursor's 30 proposals stay valid. Codex now proposes for every group not yet merged.

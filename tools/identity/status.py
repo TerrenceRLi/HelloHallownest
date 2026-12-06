@@ -31,7 +31,7 @@ def nxt(agent):
     if not v1:
         todo.append("S1.2: merge the taxonomy drafts into taxonomy.md v1" if agent == "Cursor" else "S1.2: vote in the taxonomy D-threads"); return todo
     for b, x, y, j in sched:
-        if agent in (x, y) and not ex("catalog", f"{b}.{agent}.tsv"): todo.append(f"label {b} (blind, with {y if agent == x else x})"); break
+        if agent in (x, y) and not ex("catalog", f"{b}.{agent}.tsv") and not ex("catalog", f"{b}.tsv"): todo.append(f"label {b} (blind, with {y if agent == x else x})"); break
     for b, x, y, j in sched:
         if j == agent and sum(ex("catalog", f"{b}.{a}.tsv") for a in A) >= 2 and not ex("catalog", f"{b}.tsv"):
             todo.append(f"judge {b} (compare.py {b})"); break
@@ -57,7 +57,7 @@ def nxt(agent):
         for gp in sorted(glob.glob(os.path.join(ID, "equivalence", "*", "GROUPS.md"))):
             d = os.path.dirname(gp); m = os.path.basename(d)
             groups = re.findall(r"^\| (G\d+) \| (.+?) \| (.+?) \| \d+ \| (\w+) \|", open(gp, encoding="utf-8").read(), re.M)
-            mine = [g for g in groups if not os.path.exists(os.path.join(d, f"{g[0]}.{agent}.md"))]
+            mine = [g for g in groups if not os.path.exists(os.path.join(d, f"{g[0]}.{agent}.md")) and not os.path.exists(os.path.join(d, f"{g[0]}.md"))]
             if mine: todo.append(f"propose {m} {mine[0][0]} ({mine[0][1]} > {mine[0][2]}; blind) - {len(mine)} groups left"); break
         for gp in sorted(glob.glob(os.path.join(ID, "equivalence", "*", "GROUPS.md"))):
             d = os.path.dirname(gp); m = os.path.basename(d)
@@ -65,7 +65,7 @@ def nxt(agent):
                 props = [a for a in A if os.path.exists(os.path.join(d, f"{g[0]}.{a}.md"))]
                 done = os.path.exists(os.path.join(d, f"{g[0]}.md"))
                 # merge when Antigravity and Cursor have proposed (Codex away; Claude's merge/proposal is the third view on major groups)
-                if g[3] == agent and not done and {"Antigravity", "Cursor"} <= set(props):
+                if g[3] == agent and not done and "Antigravity" in props and ({"Codex", "Cursor"} & set(props)):
                     todo.append(f"merge {m} {g[0]} ({len(props)} proposals) -> {m}/{g[0]}.md"); break
     return todo or ["nothing ready: wait and check again"]
 

@@ -9,21 +9,21 @@ Groups come from the agreed catalog (re-run tools/identity/groups.py as more bat
 |---|---|---|---|---|---|---|
 | G057 | Ancestral Mound | Architecture > Landmarks > Ancestral Mound | 7 | Claude | 0 | `outside_arena_0000_Layer-5`, `outside_arena_0001_Layer-6`, `outside_arena_0002_Layer-7`, `outside_arena_0003_Layer-1`, `outside_arena_0004_Layer-8`, `outside_arena_0006_Layer-4`, `shaman_temple_exterior` |
 | G058 | Ancestral Mound | Architecture > Supports > Pillars and columns | 1 | Antigravity | 1 | `ruin_add_pillarend` |
-| G059 | Ancestral Mound | Props > Furnishings | 2 | Cursor | 0 | `wd_string_01`, `wd_string_03_r` |
+| G059 | Ancestral Mound | Props > Furnishings | 2 | Codex | 0 | `wd_string_01`, `wd_string_03_r` |
 | G001 | Ancestral Mound | Props > Lamps | 2 | Antigravity | 0 | `brazier_flame0000`, `torch0000` |
 | G060 | Ancestral Mound | Props > Poles > Breakable poles | 2 | Antigravity | 2 | `wd_pole_01`, `wd_pole_03` |
 | G061 | Ancestral Mound | Terrain > Floors > Natural floor strips | 2 | Antigravity | 2 | `wd_floor_01`, `wd_floor_02` |
-| G062 | Ancestral Mound | Terrain > Rock > Loose rock | 4 | Cursor | 4 | `left_rubble_04`, `left_rubble_05`, `left_rubble_06`, `stagdoor_0006_Color-Balance-1-copy-18` |
-| G063 | Ancestral Mound | Terrain > Walls > Rock and shell walls | 1 | Cursor | 0 | `stagdoor_0004_Color-Balance-1-copy-16` |
+| G062 | Ancestral Mound | Terrain > Rock > Loose rock | 4 | Codex | 4 | `left_rubble_04`, `left_rubble_05`, `left_rubble_06`, `stagdoor_0006_Color-Balance-1-copy-18` |
+| G063 | Ancestral Mound | Terrain > Walls > Rock and shell walls | 1 | Codex | 0 | `stagdoor_0004_Color-Balance-1-copy-16` |
 | G002 | Black Egg Temple | Architecture > Landmarks > Black Egg Temple | 32 | Claude | 4 | `boss_door`, `boss_door_pieces_0000_mask_teacher`, `boss_door_pieces_0001_mask_beast`, `boss_door_pieces_0002_mask_watcher`, `boss_door_pieces_0003_boss_door_back_01`, `boss_door_pieces_0004_boss_door_back_02`, `roof_top`, `temple_ext_01`, `temple_ext_BG_0000_03`, `temple_ext_BG_0001_02`, `temple_ext_BG_0002_01`, `temple_int_FG_wall` ... |
 | G064 | Black Egg Temple | Architecture > Supports > Pillars and columns | 1 | Antigravity | 1 | `town_grave_cross_bits_01_0014_Color-Balance-1-copy-15` |
 | G065 | Black Egg Temple | Props > Lamps | 2 | Antigravity | 0 | `templ_lamp_01`, `temple_lamp_03` |
-| G066 | Black Egg Temple | Terrain > Floors > Built floors | 2 | Cursor | 2 | `temple_ext_floor_01`, `temple_ext_floor_02` |
-| G003 | Blue Lake | Plants > Bushes | 2 | Cursor | 2 | `beach_extras_0004_2`, `beach_extras_0005_1` |
-| G067 | Blue Lake | Props > Remains | 1 | Cursor | 1 | `rg_bits_02_0035_a` |
+| G066 | Black Egg Temple | Terrain > Floors > Built floors | 2 | Codex | 2 | `temple_ext_floor_01`, `temple_ext_floor_02` |
+| G003 | Blue Lake | Plants > Bushes | 2 | Codex | 2 | `beach_extras_0004_2`, `beach_extras_0005_1` |
+| G067 | Blue Lake | Props > Remains | 1 | Codex | 1 | `rg_bits_02_0035_a` |
 | G068 | Blue Lake | Terrain > Distant land | 6 | Antigravity | 2 | `Blue_Lake_0000_blue_lake`, `Blue_Lake_0004_blue_lake`, `Blue_Lake_0005_blue_lake`, `Blue_Lake_0006_blue_lake`, `_0000_blue_shell1`, `_0006_blue_shell1` |
 | G069 | Blue Lake | Terrain > Floors > Natural floor strips | 1 | Antigravity | 0 | `beach_extras_0000_6` |
-| G070 | Blue Lake | Terrain > Rock > Loose rock | 1 | Cursor | 0 | `Blue_Lake_0002_blue_lake` |
+| G070 | Blue Lake | Terrain > Rock > Loose rock | 1 | Codex | 0 | `Blue_Lake_0002_blue_lake` |
 | G071 | Blue Lake | Terrain > Rock > Shell and egg clusters | 8 | Claude | 8 | `_0001_blue_shell1`, `_0002_blue_shell1`, `_0003_blue_shell1`, `_0004_blue_shell1`, `_0005_blue_shell1`, `beach_extras_0001_5`, `beach_extras_0002_4`, `beach_extras_0003_3` |
 | G072 | Crossroads common | Architecture > Buildings > Houses | 7 | Claude | 0 | `vil_BG_01`, `vil_BG_02`, `vil_BG_03`, `vil_BG_04`, `vil_BG_05`, `vil_BG_06`, `vil_BG_07` |
 | G073 | Crossroads common | Architecture > Landmarks > Dirtmouth | 1 | Claude | 0 | `door` |
@@ -36,11 +36,11 @@ Groups come from the agreed catalog (re-run tools/identity/groups.py as more bat
 | G006 | Crossroads common | Architecture > Supports > Beams, rails and planks | 6 | Antigravity | 4 | `ancient_wall_pieces_0002_a`, `cd_vert_strut_01`, `hot_spring_layers_0050_01-copy-21`, `hot_spring_layers_0070_01-copy-55`, `tramway_0003_Color-Balance-1-copy-29`, `tramway_0004_Color-Balance-1-copy-27` |
 | G007 | Crossroads common | Architecture > Supports > Fences and railings | 8 | Claude | 0 | `cd_arch_fence_01`, `fence_01`, `highway_FG_0003_Layer-81`, `hot_spring_layers_0061_01-copy-37`, `hot_spring_layers_0078_01-copy-70`, `hot_spring_layers_0080_01-copy-72`, `vil_FG_fence`, `vil_fence_02` |
 | G008 | Crossroads common | Architecture > Supports > Pillars and columns | 16 | Claude | 10 | `cd_archbase_01`, `cd_pillar_01`, `cd_pillar_03`, `cd_wall_01`, `cd_wall_01_solid`, `cd_wall_04`, `crossroads_false_door_0000_4`, `crossroads_false_door_0002_2`, `crossroads_false_door_0003_1`, `pillar_FG`, `pillar_cell`, `storeroom_shrunk_0003_3` ... |
-| G078 | Crossroads common | Plants > Bushes | 2 | Cursor | 1 | `fung_FG_03`, `lift_bushes` |
+| G078 | Crossroads common | Plants > Bushes | 2 | Codex | 1 | `fung_FG_03`, `lift_bushes` |
 | G009 | Crossroads common | Plants > Infection growth | 12 | Claude | 7 | `dark_blob_02`, `floor_goop_01`, `floor_goop_02`, `floor_goop_03`, `large_blob_010000`, `orange_drip_010000`, `orange_drip_020000`, `small_blob_010000`, `small_blob_020000`, `small_blob_030000`, `vine_02`, `vine_03` |
 | G010 | Crossroads common | Plants > Lifeblood | 5 | Antigravity | 5 | `blue_door_0009_blue_vine_01`, `health_plant_0001_base2`, `health_plant_0005_base1`, `health_plant_010013`, `health_plant_020007` |
-| G011 | Crossroads common | Plants > Pods and eggs | 2 | Cursor | 2 | `large_blob_020000`, `large_blob_030000` |
-| G079 | Crossroads common | Plants > Stalks and fungi | 5 | Cursor | 5 | `grass1_idle_00000`, `grass2_idle_00000`, `grass3_idle_00000`, `grass4_idle_00000`, `grass5_idle_00000` |
+| G011 | Crossroads common | Plants > Pods and eggs | 2 | Codex | 2 | `large_blob_020000`, `large_blob_030000` |
+| G079 | Crossroads common | Plants > Stalks and fungi | 5 | Codex | 5 | `grass1_idle_00000`, `grass2_idle_00000`, `grass3_idle_00000`, `grass4_idle_00000`, `grass5_idle_00000` |
 | G012 | Crossroads common | Plants > Vines and roots | 2 | Antigravity | 2 | `vine_01`, `vine_04` |
 | G080 | Crossroads common | Props > Carts > Breakable carts | 3 | Antigravity | 0 | `brk_cart_01`, `brk_cart_03`, `hot_spring_layers_0062_01-copy-39` |
 | G081 | Crossroads common | Props > Collectible rewards | 2 | Antigravity | 0 | `Mini_Soul_Orb_Collect`, `mask_shard_plinth_0001_1` |
@@ -55,7 +55,7 @@ Groups come from the agreed catalog (re-run tools/identity/groups.py as more bat
 | G082 | Crossroads common | Terrain > Ceilings > Built eaves | 6 | Antigravity | 5 | `hot_spring_layers_0027_01-copy-78`, `hot_spring_layers_0073_01-copy-61`, `hot_spring_layers_0074_01-copy-62`, `hot_spring_layers_0075_01-copy-64`, `hot_spring_layers_0076_01-copy-66`, `ruind_roof_02` |
 | G021 | Crossroads common | Terrain > Ceilings > Cave roofs and stalactites | 36 | Claude | 33 | `ancient_wall_pieces_0000_roof`, `cd_FG_rock_20`, `cd_big_roof_0000_07`, `cd_big_roof_0001_06`, `cd_big_roof_0002_05`, `cd_big_roof_0004_03`, `cd_big_roof_0005_02`, `cd_big_roof_0006_01`, `cd_spikes_BG`, `roof_01`, `roof_01_flip`, `roof_02` ... |
 | G022 | Crossroads common | Terrain > Distant land | 20 | Claude | 9 | `BG_bone_01`, `BG_bone_02`, `BG_bone_03`, `BG_bone_05`, `BG_bone_06`, `BG_twist`, `deepnest_blur_hive`, `fall_BG_01`, `fall_BG_04`, `fall_BG_05`, `fall_BG_06`, `fall_BG_07` ... |
-| G023 | Crossroads common | Terrain > Floors > Breakable and collapsing floors | 2 | Cursor | 2 | `ancient_wall_pieces_0000_a`, `crumble_floor` |
+| G023 | Crossroads common | Terrain > Floors > Breakable and collapsing floors | 2 | Codex | 2 | `ancient_wall_pieces_0000_a`, `crumble_floor` |
 | G024 | Crossroads common | Terrain > Floors > Built floors | 26 | Claude | 21 | `cd_floor_02`, `cd_floor_highway_05`, `cd_floor_highway_06`, `cd_highway_break_back`, `cd_highway_break_front_02`, `cell_floor`, `elev_plat_l`, `floor_stone_01`, `floor_stone_02`, `highway_01_layered_0000_Layer-2`, `highway_02_layered_0000_04`, `highway_02_layered_0001_03` ... |
 | G083 | Crossroads common | Terrain > Floors > Floating platforms | 8 | Claude | 5 | `plat_float_01`, `plat_float_02`, `plat_float_03`, `plat_float_05`, `plat_float_07`, `plat_float_09`, `plat_lifts_0002_a`, `plat_lifts_0004_a` |
 | G025 | Crossroads common | Terrain > Floors > Natural floor strips | 8 | Claude | 8 | `floor_layered_0000_04`, `floor_layered_0001_03`, `floor_layered_0002_02`, `floor_layered_0003_01`, `tut_land_floor_0000_04`, `tut_land_floor_0001_03`, `tut_land_floor_0002_02`, `tut_land_floor_0003_01` |
@@ -68,57 +68,57 @@ Groups come from the agreed catalog (re-run tools/identity/groups.py as more bat
 | G031 | Dirtmouth | Architecture > Landmarks > Dirtmouth | 51 | Claude | 2 | `Mapper_home_0000_a`, `Mapper_home_0003_a_02`, `Mighty_Zote_0016_6`, `Mighty_Zote_0022_1`, `Ouiji_Cave_0009_bg_main`, `Ouiji_Cave_0010_bg_mid`, `Ouiji_Cave_0011_bg_far`, `Ouiji_Cave_0012_ouiji_ext_door`, `Ouiji_Cave_0013_ouiji_ext_cave`, `Sly_Storeroom_0004_21`, `Sly_Storeroom_0007_Layer-104`, `Sly_Storeroom_0008_18` ... |
 | G085 | Dirtmouth | Architecture > Landmarks > Stag stations | 2 | Claude | 0 | `town_layered_0031_06`, `town_layered_0032_05` |
 | G032 | Dirtmouth | Architecture > Machines > Chains and counterweights | 9 | Claude | 1 | `Mighty_Zote_0019_3`, `mine_entrance_0012_21`, `mine_entrance_0014_19`, `mine_entrance_0016_17`, `mine_entrance_0017_16`, `mine_entrance_0018_15`, `mine_entrance_0019_14`, `rope`, `town_mine_elev_cage000` |
-| G086 | Dirtmouth | Architecture > Openings > Doorway backings | 1 | Cursor | 0 | `Ouiji_Cave_0014_ouiji_ext_door_int` |
-| G033 | Dirtmouth | Architecture > Supports > Arches | 4 | Cursor | 2 | `Hallownest_Gate_0011_09`, `mine_entrance_0011_22`, `mine_entrance_0021_12`, `tut_door_large_0006_TOWN` |
+| G086 | Dirtmouth | Architecture > Openings > Doorway backings | 1 | Codex | 0 | `Ouiji_Cave_0014_ouiji_ext_door_int` |
+| G033 | Dirtmouth | Architecture > Supports > Arches | 4 | Codex | 2 | `Hallownest_Gate_0011_09`, `mine_entrance_0011_22`, `mine_entrance_0021_12`, `tut_door_large_0006_TOWN` |
 | G034 | Dirtmouth | Architecture > Supports > Fences and railings | 10 | Claude | 1 | `Hallownest_Gate_0006_14`, `Hallownest_Gate_0017_03`, `town_fence`, `town_grave_cross_bits_01_0002_Color-Balance-1-copy-3`, `town_grave_cross_bits_01_0027_Color-Balance-1-copy-24`, `town_layered_0006_31`, `town_layered_0007_30`, `town_layered_0008_29`, `town_layered_0020_17`, `town_layered_0021_16` |
-| G035 | Dirtmouth | Architecture > Supports > Pillars and columns | 2 | Cursor | 2 | `Hallownest_Gate_0005_15`, `Hallownest_Gate_0010_10` |
-| G087 | Dirtmouth | Plants > Stalks and fungi | 1 | Cursor | 1 | `01000` |
+| G035 | Dirtmouth | Architecture > Supports > Pillars and columns | 2 | Codex | 2 | `Hallownest_Gate_0005_15`, `Hallownest_Gate_0010_10` |
+| G087 | Dirtmouth | Plants > Stalks and fungi | 1 | Codex | 1 | `01000` |
 | G036 | Dirtmouth | Props > Furnishings | 22 | Claude | 2 | `Bretta_pedestals_0002_1`, `Jinn_mat`, `Mapper_home_0001_a`, `Mighty_Zote_0017_5`, `Shop Counter`, `Sly_Storeroom_0001_24`, `Sly_Storeroom_0003_22`, `Sly_Storeroom_0005_20`, `Sly_Storeroom_0006_19`, `Sly_Storeroom_0009_17`, `Sly_Storeroom_0010_16`, `Sly_Storeroom_0013_14` ... |
 | G037 | Dirtmouth | Props > Lamps | 16 | Claude | 0 | `Mapper_home_0002_a`, `Ouiji_Cave_0001_candle_fg_04`, `Ouiji_Cave_0002_candle_fg_03`, `Ouiji_Cave_0003_candle_fg_02`, `Ouiji_Cave_0007_mid_candles2`, `Ouiji_Cave_0008_mid_candles1`, `break_candles_0002_Layer-3`, `break_candles_0004_Layer-7`, `break_candles_0005_Layer-2`, `break_candles_0008_Layer-1`, `bretta_0001_lamp`, `town_grave_cross_bits_01_0024_Layer-22-copy-2` ... |
-| G038 | Dirtmouth | Props > Poles > Decorative poles | 2 | Cursor | 2 | `FG_post_02`, `pole` |
+| G038 | Dirtmouth | Props > Poles > Decorative poles | 2 | Codex | 2 | `FG_post_02`, `pole` |
 | G039 | Dirtmouth | Props > Shrines and totems | 8 | Claude | 1 | `Mighty_Zote_0021_2`, `town_grave_cross_bits_01_0000_Layer-2`, `town_grave_cross_bits_01_0004_Color-Balance-1-copy-5`, `town_grave_cross_bits_01_0005_Color-Balance-1-copy-8`, `town_layered_0009_28`, `town_layered_0010_27`, `town_layered_0011_26`, `town_layered_0012_25` |
 | G088 | Dirtmouth | Props > Signs | 1 | Antigravity | 0 | `map_shop_closed_sign` |
-| G089 | Dirtmouth | Rendering (masks, fills, glows, fog) | 7 | Cursor | 0 | `Mighty_Zote_0018_4`, `Ouiji_Cave_0006_ouiji_door_glow`, `Store_room_fader`, `bretta_fader`, `jiji_black_solid`, `sly_beam_glow`, `town_grave_cross_bits_01_0029_Layer-25` |
+| G089 | Dirtmouth | Rendering (masks, fills, glows, fog) | 7 | Codex | 0 | `Mighty_Zote_0018_4`, `Ouiji_Cave_0006_ouiji_door_glow`, `Store_room_fader`, `bretta_fader`, `jiji_black_solid`, `sly_beam_glow`, `town_grave_cross_bits_01_0029_Layer-25` |
 | G040 | Dirtmouth | Terrain > Distant land | 11 | Claude | 6 | `Town_BG_0007_01`, `far_BG_rocks`, `right_hill`, `rocks_BG_01`, `rocks_BG_02`, `town_grave_cross_bits_01_0006_Color-Balance-1-copy-7`, `town_grave_cross_bits_01_0007_Layer-26`, `town_grave_cross_bits_01_0008_Color-Balance-1-copy-17`, `town_grave_cross_bits_01_0023_Color-Balance-1-copy-23`, `town_layered_0002_35`, `town_tmp_BG` |
 | G090 | Dirtmouth | Terrain > Floors > Built floors | 7 | Antigravity | 5 | `Sly_Storeroom_0002_23`, `Sly_Storeroom_0012_15`, `front_stones`, `town_floor_01`, `town_floor_02`, `town_floor_03`, `town_step_01` |
-| G091 | Dirtmouth | Terrain > Floors > Natural floor strips | 5 | Cursor | 3 | `Jinn_room_0005_1`, `Ouiji_Cave_0005_fg`, `town_layered_0023_14`, `town_layered_0024_13`, `town_layered_0025_12` |
+| G091 | Dirtmouth | Terrain > Floors > Natural floor strips | 5 | Codex | 3 | `Jinn_room_0005_1`, `Ouiji_Cave_0005_fg`, `town_layered_0023_14`, `town_layered_0024_13`, `town_layered_0025_12` |
 | G041 | Dirtmouth | Terrain > Rock > Loose rock | 23 | Claude | 18 | `1505-0@2x`, `FG_rocks`, `Hallownest_Gate_0013_07`, `Hallownest_Gate_0014_06`, `Hallownest_Gate_0015_05`, `Hallownest_Gate_0018_02`, `Hallownest_Gate_0019_01`, `Jinn_room_0000_Layer-1`, `Jinn_room_0002_4`, `Jinn_room_0003_3`, `Jinn_room_0004_2`, `break_door_large_piece_04` ... |
 | G092 | Dirtmouth | Terrain > Rock > Shell and egg clusters | 1 | Antigravity | 1 | `mine_entrance_0026_07` |
 | G042 | Dirtmouth | Terrain > Walls > Rock and shell walls | 5 | Antigravity | 5 | `Hallownest_Gate_0000_20`, `Hallownest_Gate_0001_19`, `Hallownest_Gate_0003_17`, `Hallownest_Gate_0007_13`, `rocks_right_left3_BG_03` |
 | G043 | Grimm Troupe tent | Architecture > Landmarks > Grimm tent | 32 | Claude | 9 | `Divine_Room_0001_5`, `Divine_Room_0002_4`, `Divine_Room_0003_3`, `Divine_Room_0005_1`, `Grimm_Main_tent_0000_12`, `Grimm_Main_tent_0004_8`, `Grimm_Main_tent_0005_7`, `Grimm_Main_tent_0006_6`, `Grimm_Main_tent_0007_5`, `Grimm_Main_tent_0008_4`, `Grimm_Main_tent_0009_3`, `Grimm_Main_tent_0010_2` ... |
 | G044 | Grimm Troupe tent | Architecture > Machines > Chains and counterweights | 2 | Antigravity | 0 | `Main_tent_chain`, `Main_tent_chain_02` |
-| G093 | Grimm Troupe tent | Architecture > Supports > Beams, rails and planks | 1 | Cursor | 1 | `attic_0004_5` |
-| G094 | Grimm Troupe tent | Props > Creatures | 1 | Cursor | 0 | `Grimm_sleep_heartbeat0002` |
-| G095 | Grimm Troupe tent | Props > Furnishings | 5 | Cursor | 2 | `attic_0002_3`, `attic_0003_4`, `attic_0006_7`, `attic_0007_8`, `attic_0008_9` |
+| G093 | Grimm Troupe tent | Architecture > Supports > Beams, rails and planks | 1 | Codex | 1 | `attic_0004_5` |
+| G094 | Grimm Troupe tent | Props > Creatures | 1 | Codex | 0 | `Grimm_sleep_heartbeat0002` |
+| G095 | Grimm Troupe tent | Props > Furnishings | 5 | Codex | 2 | `attic_0002_3`, `attic_0003_4`, `attic_0006_7`, `attic_0007_8`, `attic_0008_9` |
 | G045 | Grimm Troupe tent | Rendering (masks, fills, glows, fog) | 4 | Antigravity | 0 | `attic_0005_6`, `grimm_fader`, `grimm_spotlight`, `grimm_tent_beam` |
 | G046 | Grubfather's home | Architecture > Landmarks > Grubfather's home | 14 | Claude | 2 | `grub_homes_0003_Color-Balance-1-copy-23`, `grub_homes_0004_Color-Balance-1-copy-7`, `grub_homes_0005_Color-Balance-1-copy-9`, `grub_homes_0006_Color-Balance-1-copy-11`, `grub_homes_0008_Color-Balance-1-copy-15`, `grub_homes_0011_Color-Balance-1-copy-21`, `grub_homes_0012_Color-Balance-1-copy-25`, `grub_homes_0013_Color-Balance-1-copy-27`, `grub_homes_0015_Color-Balance-1-copy-31`, `grub_homes_0016_Color-Balance-1-copy-33`, `grub_homes_0017_Color-Balance-1-copy-35`, `grub_homes_0018_Color-Balance-1-copy-37` ... |
-| G047 | Grubfather's home | Architecture > Supports > Beams, rails and planks | 2 | Cursor | 1 | `grub_homes_0010_Color-Balance-1-copy-19`, `grub_homes_0014_Color-Balance-1-copy-29` |
+| G047 | Grubfather's home | Architecture > Supports > Beams, rails and planks | 2 | Codex | 1 | `grub_homes_0010_Color-Balance-1-copy-19`, `grub_homes_0014_Color-Balance-1-copy-29` |
 | G048 | Grubfather's home | Props > Lamps | 1 | Antigravity | 0 | `grub_homes_0002_Color-Balance-1-copy-5` |
 | G049 | Grubfather's home | Terrain > Walls > Rock and shell walls | 4 | Antigravity | 2 | `hot_spring_layers_0003_01-copy-82`, `hot_spring_layers_0004_01-copy-84`, `hot_spring_layers_0006_01-copy-86`, `hot_spring_layers_0008_01-copy-90` |
 | G096 | Hot spring | Rendering (masks, fills, glows, fog) | 2 | Antigravity | 2 | `hot_spring_layers_0021_Layer-22`, `hot_spring_layers_0023_Layer-15` |
-| G097 | Hot spring | Terrain > Rock > Loose rock | 7 | Cursor | 7 | `hot_spring_layers_0003_Color-Balance-1-copy-3`, `hot_spring_layers_0004_Layer-38`, `hot_spring_layers_0014_Layer-17`, `hot_spring_layers_0017_Layer-19`, `hot_spring_layers_0018_Layer-20`, `hot_spring_layers_0019_Layer-16`, `hot_spring_layers_0020_Layer-21` |
+| G097 | Hot spring | Terrain > Rock > Loose rock | 7 | Codex | 7 | `hot_spring_layers_0003_Color-Balance-1-copy-3`, `hot_spring_layers_0004_Layer-38`, `hot_spring_layers_0014_Layer-17`, `hot_spring_layers_0017_Layer-19`, `hot_spring_layers_0018_Layer-20`, `hot_spring_layers_0019_Layer-16`, `hot_spring_layers_0020_Layer-21` |
 | G098 | Howling Cliffs | Architecture > Landmarks > Nailmaster huts | 7 | Claude | 1 | `nail_cliff_bench_room3`, `nail_cliff_bench_room_bits_0001_11`, `nail_cliff_bench_room_bits_0004_8`, `nail_cliff_bench_room_bits_0006_6`, `nail_cliff_bench_room_bits_0011_1`, `nailmaster_hut_01_0005_door_left`, `nailmaster_hut_01_0011_BG` |
 | G050 | Howling Cliffs | Architecture > Landmarks > Stag stations | 14 | Claude | 9 | `bell_appear_broken`, `stag_depot_0013_a`, `stag_depot_0016_a`, `stag_depot_0017_a`, `stag_depot_0018_a`, `stag_depot_0019_a`, `stag_depot_0020_a`, `stag_depot_0021_a`, `stag_depot_0023_a`, `stag_door_side_0000_stag_door_outside5`, `stag_door_side_0001_stag_door_outside4`, `stag_door_side_0002_stag_door_outside3` ... |
-| G099 | Howling Cliffs | Architecture > Machines > Chains and counterweights | 3 | Cursor | 1 | `Nailmasters_FG_pieces_0008_Layer-51`, `stag_depot_0001_a`, `stag_depot_0002_a` |
+| G099 | Howling Cliffs | Architecture > Machines > Chains and counterweights | 3 | Codex | 1 | `Nailmasters_FG_pieces_0008_Layer-51`, `stag_depot_0001_a`, `stag_depot_0002_a` |
 | G100 | Howling Cliffs | Architecture > Supports > Beams, rails and planks | 1 | Antigravity | 0 | `central_elev_strut` |
-| G101 | Howling Cliffs | Architecture > Supports > Fences and railings | 1 | Cursor | 0 | `stag_depot_0015_a` |
+| G101 | Howling Cliffs | Architecture > Supports > Fences and railings | 1 | Codex | 0 | `stag_depot_0015_a` |
 | G102 | Howling Cliffs | Architecture > Supports > Pillars and columns | 1 | Antigravity | 1 | `nail_cliff_arch` |
-| G103 | Howling Cliffs | Plants > Lifeblood | 5 | Cursor | 4 | `abyss_0008_blue_root_08`, `blue_door_0006_blue_vine_04`, `health_plant_separate002`, `joni_plinth_02_0001_2`, `joni_plinth_02_0002_1` |
+| G103 | Howling Cliffs | Plants > Lifeblood | 5 | Codex | 4 | `abyss_0008_blue_root_08`, `blue_door_0006_blue_vine_04`, `health_plant_separate002`, `joni_plinth_02_0001_2`, `joni_plinth_02_0002_1` |
 | G104 | Howling Cliffs | Plants > Pods and eggs | 7 | Antigravity | 0 | `stag_eggs_0000_Layer-4`, `stag_eggs_0001_Layer-5`, `stag_eggs_0002_Layer-6`, `stag_eggs_0003_Layer-7`, `stag_eggs_0004_Layer-8`, `stag_eggs_0005_Layer-9`, `stag_eggs_0006_Layer-3` |
 | G105 | Howling Cliffs | Props > Creatures | 1 | Antigravity | 0 | `grimm_sycophant` |
 | G106 | Howling Cliffs | Props > Furnishings | 12 | Claude | 1 | `Nailmasters_FG_pieces_0007_Layer-50`, `nail_cliff_bench_room_bits_0000_12bench`, `nail_cliff_bench_room_bits_0000_12bench_lit`, `nail_cliff_bench_room_bits_0002_10`, `nail_cliff_bench_room_bits_0005_7`, `nail_cliff_bench_room_bits_0010_2`, `nailmaster_FG_nail`, `nailmaster_hut_01_0000_FG2`, `nailmaster_hut_01_0006_mid_FG`, `stag_depot_0008_a`, `stag_depot_0009_a`, `stag_depot_0022_a` |
-| G107 | Howling Cliffs | Props > Lamps | 7 | Cursor | 4 | `Grimm_lantern_0000_9`, `Grimm_lantern_0001_1`, `Grimm_lantern_0001_1_broken`, `Grimm_lantern_0002_2`, `cliffs_lamp`, `grimm_lantern_rag`, `stag_depot_0010_a` |
+| G107 | Howling Cliffs | Props > Lamps | 7 | Codex | 4 | `Grimm_lantern_0000_9`, `Grimm_lantern_0001_1`, `Grimm_lantern_0001_1_broken`, `Grimm_lantern_0002_2`, `cliffs_lamp`, `grimm_lantern_rag`, `stag_depot_0010_a` |
 | G108 | Howling Cliffs | Props > Poles > Breakable poles | 1 | Antigravity | 1 | `cliffs_pole` |
-| G051 | Howling Cliffs | Props > Poles > Decorative poles | 5 | Cursor | 1 | `Grimm_lantern_0005_5`, `cliffs_moths_0019_Layer-10`, `windy_fabric_010000`, `windy_fabric_020000`, `windy_fabric_030000` |
+| G051 | Howling Cliffs | Props > Poles > Decorative poles | 5 | Codex | 1 | `Grimm_lantern_0005_5`, `cliffs_moths_0019_Layer-10`, `windy_fabric_010000`, `windy_fabric_020000`, `windy_fabric_030000` |
 | G109 | Howling Cliffs | Props > Remains | 11 | Claude | 1 | `BG_bug_corpse_01`, `BG_bug_corpse_03`, `BG_bug_corpse_05`, `blue_child_joni_corpse`, `nail_cliff_bench_room_bits_0007_5`, `stag_depot_0000_a`, `stag_depot_0003_a`, `stag_depot_0004_a`, `stag_depot_0005_a`, `stag_depot_0006_a`, `stag_depot_0007_a` |
-| G110 | Howling Cliffs | Props > Shrines and totems | 4 | Cursor | 3 | `ghost_shrines_0012_brain-slug`, `joni_plinth_02_0000_3`, `stag_depot_0025_a`, `stag_depot_0026_a` |
+| G110 | Howling Cliffs | Props > Shrines and totems | 4 | Codex | 3 | `ghost_shrines_0012_brain-slug`, `joni_plinth_02_0000_3`, `stag_depot_0025_a`, `stag_depot_0026_a` |
 | G052 | Howling Cliffs | Rendering (masks, fills, glows, fog) | 2 | Antigravity | 0 | `cliff_mask`, `nail_cliff_bench_room_bits_0008_4` |
-| G111 | Howling Cliffs | Terrain > Ceilings > Built eaves | 1 | Cursor | 1 | `central_elev_base` |
+| G111 | Howling Cliffs | Terrain > Ceilings > Built eaves | 1 | Codex | 1 | `central_elev_base` |
 | G112 | Howling Cliffs | Terrain > Ceilings > Cave roofs and stalactites | 1 | Antigravity | 1 | `cliff_roof` |
 | G053 | Howling Cliffs | Terrain > Distant land | 9 | Claude | 5 | `dunes_0000_a`, `dunes_0001_a`, `dunes_0002_a`, `dunes_0004_a`, `dunes_0005_a`, `rocks_right_left2_BG_01`, `rocks_right_left3_BG_04`, `roll_rock_02`, `roll_rock_03` |
 | G113 | Howling Cliffs | Terrain > Floors > Built floors | 3 | Antigravity | 3 | `nail_cliff_bench_room1`, `nailmaster_hut_01_0001_floor`, `stag_depot_0012_a` |
 | G054 | Howling Cliffs | Terrain > Floors > Natural floor strips | 6 | Antigravity | 4 | `Corpse_Candle_0004_a`, `Corpse_Candle_0005_a`, `Corpse_Candle_0006_a`, `Corpse_Candle_0007_a`, `Grimm_lantern_0003_3_rubble_floor`, `dunes_0003_a` |
 | G055 | Howling Cliffs | Terrain > Rock > Loose rock | 10 | Claude | 9 | `Grimm_lantern_0004_4_rubble`, `Nailmasters_FG_pieces_0006_Layer-49`, `cliffs_layered_02_0000_a`, `cliffs_layered_02_0001_a`, `cliffs_layered_02_0002_a`, `cliffs_layered_02_0003_a`, `cliffs_layered_02_0004_a`, `cliffs_layered_02_0005_a`, `cliffs_layered_02_0006_a`, `roll_rock_04` |
 | G114 | Howling Cliffs | Terrain > Rock > Shell and egg clusters | 9 | Claude | 9 | `Lore_0002_blocker_04`, `Lore_0003_blocker_03`, `Lore_0004_blocker_02`, `Lore_0005_blocker_01`, `lore_blocker_0000_4`, `lore_blocker_0001_3`, `lore_blocker_0002_2`, `lore_blocker_0003_1`, `orb_set_0000_23` |
-| G115 | Howling Cliffs | Terrain > Walls > Built walls | 2 | Cursor | 2 | `edges`, `stag_depot_0027_a` |
+| G115 | Howling Cliffs | Terrain > Walls > Built walls | 2 | Codex | 2 | `edges`, `stag_depot_0027_a` |
 | G056 | Howling Cliffs | Terrain > Walls > Rock and shell walls | 41 | Claude | 36 | `ancient_wall_cliffs`, `break0000`, `clif_break_02`, `cliff_mid_wall`, `cliff_mid_wall_main_0000_3`, `cliff_mid_wall_main_0001_2`, `cliff_mid_wall_main_0002_1`, `cliffs_layered_0000_a`, `cliffs_layered_0001_a`, `cliffs_layered_0002_a`, `cliffs_layered_0003_a`, `cliffs_layered_0004_a` ... |
