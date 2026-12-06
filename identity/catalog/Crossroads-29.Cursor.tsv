@@ -1,0 +1,15 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+vil_sign_01	Props > Signs	hanging oval sign	play-layer prop	Forgotten Crossroads	metal	vil_sign	Crossroads-29-1; Crossroads_04, Crossroads_19	2	the plaque hangs on an iron post; median z 0.20
+wall_02_r	Terrain > Walls > Rock and shell walls	pebble wall edge	terrain edge dressing	Forgotten Crossroads	shell	wall	Crossroads-29-1; Crossroads_27, Crossroads_12	3	median z -0.34
+wall_black_l	Terrain > Walls > Rock and shell walls	black pebble wall edge	terrain edge dressing	shared	shell	wall	Crossroads-29-1; Crossroads_42, Fungus2_06	2	pure black RGB, shape from the alpha; Forgotten Crossroads 192 of 402; median z 0.00
+wall_black_r	Terrain > Walls > Rock and shell walls	black pebble wall edge	terrain edge dressing	shared	shell	wall	Crossroads-29-1; RestingGrounds_10, Crossroads_36	2	pure black RGB, shape from the alpha; Forgotten Crossroads 196 of 478; median z 0.00
+wd_floor_01	Terrain > Floors > Natural floor strips	holed pebble floor lip	foreground framing	Ancestral Mound	bone	wd_floor	Crossroads-29-1; Crossroads_06	2	median z -0.67
+wd_floor_02	Terrain > Floors > Natural floor strips	holed pebble floor lip	walkable surface	Ancestral Mound	bone	wd_floor	Crossroads-29-1; Crossroads_06	2	median z -0.03
+wd_string_01	Props > Remains	hanging fang cord	foreground framing	Ancestral Mound	bone	wd_string	Crossroads-29-1; Crossroads_06	2	pure black RGB, fangs from the alpha; median z -5.63
+wd_string_03_r	Props > Remains	skull and fang garland	foreground framing	Ancestral Mound	bone	wd_string	Crossroads-29-1; Crossroads_06	3	median z -3.94
+weight_01	Architecture > Machines > Chains and counterweights	chain and hanging weight	foreground framing	Forgotten Crossroads	metal	weight	Crossroads-29-1; Crossroads_07	3	median z -13.07
+weight_02	Architecture > Machines > Chains and counterweights	chain and hanging weight	background scenery near	shared	metal	weight	Crossroads-29-1; Crossroads_33, Ruins1_28	3	Forgotten Crossroads 7 of 14; median z 1.61
+well_bricks_r	Terrain > Walls > Built walls	brick well edge	wall face	Forgotten Crossroads	stone	well	Crossroads-29-2; Crossroads_01	3	median z -0.38
+well_extension_02	Architecture > Machines > Chains and counterweights	hanging chain	background scenery near	Forgotten Crossroads	metal	well	Crossroads-29-2; Crossroads_01	3	median z 1.73
+well_extension_0000_2	Terrain > Walls > Built walls	brick well lining	background scenery near	Forgotten Crossroads	stone	well	Crossroads-29-2; Crossroads_01	2	median z 0.73
+well_extension_0001_1	Terrain > Walls > Built walls	curved brick shaft	background scenery near	Forgotten Crossroads	stone	well	Crossroads-29-2; Crossroads_01	3	median z 1.87
