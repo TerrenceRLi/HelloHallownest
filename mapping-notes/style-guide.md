@@ -106,3 +106,7 @@ fung_new_0083_c/0084_c/0086_a/0088_a, fung_floor1_*, BG_bush_set). Match these, 
 Reviews put every Greenpath drawing next to this sheet; moss that doesn't read like these lobed clusters is a REDO.
 
 No pasted game sprites (the user, 2026-12-05): 'cover with moss' means DRAW moss with the image model; never cut moss/plant sprites out of the game and overlay them on the original picture.
+
+Game sprites as references (the user, 2026-12-05): use in-game sprites as references for the image model (material, shapes, colours) - encouraged. Never put their pixels into a drawing (no cut/paste/overlay/texture fill). Name the references in each part's post.
+
+Reuse own drawings (the user, 2026-12-05): pieces of one object (a pole and its broken base, intact/broken states, matched sets) should be derived from the same drawing so they match. Reviews check that such pieces agree.
