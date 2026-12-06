@@ -2110,3 +2110,8 @@ Use this format:
   Canyon shows under Fog Canyon in the picker even after it was once removed from the style; clearing a cell rebuilds. Same reskin rules
   (old/new build: identical 7121 rules on a copy of the mapping).
 - Review scripts now in tools/review (queue_tick.py, sheet.py, catsheet.py); reference sheets in mapping-notes/refs/.
+- 2026-12-05 07:40 Claude (pausing): drawing-queue loop stopped. Claude now does the reviews (Antigravity out of usage): verdicts in
+  reviews/T-065-claude.md (Greenpath) and reviews/T-071-fogcanyon-claude.md (Fog Canyon). Open in draw-queue.json: 6 Fog Canyon REDOs
+  (chains mine_entrance_0014_19, Main_tent_chain_02, elev_chain -> pearl strands; u_chart_0004_1/0003_4/0000_3 frames), 42 Fog Canyon and
+  14 Greenpath queued. Codex must be restarted by the user. To resume: python3 tools/review/queue_tick.py, review with tools/review/sheet.py,
+  import passes via editor-inbox.json (editor open) or HallownestEditor.exe --inbox (editor closed, style-map lock).
