@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+fung_new_0071_Layer-277_base	Props > Poles > Decorative poles	standing post	play-layer prop	wild Greenpath	wood	fung_pole	Greenpath-07-1; Fungus1_20_v02, Fungus1_10	2	hidden on 36 of 38; median z 0.17
+fung_new_0070_Layer-278_base	Terrain > Rock > Loose rock	twisted boulder	play-layer prop	wild Greenpath	stone	fung_rock	Greenpath-07-1; Fungus1_11, Fungus1_06	3	median z 0.29
+_0042_abyss_02	Terrain > Floors > Natural floor strips	lit floor ribs	walkable surface	Queen's Gardens	stone	abyss_floor	Greenpath-07-1; Room_Queen, Abyss_12	2	five lit ribs on a dark lip; median z -0.19
+fungd_greenhouse_window_01	Architecture > Openings > Windows	gothic window	background scenery near	Queen's Gardens	metal	fungd_window	Greenpath-07-1; Fungus3_04, Fungus3_10	3	median z 1.85
+water_fog	Rendering > Fog and mist	mist sheet	fog/atmosphere	shared	mist	water_fog	Greenpath-07-1; Fungus1_Slug, Waterways_07	3	no area majority; median z 0.00
+garden_sliding_floor_0001_Color-Balance-1-copy-3	Terrain > Floors > Built floors	carved floor face	walkable surface	Queen's Gardens	stone	garden_floor	Greenpath-07-1; Fungus3_04	2	median z -0.01
+grass_01_idle0000	Plants > Stalks and fungi	leafy stalks	play-layer prop	wild Greenpath	plant	grass	Greenpath-07-1; Fungus1_01, Fungus1_01b	3	median z 0.13
+grass_02_idle0000	Plants > Stalks and fungi	leafy stalks	play-layer prop	wild Greenpath	plant	grass	Greenpath-07-1; Fungus1_21, Fungus1_22	3	median z 0.04
+grass_03_idle0000	Plants > Stalks and fungi	leafy stalk	play-layer prop	wild Greenpath	plant	grass	Greenpath-07-1; Fungus1_22, Fungus1_21	3	median z 0.14
+hunter_scenery_0002_a	Props > Remains	curved horn	background scenery near	wild Greenpath	bone	hunter	Greenpath-07-1; Fungus1_08	2	median z 3.45
+fung_new_0014_Layer-335	Props > Furnishings	three crown horns	background scenery far	Queen's Gardens	bone	king_frame	Greenpath-07-2; Fungus1_24	2	median z 18.37
+fung_new_0015_Layer-334	Props > Furnishings	horned cloaked figure	background scenery far	Queen's Gardens	cloth	king_frame	Greenpath-07-2; Fungus1_24	2	median z 16.28
+fung_new_0044_Layer-303	Plants > Stalks and fungi	budded stem	background scenery far	Queen's Gardens	plant	king_frame	Greenpath-07-2; Fungus1_24	2	median z 16.72
+fung_new_0045_Layer-302	Plants > Stalks and fungi	budded stem	background scenery far	Queen's Gardens	plant	king_frame	Greenpath-07-2; Fungus1_24	2	median z 16.95
+fung_new_0046_Layer-301	Plants > Stalks and fungi	leafy twig	background scenery far	Queen's Gardens	plant	king_frame	Greenpath-07-2; Fungus1_24	2	median z 16.80
+fung_new_0047_Layer-300	Plants > Vines and roots	curved twig	background scenery far	Queen's Gardens	plant	king_frame	Greenpath-07-2; Fungus1_24	2	median z 17.32
+fung_new_0114_Layer-268	Plants > Hanging growth	hanging leaf vine	background scenery far	wild Greenpath	plant	long_vine	Greenpath-07-2; Fungus1_31, Fungus1_13	3	median z 12.91
+grave_marker_m_mantis	Props > Shrines and totems	carved grave cairn	play-layer prop	Queen's Gardens	stone	grave	Greenpath-07-2; Fungus3_49	2	scenery cairn, not a grant shrine; median z 0.11
+metal_additions_pole	Props > Poles > Decorative poles	thin metal rod	play-layer prop	Queen's Gardens	metal	metal_pole	Greenpath-07-2; Mines_37, Fungus3_08	2	median z 0.10
+fung_acid_BG_05	Plants > Vines and roots	root thicket	foreground framing	shared	plant	fung_acid	Greenpath-07-2; Fungus1_Slug, Fungus2_06	2	pure black; wild Fungal Wastes 143 of 331; median z -1.63
+ruins_resting_extra_bits_0066_Layer-168	Architecture > Supports > Arches	ribbed arch panel	background scenery near	Queen's Gardens	stone	observ_arch	Greenpath-07-3; Fungus3_22, Fungus3_23	2	median z 1.58
+ruins_resting_extra_bits_0067_Layer-169	Architecture > Supports > Arches	arch rib	play-layer prop	Queen's Gardens	stone	observ_arch	Greenpath-07-3; Fungus3_22, Fungus3_23	3	median z -0.23
+ruins_resting_extra_bits_0068_Layer-170	Architecture > Supports > Arches	arch finial	play-layer prop	Queen's Gardens	stone	observ_arch	Greenpath-07-3; Fungus3_22, Fungus3_23	2	pure black point; median z -0.01
+ruins_resting_extra_bits_0064_Layer-166	Architecture > Openings > Windows	window mullion	background scenery near	Queen's Gardens	stone	observ_window	Greenpath-07-3; Fungus3_40, Fungus3_23	3	median z 1.36
+ruins_resting_extra_bits_0065_Layer-167	Architecture > Openings > Windows	window ornament	background scenery near	Queen's Gardens	stone	observ_window	Greenpath-07-3; Fungus3_23, Fungus3_40	2	median z 1.23
+ruins_resting_extra_bits_0069_Layer-171	Architecture > Openings > Windows	window tracery	background scenery near	Queen's Gardens	stone	observ_window	Greenpath-07-3; Fungus3_40, Fungus3_22	2	median z 1.48
+ruins_resting_extra_bits_0062_Layer-164	Architecture > Supports > Pillars and columns	fluted column	background scenery near	Queen's Gardens	stone	observatory	Greenpath-07-3; Fungus3_23, Fungus3_22	3	median z 1.65
+ruins_resting_extra_bits_0063_Layer-165	Architecture > Supports > Arches	pointed arch	background scenery near	Queen's Gardens	stone	observatory	Greenpath-07-3; Fungus3_23, Fungus3_22	3	median z 1.89
+ruins_resting_extra_bits_0073_Layer-175	Architecture > Openings > Windows	window mullion	play-layer prop	shared	stone	observ_window	Greenpath-07-3; Fungus3_22, Ruins1_23	2	Queen's Gardens 2 of 4; median z -0.24
+ruins_resting_extra_bits_0075_Layer-177	Architecture > Supports > Arches	pointed arch	background scenery near	Queen's Gardens	stone	observatory	Greenpath-07-3; Fungus3_22, Fungus3_23	2	median z 2.01
+ancient_wall_pieces_0000_a_slug	Terrain > Walls > Rock and shell walls	pebble wall	wall face	Unn's shelter / Lake of Unn	stone	ancient_wall	Greenpath-07-4; Fungus1_Slug	2	median z -0.07
+fung_floor_03	Terrain > Floors > Natural floor strips	mossy floor lip	walkable surface	shared	plant	fung_floor	Greenpath-07-4; Fungus1_35, Fungus1_31	2	wild Greenpath 87 of 179; median z -0.10
+one_way_fung	Plants > Bushes	moss wall mass	play-layer prop	Queen's Gardens	plant	one_way	Greenpath-07-4; Fungus3_39	2	median z -0.29
+painting_01	Props > Furnishings	mask bust and easel	play-layer prop	Sheo's hut	wood	painting	Greenpath-07-4; Room_nailmaster_02	3	median z 0.01
+vine_platform_0000_vine_platform_bit_02	Plants > Vines and roots	wrapped vine	interactive	wild Greenpath	plant	vine_platform	Greenpath-07-4; Fungus1_06, Fungus1_07	2	interactive on 20 of 20; median z 0.01
+vine_platform_0005_vine_platform_bit_01	Plants > Vines and roots	wrapped vine	interactive	wild Greenpath	plant	vine_platform	Greenpath-07-4; Fungus1_06, Fungus1_07	2	interactive on 42 of 42; median z 0.01
+pipe_mask_02	Rendering > Secret masks	rounded secret cover	shadow/mask shape	shared	flat black	pipe_mask	Greenpath-07-4; Fungus1_07, Abyss_09	3	secret-mask on 4 of 4; wild Greenpath 2 of 4; median z -1.47
+fung_bench_new	Props > Furnishings	vine-wrapped bench	play-layer prop	wild Greenpath	stone	fung_bench	Greenpath-07-4; Fungus1_37	2	interactive on 1 of 2; median z 0.01
+nailmaster_benches_0002_2	Props > Furnishings	draped bench	play-layer prop	Sheo's hut	cloth	nailmaster_bench	Greenpath-07-4; Fungus1_15	2	interactive on 1 of 2; median z 0.02
+slug_shrine_bench	Props > Furnishings	leafy stone bench	play-layer prop	Unn's shelter / Lake of Unn	stone	slug_bench	Greenpath-07-4; Room_Slug_Shrine	2	interactive on 1 of 2; median z 0.03
