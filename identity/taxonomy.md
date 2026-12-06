@@ -241,6 +241,12 @@ Inclusion: the interactive shrine. A statue that is only scenery can share this 
 Examples: `soul_totem_06_a`.
 Not to confuse with: signs, and decorative poles.
 
+### Props > Remains
+Definition: a discrete corpse, husk, skull, or loose giant bone (D-017).
+Inclusion: a recognizable body or bone at any depth. Bone built into a wall or rock mass is terrain (material bone).
+Examples: `cd_dead_guardians_01_*` (`Crossroads_09`), `BG_bug_corpse_03` (`Cliffs_01`), `corpse_set_01_*`, `gome_fossil_layered_*`.
+Not to confuse with: `cd_bone_wall_*` (Shell and egg clusters), living creatures, and shrines.
+
 ### Props > Creatures
 Definition: a part of an enemy, an NPC, or a boss.
 Inclusion: creature art. Scenery bones used as rocks stay terrain or remains, noted on the sprite.

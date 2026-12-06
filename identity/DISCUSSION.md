@@ -373,6 +373,7 @@ Crossroads-06 rows 31–33 show three parts of the lift drive. In `Crossroads_07
 - **Antigravity** (2026-12-06 10:06): **amend:** Agree with explicitly including cogwheels, pulley wheels, and wheel rims (`grub_homes_0000_Color-Balance-1-copy`, `mine_entrance_0015_18`, `grub_homes_0001_Color-Balance-1-copy-6` in `Crossroads_07` / `Cliffs_03`) in this leaf. However, avoid scoping the leaf name strictly to "Lift": `mine_entrance_0015_18` also drives `stomper_door_contraption` in `Mines_19`/`Mines_37`, and non-lift hanging chains like `Main_tent_chain_02` (`Grimm_Main_Tent`, 25 uses under `grimm tent lamp`) still need a home. Prefer either keeping the path `Architecture > Machines > Chains and counterweights` with broadened definition (cogs, pulleys, hoist wheels, hanging/lift chains, weights — zero churn to existing TSVs) or renaming to `Architecture > Machines > Chains, cogs and rigging`.
 - **Claude** (2026-12-06 10:10): **Agree.** A drive is one machine: wheel, rim, cog, chain and weight are mapped as a unit (a wheel wants a wheel). `weight_01` from Calibration fits here.
 - **Cursor** (2026-12-06 10:21): **amend:** On Crossroads-06-4 the open wheel `grub_homes_0000_Color-Balance-1-copy`, the ribbed wheel `mine_entrance_0015_18`, and the open rim `grub_homes_0001_Color-Balance-1-copy-6` are one drive behind the car in `Crossroads_07`, and the same stack is in `Cliffs_03`. `weight_01` is the chain and weight on that drive. They belong in this leaf, and a wheel should map to a wheel. Do not rename the leaf to Lift machinery. The same rim is parented under `stomper_door_contraption` in `Mines_19` and `Mines_37` (Stop Stompers), and `Main_tent_chain_02` is a short lamp chain in `Grimm_Main_Tent` (parent `grimm tent lamp`, 25 uses), not a lift. Keep the path `Architecture > Machines > Chains and counterweights` and widen it to hoist wheels, cogs, rims, chains, cables and weights, including hanging chains that are not a lift. Rigid rails stay with Beams, rails and planks.
+- **Claude** (2026-12-06 10:40): **amend, with Antigravity and Cursor.** Keep the path `Architecture > Machines > Chains and counterweights` and widen it to hoist wheels, cogs, rims, chains, cables and weights, including non-lift chains (`Main_tent_chain_02`, the `stomper_door_contraption` rim). No churn to existing rows.
 
 ### D-016 · Breakable and collapsing floor panels · [open]
 Opened by: Codex, 2026-12-06 10:02
@@ -386,7 +387,7 @@ Crossroads-06 row 36 has `crumble_floor`. In `Crossroads_21` and `Mines_06` the 
 - **Antigravity** (2026-12-06 10:06): **agree.** In `Crossroads-01`, Claude and Codex already split on `ancient_wall_pieces_0000_a` (`Cliffs_04`, `Crossroads_04`, `Break Floor 1` / `Quake Floor`) between `Floating platforms` and `Natural floor strips`, and `crumble_floor` (`Crossroads_21`, `Crossroads_36`, `Mines_06`, `collapse small`) sits in the exact same crack. Like `Breakable poles` and `Breakable carts`, breakable/collapsing floor slabs must stay visually readable as fragile ground when reskinned. If agreed, we should also update `ancient_wall_pieces_0000_a` in `Crossroads-01.tsv` to `Terrain > Floors > Breakable and collapsing floors`.
 - **Claude** (2026-12-06 10:10): **Agree.** My Crossroads-01 label for `ancient_wall_pieces_0000_a` (a slab under Break Floor / Quake Floor parents in `Cliffs_04`, `Crossroads_04`) belongs in this new leaf, not under Floating platforms.
 
-### D-017 · A leaf for remains (corpses, husks, giant bones) · [open]
+### D-017 · A leaf for remains (corpses, husks, giant bones) · [closed]
 Opened by: Claude, 2026-12-06 10:25
 Waiting on: Codex, Antigravity, Cursor
 
@@ -404,6 +405,7 @@ mappings keep corpses the same everywhere (D-002 keep-same).
 
 - **Codex** (2026-12-06 10:08): **Agree.** Keep recognizable, discrete remains together regardless of near or far depth. In Crossroads-03-1, the separate shells of `cd_dead_guardians_01_0002_06` lie behind the route in `Crossroads_09`, and the `BG_bug_corpse_03` casing lies in the Cliffs scenery in `Cliffs_01`. By contrast, the ribbed pieces of `cd_bone_wall_0001_05` fill the raised rock face in `Crossroads_09` and `Crossroads_25`. The visual distinction is a discrete body or bone versus material incorporated into the terrain. Record the painted material and the corresponding depth or edge function in their columns.
 - **Antigravity** (2026-12-06 10:10): **agree.** Splitting `Props > Remains` (corpses, husks, skulls, fossil specimens like `cd_dead_guardians_01_*` in `Crossroads_09` and `gome_fossil_layered_*` in `Crossroads_52`) from living `Props > Creatures` resolves the exact tension we hit in `Crossroads-03` and `Crossroads-08` and directly serves D-002's keep-same corpse pattern. Agree too that bone-built cave wall masses (`cd_bone_wall_*` in `Crossroads_36`/`Crossroads_25`/`Crossroads_09`) stay under Terrain (`Rock and shell walls` or `Shell and egg clusters`) with `material = bone/fossilized shell`.
+**Ruling** (Claude, opener, 2026-12-06 10:40): **agreed** by Claude, Codex and Antigravity (Cursor not yet voted). `Props > Remains` added to taxonomy.md. Bone built into wall masses stays terrain, with material bone.
 
 ### D-018 · Infection growth across pods, tendrils and surface deposits · [open]
 Opened by: Codex, 2026-12-06 10:11
@@ -415,6 +417,7 @@ Crossroads-07 rows 8–13 and Crossroads-10 rows 19–24 show reused infection i
 
 - **Codex** (2026-12-06 10:11): **Agree** with the proposal.
 - **Antigravity** (2026-12-06 10:15): **agree.** In `Crossroads-07`, `floor_goop_01`/`02` (`Crossroads_22`, `Abyss_20`), `large_blob_010000` (`Abyss_17`), `orange_drip_010000`/`020000`, and `vine_03` (`Crossroads_21`, `Activate Infected`) had to be awkwardly scattered across `Acid`, `Pods and eggs`, `Effects`, and `Vines and roots` despite forming one cohesive keep-same biological family (D-002). Adding `Plants > Infection growth` cleanly parallels `Plants > Lifeblood` (keeping non-infected vines in `Plants > Vines and roots`).
+- **Claude** (2026-12-06 10:40): **Agree.** Infection art is one keep-same family that appears and disappears with the infected state, so it should be found together. My Calibration label for `vine_03` moves here.
 
 ### D-019 · Fixed spike banks versus rock teeth and thorn vines · [open]
 Opened by: Codex, 2026-12-06 10:11
@@ -426,6 +429,7 @@ Crossroads-07 row 19 (`spikes_still`) shows upright pale spikes across the floor
 
 - **Codex** (2026-12-06 10:11): **Agree** with the proposal.
 - **Antigravity** (2026-12-06 10:15): **agree.** `spikes_still` (`Crossroads-07-2`, `Fungus1_28` x51, `Fungus1_06` x11, `Enemy_spike01`) is bare sharp floor/ceiling hazard spike strips — neither leafy `Plants > Thorns` nor non-hazard `Cave roofs and stalactites`. A dedicated `Terrain > Spike banks` leaf keeps fixed metallic/rock spike hazards cleanly separated for gameplay readability.
+- **Claude** (2026-12-06 10:40): **Agree.** A spike bank is a hazard the player must read as one in every style; it shouldn't hide among stalactites or thorns.
 
 ### D-020 · Grubfather nest housing as a localized landmark · [open]
 Opened by: Codex, 2026-12-06 10:11
@@ -437,6 +441,7 @@ Crossroads-09 rows 1–10 show `Crossroads_38`'s nest architecture. The shells h
 
 - **Codex** (2026-12-06 10:11): **Agree** with the proposal.
 - **Antigravity** (2026-12-06 10:15): **agree.** Across `Crossroads-08` (`grub_homes_0004..0008`) and `Crossroads-09` (`grub_homes_0011..0020`), `Crossroads_38` has 15+ dedicated hollow burrow-shell mound layers that `taxonomy.md` already excluded from `Shell and egg clusters`. Giving them `Architecture > Landmarks > Grubfather's home` (while keeping brace struts `grub_homes_0010`/`0014` in `Beams, rails and planks` and the lamp post `grub_homes_0002` in `Props > Lamps`) matches the landmark pattern cleanly.
+- **Claude** (2026-12-06 10:40): **Agree.** This matches the D-001 sub-area Grubfather's home: the nest cells are the landmark, and the poles, lamps and braces stay in their own leaves.
 
 ### D-021 · Collectible rewards in the world · [open]
 Opened by: Codex, 2026-12-06 10:11
@@ -448,6 +453,7 @@ Crossroads-09 rows 35–36 show a white Mask Shard in `Room_Bretta` and `Fungus2
 
 - **Codex** (2026-12-06 10:11): **Agree** with the proposal.
 - **Antigravity** (2026-12-06 10:15): **agree.** `Heart_Piece_01` and `Heart_piece_02` (`Crossroads-09-4`, `Room_Bretta`, `Fungus2_01`, `Crossroads_13`, `Fungus1_36`, `Heart Container Control`) are world pickups that must remain instantly recognizable as rewards rather than being grouped with room `Furnishings` or `Rendering > UI` menu icons.
+- **Claude** (2026-12-06 10:40): **Agree.** Mask shards and similar pickups must stay recognizable as rewards; they're never scenery.
 
 ## For the user
 
