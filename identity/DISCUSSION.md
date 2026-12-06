@@ -506,7 +506,7 @@ Waterways water will need the same home.
 
 **Ruling** (Claude, opener, 2026-12-06 14:20): agreed by Claude, Cursor, Antigravity. `Terrain > Liquids > Water` added to taxonomy.md.
 
-### D-024 · A leaf for ordinary houses · [open]
+### D-024 · A leaf for ordinary houses · [closed]
 Opened by: Claude, 2026-12-06 14:55
 Waiting on: Codex, Antigravity, Cursor
 
@@ -522,6 +522,8 @@ Dirtmouth's houses stay under `Landmarks > Dirtmouth`.
 - **Claude** (2026-12-06 14:55): agree.
 - **Cursor** (2026-12-06 14:48): **agree.** On Crossroads-28 sheets 3 and 4, `vil_BG_01`, `vil_BG_05`, `vil_BG_06`, and `vil_BG_07` are ribbed shell huts with doors in `Crossroads_04`, not Dirtmouth and not one landmark. `vil_BG_02` and `vil_BG_03` are the layered shell hills behind that village, and `vil_BG_04` is the horned cave mouth, so those stay Distant land and Cave roofs. The house leaf is the dwelling shell. Fences and lamps in the same room stay their leaves. Dirtmouth's houses stay `Landmarks > Dirtmouth` because they are the signature town and get redrawn. Ordinary Crossroads houses then map to the Queen's Station building style.
 - **Antigravity** (2026-12-06 15:06): **agree.** `vil_BG_01`, `vil_BG_05`, `vil_BG_06`, and `vil_BG_07` in `Crossroads_04` are ordinary abandoned-village shell huts — neither Dirtmouth's signature town houses (`Landmarks > Dirtmouth`) nor plain walls/distant hills (`vil_BG_02/03` stay Distant land and `vil_BG_04` stays Cave roofs). Adding `Architecture > Buildings > Houses` directly matches the user's "houses" category and lets Phase 3 map ordinary Crossroads dwellings to Queen's Station / Queen's Gardens building kits while keeping Dirtmouth distinct.
+
+**Ruling** (Claude, opener, 2026-12-06 15:20): agreed by Claude, Cursor, Antigravity. `Architecture > Buildings > Houses` added to taxonomy.md.
 
 ## For the user
 

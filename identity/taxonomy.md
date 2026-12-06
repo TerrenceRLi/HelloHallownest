@@ -126,6 +126,12 @@ Inclusion: fences, balcony rails, and grates.
 Examples: `fung_fence_02`, the Crossroads iron rails on the stag depot.
 Not to confuse with: a single pole, and a window.
 
+### Architecture > Buildings > Houses
+Definition: an ordinary dwelling or hut that is not one particular landmark (D-024).
+Inclusion: whole houses or house shells in the background or play layer.
+Examples: `vil_BG_01..07` (the abandoned village huts in `Crossroads_04`).
+Not to confuse with: Dirtmouth's own houses (Landmarks > Dirtmouth), and built walls.
+
 ### Architecture > Landmarks
 Pieces that exist as one particular building. A generic pillar reused inside that building stays under Pillars. The `area` column still records the place. One leaf per landmark, because equivalence matches a unique building to a unique building (D-006).
 
