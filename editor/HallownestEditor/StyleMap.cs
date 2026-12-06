@@ -1255,11 +1255,12 @@ namespace HallownestEditor
         public const string SubSep = " › ";
         static (string style, string area) SubOf(string set) { int i = set?.IndexOf(SubSep) ?? -1; return i > 0 ? (set[..i], set[(i + SubSep.Length)..]) : (null, null); }
         static readonly Dictionary<string, HashSet<string>> subPics = new();
-        static HashSet<string> SubAreaPictures(string area)
+        static HashSet<string> SubAreaPictures(string style, string area)
         {
-            if (subPics.TryGetValue(area, out var hs)) return hs;
-            var rooms = new HashSet<string>(Library.SubAreaList.Where(x => x.area == area).SelectMany(x => x.rooms));
-            return subPics[area] = new HashSet<string>(Library.AllPictures.Where(p => p.Uses.Any(u => u.visible && rooms.Contains(u.room))).Select(p => p.Key));
+            string k = style + SubSep + area;
+            if (subPics.TryGetValue(k, out var hs)) return hs;
+            var rooms = new HashSet<string>(Library.SubAreaList.Where(x => x.style == style && x.area == area).SelectMany(x => x.rooms));
+            return subPics[k] = new HashSet<string>(Library.AllPictures.Where(p => p.Uses.Any(u => u.visible && rooms.Contains(u.room))).Select(p => p.Key));
         }
 
         readonly string style;
@@ -1375,7 +1376,7 @@ namespace HallownestEditor
         {
             string set = from.SelectedItem as string ?? style;
             var sub = SubOf(set);
-            roomBox.ItemsSource = Library.RoomSizes.Keys.Where(r => set == AllStyles || set == ImportedSet || (sub.area != null ? Library.SubAreaOf(r) == sub.area : Library.StyleOf(r) == set)).OrderBy(r => r).ToList();
+            roomBox.ItemsSource = Library.RoomSizes.Keys.Where(r => set == AllStyles || set == ImportedSet || (sub.area != null ? Library.SubAreaOf(r) == sub.area && Library.StyleOf(r) == sub.style : Library.StyleOf(r) == set)).OrderBy(r => r).ToList();
             if (regionBtn.IsChecked == true && roomBox.Items.Count > 0) roomBox.SelectedIndex = 0;
         }
 
@@ -1407,7 +1408,7 @@ namespace HallownestEditor
             if (region is Rect r && room != null && regionBtn.IsChecked == true)
                 inRegion = new HashSet<string>(Library.AllPictures.Where(p => p.Uses.Any(u => u.room == room && u.visible && u.rect != null &&
                     new Rect(new Point(u.rect[0], u.rect[1]), new Point(u.rect[2], u.rect[3])).IntersectsWith(r))).Select(p => p.Key));
-            var subArea = SubOf(set).area is string sa ? SubAreaPictures(sa) : null;   // pictures seen in that area's rooms
+            var subArea = SubOf(set) is (string sst, string sa) ? SubAreaPictures(sst, sa) : null;   // pictures seen in that area's rooms
             var shown = all.Where(i =>
                 (set == AllStyles || (set == ImportedSet ? i.Key.StartsWith("imported/") : subArea != null ? subArea.Contains(i.Key) : StyleMap.InStyle(i.Key, set)) || c.StartsWith("Imported") && i.Key.StartsWith("imported/")) &&   // the Imported category: every imported picture, whatever "From" says (they belong to no style)
                 (c == "All categories" || i.Category == c || c == "Imported" && i.Key.StartsWith("imported/")) &&   // "Imported": every group

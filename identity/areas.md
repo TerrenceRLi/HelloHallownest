@@ -1,32 +1,40 @@
-# Sub-areas ("area styles") - DRAFT, agreed in DISCUSSION.md D-001
+# Sub-areas ("area styles")
 
 Generated from areas.json (the data tools and the editor read it: picker "From" and Library room filter show them as
-"Style › area"). A style holds several sub-areas with their own materials; a mapping picks the target sub-area whose
-role matches the source sub-area. Change areas.json (via D-001), then run tools/identity/context.py.
+"Style › area"). Crossroads, Fog Canyon and Greenpath agreed in DISCUSSION.md D-001; the other styles are one bucket until
+studied. A mapping picks the target sub-area whose role matches the source sub-area. Change areas.json only via a D-thread,
+then run tools/identity/context.py.
 
 
 ## Crossroads
 
-- **King's Pass** (draft): Tutorial_01
-- **Dirtmouth** (draft): Room_Bretta, Room_Bretta_Basement, Room_Jinn, Room_Ouiji, Room_Sly_Storeroom, Room_Town_Stag_Station, Room_mapper, Room_shop, Town
-- **Grimm Troupe tent** (draft): Grimm_Divine, Grimm_Main_Tent - Grimm tent rooms: own art (fabric, red lanterns)
-- **Howling Cliffs** (draft): Cliffs_01, Cliffs_02, Cliffs_03, Cliffs_04, Cliffs_05, Cliffs_06, Fungus1_28, Room_nailmaster
-- **Black Egg Temple** (draft): Crossroads_02, Room_temple - the user: only Crossroads_02 and Room_temple
-- **Forgotten Crossroads** (draft): Crossroads_01, Crossroads_03, Crossroads_04, Crossroads_05, Crossroads_06, Crossroads_07, Crossroads_08, Crossroads_09, Crossroads_10, Crossroads_11_alt, Crossroads_12, Crossroads_13, Crossroads_14, Crossroads_15 ... (41 rooms) - to split in D-001: hot spring (Crossroads_30?), stag station (Crossroads_47), Grubfather (Crossroads_38), arenas (False Knight / Brooding Mawlek)
+- **King's Pass** (agreed (D-001)): Tutorial_01
+- **Dirtmouth** (agreed (D-001)): Room_Bretta, Room_Bretta_Basement, Room_Jinn, Room_Ouiji, Room_Sly_Storeroom, Room_mapper, Room_shop, Town
+- **Grimm Troupe tent** (agreed (D-001)): Grimm_Divine, Grimm_Main_Tent - Grimm tent rooms: own art (fabric, red lanterns)
+- **Howling Cliffs** (agreed (D-001)): Cliffs_01, Cliffs_02, Cliffs_03, Cliffs_04, Cliffs_05, Cliffs_06, Fungus1_28, Room_nailmaster
+- **Black Egg Temple** (agreed (D-001)): Crossroads_02, Room_temple - the user: only Crossroads_02 and Room_temple
+- **Forgotten Crossroads** (agreed (D-001)): Crossroads_01, Crossroads_03, Crossroads_04, Crossroads_05, Crossroads_07, Crossroads_08, Crossroads_09, Crossroads_10, Crossroads_11_alt, Crossroads_12, Crossroads_13, Crossroads_14, Crossroads_15, Crossroads_16 ... (36 rooms) - the common shell-and-arch highway kit. Named sets inside (not sub-areas): Brooding Mawlek pit (Crossroads_09), False Knight hall (Crossroads_10)
+- **Hot spring** (agreed (D-001)): Crossroads_30 - shell-rock cave with a bath pool and bench (split for the water)
+- **Grubfather's home** (agreed (D-001)): Crossroads_38 - one nest mound of the highway's shell jars (unique occupant, common material - Cursor dissents on splitting)
+- **Stag station** (agreed (D-001)): Crossroads_47, Room_Town_Stag_Station - built station hall: pointed arches, iron gate, bell, bench (shared kit with Greenpath's Fungus1_16_alt)
+- **Blue Lake** (agreed (D-001)): Crossroads_50 - wide natural lake shore, pale water; no building
+- **Ancestral Mound** (agreed (D-001)): Crossroads_06 - horned ritual cave, skull poles, braziers; shaman_temple_exterior
 
 ## Fog Canyon
 
-- **Teacher's Archives** (draft): Fungus3_archive, Fungus3_archive_02 - is the archive entrance room Fungus3_47 also archive style? check
-- **Queen's Station** (draft): Fungus2_01, Fungus2_02, Fungus2_34 - zone QUEENS_STATION; the editor's style list currently puts these rooms under Fungal Wastes - the user calls Queen's Station a Fog Canyon building style (Royal Garden look, same as Queen's Gardens)
-- **wild Fog Canyon** (draft): Fungus3_01, Fungus3_02, Fungus3_03, Fungus3_24, Fungus3_25, Fungus3_25b, Fungus3_26, Fungus3_27, Fungus3_28, Fungus3_30, Fungus3_35, Fungus3_44, Fungus3_47 - Overgrown Mound? check
+- **Teacher's Archives** (agreed (D-001)): Fungus3_archive, Fungus3_archive_02 - unique, important, scholarly: warm bronze-brown / dark olive carved framing, wrought-iron galleries, mint-green glass tanks and arched windows, hanging moss
+- **Queen's Station** (agreed (D-001)): Fungus2_01, Fungus2_02, Fungus2_34 - royal station hall: pale silver-green carved stone, arches, pillars, bell, stag (same look as Queen's Gardens) - in the Fog Canyon style since 2026-12-06
+- **wild Fog Canyon** (agreed (D-001)): Fungus3_01, Fungus3_02, Fungus3_03, Fungus3_24, Fungus3_25, Fungus3_25b, Fungus3_26, Fungus3_27, Fungus3_28, Fungus3_30, Fungus3_35, Fungus3_47 - pearl bubbles on dark navy rock, jelly plants, acid. Fungus3_47 stays here; its Archives door/facade sprites (Fung_Temple_*) are tagged Teacher's Archives at sprite level
+- **Overgrown Mound** (agreed (D-001)): Fungus3_44 - green overgrowth, garden arches, the ribbed shell hut (Shaman_Hut_Ruin)
 
 ## Greenpath
 
-- **Queen's Gardens** (draft): Deepnest_43, Fungus1_23, Fungus1_24, Fungus3_04, Fungus3_05, Fungus3_08, Fungus3_10, Fungus3_11, Fungus3_13, Fungus3_21, Fungus3_22, Fungus3_23, Fungus3_34, Fungus3_39 ... (18 rooms)
-- **Unn's shelter / Lake of Unn** (draft): Room_Slug_Shrine - which Fungus1_ rooms are the lake? check
-- **Sheo's hut** (draft): Room_nailmaster_02
-- **No Eyes temple / Stone Sanctuary** (draft): (rooms to find) - find the rooms (Fungus1_35? Fungus1_36/37?) in the renders
-- **wild Greenpath** (draft): Fungus1_01, Fungus1_01b, Fungus1_02, Fungus1_03, Fungus1_04, Fungus1_05, Fungus1_06, Fungus1_07, Fungus1_08, Fungus1_09, Fungus1_10, Fungus1_11, Fungus1_12, Fungus1_13 ... (33 rooms) - toll-bench buildings, Hornet arena, Stone Sanctuary to split out in D-001
+- **Queen's Gardens** (agreed (D-001)): Deepnest_43, Fungus1_23, Fungus1_24, Fungus3_04, Fungus3_05, Fungus3_08, Fungus3_10, Fungus3_11, Fungus3_13, Fungus3_21, Fungus3_22, Fungus3_23, Fungus3_34, Fungus3_39 ... (18 rooms) - pale carved arches, moss, thorns, hanging pots: the widespread royal building look
+- **Unn's shelter / Lake of Unn** (agreed (D-001)): Fungus1_26, Fungus1_Slug, Room_Slug_Shrine - sacred acid shore, giant curled shell doorway, small root shrine
+- **Sheo's hut** (agreed (D-001)): Fungus1_15, Room_nailmaster_02 - personal craftsman's home: ribbed thorn-wrapped dome hut, painting studio (not a temple)
+- **No Eyes temple / Stone Sanctuary** (agreed (D-001)): Fungus1_34, Fungus1_35, Fungus1_36 - Greenpath's unique sacred temple: heavy dark carved sanctuary stone, blind-statue reliefs, shrine plinths (Fungus1_37 bench pocket stays wild)
+- **wild Greenpath** (agreed (D-001)): Fungus1_01, Fungus1_01b, Fungus1_02, Fungus1_03, Fungus1_04, Fungus1_05, Fungus1_06, Fungus1_07, Fungus1_08, Fungus1_09, Fungus1_10, Fungus1_11, Fungus1_12, Fungus1_13 ... (26 rooms) - lush dark moss caves, rounded moss clumps with glow specks, hanging vines, acid. Named sets inside: Hornet arena (Fungus1_04), toll-bench pavilion (Fungus1_31)
+- **Stag station** (agreed (D-001)): Fungus1_16_alt - the stag station hall under moss and vines (same kit as Crossroads_47)
 
 ## Fungal Wastes
 

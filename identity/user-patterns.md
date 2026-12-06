@@ -7,9 +7,9 @@ checks it in DISCUSSION.md D-002 (add what you see, correct what's wrong).
 
 ## 1. Compose from game sprites first, draw last
 
-- Of ~1150 pictures used in the locked Fog Canyon cells, **only ~100 are imported drawings**; the rest are real game
-  sprites, very often **several pieces piled into one cell** (`parts`, 473 cells) so the pile takes the shape of the
-  original object. Example: Crossroads gate `Hallownest_Gate_0005_15` = Queen's Gardens sliding floor + `fungd_wall_01_r` +
+- Of 1,157 picture placements in the 683 locked Fog Canyon cells, **only 101 are imported drawings** (82 distinct); the
+  rest are real game sprites. **199 cells pile several pieces** (`parts`: 474 extra placements, up to 21 in
+  `stag_depot_0018_a`) so the pile takes the shape of the original object. (Counts by Codex, Antigravity, Cursor - D-002.) Example: Crossroads gate `Hallownest_Gate_0005_15` = Queen's Gardens sliding floor + `fungd_wall_01_r` +
   `fungd_wall_side_01` + mask/shadow pieces (`Tut_msk_06`, `msk_station`, `msk_generic_soft`).
 - Black shadow/mask sprites (`msk_*`, `Tut_msk_*`, `black_solid`) are used as **shaping tools**: to darken, cut and
   silhouette a pile so it reads as one object.
@@ -40,10 +40,42 @@ checks it in DISCUSSION.md D-002 (add what you see, correct what's wrong).
   - Black Egg Temple -> Fog Canyon: **Teacher's Archives**, not the widespread Queen's Station / Royal Garden style.
   - Black Egg Temple -> Greenpath: the **No Eyes temple**, not Sheo's hut, Unn's shelter or the buildings by the toll
     bench.
-- Things that are the same in both areas keep their sprite: `roof_01..06` -> the same roofs, `Lore_0004_blocker_02`,
-  `scatter-maps`, `cliff_roof`, `tut_land_floor` stay.
+- **Some things keep their own look everywhere** (72 locked Fog Canyon cells map to themselves):
+  - Lifeblood / Joni pieces (`abyss_000x_blue_*`, `blue_door_*_blue_vine_*`, `joni_plinth_02_*`, `health_plant_*`);
+  - functional signs and markers (`direction_sign_breakable_*`, `Lore_*_blocker_*`, `scatter-maps_*`, `shop_lamp_bug*`, `door_03`);
+  - neutral shapes (`vine_01..04`, `large_blob_*`, `small_blob_*`, `sil_break_wall_01`, corpse pieces);
+  - roofs `roof_01`, `roof_03..06`, `roof_01_flip`, `roof_top`, `cliff_roof`.
+
+  Not all roofs stay: `roof_02` -> `roof_03`, `roof_07` -> `fungd_roof_vine_01`. `tut_land_floor_0000_04` stays, its
+  siblings `0001..0003` become fog rock.
 - Sprites may come from **any** style when the role fits: the locked Fog Canyon cells also use Greenpath (`fung_new`,
   `fung_floor_03`), City (`ruin_layered_0035`), Abyss/Ancient Basin and Resting Grounds (`mansion_grave_roots`) pieces.
+
+## 2b. How a piece is fitted (D-002)
+
+- **Fitting is part of the choice.** Of the 683 locked Fog Canyon cells:
+  - 79% rotate, scale or move the piece;
+  - 32% re-tone it (hue/sat/light - mostly darker and less saturated to match depth, e.g. `fall_top_04` light 0.45);
+  - 44 cells crop a slice out of a larger sprite (`edges` -> the top 82% of `fungd_wall_02`, mirrored).
+
+  So a candidate that needs a crop, a rotation and a darker tone is still a match. Only call something "needs drawing"
+  when no crop, rotation, tone or pile can make it.
+- **The same target piece serves several roles by orientation:** `ruind_roof_02` (a ledge trim) -> `FC_set__0014_3`
+  rotated -178°; the same pearl edging trims platform tops elsewhere.
+- **The visible shape and the solid shape can come from different pieces:** `plat_float_01` = `fung_plat_float_09` (the
+  solid stepping stone) + `FC_set__0014_3` (pearl edging that isn't solid).
+- **Object families are judged together.**
+  - Standing pole `pole_02` -> `fungd_plant_01` (composed), but its broken base `pole_02_base` -> a drawn
+    `fc_pole_02_base`.
+  - A family can mix game pieces and a drawing, as long as the intact and broken states fit each other.
+- **One-way cells** (170 locked Fog Canyon cells): the replacement must not flow back into the source style.
+- **Built look vs landmark look in the numbers:** locked Fog Canyon cells use Queen's Station / Queen's Gardens pieces
+  254 times and Teacher's Archives pieces only 3 times (`Mines_Layered_0017/18_a` -> lore machine, `stag_depot_0016_a`
+  -> `temple_fence`). The common royal look is for ordinary building; the Archives look is kept for the unique building.
+- **A landmark's ground is terrain (inferred - to confirm with the user):** the Black Egg Temple floors
+  `temple_ext_floor_01/02` are locked to wild Fog Canyon rock and pearls, and `temple_int_stone` to a garden plant. So the
+  "unique building -> unique building" rule covers the building's own architecture: dome, horns, door, facade, pillars.
+  The floor and dressing around it follow the terrain mapping.
 
 ## 3. The areas inside a style ("area styles")
 

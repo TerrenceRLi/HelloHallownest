@@ -257,7 +257,7 @@ namespace HallownestEditor
             if (catFilter.SelectedItem == null || roomFilter.SelectedItem == null) return;
             string q = search.Text.Trim().ToLowerInvariant(), cat = (string)catFilter.SelectedItem, room = (string)roomFilter.SelectedItem;
             bool RoomOk(IEnumerable<string> rooms) => room == "All rooms" || (room.StartsWith("area: ") ? rooms.Any(x => Area(x) == room[6..]) :
-                room.StartsWith("area style: ") ? rooms.Any(x => Library.SubAreaOf(x) is string sa && room.EndsWith(StylePickerWindowSep + sa)) : rooms.Contains(room));
+                room.StartsWith("area style: ") ? rooms.Any(x => Library.SubAreaOf(x) is string sa && room == "area style: " + Library.StyleOf(x) + StylePickerWindowSep + sa) : rooms.Contains(room));
             var rows = (OnPictures ? picRows : specRows).Where(r =>
                 (cat == "All categories" || r.Category == cat || cat == "Imported" && r.ImportedName != null) &&
                 (q.Length == 0 || r.Name.ToLowerInvariant().Contains(q) || (r.Spec?.What.ToLowerInvariant().Contains(q) ?? false)) &&
