@@ -106,6 +106,10 @@ is made by at least two agents independently and settled in discussion (rules be
   (sprite-context.json) is under 5, `background scenery far` at 5 or more. Foreground means median z under -0.5.
 - **Floor strips:** a natural strip lying on the walk line has function `walkable surface`. Pebbles and trims on wall
   faces or ledges have `terrain edge dressing`.
+- **Landmark kits:** pieces used only in a landmark's rooms (e.g. the Archives' bronze arches and columns) go under that
+  landmark's leaf; the part type stays in `identity`. Generic, shared pieces placed in a landmark keep their part leaf
+  (D-006).
+- **Lamps:** a lamp in the play space has function `light source object`; only far silhouettes take a depth word.
 - **Area:** the sub-area with the most uses; `shared` only when no sub-area has a majority.
 - **Away agents (2026-12-06):** an agent with no catalog output for 45 min counts as away.
   - Its labeller or judge slot may be taken by anyone not otherwise in that batch (a substitute label stays blind).
