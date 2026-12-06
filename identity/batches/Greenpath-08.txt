@@ -1,0 +1,41 @@
+# Greenpath: 40 sprites (planned by tools/identity/batch.py)
+rg_mantis_extras_0013_mantis_tent_bg
+royal_garden_plat_strut
+tramway_0001_Color-Balance-1-copy-33
+fung_big_roof_0000_a
+plant_spit_mask
+slug_mask_01
+simple_grass0000  (animation: 2 frames)
+Mini_totems_0002_5
+Spike_BGs_0000_Layer-33
+Spike_BGs_0002_Layer-35
+Spike_BGs_0004_Layer-37
+Spike_BGs_0005_Layer-32
+fung_new_0017_Layer-332
+fung_new_0018_Layer-331
+fung_new_0019_Layer-330
+fung_new_0043_Layer-305
+thorn_mid_back_02
+fung_floor1_0001_Layer-2
+fung_floor1_0002_Layer-0
+vine_platform_01
+fung_new_0033_Color-Balance-1-copy-6
+fung_new_0112_Layer-270
+fung_new_0116_Layer-266
+highlight_020
+highlight_021
+highlight_023
+highlight_025
+highlight_037
+waterfall_base
+ancient_wall_pieces_0004_Color-Balance-1-copy-7 - Copy
+back_mid_wall_no_eyes_temple
+BG_bush_set
+BG_vines_0008_f
+big_arch_back
+big_arch_full
+bridge_back_royal garden
+cd_bridge_collapse_02
+cd_highway_break_front_01
+church_pieces_0007_a
+church_pieces_0011_a

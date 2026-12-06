@@ -1,0 +1,20 @@
+# Greenpath: 19 sprites (planned by tools/identity/batch.py)
+ruin_add_girder
+scatter-maps_0001_2
+slug_floor
+Slug_Shrine_0000_a
+Slug_Shrine_0001_a
+Slug_Shrine_0002_a
+Slug_Shrine_0003_a
+Spike_BGs_0003_Layer-36
+station_FG_tunnel_02_royal_garden
+tent_piece
+thorn_mid_back
+thorn_plinth
+thorns_wall
+white_knight_dead_0000_6
+white_knight_dead_0001_5
+white_knight_dead_0002_4
+white_knight_dead_0003_3
+white_knight_dead_0004_2
+white_knight_dead_0005_1

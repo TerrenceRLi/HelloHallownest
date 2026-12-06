@@ -1,0 +1,41 @@
+# Crossroads: 40 sprites (planned by tools/identity/batch.py)
+tut_BG_set_02_0000_06
+tut_BG_set_02_0005_01
+tut_wall_r_0003_03
+tutorial_poles_0008_a
+town_bench_lit
+hot_spring_layers_0035_Layer-2
+hot_spring_layers_0036_Layer-8
+hot_spring_layers_0037_Layer-3
+hot_spring_layers_0038_Layer-4
+hot_spring_layers_0039_Layer-5
+hot_spring_layers_0040_Layer-7
+hot_spring_layers_0034_Layer-1-copy
+hot_spring_layers_0033_water_glow
+town_well_back
+town_well_top
+town_floor_02
+town_well_front
+cd_room_beam_glow
+vine_02
+floor_goop_03
+plat_float_09
+small_blob_010000  (animation: 4 frames)
+small_blob_020000  (animation: 3 frames)
+small_blob_030000  (animation: 4 frames)
+Ouiji_Cave_0012_ouiji_ext_door
+rocks_BG_02
+rocks_right_left3_BG_03
+town_layered_0000_37
+town_layered_0002_35
+town_layered_0003_34
+tut_edge_02_0000_04
+tut_edge_02_0001_03
+tut_edge_02_0002_02
+tut_edge_02_0003_01
+tut_wall_l_0000s_0004_Color-Balance-1-copy
+tut_wall_l_0000s_0000_Color-Balance-1-copy-9
+tut_wall_l_0000s_0001_Color-Balance-1-copy-7
+tut_wall_l_0000s_0002_Color-Balance-1-copy-5
+tut_wall_l_0000s_0003_Color-Balance-1-copy-3
+cd_lift_cords

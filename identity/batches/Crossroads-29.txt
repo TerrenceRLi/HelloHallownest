@@ -1,0 +1,15 @@
+# Crossroads: 14 sprites (planned by tools/identity/batch.py)
+vil_sign_01
+wall_02_r
+wall_black_l
+wall_black_r
+wd_floor_01
+wd_floor_02
+wd_string_01
+wd_string_03_r
+weight_01
+weight_02
+well_bricks_r
+well_extension_02
+well_extension_0000_2
+well_extension_0001_1

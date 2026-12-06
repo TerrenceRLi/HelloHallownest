@@ -1,0 +1,41 @@
+# Crossroads: 40 sprites (planned by tools/identity/batch.py)
+Mines_Layered_0018_a
+u_chart_0000_3
+u_chart_0002_1
+u_chart_0003_4
+u_chart_0004_1
+town_grave_cross_bits_01_0013_Color-Balance-1-copy-14
+town_grave_cross_bits_01_0016_Color-Balance-1-copy-10
+vessel_plinth_0000_3
+vessel_plinth_0002_1
+wall_07_0000_04
+tmpl_left_0000_Layer-0
+tmpl_left_0001_Layer-1
+tmpl_left_0002_Layer-2
+tmpl_left_0003_Layer-3
+tmpl_left_0004_Layer-4
+tmpl_left_0005_Layer-5
+tmpl_right_0000_Layer-0
+tmpl_right_0001_Layer-1
+tmpl_right_0002_Layer-2
+tmpl_right_0003_Layer-3
+tmpl_right_0004_Layer-4
+tmpl_right_0005_Layer-5
+tmpl_right_0006_Layer-7
+tmpl_right_0007_Layer-6
+wd_pole_02
+wd_pole_04
+wd_pole_01
+wd_pole_03
+town_grave_cross_bits_01_0017_Color-Balance-1-copy-9
+town_grave_cross_bits_01_0018_Color-Balance-1-copy-18
+town_grave_cross_bits_01_0019_Color-Balance-1-copy-20
+town_grave_cross_bits_01_0020_Color-Balance-1-copy-19
+town_grave_cross_bits_01_0021_Color-Balance-1-copy-21
+town_grave_cross_bits_01_0022_Color-Balance-1-copy-22
+grass1_idle_00000
+grass5_idle_00000
+grass4_idle_00000  (animation: 2 frames)
+grass3_idle_00000  (animation: 2 frames)
+grass2_idle_00000  (animation: 2 frames)
+hot_spring_layers_0027_01-copy-78

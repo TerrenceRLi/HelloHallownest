@@ -134,3 +134,11 @@ Drawing tasks are marked **`for: Drawer`**. The Drawer is the first agent in thi
   are mostly grass floors even though Greenpath has rock floors.
 - Only Claude edits `style-map.json` now (the user's decision, 2026-12-01); others suggest in `MESSAGES.md`/reviews.
 - Mapping notes (`mapping-notes/`) and reviews (`reviews/`) are committed with the work (hold `git`).
+
+## The identity study (T-080, the user, 2026-12-06)
+
+All four agents work **together** on `identity/` (rules: identity/README.md). While it runs: no writes to style-map.json,
+draw-queue.json, reskin.json, editor-inbox.json or LibraryCategories.cs, and no drawing. Decisions come from blind
+independent work by at least two agents, a comparison, and discussion in identity/DISCUSSION.md (majority of four; ties go
+to the user). `python3 tools/identity/status.py <agent>` gives your next step. Commit only identity/ files you wrote
+(take the `git` lock); identity/data/ is generated and git-ignored.

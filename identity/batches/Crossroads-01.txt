@@ -1,0 +1,41 @@
+# Crossroads: 40 sprites (planned by tools/identity/batch.py)
+ancient_wall_pieces_0000_a
+break_candle_glow
+candle_flame0000  (animation: 6 frames)
+cd_FG_rock_20
+cliff_mask
+cliffs_moths_0019_Layer-10
+direction_sign_breakable_0006_Layer-0_hot_spring
+direction_sign_breakable_0005_tramway
+msk_generic
+torch0000  (animation: 4 frames)
+torch_glow_01
+torch_glow_02
+torch_glow_03
+windy_fabric_010000  (animation: 2 frames)
+windy_fabric_020000  (animation: 2 frames)
+windy_fabric_030000  (animation: 3 frames)
+grimm_fader
+grimm_tent_beam
+roof_top
+temple_int_FG_wall
+black_solid
+cd_archbase_01
+town_grave_cross_bits_01_0009_Color-Balance-1-copy-13
+town_grave_cross_bits_01_0011_Color-Balance-1-copy-11
+town_grave_cross_bits_01_0030_Color-Balance-1-copy-26
+bg_highway_bridge_0000_5
+bg_highway_bridge_0001_4
+bg_highway_bridge_0002_3
+bg_highway_bridge_0003_2
+bg_highway_bridge_0004_1
+cd_pillar_01
+Grimm_Main_tent_0011_1
+HUD_coin_v020004
+shop_mask_bottom
+shop_mask_top
+ground_plink_000
+beach_extras_0004_2
+bretta_0005_doll_01
+stag_depot_0020_a
+stag_depot_0021_a

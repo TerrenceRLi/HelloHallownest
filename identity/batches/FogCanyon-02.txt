@@ -1,0 +1,41 @@
+# Fog Canyon: 40 sprites (planned by tools/identity/batch.py)
+FC_set__0012_1
+FC_set__0014_3
+FC_set__0013_ee
+FC_set__0022_fog_rock_pillar_03
+FC_set__0023_fog_rock_pillar_02
+FC_set__0024_fog_rock_pillar_01
+fung temple window arch small
+Fung_Temple_0011_6
+Fung_Temple_0012_7
+Fung_Temple_0027_22
+Fung_Temple2_0001_2
+Fung_Temple_0031_26
+Fung_Temple_0006_1
+Fung_Temple_0009_4
+Fung_Temple_0010_5
+Fung_Temple_0008_3
+Fung_Temple_0022_17
+Fung_Temple_0035_30
+Pre-comp 8_024
+Pre-comp 8_045
+Pre-comp 8_047
+Fung_Temple_0013_8
+Fung_Temple_0033_28
+Fung_Temple_0037_32
+fung_temple_extra_0002_lore_cords2
+fung_temple_extra_0003_lore_cords
+fungd_plant_15_0001_a
+fungd_plant_15_0002_a
+fungd_plant_15_0003_a
+fungd_plant_15_0004_a
+fungd_rock_05_0000_a
+fungd_rock_05_0001_a
+fungd_rock_05_0002_a
+fungd_rock_06_0000_a
+fungd_rock_06_0001_a
+shade_gate_0001_shadegate_front
+fungd_rock_06_0002_a
+fungd_rock_07_0000_Layer-1
+fungd_rock_07_0002_Layer-2
+fungd_rock_07_0003_Layer-3

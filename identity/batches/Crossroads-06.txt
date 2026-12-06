@@ -1,0 +1,41 @@
+# Crossroads: 40 sprites (planned by tools/identity/batch.py)
+cliffs_layered_06_0003_a
+cliffs_layered_06_0004_a
+cliffs_layered_06_0005_a
+cliffs_layered_05_0000_a
+cliffs_layered_05_0001_a
+cliffs_layered_05_0002_a
+cliffs_layered_07_0000_a
+cliffs_layered_07_0001_a
+cliffs_layered_07_0002_a
+cliffs_layered_07_0003_a
+cliffs_layered_07_0004_a
+cliffs_layered_07_0005_a
+cliffs_layered_02_0000_a
+cliffs_layered_02_0001_a
+cliffs_layered_02_0002_a
+cliffs_layered_02_0003_a
+cliffs_layered_02_0004_a
+cliffs_layered_02_0005_a
+cliffs_layered_02_0006_a
+cliff_mid_wall
+cliff_mid_wall_main_0000_3
+cliff_mid_wall_main_0001_2
+Corpse_Candle_0004_a
+Corpse_Candle_0005_a
+Corpse_Candle_0006_a
+Corpse_Candle_0007_a
+health_plant_010013  (animation: 2 frames)
+health_plant_0001_base2
+health_plant_020007  (animation: 3 frames)
+health_plant_0005_base1
+grub_homes_0000_Color-Balance-1-copy
+mine_entrance_0015_18
+grub_homes_0001_Color-Balance-1-copy-6
+rock_02
+rock_04
+crumble_floor
+pole_01_base
+pole_05_base
+pole_02_base
+pole_03_base

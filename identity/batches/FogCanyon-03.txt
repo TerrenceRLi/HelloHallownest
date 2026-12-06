@@ -1,0 +1,41 @@
+# Fog Canyon: 40 sprites (planned by tools/identity/batch.py)
+fungd_rock_07_0001_Layer-4
+mines_additions_02_0003_a
+fung_temple_bench
+fung_door_back
+Fung_Temple2_0000_3
+Fung_Temple_0020_15
+Fung_temple_corner
+fung_temple_flat_roof
+fung_temple_light_arch
+fung_temple_roof_02
+fung_temple_short_cap
+archive_rag
+empty
+FC_set__0015_fog-canyon-roof
+FC_set__0017_fog_canyon_wall_01_mid
+FC_set__0007_white_flower
+fog_canyon_bush_mid
+fog_canyon_FG
+fog_canyon_plants_0000_6
+fog_canyon_plants_0008_5
+fog_canyon_plants_0009_4
+fog_canyon_plants_0010_3
+fog_canyon_plants_0011_2
+fog_canyon_plants_0012_1
+fung temple_half arch
+fung temple_plat_float_small
+fung temple_short cap
+fung_cross_guard_corpse
+fung_cross_guard_corpse_02
+fung_fence_03
+Fung_Temple2_0002_1
+Fung_Temple_0014_9
+Fung_Temple_0015_10
+Fung_Temple_0016_11
+Fung_Temple_0017_12
+Fung_Temple_0018_13
+Fung_Temple_0019_14
+Fung_Temple_0021_16
+Fung_Temple_0023_18
+Fung_Temple_0024_19

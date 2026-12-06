@@ -1,0 +1,41 @@
+# Fog Canyon: 40 sprites (planned by tools/identity/batch.py)
+acid_top_version_03_008
+acid_top_version_03_010
+acid_top_version_03_012
+acid_top_version_03_028
+direction_sign_breakable_0003_bank
+jelly_lamp0000  (animation: 2 frames)
+Pre-comp 8_001
+Pre-comp 8_002
+Pre-comp 8_003
+Pre-comp 8_005
+Pre-comp 8_007
+Pre-comp 8_013
+Pre-comp 8_015
+Pre-comp 8_019
+Pre-comp 8_020
+Pre-comp 8_028
+Pre-comp 8_033
+Pre-comp 8_043
+Pre-comp 8_048
+Pre-comp 8_050
+Fung_Temple_0030_25
+Fung_Temple_0034_29
+Inv_0017_divider
+fung_new_0081_Layer-272
+fung_new_0082_Layer-271
+bubble_mid_set_0000_4
+bubble_mid_set_0001_3
+bubble_mid_set_0002_2
+bubble_mid_set_0003_1
+fog_canyon_collapser1
+Teacher_Binding_Shield
+fung_new_0068_Layer-280
+fung_BG_03
+fung_BG_04
+fung_BG_v10
+fungd_rock_05_0003_a
+fungd_rock_06_0003_a
+fungd_rock_06_0004_a
+FC_set__0016_fog_canyon_wall_02
+FC_set__0017_fog_canyon_wall_01

@@ -1,0 +1,41 @@
+# Greenpath: 40 sprites (planned by tools/identity/batch.py)
+fung_new_0071_Layer-277_base
+fung_new_0070_Layer-278_base
+_0042_abyss_02
+fungd_greenhouse_window_01
+water_fog
+garden_sliding_floor_0001_Color-Balance-1-copy-3
+grass_01_idle0000  (animation: 2 frames)
+grass_02_idle0000
+grass_03_idle0000  (animation: 3 frames)
+hunter_scenery_0002_a
+fung_new_0014_Layer-335
+fung_new_0015_Layer-334
+fung_new_0044_Layer-303
+fung_new_0045_Layer-302
+fung_new_0046_Layer-301
+fung_new_0047_Layer-300
+fung_new_0114_Layer-268
+grave_marker_m_mantis
+metal_additions_pole
+fung_acid_BG_05
+ruins_resting_extra_bits_0066_Layer-168
+ruins_resting_extra_bits_0067_Layer-169
+ruins_resting_extra_bits_0068_Layer-170
+ruins_resting_extra_bits_0064_Layer-166
+ruins_resting_extra_bits_0065_Layer-167
+ruins_resting_extra_bits_0069_Layer-171
+ruins_resting_extra_bits_0062_Layer-164
+ruins_resting_extra_bits_0063_Layer-165
+ruins_resting_extra_bits_0073_Layer-175
+ruins_resting_extra_bits_0075_Layer-177
+ancient_wall_pieces_0000_a_slug
+fung_floor_03
+one_way_fung
+painting_01
+vine_platform_0000_vine_platform_bit_02
+vine_platform_0005_vine_platform_bit_01
+pipe_mask_02
+fung_bench_new
+nailmaster_benches_0002_2
+slug_shrine_bench

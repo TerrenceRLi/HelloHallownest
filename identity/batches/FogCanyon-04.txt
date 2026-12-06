@@ -1,0 +1,41 @@
+# Fog Canyon: 40 sprites (planned by tools/identity/batch.py)
+Fung_Temple_0026_21
+Fung_Temple_0029_24
+Fung_Temple_0032_27
+Fung_Temple_0036_31
+Fung_Temple_0038_33
+Fung_Temple_0039_34
+Fung_Temple_0040_35
+fung_temple_break_0003_short_tube
+fung_temple_break_0004_tall_tube
+fung_temple_extra_0000_generic-thing
+fung_temple_extra_0001_lore_machine1
+fung_temple_plat_float
+fungd_front_gate_01
+fungd_front_gate_02
+fungd_greenhouse_door_02
+fungd_vine_01
+fungd_vine_10
+fungd_wall_05
+fungd_wall_08
+fungd_wall_09
+fungd_wall_01_r
+fungd_wall_02_r
+ground_plink_smaller0010
+guard_table_01
+health_plant_010015
+health_plant_020011  (animation: 2 frames)
+idle0003  (animation: 4 frames)
+main-tank_behind
+main_tank roof_02
+royal_corpse_0000_5
+royal_garden_plat_01
+royal_garden_plat_02
+Shaman_Hut_Ruin
+Shaman_Hut_Ruin_Inside
+station_BG
+temple_fence
+temple_fg_fence
+window_glows
+zap_tank_0000_1
+zap_tank_0001_2

@@ -1,0 +1,61 @@
+# Calibration (phase 1): 30 Crossroads, 15 Fog Canyon, 15 Greenpath - most used kinds + a random sample
+black_solid
+cd_FG_rock_20
+roof_FG_rock_08_0001_05
+Mines_Layered_0021_a
+level_tile
+floor_layered_0003_01
+town_layered_0027_10
+wall_07_0002_02
+cliffs_layered_05_0001_a
+msk_generic
+Corpse_Candle_0007_a
+tut_wall_r_0005_01
+stalactite_01
+vine_03
+pole_10
+weight_01
+tmpl_left_0000_Layer-0
+ancient_wall_pieces_0002_a
+left_pillar
+ruind_roof_02
+plat_float_01
+attic_0004_5
+boss_door
+soul_totem_06_a
+fung_acid_BG_03_0000_a
+abyss_0008_blue_root_08
+tollbooth_bottom_03
+hot_spring_layers_0050_01-copy-21
+ruins_resting_extra_bits_0058_Layer-160
+brk_cart_03
+Fung_Temple_0006_1
+Pre-comp 8_007
+archive_rag
+fungd_rock_05_0001_a
+FC_set__0013_ee
+mines_additions_02_0003_a
+fog_canyon_plants_0012_1
+empty
+station_BG
+main_tank roof_02
+window_glows
+Shaman_Hut_Ruin
+guard_table_01
+fung temple window arch small
+direction_sign_breakable_0003_bank
+fung_new_0133_Layer-236
+highway_01_layered_0004_Layer-5
+white_light
+fungd_spikes_09_FG
+stagdoor_0003_Color-Balance-1-copy-15
+greenpath_black_solid
+cd_archway_01
+highlight_023
+hang_pot_1
+water_fog
+ancient_wall_pieces_0004_Color-Balance-1-copy-7 - Copy
+BG_bush_set
+arch_bottom_01
+pipe_mask_02
+painting_junk
