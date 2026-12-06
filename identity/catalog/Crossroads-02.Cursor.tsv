@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+egg_pile_0000_07	Terrain > Rock > Shell and egg clusters	large background pile of blue shell eggs	background scenery far	Forgotten Crossroads	shell	egg_pile	Crossroads-02-1; Crossroads_03, Crossroads_15	3	
+egg_pile_0001_06	Terrain > Rock > Shell and egg clusters	background layer of the same egg pile	background scenery far	Forgotten Crossroads	shell	egg_pile	Crossroads-02-1; Crossroads_03, Crossroads_15	3	
+egg_pile_0002_05	Terrain > Rock > Shell and egg clusters	background layer of the same egg pile	background scenery far	Forgotten Crossroads	shell	egg_pile	Crossroads-02-1; Crossroads_03, Crossroads_15	3	
+egg_pile_0003_04	Terrain > Rock > Shell and egg clusters	background layer of the same egg pile	background scenery far	Forgotten Crossroads	shell	egg_pile	Crossroads-02-1; Crossroads_03, Crossroads_15	3	
+egg_pile_0004_03	Terrain > Rock > Shell and egg clusters	play-layer layer of the egg pile	foreground framing	Forgotten Crossroads	shell	egg_pile	Crossroads-02-1; Crossroads_03, Crossroads_15	3	depth is play layer; same pile
+egg_pile_0005_02	Terrain > Rock > Shell and egg clusters	background layer of the same egg pile	background scenery far	Forgotten Crossroads	shell	egg_pile	Crossroads-02-1; Crossroads_03, Crossroads_15	3	
+egg_pile_0006_01	Terrain > Rock > Shell and egg clusters	front eggs of the same pile	background scenery far	Forgotten Crossroads	shell	egg_pile	Crossroads-02-1; Crossroads_03, Crossroads_15	3	
+BG_bone_01	Terrain > Rock > Shell and egg clusters	large ribbed shell fan in the distance	background scenery far	Forgotten Crossroads	shell	BG_bone	Crossroads-02-1; Crossroads_01, Crossroads_08	3	
+BG_bone_05	Terrain > Rock > Shell and egg clusters	smaller ribbed shell fan	background scenery far	Forgotten Crossroads	shell	BG_bone	Crossroads-02-1; Crossroads_01, Crossroads_12	3	
+BG_twist	Terrain > Rock > Shell and egg clusters	huge spiral shell in the far background	background scenery far	Forgotten Crossroads	shell	BG_twist	Crossroads-02-1; Crossroads_04, Fungus1_28	3	
+roof_03	Terrain > Ceilings > Built eaves	short dark shell lip used along platform edges	terrain edge dressing	shared	shell	roof	Crossroads-02-2; Crossroads_01, Crossroads_06	2	isolated sprite is nearly black; crops sit on the walk line
+large_blob_020000	Plants > Pods and eggs	small orange infection sac	interactive	Forgotten Crossroads	organic	large_blob	Crossroads-02-2; Crossroads_01, Abyss_19	3	solid
+large_blob_030000	Plants > Pods and eggs	larger orange infection sac	interactive	Forgotten Crossroads	organic	large_blob	Crossroads-02-2; Crossroads_22, Abyss_17	3	solid
+vine_01	Plants > Vines and roots	wavy orange infection vine	breakable (intact)	Forgotten Crossroads	organic	vine	Crossroads-02-2; Crossroads_21, Abyss_19	3	tagged breakable
+vine_04	Plants > Vines and roots	branched orange infection vine	breakable (intact)	Forgotten Crossroads	organic	vine	Crossroads-02-2; Crossroads_01, Abyss_19	3	tagged breakable
+WhiteWave_01	Rendering > Glows	soft white disc of light	light/glow	shared	light	WhiteWave	Crossroads-02-2; Crossroads_13, Abyss_10	3	
+msk_generic_soft	Rendering > Soft masks	large feathered dark oval used to shade	shadow/mask shape	shared	flat black	msk_generic_soft	Crossroads-02-2; Cliffs_02, Crossroads_21	3	also tagged secret-mask; the agreed leaf for this sprite is Soft masks
+ancient_wall_pieces_0002_a	Architecture > Supports > Beams, rails and planks	short diagonal plank brace	play-layer prop	shared	wood	ancient_wall_pieces	Crossroads-02-2; Cliffs_01, Crossroads_04	3	
+break_wall_ancient_variant	Terrain > Walls > Rock and shell walls	vertical stack of shell stones you can break	breakable (intact)	Forgotten Crossroads	shell	break_wall_ancient	Crossroads-02-2; Crossroads_13, Crossroads_18	3	tagged breakable
+cd_broken_wall	Terrain > Walls > Rock and shell walls	broken vertical edge of rounded stones	background scenery near	Forgotten Crossroads	stone	cd_broken_wall	Crossroads-02-2; Crossroads_09, Crossroads_33	3	
+cd_broken_wall_FG	Terrain > Walls > Rock and shell walls	foreground chunks of the same broken stone edge	foreground framing	Forgotten Crossroads	stone	cd_broken_wall	Crossroads-02-3; Crossroads_09, Crossroads_33	3	
+stagdoor_0001_Color-Balance-1-copy-13	Terrain > Walls > Rock and shell walls	stacked pebble capital reused as wall trim	wall face	shared	stone	stagdoor	Crossroads-02-3; Cliffs_03, Crossroads_21	3	
+mask_beam	Rendering > Glows	vertical shafts of pale light	light/glow	shared	light	mask_beam	Crossroads-02-3; Cliffs_05, Crossroads_07	2	also tagged secret-mask; the picture is light, not a dark cover
+bretta_door_ext	Architecture > Landmarks > Dirtmouth	round-windowed house door on a Dirtmouth front	background scenery near	Dirtmouth	carved shell	bretta_door	Crossroads-02-3; Town	3	only Town
+room_in_ext	Architecture > Landmarks > Dirtmouth	narrow slatted house front	background scenery near	Dirtmouth	shell	room_in_ext	Crossroads-02-3; Town	2	only Town; isolated sprite is a strip of slats
+break_candles_0004_Layer-7	Props > Lamps	one purple candle from a small candle group	light source object	Dirtmouth	wax	break_candles	Crossroads-02-3; Room_Sly_Storeroom, Room_Ouiji	2	this layer has no flame; not tagged breakable
+cornifer_card	Props > Furnishings	small two-hole card left as a pickup	interactive	shared	paper	cornifer_card	Crossroads-02-3; Crossroads_33, Cliffs_01	3	solid, trigger
+BG_egg_07_0000_Layer-1	Terrain > Rock > Shell and egg clusters	distant spiral shell mass	background scenery far	Forgotten Crossroads	shell	BG_egg_07	Crossroads-02-3; Crossroads_04, Crossroads_47	3	
+BG_egg_07_0001_Layer-2	Terrain > Rock > Shell and egg clusters	layer of the same distant shell mass	background scenery far	Forgotten Crossroads	shell	BG_egg_07	Crossroads-02-3; Crossroads_04, Crossroads_47	3	
+BG_egg_07_0002_Layer-3	Terrain > Rock > Shell and egg clusters	layer of the same distant shell mass	background scenery far	Forgotten Crossroads	shell	BG_egg_07	Crossroads-02-3; Crossroads_04, Crossroads_47	3	
+BG_egg_07_0003_Layer-4	Terrain > Rock > Shell and egg clusters	layer of the same distant shell mass	background scenery far	Forgotten Crossroads	shell	BG_egg_07	Crossroads-02-4; Crossroads_04, Crossroads_47	3	
+BG_egg_07_0004_Layer-6	Terrain > Rock > Shell and egg clusters	layer of the same distant shell mass	background scenery far	Forgotten Crossroads	shell	BG_egg_07	Crossroads-02-4; Crossroads_04, Crossroads_47	3	
+BG_egg_07_0006_Layer-5	Terrain > Rock > Shell and egg clusters	layer of the same distant shell mass	background scenery far	Forgotten Crossroads	shell	BG_egg_07	Crossroads-02-4; Crossroads_04, Crossroads_47	3	
+BG_egg_07_0005_Layer-0_0	Terrain > Rock > Shell and egg clusters	layer of the same distant shell mass	background scenery far	Forgotten Crossroads	shell	BG_egg_07	Crossroads-02-4; Crossroads_04, Crossroads_47	3	
+cd_big_roof_0000_07	Terrain > Ceilings > Cave roofs and stalactites	hanging rock teeth along a cave roof	ceiling	shared	rock	cd_big_roof	Crossroads-02-4; Cliffs_04, Crossroads_01	3	
+cd_big_roof_0001_06	Terrain > Ceilings > Cave roofs and stalactites	layer of the same roof teeth	ceiling	shared	rock	cd_big_roof	Crossroads-02-4; Crossroads_01, Crossroads_04	3	
+cd_big_roof_0002_05	Terrain > Ceilings > Cave roofs and stalactites	layer of the same roof teeth	ceiling	shared	rock	cd_big_roof	Crossroads-02-4; Crossroads_04, Fungus1_28	3	
+cd_big_roof_0004_03	Terrain > Ceilings > Cave roofs and stalactites	layer of the same roof teeth	ceiling	shared	rock	cd_big_roof	Crossroads-02-4; Crossroads_04, Crossroads_02	3	
+cd_big_roof_0005_02	Terrain > Ceilings > Cave roofs and stalactites	layer of the same roof teeth	ceiling	shared	rock	cd_big_roof	Crossroads-02-4; Crossroads_02, Crossroads_50	3	
+cd_big_roof_0006_01	Terrain > Ceilings > Cave roofs and stalactites	longest fringe of the same roof teeth	ceiling	shared	rock	cd_big_roof	Crossroads-02-4; Cliffs_05, Crossroads_01	3	
