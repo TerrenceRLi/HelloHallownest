@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+town_layered_0013_24	Architecture > Landmarks > Dirtmouth	spiral town column	foreground framing	Dirtmouth	shell	town_layered	Crossroads-16-1; Town	3	median z -6.70
+town_layered_0014_23	Architecture > Landmarks > Dirtmouth	spiral town column	background scenery near	Dirtmouth	shell	town_layered	Crossroads-16-1; Town	3	median z 3.37
+town_layered_0018_19	Terrain > Rock > Loose rock	pile of cobbles	background scenery near	Dirtmouth	stone	town_layered	Crossroads-16-1; Town	3	median z 1.70
+town_layered_0020_17	Architecture > Supports > Fences and railings	iron fence with scrollwork	foreground framing	Dirtmouth	metal	town_layered	Crossroads-16-1; Town	3	median z -9.04
+town_layered_0021_16	Architecture > Supports > Fences and railings	short iron fence with scrollwork	foreground framing	Dirtmouth	metal	town_layered	Crossroads-16-1; Town	3	median z -13.12
+town_layered_0022_152	Terrain > Floors > Built floors	short dark ground lip	walkable surface	Dirtmouth	stone	town_layered	Crossroads-16-1; Town	2	the knight stands on it; median z -16.57
+town_layered_0023_14	Terrain > Floors > Built floors	long cracked paving	walkable surface	Dirtmouth	stone	town_layered	Crossroads-16-1; Town	2	median z -14.02
+town_layered_0024_13	Terrain > Floors > Built floors	long cracked paving	walkable surface	Dirtmouth	stone	town_layered	Crossroads-16-1; Town	3	median z -8.94
+town_layered_0025_12	Terrain > Floors > Built floors	long cracked paving	walkable surface	Dirtmouth	stone	town_layered	Crossroads-16-1; Town	3	median z -4.34
+town_layered_0028_09	Props > Lamps	lamp post with two globes	light source object	Dirtmouth	metal	town_layered	Crossroads-16-1; Town	3	median z 0.95
+town_layered_0035_02	Architecture > Landmarks > Dirtmouth	shell house with oval windows	background scenery far	Dirtmouth	shell	town_layered	Crossroads-16-2; Town	3	median z 5.75
+town_layered_0036_01	Architecture > Landmarks > Dirtmouth	shell house side	background scenery near	Dirtmouth	shell	town_layered	Crossroads-16-2; Town	2	median z 4.50
+town_grave_cross_bits_01_0023_Color-Balance-1-copy-23	Terrain > Floors > Built floors	distant cobble path	background scenery far	Dirtmouth	stone	town_right	Crossroads-16-2; Town	3	median z 10.08
+town_grave_cross_bits_01_0027_Color-Balance-1-copy-24	Architecture > Supports > Fences and railings	hanging iron scrollwork	background scenery far	Dirtmouth	metal	town_right	Crossroads-16-2; Town	2	median z 11.20
+town_grave_cross_bits_01_0028_Color-Balance-1-copy-25	Architecture > Landmarks > Dirtmouth	shell house with a small door	background scenery far	Dirtmouth	shell	town_right	Crossroads-16-2; Town	3	median z 18.30
+town_grave_cross_bits_01_0031_Color-Balance-1-copy-27	Architecture > Landmarks > Dirtmouth	shell dome with round windows	background scenery far	Dirtmouth	shell	town_right	Crossroads-16-2; Town	3	median z 22.80
+town_grave_cross_bits_01_0033_Color-Balance-1-copy-29	Architecture > Landmarks > Dirtmouth	stacked shell house with round windows	background scenery far	Dirtmouth	shell	town_right	Crossroads-16-2; Town	3	median z 27.73
+town_grave_cross_bits_01_0034_Color-Balance-1-copy-30	Architecture > Landmarks > Dirtmouth	far shell dome	background scenery far	Dirtmouth	shell	town_right	Crossroads-16-2; Town	2	median z 37.30
+town_grave_cross_bits_01_0026_Layer-22	Props > Lamps	lamp post with two globes	light source object	Dirtmouth	metal	town_right	Crossroads-16-2; Town	3	median z 10.56
+town_grave_cross_bits_01_0029_Layer-25	Rendering > Glows	wide soft town glow	light/glow	Dirtmouth	light	town_right	Crossroads-16-2; Town	2	median z 9.26
+town_grave_cross_bits_01_0025_Layer-22-copy	Props > Lamps	lamp post with two globes	light source object	Dirtmouth	metal	town_right	Crossroads-16-3; Town	3	median z 13.17
+town_grave_cross_bits_01_0024_Layer-22-copy-2	Props > Lamps	lamp post with two globes	light source object	Dirtmouth	metal	town_right	Crossroads-16-3; Town	3	median z 18.07
+rocks_BG_01	Terrain > Distant land	far layered shell hill	background scenery far	Dirtmouth	shell	rocks	Crossroads-16-3; Town	3	parent town_right_cliff; median z 20.82
+rocks_FG_01	Terrain > Rock > Loose rock	dark foreground rock mound	foreground framing	Dirtmouth	shell	rocks	Crossroads-16-3; Town	2	RGB is black and the alpha is the mound; median z -17.21
+rocks_FG_05	Terrain > Rock > Shell and egg clusters	three foreground shell mounds	foreground framing	shared	shell	rocks	Crossroads-16-3; Town, RestingGrounds_12	2	no area majority; median z -11.24
+tut_BG_set_01_0000_05	Terrain > Distant land	row of large shell hills	background scenery near	shared	shell	tut_BG	Crossroads-16-3; Tutorial_01, Crossroads_13	3	no area majority; median z 1.69
+tut_BG_set_01_0001_04	Terrain > Distant land	shell hill with loose stones	background scenery near	Forgotten Crossroads	shell	tut_BG	Crossroads-16-3; Tutorial_01, Crossroads_13	3	median z 2.09
+tut_BG_set_01_0002_03	Terrain > Distant land	scattered shell hills	background scenery near	shared	shell	tut_BG	Crossroads-16-3; Tutorial_01, Crossroads_13	3	no area majority; median z 3.16
+tut_BG_set_01_0003_02	Terrain > Distant land	shell hill	background scenery near	shared	shell	tut_BG	Crossroads-16-3; Tutorial_01, Mines_25	2	no area majority; median z 4.17
+tut_BG_set_01_0004_01	Terrain > Distant land	shell hill	background scenery far	shared	shell	tut_BG	Crossroads-16-3; Tutorial_01, Fungus1_28	2	no area majority; median z 5.35
+tut_BG_set_02_0001_05	Terrain > Distant land	large banded shell hill	background scenery near	Forgotten Crossroads	shell	tut_BG	Crossroads-16-4; Crossroads_37, Tutorial_01	3	median z 2.34
+tut_BG_set_02_0002_04	Terrain > Distant land	sparse shell-hill edges	background scenery near	Forgotten Crossroads	shell	tut_BG	Crossroads-16-4; Crossroads_37, Crossroads_10	2	median z 2.31
+tut_BG_set_02_0003_03	Terrain > Distant land	a scatter of shell stones	background scenery near	Forgotten Crossroads	shell	tut_BG	Crossroads-16-4; Crossroads_37, Crossroads_52	2	median z 2.87
+tut_BG_set_02_0004_02	Terrain > Distant land	one large cracked shell boulder	background scenery near	Forgotten Crossroads	shell	tut_BG	Crossroads-16-4; Tutorial_01, Crossroads_37	3	median z 4.58
+tut_wall_l_0002_07	Terrain > Walls > Rock and shell walls	shell edge of a small cave door	foreground framing	Forgotten Crossroads	shell	tut_wall	Crossroads-16-4; Crossroads_42, Tutorial_01	2	parent tut_door_small; median z -1.50
+tut_wall_l_0003_06	Terrain > Walls > Rock and shell walls	shell edge of a small cave door	foreground framing	Forgotten Crossroads	shell	tut_wall	Crossroads-16-4; Tutorial_01, Crossroads_42	2	parent tut_door_small; median z -0.81
+tut_wall_l_0006_03	Terrain > Walls > Rock and shell walls	carved shell of a small cave door	breakable (intact)	King's Pass	shell	tut_wall	Crossroads-16-4; Tutorial_01	2	5 of 8 placements break; median z 0.01
+tut_wall_l_0007_02	Terrain > Walls > Rock and shell walls	shell face of a small cave door	wall face	Forgotten Crossroads	shell	tut_wall	Crossroads-16-4; Tutorial_01, Crossroads_42	2	median z 0.36
+tut_wall_l_0008_01	Terrain > Walls > Rock and shell walls	shell edge of a small cave door	background scenery near	shared	shell	tut_wall	Crossroads-16-4; Tutorial_01, Crossroads_42	2	no area majority; median z 0.79
+Mines_Layered_0017_a	Props > Shrines and totems	spiked shell niche of the lore tablet	background scenery near	King's Pass	shell	Mines_Layered	Crossroads-16-4; Tutorial_01, Cliffs_01	2	parent Tut_tablet_top; scenery, no interactive tag; median z 1.41
