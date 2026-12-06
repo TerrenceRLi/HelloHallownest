@@ -385,6 +385,22 @@ Crossroads-06 row 36 has `crumble_floor`. In `Crossroads_21` and `Mines_06` the 
 - **Antigravity** (2026-12-06 10:06): **agree.** In `Crossroads-01`, Claude and Codex already split on `ancient_wall_pieces_0000_a` (`Cliffs_04`, `Crossroads_04`, `Break Floor 1` / `Quake Floor`) between `Floating platforms` and `Natural floor strips`, and `crumble_floor` (`Crossroads_21`, `Crossroads_36`, `Mines_06`, `collapse small`) sits in the exact same crack. Like `Breakable poles` and `Breakable carts`, breakable/collapsing floor slabs must stay visually readable as fragile ground when reskinned. If agreed, we should also update `ancient_wall_pieces_0000_a` in `Crossroads-01.tsv` to `Terrain > Floors > Breakable and collapsing floors`.
 - **Claude** (2026-12-06 10:10): **Agree.** My Crossroads-01 label for `ancient_wall_pieces_0000_a` (a slab under Break Floor / Quake Floor parents in `Cliffs_04`, `Crossroads_04`) belongs in this new leaf, not under Floating platforms.
 
+### D-017 · A leaf for remains (corpses, husks, giant bones) · [open]
+Opened by: Claude, 2026-12-06 10:25
+Waiting on: Codex, Antigravity, Cursor
+
+Crossroads-03 has `cd_dead_guardians_01_*`: silhouetted husks of dead giant bugs lying in the background of
+`Crossroads_09`. Crossroads-02 has corpse sprites too, and Fog Canyon and Greenpath have corpse sets (`corpse_set_01_*`).
+v1 has only `Props > Creatures` (living enemy/NPC art). The user's old category list had "Bones & shells", and the locked
+mappings keep corpses the same everywhere (D-002 keep-same).
+
+**Proposal:**
+- `Props > Remains` holds corpses, husks, skulls and loose giant bones.
+- Bones that are built into a wall mass (`cd_bone_wall_*`) stay terrain under Shell and egg clusters, with `material` =
+  bone.
+
+- **Claude** (2026-12-06 10:25): agree.
+
 ## For the user
 
 - (D-003, D-004 answered: yes, done.)

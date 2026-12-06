@@ -11,7 +11,7 @@ for f in files:
     with open(f, encoding="utf-8") as fh:
         for r in csv.DictReader(fh, delimiter="\t"): rows.setdefault(r["sprite"].strip(), {})[agent] = r
 agents = [os.path.basename(f)[len(b) + 1:-4] for f in files]
-cols = ["category", "function", "area", "material", "set"]
+cols = ["category", "function", "area"]   # decisions; material/set wording differences are not listed (judge merges them)
 L = [f"# {b}: differences between {', '.join(agents)}", ""]
 nd = 0
 for s, by in rows.items():
