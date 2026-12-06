@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+fungd_wall_01	Terrain > Walls > Built walls	carved wall and arch corner	wall face	Queen's Gardens	stone	fungd_wall	Greenpath-01-1; Fungus3_34, Fungus3_27	3	median z -0.08
+fungd_wall_03	Terrain > Walls > Built walls	carved wall with two arches	background scenery near	Queen's Gardens	stone	fungd_wall	Greenpath-01-1; Fungus3_11, Fungus3_34	3	median z 1.31
+fungd_arch_back_02	Architecture > Supports > Arches	fan-shaped arch underside	background scenery near	shared	stone	fungd_arch	Greenpath-01-1; Fungus2_01, Ruins2_06	2	wild Greenpath 121 of 352; median z 1.25
+acid_top_version_03_030	Terrain > Liquids > Acid	bright pool edge	foreground framing	shared	liquid	acid_top	Greenpath-01-1; Fungus2_06, Fungus1_Slug	2	wild Fungal Wastes 124 of 495; median z -0.88
+acid_waterfall20000	Terrain > Liquids > Acid	falling acid sheet	background scenery far	wild Greenpath	liquid	acid_waterfall	Greenpath-01-1; Fungus1_01b	3	median z 68.70
+acid_top_version_03_005	Terrain > Liquids > Acid	bright pool edge	foreground framing	wild Greenpath	liquid	acid_top	Greenpath-01-1; Fungus1_12, Fungus1_11	2	median z -1.65
+acid_top_version_03_023	Terrain > Liquids > Acid	bright pool edge	foreground framing	wild Greenpath	liquid	acid_top	Greenpath-01-1; Fungus1_17	2	no export png; the sheet shows the bright line on the green pool; median z -1.06
+acid_top_version_03_025	Terrain > Liquids > Acid	bright pool edge	foreground framing	wild Greenpath	liquid	acid_top	Greenpath-01-1; Fungus1_17	2	median z -0.92
+direction_sign_breakable_0004_stag	Props > Signs	stag sign face	play-layer prop	shared	metal	direction_sign	Greenpath-01-1; Cliffs_02, Crossroads_19	3	not breakable in the placements; Queen's Gardens 4 of 20; median z 0.03
+fung_new_0064_Layer-294_lamp_full	Props > Lamps	round lamp globe	light source object	Queen's Gardens	glass	fung_lamp	Greenpath-01-1; Fungus3_04, Fungus1_19	3	median z 0.38
+fungus_lamp_02_top	Props > Lamps	two-globe lamp	light source object	shared	glass	fungus_lamp	Greenpath-01-2; Fungus3_34, Fungus3_35	3	Queen's Gardens 17 of 34; median z 0.33
+arch_bottom_01	Architecture > Supports > Arches	three arch bars	play-layer prop	Queen's Gardens	stone	arch	Greenpath-01-2; Fungus3_04, Fungus3_34	3	median z -0.15
+cd_archway_01	Architecture > Supports > Arches	decorated arch	play-layer prop	shared	stone	cd_archway	Greenpath-01-2; Ruins2_06, Fungus2_01	3	wild Greenpath 152 of 521; median z -0.10
+cd_archway_04	Architecture > Supports > Arches	arch segment	play-layer prop	shared	stone	cd_archway	Greenpath-01-2; Fungus1_31, Fungus1_10	3	wild Greenpath 52 of 128; median z -0.10
+single_arch	Architecture > Supports > Arches	ornate arch	play-layer prop	Queen's Gardens	stone	single_arch	Greenpath-01-2; Fungus3_04, Fungus3_34	3	median z -0.11
+big_arch_half	Architecture > Supports > Arches	half arch	play-layer prop	Queen's Gardens	stone	big_arch	Greenpath-01-2; Fungus3_10, Fungus3_22	2	median z -0.04
+fung_separate_arch	Architecture > Supports > Arches	arch crown	play-layer prop	Queen's Gardens	stone	fung_separate	Greenpath-01-2; Fungus3_22, Fungus3_44	3	median z -0.05
+fung_separate_support	Architecture > Supports > Pillars and columns	column with a ringed base	play-layer prop	Queen's Gardens	stone	fung_separate	Greenpath-01-2; Fungus3_22, Fungus3_44	3	median z -0.22
+left_support	Architecture > Supports > Pillars and columns	carved column	play-layer prop	Queen's Gardens	stone	left_support	Greenpath-01-2; Fungus3_22, Fungus3_11	3	median z -0.14
+left_support_small	Architecture > Supports > Pillars and columns	short column base	play-layer prop	Queen's Gardens	stone	left_support	Greenpath-01-2; Fungus3_10	3	median z -0.14
+white_light	Rendering > Glows	soft round glow	light/glow	shared	light	white_light	Greenpath-01-3; Fungus1_13, Deepnest_East_07	3	wild Greenpath 164 of 1026; median z 0.01
+greenpath_black_solid	Rendering > Solid fills	flat black square	background scenery near	wild Greenpath	none	greenpath_black	Greenpath-01-3; Fungus1_10, Fungus3_23	3	median z 2.18
+fung_new_0137_Layer-232	Architecture > Supports > Arches	mossy stone arch	background scenery near	wild Greenpath	stone	fung_new	Greenpath-01-3; Fungus1_10, Fungus1_29	2	median z 1.90
+fung_new_0138_Layer-231	Architecture > Supports > Arches	curved stone jamb	background scenery near	wild Greenpath	stone	fung_new	Greenpath-01-3; Fungus1_29, Fungus1_10	2	median z 1.28
+fung_new_0139_Layer-230	Architecture > Supports > Arches	tall stone arch	background scenery near	wild Greenpath	stone	fung_new	Greenpath-01-3; Fungus1_35, Fungus1_10	2	median z 1.88
+fung_new_0140_Layer-228	Architecture > Supports > Arches	mossy stone arch	background scenery near	wild Greenpath	stone	fung_new	Greenpath-01-3; Fungus1_10, Fungus1_29	2	median z 1.71
+fung_new_0139_Layer-230_broken	Architecture > Supports > Arches	broken stone arch	background scenery near	wild Greenpath	stone	fung_new	Greenpath-01-3; Fungus1_29	2	median z 2.89
+fungd_vine_03	Plants > Hanging growth	hanging vine curtain	background scenery near	wild Greenpath	plant	fungd_vine	Greenpath-01-3; Fungus1_05, Fungus3_02	2	median z 0.61
+fungd_vine_08	Plants > Hanging growth	hanging vine with buds	play-layer prop	shared	plant	fungd_vine	Greenpath-01-3; Fungus1_26, Fungus1_29	2	one use in each of four areas; median z 0.30
+stagdoor_0003_Color-Balance-1-copy-15	Terrain > Walls > Rock and shell walls	pebble wall strip	terrain edge dressing	shared	shell	stagdoor	Greenpath-01-3; Abyss_01, Fungus1_10	3	wild Greenpath 239 of 938; median z -0.11
+stone_wall_mid	Terrain > Walls > Built walls	fluted green pier	background scenery near	wild Greenpath	stone	stone_wall	Greenpath-01-4; Fungus1_10, Fungus1_29	2	median z 1.24
+fung_new_0090_d	Plants > Hanging growth	dripping moss bulbs	background scenery near	wild Greenpath	plant	fung_new	Greenpath-01-4; Fungus1_22, Fungus1_21	2	median z 0.76
+fung_new_0091_d	Plants > Hanging growth	mossy hanging mass	background scenery near	wild Greenpath	plant	fung_new	Greenpath-01-4; Fungus1_22, Fungus1_21	2	median z 1.52
+fung_new_0092_d	Plants > Bushes	two moss tufts	background scenery near	wild Greenpath	plant	fung_new	Greenpath-01-4; Fungus1_22, Fungus1_21	2	median z 1.86
+fung_new_0086_a	Terrain > Rock > Loose rock	mossy boulders	background scenery near	wild Greenpath	stone	fung_new	Greenpath-01-4; Fungus1_13, Fungus1_22	2	median z 2.58
+fung_new_0087_a	Terrain > Rock > Loose rock	mossy boulders	background scenery near	wild Greenpath	stone	fung_new	Greenpath-01-4; Fungus1_13, Fungus1_22	2	median z 3.55
+fung_new_0088_a	Terrain > Rock > Loose rock	mossy boulder mass	background scenery near	wild Greenpath	stone	fung_new	Greenpath-01-4; Fungus1_13, Fungus1_22	2	median z 4.39
+fung_new_0089_a	Terrain > Rock > Loose rock	mossy boulder mass	background scenery far	wild Greenpath	stone	fung_new	Greenpath-01-4; Fungus1_31, Fungus1_22	2	median z 5.56
+fung_new_0083_c	Terrain > Rock > Loose rock	mossy boulder clumps	background scenery near	wild Greenpath	stone	fung_new	Greenpath-01-4; Fungus1_07, Fungus1_01	2	median z 4.93
+fung_new_0084_c	Terrain > Rock > Loose rock	mossy boulder mass	background scenery near	wild Greenpath	stone	fung_new	Greenpath-01-4; Deepnest_43, Fungus1_01	2	median z 3.91
