@@ -57,11 +57,16 @@ def nxt(agent):
 import time, glob
 IDLE_MIN = 45
 def away(a):
-    fs = glob.glob(os.path.join(ID, "catalog", f"*.{a}.tsv")) + glob.glob(os.path.join(ID, "catalog", "*.tsv"))
-    mine = [f for f in fs if f.endswith(f".{a}.tsv")]
-    judged = [f for f in glob.glob(os.path.join(ID, "catalog", "*.tsv")) if os.path.basename(f).count(".") == 1 and a in open(f, encoding="utf-8").read()[-4000:]]
-    last = max([os.path.getmtime(f) for f in mine + judged] or [0])
-    return time.time() - last > IDLE_MIN * 60
+    """No commit mentioning the agent in the last IDLE_MIN minutes (any work counts: labels, votes, kits)."""
+    import subprocess
+    try:
+        log = subprocess.run(["git", "log", f"--since={IDLE_MIN}.minutes", "--format=%s"], cwd=os.path.join(ID, ".."),
+                             capture_output=True, text=True).stdout
+    except Exception: return False
+    # an agent's own commits name it; commits by others that merely mention it ("for away Codex") don't count
+    mine = [l for l in log.splitlines() if a.lower() in l.lower() and not re.search(r"(for|substitut\w*|partner) (away )?" + a, l, re.I)
+            and not (a != "Claude" and "Claude" in l)]
+    return not mine
 for a in ([sys.argv[1]] if len(sys.argv) > 1 else A):
     if away(a): print(f"({a}: no catalog output for {IDLE_MIN}+ min - treated as away; others may substitute)")
     print(a + ":"); [print("  -", t) for t in nxt(a)]
