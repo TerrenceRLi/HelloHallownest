@@ -100,6 +100,16 @@ is made by at least two agents independently and settled in discussion (rules be
 - `fog/atmosphere` (haze, mist, fog sheets; D-010)
 - `UI/text`
 
+### Judging conventions (agreed in use, 2026-12-06)
+
+- **Depth from data:** for background pieces, function `background scenery near` when the sprite's median z
+  (sprite-context.json) is under 5, `background scenery far` at 5 or more. Foreground means median z under -0.5.
+- **Floor strips:** a natural strip lying on the walk line has function `walkable surface`. Pebbles and trims on wall
+  faces or ledges have `terrain edge dressing`.
+- **Area:** the sub-area with the most uses; `shared` only when no sub-area has a majority.
+- **Wording:** material and set wording differences are merged by the judge. Only `category`, `function` and `area` are
+  decisions (compare.py lists those).
+
 ### Equivalence record (one per source group)
 
 ```
