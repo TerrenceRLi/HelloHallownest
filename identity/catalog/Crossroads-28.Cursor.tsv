@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+tollbooth_bottom_03	Architecture > Machines > Toll booths	toll booth pedestal	play-layer prop	shared	stone	tollbooth	Crossroads-28-1; Crossroads_03, Fungus1_31	3	two uses in each of three areas; median z 0.41
+tollbooth_top1	Architecture > Machines > Toll booths	layered shell cap	play-layer prop	Forgotten Crossroads	shell	tollbooth	Crossroads-28-1; Crossroads_03, Crossroads_16	2	median z -0.46
+tollbooth_top2	Architecture > Machines > Toll booths	ornate toll gate	play-layer prop	Forgotten Crossroads	stone	tollbooth	Crossroads-28-1; Crossroads_16	3	rails are painted on the gate; median z 0.52
+town_buildings_left_0000_a	Architecture > Landmarks > Dirtmouth	ribbed shell house	background scenery far	Dirtmouth	shell	town_buildings	Crossroads-28-1; Town	2	median z 8.16
+town_buildings_left_0001_a	Architecture > Landmarks > Dirtmouth	shell house	background scenery far	Dirtmouth	shell	town_buildings	Crossroads-28-1; Town	2	median z 10.99
+town_buildings_left_0002_a	Architecture > Landmarks > Dirtmouth	shell house	background scenery far	Dirtmouth	shell	town_buildings	Crossroads-28-1; Town	2	median z 15.67
+town_buildings_left_0003_a	Architecture > Landmarks > Dirtmouth	shell house	background scenery far	Dirtmouth	shell	town_buildings	Crossroads-28-1; Town	2	median z 23.39
+town_fence	Architecture > Supports > Fences and railings	iron fence	background scenery near	Dirtmouth	metal	town_fence	Crossroads-28-1; Town	3	median z 1.20
+town_grave_cross_bits_01_0010_Color-Balance-1-copy-12	Terrain > Rock > Loose rock	blocky rock heap	background scenery near	Forgotten Crossroads	stone	town_grave	Crossroads-28-1; Crossroads_01	2	median z 2.71
+town_grave_cross_bits_01_0014_Color-Balance-1-copy-15	Architecture > Supports > Pillars and columns	broken column with a fan capital	background scenery near	Black Egg Temple	stone	town_grave	Crossroads-28-1; Crossroads_02	3	median z 1.49
+town_grave_cross_bits_01_0015_Color-Balance-1-copy-16	Architecture > Supports > Pillars and columns	broken column with a fan capital	background scenery near	Forgotten Crossroads	stone	town_grave	Crossroads-28-2; Crossroads_01	3	median z 2.28
+town_lamp_BG	Props > Lamps	two-headed lamp	light source object	Dirtmouth	metal	town_lamp	Crossroads-28-2; Town	3	median z 15.50
+town_layered_0034_03	Architecture > Landmarks > Dirtmouth	shell house with an arched door	background scenery near	Dirtmouth	shell	town_layered	Crossroads-28-2; Town	3	median z 1.70
+town_tmp_BG	Architecture > Landmarks > Dirtmouth	far shell house	background scenery far	Dirtmouth	shell	town_tmp	Crossroads-28-2; Town	2	median z 103.47
+tramway_0004_Color-Balance-1-copy-27	Architecture > Supports > Beams, rails and planks	long segmented rail	play-layer prop	shared	metal	tramway	Crossroads-28-2; Crossroads_49, Abyss_01	2	Forgotten Crossroads 6 of 18; median z -0.07
+tut_door_large_0006_TOWN	Architecture > Landmarks > Dirtmouth	carved stone slab	foreground framing	Dirtmouth	stone	tut_door	Crossroads-28-2; Town	2	median z -3.53
+tut_land_floor_0000_04	Terrain > Floors > Natural floor strips	low floor lip	foreground framing	King's Pass	shell	tut_land	Crossroads-28-2; Tutorial_01	2	pure black RGB, shape from the alpha; median z -6.27
+tut_land_floor_0001_03	Terrain > Floors > Natural floor strips	pebble floor lip	foreground framing	King's Pass	shell	tut_land	Crossroads-28-2; Tutorial_01	3	median z -3.86
+tut_land_floor_0002_02	Terrain > Floors > Natural floor strips	pebble floor lip	foreground framing	King's Pass	shell	tut_land	Crossroads-28-2; Tutorial_01	3	median z -1.75
+tut_land_floor_0003_01	Terrain > Floors > Natural floor strips	pebble floor lip	walkable surface	King's Pass	shell	tut_land	Crossroads-28-2; Tutorial_01	3	median z -0.10
+tut_rocks_0004_05	Terrain > Rock > Loose rock	round boulder	foreground framing	King's Pass	shell	tut_rocks	Crossroads-28-3; Tutorial_01	3	median z -6.13
+tut_rocks_0007_02	Terrain > Rock > Loose rock	shell boulder	foreground framing	King's Pass	shell	tut_rocks	Crossroads-28-3; Tutorial_01	3	median z -5.98
+tut_wall_l_0005_04	Plants > Pods and eggs	bound cocoon	breakable (intact)	King's Pass	shell	tut_wall	Crossroads-28-3; Tutorial_01, Crossroads_07	2	breakable on all 3; 2 of 3; median z 0.01
+tutorial_poles_0003_b1	Props > Poles > Breakable poles	curved horn post	breakable (intact)	shared	shell	tutorial_poles	Crossroads-28-3; Tutorial_01, Abyss_10	2	breakable on 27 of 39; Abyss 18 of 39; median z 0.00
+u_chart_0001_2	Props > Lamps	tall candle stand	light source object	Grimm Troupe tent	metal	u_chart	Crossroads-28-3; Grimm_Main_Tent	2	the top is dark; median z 0.76
+u_chart_0001_2_base	Props > Lamps	winged stand base	play-layer prop	Grimm Troupe tent	metal	u_chart	Crossroads-28-3; Grimm_Main_Tent	2	the foot of the candle stand; median z 0.03
+u_chart_0001_2_long	Architecture > Machines > Chains and counterweights	beaded cord	foreground framing	Grimm Troupe tent	metal	u_chart	Crossroads-28-3; Grimm_Main_Tent	2	median z -1.14
+vessel_plinth_0001_2	Props > Furnishings	carved cradle stand	play-layer prop	shared	stone	vessel_plinth	Crossroads-28-3; Crossroads_37, Deepnest_38	2	one use in each of three areas; the stand, not the fragment; median z 0.04
+vil_BG_01	Terrain > Walls > Built walls	ribbed shell house	background scenery far	Forgotten Crossroads	shell	vil_BG	Crossroads-28-3; Crossroads_04	2	median z 20.57
+vil_BG_02	Terrain > Distant land	layered shell hill	background scenery far	Forgotten Crossroads	shell	vil_BG	Crossroads-28-3; Crossroads_04	2	median z 9.04
+vil_BG_03	Terrain > Distant land	layered shell hill	background scenery far	Forgotten Crossroads	shell	vil_BG	Crossroads-28-4; Crossroads_04	2	median z 20.43
+vil_BG_04	Terrain > Ceilings > Cave roofs and stalactites	horned cave mouth	background scenery near	Forgotten Crossroads	shell	vil_BG	Crossroads-28-4; Crossroads_04	2	median z 1.61
+vil_BG_05	Terrain > Walls > Built walls	shell hut	background scenery near	Forgotten Crossroads	shell	vil_BG	Crossroads-28-4; Crossroads_04	2	median z 1.00
+vil_BG_06	Terrain > Walls > Built walls	shell house with a door	background scenery near	Forgotten Crossroads	shell	vil_BG	Crossroads-28-4; Crossroads_04	2	median z 1.13
+vil_BG_07	Terrain > Walls > Built walls	shell arch house	background scenery near	Forgotten Crossroads	shell	vil_BG	Crossroads-28-4; Crossroads_04	2	median z 0.70
+vil_fence_02	Architecture > Supports > Fences and railings	iron fence	play-layer prop	Forgotten Crossroads	metal	vil_fence	Crossroads-28-4; Crossroads_04	3	median z 0.44
+vil_FG_fence	Architecture > Supports > Fences and railings	iron fence	foreground framing	Forgotten Crossroads	metal	vil_fence	Crossroads-28-4; Crossroads_04	2	pure black RGB, the fence shape from the alpha; median z -9.36
+vil_floor_01	Terrain > Floors > Built floors	paving strip	walkable surface	Forgotten Crossroads	stone	vil_floor	Crossroads-28-4; Crossroads_04	2	median z -0.03
+vil_lamp_01	Props > Lamps	two-globe lamp post	light source object	Forgotten Crossroads	metal	vil_lamp	Crossroads-28-4; Crossroads_04	3	median z 0.19
+vil_lamp_02	Props > Lamps	three-globe lamp post	light source object	Forgotten Crossroads	metal	vil_lamp	Crossroads-28-4; Crossroads_04	3	median z -1.65
