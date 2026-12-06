@@ -69,7 +69,7 @@ def main():
             s["z"].append(r.get("z", o["pos"][2]))
             rc = r.get("rect")
             if rc: s["size"].append((round(rc[2] - rc[0], 2), round(rc[3] - rc[1], 2)))
-            if rc and o.get("active", True) and r.get("enabled", True) and len(s["ex"]) < 40 and all(e[0] != room for e in s["ex"][-1:]):
+            if rc and o.get("active", True) and r.get("enabled", True) and len(s["ex"]) < 400 and (not s["ex"] or s["ex"][-1][0] != room):
                 s["ex"].append((room, [round(v, 2) for v in rc]))
             s["rot"].add(round(o.get("rot", 0)) % 360)
             if o["scale"][0] < 0 or o["scale"][1] < 0: s["flip"] += 1
@@ -100,7 +100,7 @@ def main():
                    "size": [round(statistics.median(a for a, b in sz), 2), round(statistics.median(b for a, b in sz), 2)] if sz else None,
                    "rotations": len(s["rot"]), "flipped": s["flip"], "parents": dict(s["parents"].most_common(8)),
                    "solid": s["solid"], "trigger": s["trigger"], "fsms": dict(s["fsms"].most_common(6)), "tags": dict(s["tags"].most_common(5)),
-                   "sortingLayers": dict(s["layers"]), "tinted": s["tinted"], "hiddenUses": s["hidden"], "examples": s["ex"][:6]}
+                   "sortingLayers": dict(s["layers"]), "tinted": s["tinted"], "hiddenUses": s["hidden"], "examples": s["ex"]}
     json.dump(out, open(os.path.join(OUT, "sprite-context.json"), "w"), indent=0, sort_keys=True)
     json.dump(rooms, open(os.path.join(OUT, "rooms.json"), "w"), indent=1, sort_keys=True)
     print(len(out), "sprites,", len(rooms), "rooms")
