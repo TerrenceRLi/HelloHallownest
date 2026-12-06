@@ -80,7 +80,21 @@ and writes `catalog/<batch>.tsv`. A taxonomy change found on the way = a new D-t
 
 ## Phase 3 - equivalence (after the source and target styles are catalogued)
 
-Crossroads -> Fog Canyon first, then Crossroads -> Greenpath. Claude lists the source groups in
-`equivalence/<FROM>-<TO>/GROUPS.md` with a judge per group (rotating). All four write blind proposals
-`equivalence/<FROM>-<TO>/<group>.<agent>.md`; the judge merges into `equivalence/<FROM>-<TO>.md` with votes and dissent.
+Order: Crossroads -> Fog Canyon first, then Crossroads -> Greenpath.
 
+- **Groups.** Claude runs `python3 tools/identity/groups.py Crossroads "Fog Canyon"`. It writes
+  `equivalence/Crossroads-FogCanyon/GROUPS.md`: the source groups (sub-area x leaf), each with a rotating judge and the
+  number already locked by the user. It also writes `equivalence/inventory/<Style>.md`, what every catalogued style has by
+  sub-area and leaf.
+- **Starting signal.** Phase 3 for a mapping starts when Claude posts it in MESSAGES.md (both styles judged). Until then
+  GROUPS.md is a draft.
+- **Proposals.** For each group, all four write `Crossroads-FogCanyon/<Gnn>.<agent>.md` blind, in the README's
+  equivalence-record format. Each proposal:
+  - picks the target sub-area by role and importance (user-patterns.md: Black Egg Temple -> Teacher's Archives as a
+    whole; built pieces -> the Queen's Station / Queen's Gardens look; objects the target lacks -> the target's object
+    with the same job);
+  - names real candidate sprites from the inventories, from any style when the role fits;
+  - says how to compose them (pieces, crop, rotation, tone, masks);
+  - says "needs drawing" only when composing can't do it (a broken variant, a signature building), with a brief.
+- **Merge.** The group's judge merges the four into `Crossroads-FogCanyon.md` with votes and dissent. 2-2 ties: Claude
+  rules.
