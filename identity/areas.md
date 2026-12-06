@@ -1,7 +1,8 @@
 # Sub-areas ("area styles") - DRAFT, agreed in DISCUSSION.md D-001
 
-Generated from areas.json (the data tools read). A style holds several sub-areas with their own materials; a mapping picks
-the target sub-area whose role matches the source sub-area. Change areas.json (via D-001), then run tools/identity/context.py.
+Generated from areas.json (the data tools and the editor read it: picker "From" and Library room filter show them as
+"Style › area"). A style holds several sub-areas with their own materials; a mapping picks the target sub-area whose
+role matches the source sub-area. Change areas.json (via D-001), then run tools/identity/context.py.
 
 
 ## Crossroads
@@ -34,7 +35,7 @@ the target sub-area whose role matches the source sub-area. Change areas.json (v
 
 ## Royal Waterways
 
-- **Royal Waterways** (draft): GG_Pipeway, Waterways_01, Waterways_02, Waterways_03, Waterways_04, Waterways_04b, Waterways_05, Waterways_06, Waterways_07, Waterways_08, Waterways_09, Waterways_12, Waterways_15
+- **main Waterways** (draft): GG_Pipeway, Waterways_01, Waterways_02, Waterways_03, Waterways_04, Waterways_04b, Waterways_05, Waterways_06, Waterways_07, Waterways_08, Waterways_09, Waterways_12, Waterways_15
 - **Isma's Grove** (draft): Waterways_13, Waterways_14 - the user: one style with Royal Waterways, separate area style
 
 ## Crystal Peak

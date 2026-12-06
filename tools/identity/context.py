@@ -27,9 +27,8 @@ def style_of(room, zone):  # port of Library.StyleOf (editor) - keep in step
     if z == "ROYAL_GARDENS" or room == "Room_Queen": return "Greenpath"
     if z in CITY or room.startswith("Ruins") or room == "Room_nailsmith":
         return "Right City" if room in RIGHT_CITY or room.startswith("Ruins2_") or room.startswith("Ruins_House") else "Left City"
-    if room in MANTIS: return "Mantis Village"
-    if z in ("WASTES", "QUEENS_STATION") or room.startswith("Fungus2_") and z != "DEEPNEST": return "Fungal Wastes"
-    if room in ISMA: return "Isma's Grove"
+    if z == "QUEENS_STATION": return "Fog Canyon"   # the user, 2026-12-06
+    if z == "WASTES" or room.startswith("Fungus2_") and z != "DEEPNEST": return "Fungal Wastes"   # incl. Mantis Village
     if room in ("Abyss_01", "Abyss_02"): return "Ancient Basin"
     if z in ("WATERWAYS", "ACID_LAKE") or room.startswith("Waterways_") or room == "GG_Pipeway": return "Royal Waterways"
     if z in ("OUTSKIRTS", "DEEPNEST_EAST", "COLOSSEUM") or room.startswith("Deepnest_East") or room in ("Room_Wyrm", "Room_nailmaster_03", "Room_Colosseum_01"): return "Kingdom's Edge"

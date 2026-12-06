@@ -102,10 +102,43 @@ namespace HallownestEditor
             }
             catch { Data = null; }
             Data ??= Initial();
+            MergeStyles();
             foreach (var s in Library.Styles) if (Def(s) == null) Data.styles.Add(new StyleDef { name = s, fromRooms = true });
             Rebuild();
             Ensure();
             Save();
+        }
+
+        // Styles the user merged into another (2026-12-06): Mantis Village -> Fungal Wastes, Isma's Grove -> Royal Waterways
+        // (kept as area styles inside them). Moves their cells into the kept style's column (a cell there wins; an
+        // edited/locked cell of the old style that would be lost keeps its own row), their added/removed lists and applies.
+        public static readonly Dictionary<string, string> Merged = new() { ["Mantis Village"] = "Fungal Wastes", ["Isma's Grove"] = "Royal Waterways" };
+        static void MergeStyles()
+        {
+            foreach (var (old, into) in Merged)
+            {
+                var od = Def(old);
+                if (od == null) continue;
+                var nd = Def(into);
+                if (nd == null) { od.name = into; nd = od; }
+                else
+                {
+                    foreach (var k in od.added) if (!nd.added.Contains(k)) nd.added.Add(k);
+                    foreach (var k in od.removed) if (!nd.removed.Contains(k) && !nd.added.Contains(k)) nd.removed.Add(k);
+                    Data.styles.Remove(od);
+                }
+                var moved = new List<Row>();
+                foreach (var r in Data.rows)
+                {
+                    if (!r.cells.TryGetValue(old, out var c)) continue;
+                    r.cells.Remove(old);
+                    if (!r.cells.TryGetValue(into, out var c2)) r.cells[into] = c;
+                    else if (c2.key != c.key || c.locked || c.HasEdit || c.parts != null)
+                        moved.Add(new Row { name = r.name + " (" + old + ")", cells = { [into] = c } });
+                }
+                Data.rows.AddRange(moved);
+                foreach (var a in Data.apply) if (a.style == old) a.style = into;
+            }
         }
 
         // the text last read or written by this editor: a different file on disk means someone else changed it
@@ -173,7 +206,12 @@ namespace HallownestEditor
                 var referenced = new HashSet<string>(Data.rows.Select(r => r.cells.TryGetValue(d.name, out var c) ? c.key : null).Where(k => k != null));
                 // the same picture already in a row (in another style): it joins that row, matched to itself
                 var byKey = new Dictionary<string, Row>();
-                foreach (var r in Data.rows) if (!r.cells.ContainsKey(d.name)) foreach (var c in r.cells.Values) byKey.TryAdd(c.key, r);
+                // - only a row that holds nothing but that picture, unedited: joining a row that maps other pictures to it
+                // (or where it is a one-way, locked or edited choice) would create mappings nobody made (2026-12-06)
+                foreach (var r in Data.rows)
+                    if (!r.cells.ContainsKey(d.name) && r.cells.Count > 0 && r.cells.Values.All(c => !c.oneWay && !c.locked && !c.HasEdit) &&
+                        r.cells.Values.Select(c => c.key).Distinct().Count() == 1)
+                        byKey.TryAdd(r.cells.Values.First().key, r);
                 foreach (var key in Objects(d.name).Where(k => !referenced.Contains(k)).OrderBy(k => Pic(k)?.Category).ThenBy(k => k))
                 {
                     if (byKey.TryGetValue(key, out var same) && !same.cells.ContainsKey(d.name)) { same.cells[d.name] = new Cell { key = key }; continue; }
@@ -293,6 +331,28 @@ namespace HallownestEditor
         // ---------- reskin rules ----------
         // In the rooms of each Apply: a picture not in the target style, found in a row with a target picture, becomes
         // that picture. The edits of both cells are combined: the target's rotation/scale relative to the source's.
+        // The target style's pictures that a row from another column may not replace (see Rules). Pictures that are in the
+        // style only through an area style joined to it later (Queen's Station joined Fog Canyon, 2026-12-06) don't count:
+        // the user's existing mappings of them (station poles, benches, tunnels from Crossroads) keep applying everywhere.
+        static readonly Dictionary<string, string[]> JoinedZones = new() { ["Fog Canyon"] = new[] { "QUEENS_STATION" } };
+        static HashSet<string> RuleKeep(string style)
+        {
+            var keep = Objects(style);
+            if (!JoinedZones.TryGetValue(style, out var zones)) return keep;
+            var def = Def(style);
+            bool Joined(string room) => Library.RoomZones.TryGetValue(room, out var z) && zones.Contains(z);
+            var pics = Library.AllPictures.GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.First());
+            // pictures the user put in the style's column (a target of another picture, or an edited/locked cell); rows that only
+            // hold the picture itself are the editor's own bookkeeping and don't count
+            var inColumn = new HashSet<string>(Data.rows.Where(r => r.cells.TryGetValue(style, out var c) &&
+                    (c.HasEdit || c.locked || c.oneWay || r.cells.Values.Any(o => o.key != c.key)))
+                .Select(r => r.cells[style].key));
+            // drop only pictures that are in the style just because a joined area's rooms use them
+            var r = new HashSet<string>(keep.Where(k => def?.added.Contains(k) == true || inColumn.Contains(k) || !pics.TryGetValue(k, out var p) ||
+                                                       p.Uses.Any(u => u.visible && Library.StyleOf(u.room) == style && !Joined(u.room)) ||
+                                                       !p.Uses.Any(u => u.visible && Joined(u.room))));
+            return r;
+        }
         public static List<ReskinRule> Rules()
         {
             var rules = new List<ReskinRule>();
@@ -301,7 +361,7 @@ namespace HallownestEditor
             // the room's own style first (a Crossroads room uses the Crossroads column's mapping, not the Fog Canyon one).
             foreach (var group in a.rooms.GroupBy(r => Library.StyleOf(r) ?? ""))
             {
-                var keep = Objects(a.style);
+                var keep = RuleKeep(a.style);
                 var done = new HashSet<string>();
                 // a locked mapping wins: its rows go first, so no newer row can take the same picture
                 // (locked rows first, each part own style's column first)
@@ -1191,12 +1251,22 @@ namespace HallownestEditor
       <TextBlock Text='{Binding Sub, Mode=OneWay}' Foreground='#AAB' FontSize='11' TextTrimming='CharacterEllipsis'/>
     </StackPanel></Grid></DataTemplate>";
         const string AllStyles = "All styles", ImportedSet = "Imported pictures";
+        // area styles inside a style (Library.SubAreaList, from identity/areas.json): "Fog Canyon › Teacher's Archives"
+        public const string SubSep = " › ";
+        static (string style, string area) SubOf(string set) { int i = set?.IndexOf(SubSep) ?? -1; return i > 0 ? (set[..i], set[(i + SubSep.Length)..]) : (null, null); }
+        static readonly Dictionary<string, HashSet<string>> subPics = new();
+        static HashSet<string> SubAreaPictures(string area)
+        {
+            if (subPics.TryGetValue(area, out var hs)) return hs;
+            var rooms = new HashSet<string>(Library.SubAreaList.Where(x => x.area == area).SelectMany(x => x.rooms));
+            return subPics[area] = new HashSet<string>(Library.AllPictures.Where(p => p.Uses.Any(u => u.visible && rooms.Contains(u.room))).Select(p => p.Key));
+        }
 
         readonly string style;
         readonly HashSet<string> inMap;
         readonly ListBox list = new();
         readonly TextBox search = new() { Width = 160, Margin = new Thickness(4, 0, 10, 0) };
-        readonly ComboBox from = new() { Width = 150, Margin = new Thickness(4, 0, 10, 0) };
+        readonly ComboBox from = new() { Width = 290, Margin = new Thickness(4, 0, 10, 0) };
         readonly ComboBox cat = new() { Width = 170, Margin = new Thickness(4, 0, 10, 0) };
         readonly CheckBox notMapped = new() { Content = "Not in the mapping yet", IsChecked = false, Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
         readonly ToggleButton regionBtn = new() { Content = "From a region…", Padding = new Thickness(8, 2, 8, 2) };
@@ -1284,7 +1354,9 @@ namespace HallownestEditor
                 T = { Path = p.Image },
             }).OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
             all.AddRange(Library.Imported.Select(kv => new Item { Key = "imported/" + kv.Key, Name = kv.Key + " (imported)", Category = Library.ImportedCategory(kv.Key), Info = $"{kv.Value.w}×{kv.Value.h} px", T = { Path = System.IO.Path.Combine(Library.ImportDir, kv.Value.key + ".png") } }));
-            from.ItemsSource = StyleMap.StyleNames.Concat(new[] { AllStyles, ImportedSet }).ToList();
+            subPics.Clear();
+            from.ItemsSource = StyleMap.StyleNames.SelectMany(st => new[] { st }.Concat(Library.SubAreaList.Where(x => x.style == st).Select(x => st + SubSep + x.area)))
+                                                  .Concat(new[] { AllStyles, ImportedSet }).ToList();
             from.SelectedItem = style;
             cat.ItemsSource = new[] { "All categories" }.Concat(Library.FilterCategories).ToList();
             cat.SelectedItem = category != null && Library.FilterCategories.Contains(category) ? category : "All categories";
@@ -1302,7 +1374,8 @@ namespace HallownestEditor
         void FillRooms()
         {
             string set = from.SelectedItem as string ?? style;
-            roomBox.ItemsSource = Library.RoomSizes.Keys.Where(r => set == AllStyles || set == ImportedSet || Library.StyleOf(r) == set).OrderBy(r => r).ToList();
+            var sub = SubOf(set);
+            roomBox.ItemsSource = Library.RoomSizes.Keys.Where(r => set == AllStyles || set == ImportedSet || (sub.area != null ? Library.SubAreaOf(r) == sub.area : Library.StyleOf(r) == set)).OrderBy(r => r).ToList();
             if (regionBtn.IsChecked == true && roomBox.Items.Count > 0) roomBox.SelectedIndex = 0;
         }
 
@@ -1334,8 +1407,9 @@ namespace HallownestEditor
             if (region is Rect r && room != null && regionBtn.IsChecked == true)
                 inRegion = new HashSet<string>(Library.AllPictures.Where(p => p.Uses.Any(u => u.room == room && u.visible && u.rect != null &&
                     new Rect(new Point(u.rect[0], u.rect[1]), new Point(u.rect[2], u.rect[3])).IntersectsWith(r))).Select(p => p.Key));
+            var subArea = SubOf(set).area is string sa ? SubAreaPictures(sa) : null;   // pictures seen in that area's rooms
             var shown = all.Where(i =>
-                (set == AllStyles || (set == ImportedSet ? i.Key.StartsWith("imported/") : StyleMap.InStyle(i.Key, set)) || c.StartsWith("Imported") && i.Key.StartsWith("imported/")) &&   // the Imported category: every imported picture, whatever "From" says (they belong to no style)
+                (set == AllStyles || (set == ImportedSet ? i.Key.StartsWith("imported/") : subArea != null ? subArea.Contains(i.Key) : StyleMap.InStyle(i.Key, set)) || c.StartsWith("Imported") && i.Key.StartsWith("imported/")) &&   // the Imported category: every imported picture, whatever "From" says (they belong to no style)
                 (c == "All categories" || i.Category == c || c == "Imported" && i.Key.StartsWith("imported/")) &&   // "Imported": every group
                 (q.Length == 0 || i.Name.ToLowerInvariant().Contains(q)) &&
                 (notMapped.IsChecked != true || !inMap.Contains(i.Key)) &&
@@ -1344,7 +1418,7 @@ namespace HallownestEditor
             status.Text = $"{shown.Count} pictures from {set}" + (inRegion != null ? $" · in the region of {room}" : "") + (notMapped.IsChecked == true ? " · not in the mapping yet" : "") + ". Double-click to use.";
         }
 
-        public string ThumbState => $"{all.Count(i => i.T.Requested)} requested, {all.Count(i => i.T.IsLoaded)} loaded";
+        public string ThumbState => $"{all.Count(i => i.T.Requested)} requested, {all.Count(i => i.T.IsLoaded)} loaded; from: {string.Join(" | ", from.Items.Cast<string>())}; selected: {from.SelectedItem}; areas file: {Library.AreasFile} ({Library.SubAreaList.Count} area styles)";
         public void TestRegion(string room, double x0, double y0, double x1, double y1)
         {
             regionBtn.IsChecked = true; regionPanel.Visibility = Visibility.Visible;
@@ -1352,7 +1426,7 @@ namespace HallownestEditor
             var r = new Rect(new Point(x0, y0), new Point(x1, y1));
             overview.SetRegion(r); region = r; Filter();
         }
-        public void TestFrom(string set) { from.SelectedItem = set; }
+        public void TestFrom(string set) { from.SelectedItem = from.Items.Cast<string>().FirstOrDefault(x => x == set) ?? from.Items.Cast<string>().FirstOrDefault(x => x.EndsWith(SubSep + set)) ?? set; }
         public void TestCategory(string c) { cat.SelectedItem = c; }
     }
 

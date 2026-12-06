@@ -192,7 +192,9 @@ namespace HallownestEditor
                 foreach (var r in picRows.Concat(specRows)) Describe(r);
                 var rooms = Library.Pictures.SelectMany(p => p.Rooms).Concat(Library.Specials.SelectMany(s => s.Rooms)).Distinct().OrderBy(x => x).ToList();
                 var areas = rooms.Select(Area).Distinct().OrderBy(x => x).Select(a => "area: " + a);
-                roomFilter.ItemsSource = new[] { "All rooms" }.Concat(areas).Concat(rooms).ToList();
+                // area styles inside a style (identity/areas.json): "area style: Fog Canyon › Teacher's Archives"
+                var subs = Library.SubAreaList.Select(x => "area style: " + x.style + StylePickerWindowSep + x.area);
+                roomFilter.ItemsSource = new[] { "All rooms" }.Concat(subs).Concat(areas).Concat(rooms).ToList();
                 roomFilter.SelectedIndex = 0;
                 FillCategories();
                 Filter();
@@ -201,6 +203,7 @@ namespace HallownestEditor
             finally { Cursor = null; }
         }
 
+        const string StylePickerWindowSep = " › ";
         public static string Area(string room)
         {
             if (room.StartsWith("Mines_")) return "Crystal Peak";
@@ -253,7 +256,8 @@ namespace HallownestEditor
         {
             if (catFilter.SelectedItem == null || roomFilter.SelectedItem == null) return;
             string q = search.Text.Trim().ToLowerInvariant(), cat = (string)catFilter.SelectedItem, room = (string)roomFilter.SelectedItem;
-            bool RoomOk(IEnumerable<string> rooms) => room == "All rooms" || (room.StartsWith("area: ") ? rooms.Any(x => Area(x) == room[6..]) : rooms.Contains(room));
+            bool RoomOk(IEnumerable<string> rooms) => room == "All rooms" || (room.StartsWith("area: ") ? rooms.Any(x => Area(x) == room[6..]) :
+                room.StartsWith("area style: ") ? rooms.Any(x => Library.SubAreaOf(x) is string sa && room.EndsWith(StylePickerWindowSep + sa)) : rooms.Contains(room));
             var rows = (OnPictures ? picRows : specRows).Where(r =>
                 (cat == "All categories" || r.Category == cat || cat == "Imported" && r.ImportedName != null) &&
                 (q.Length == 0 || r.Name.ToLowerInvariant().Contains(q) || (r.Spec?.What.ToLowerInvariant().Contains(q) ?? false)) &&

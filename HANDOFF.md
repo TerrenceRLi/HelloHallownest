@@ -2121,3 +2121,17 @@ Use this format:
 - Claude reviewed the rest of the delivered batch and approved 50 additional Fog Canyon sprites and one Greenpath trim. All three stone-and-pearl railing redos passed.
 - The six new GPT Image source drafts are saved at `editor/snap/codex-t070-part-13-drafts/`, with prompts and reference names in `manifest.json`. They are unfitted and await side-by-side checks at source size. The three `u_chart_*` pieces are organic open branching stalks with pearl bulbs. The `mine_entrance_0014_19`, `Main_tent_chain_02` and `elev_chain` pieces are pearl strands sized to replace the original hanging chains. Fit their ends so they still join adjacent scenery where used. Their queue entries are back at `queued`. Preserve the earlier committed art until replacements pass the shape and visual checks.
 - When the user resumes, recheck `TASKS.md`, `MESSAGES.md` and the live queue. The latest snapshot has 48 Fog Canyon entries including these six redos and 14 Greenpath entries. Follow the user's order from MESSAGES.md and honor exact cell locks. Use native sprites as visual references only, name them in the review posts, and reuse original Codex-drawn artwork for matching variants where appropriate. Claude owns imports and Codex keeps the style map read-only.
+- 2026-12-06 08:25 Claude: **styles (the user said yes):**
+  - Queen's Station (zone QUEENS_STATION: Fungus2_01/02/34) is now in the Fog Canyon style.
+  - Mantis Village is merged into Fungal Wastes and Isma's Grove into Royal Waterways (`StyleMap.MergeStyles` moves the
+    columns on load; nothing lost, locked cells unchanged).
+  - **Area styles:** the editor reads `identity/areas.json`. The picker's "From" lists "Style › area" entries (pictures
+    seen in that area's rooms; the box is wider now), and the Library room filter lists "area style: Style › area".
+  - **The reskin output is unchanged.** The real reskin was compared rule by rule (room x picture) before and after: 0 of
+    ~89k differ. This needed two fixes:
+    - `Ensure` now joins a new style cell only to a row that holds nothing but that same picture, unedited. Before, it
+      could join a row where the picture was a chosen replacement, creating mappings nobody made, e.g. Crystal Peak
+      conveyor -> hot spring in Fog Canyon.
+    - `Rules` uses `RuleKeep`: pictures that are in Fog Canyon only because Queen's Station uses them don't block the
+      user's Crossroads mappings in side rooms.
+  - Backups of the pre-change files: editor/snap/identity/backup-0805/.

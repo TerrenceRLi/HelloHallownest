@@ -41,7 +41,7 @@ namespace HallownestEditor
 
         // Map styles: rooms drawn in the same art. "Crossroads" = Crossroads, Howling Cliffs, King's Pass, Dirtmouth.
         public static readonly string[] Styles = { "Crossroads", "Greenpath", "Fog Canyon", "Crystal Peak", "Resting Grounds", "Left City", "Right City",
-            "Fungal Wastes", "Mantis Village", "Royal Waterways", "Isma's Grove", "Kingdom's Edge", "Deepnest", "The Hive", "Ancient Basin", "Abyss" };   // styles that come from rooms
+            "Fungal Wastes", "Royal Waterways", "Kingdom's Edge", "Deepnest", "The Hive", "Ancient Basin", "Abyss" };   // styles that come from rooms
         public static Dictionary<string, string> RoomZones = new();
         public static string StyleOf(string room)
         {
@@ -60,9 +60,11 @@ namespace HallownestEditor
             if (CityZones.Contains(zone ?? "") || room.StartsWith("Ruins") || room == "Room_nailsmith")
                 return RightCity.Contains(room) || room.StartsWith("Ruins2_") || room.StartsWith("Ruins_House") ? "Right City" : "Left City";
             // the user, 2026-12-03: each of these areas is its own style (by the game's map zone; sub-areas by room)
-            if (MantisVillage.Contains(room)) return "Mantis Village";
-            if (zone is "WASTES" or "QUEENS_STATION" || room.StartsWith("Fungus2_") && zone != "DEEPNEST") return "Fungal Wastes";
-            if (IsmasGrove.Contains(room)) return "Isma's Grove";
+            // Queen's Station is Fog Canyon's Royal Garden building style (the user, 2026-12-06)
+            if (zone == "QUEENS_STATION") return "Fog Canyon";
+            // Mantis Village is part of the Fungal Wastes style and Isma's Grove of the Royal Waterways style (the user,
+            // 2026-12-06); they stay separate area styles inside them (SubAreaOf)
+            if (zone is "WASTES" || room.StartsWith("Fungus2_") && zone != "DEEPNEST") return "Fungal Wastes";
             // the two rooms above the Basin (zone WATERWAYS in the game) are Ancient Basin (the user, 2026-12-03)
             if (room is "Abyss_01" or "Abyss_02") return "Ancient Basin";
             if (zone is "WATERWAYS" or "ACID_LAKE" || room.StartsWith("Waterways_") || room == "GG_Pipeway") return "Royal Waterways";
@@ -81,6 +83,32 @@ namespace HallownestEditor
                 room.StartsWith("Room_") || room.StartsWith("Grimm_") || room == "Fungus1_28") return "Crossroads";
             return null;
         }
+        // Area styles inside a style (Fog Canyon: Teacher's Archives, Queen's Station, wild Fog Canyon...), from
+        // identity/areas.json in the repo (agreed in the identity study, T-080). Rooms not listed: no sub-area.
+        public static Dictionary<string, string> SubAreas = new();                    // room -> sub-area
+        public static List<(string style, string area, List<string> rooms)> SubAreaList = new();
+        public static string AreasFile => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(Paths.LayoutFile)), "identity", "areas.json");
+        public static void LoadSubAreas()
+        {
+            SubAreas = new(); SubAreaList = new();
+            try
+            {
+                if (!File.Exists(AreasFile)) return;
+                using var doc = JsonDocument.Parse(File.ReadAllText(AreasFile));
+                foreach (var a in doc.RootElement.GetProperty("areas").EnumerateArray())
+                {
+                    string st = a.GetProperty("style").GetString(), name = a.GetProperty("name").GetString();
+                    var rooms = a.GetProperty("rooms").EnumerateArray().Select(r => r.GetString()).ToList();
+                    SubAreaList.Add((st, name, rooms));
+                }
+                // a style that is a single area (not split yet) gets no sub-filter
+                SubAreaList.RemoveAll(x => SubAreaList.Count(y => y.style == x.style) == 1 && x.area == x.style);
+                foreach (var x in SubAreaList) foreach (var r in x.rooms) SubAreas[r] = x.area;
+            }
+            catch { SubAreas = new(); SubAreaList = new(); }
+        }
+        public static string SubAreaOf(string room) => room != null && SubAreas.TryGetValue(room, out var a) ? a : null;
+
         static readonly HashSet<string> CityZones = new() { "CITY", "SOUL_SOCIETY", "LURIENS_TOWER", "LOVE_TOWER", "MAGE_TOWER", "KINGS_STATION" };
         // left edge right of Ruins1_18 (x 1890 + 90) and Ruins1_27 (x 1892 + 80) on the editor's world map, 2026-12-02
         static readonly HashSet<string> RightCity = new()
@@ -89,10 +117,6 @@ namespace HallownestEditor
             "Ruins2_10b", "Ruins_House_01", "Ruins_House_02", "Ruins_House_03", "Ruins2_05", "Ruins2_06", "Ruins2_07", "Ruins2_08",
             "Ruins2_09", "Ruins2_11", "Ruins2_11_b",
         };
-        // Mantis Village: the rooms drawn mostly in the mantis art (Fungus2_12/13, mantis outskirts, stay Fungal Wastes)
-        static readonly HashSet<string> MantisVillage = new() { "Fungus2_14", "Fungus2_15", "Fungus2_31" };
-        // Isma's Grove (east Waterways): the grove and the passage by it, drawn in its acid/root art
-        static readonly HashSet<string> IsmasGrove = new() { "Waterways_13", "Waterways_14" };
         // the Abyss proper (zone ABYSS also covers the Ancient Basin): the lift shaft down, the core, the lighthouse, birthplace
         static readonly HashSet<string> AbyssRooms = new() { "Abyss_06_Core", "Abyss_08", "Abyss_09", "Abyss_10", "Abyss_12", "Abyss_15", "Abyss_16", "Abyss_Lighthouse_room" };
         static readonly HashSet<string> OtherAreaZones = new()
@@ -299,7 +323,7 @@ namespace HallownestEditor
             var pics = new Dictionary<string, Picture>();
             var specs = new Dictionary<string, Special>();
             try { CustomRoomNames = new HashSet<string>(Document.ReadEdits().customRooms.Keys); } catch { CustomRoomNames = new(); }
-            RoomSizes = new(); RoomZones = new();
+            RoomSizes = new(); RoomZones = new(); LoadSubAreas();
             foreach (var room in Paths.ExportedScenes.ToList())
             {
                 progress?.Invoke(room);

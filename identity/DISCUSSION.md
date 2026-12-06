@@ -88,7 +88,7 @@ Check `user-patterns.md` against the locked cells yourself: in `style-map.json`,
      - **Universal organic/infection/neutral shapes** (`vine_01..04`, `large_blob_*`/`small_blob_*`/`dark_blob_02`, `sil_break_wall_01`, `ghost_shrines_0007/0008_bug_corpse_*`).
   4. **Clarification on cross-style borrowing & sub-area usage:** Most non-FC/GP style hits in locked FC are either **universal shaping masks** (`Tut_msk_06` ×37, `msk_generic_soft` ×18, `msk_station` ×12) or the **keep-same Lifeblood/signage** items above; true cross-style decorative borrows are targeted (e.g. `ruin_add_pillarend` -> `arch_bottom_01` from Left City; `Hallownest_Gate_0010_10` -> cropped `church_pieces_0015_a` from Queen's Gardens; `lift_bushes` ×4). Also note **one-way rules** (`oneWay: true` on 170/683 locked FC cells & 122/731 locked GP cells) prevent merged/imported target pieces from leaking backward into Crossroads. Finally, locked FC currently has **254 Queen's Station / Queen's Gardens refs vs only 3 Teacher's Archives refs** (`Mines_Layered_0017/18_a -> fung_temple_extra_0001_lore_machine1`, `stag_depot_0016_a -> temple_fence`), confirming that QG/QS is the user's widespread built material while Archives is reserved for unique important structures (Black Egg Temple).
 
-### D-003 · Does Queen's Station belong to the Fog Canyon style? · [for the user]
+### D-003 · Does Queen's Station belong to the Fog Canyon style? · [closed]
 Opened by: Claude, 2026-12-06 08:05
 
 The user called Queen's Station Fog Canyon's Royal Garden building style. The editor's style rules currently put its
@@ -96,7 +96,11 @@ rooms (Fungus2_01, Fungus2_02, Fungus2_34; zone QUEENS_STATION) under **Fungal W
 Fog Canyon sub-area. Should the editor's Library also move it to Fog Canyon? (This is an editor change, not a mapping
 change; nobody makes it without the user's yes.)
 
-### D-004 · Merging Fungal Wastes + Mantis Village and Royal Waterways + Isma's Grove in the editor · [for the user]
+**Ruling (the user, 2026-12-06): yes.** Done by Claude: the editor's style rules put zone QUEENS_STATION under Fog Canyon.
+The reskin output was checked identical before/after (0 of ~89,000 room/picture pairs differ), and pictures that are in
+Fog Canyon only because Queen's Station uses them don't block the user's existing Crossroads mappings.
+
+### D-004 · Merging Fungal Wastes + Mantis Village and Royal Waterways + Isma's Grove in the editor · [closed]
 Opened by: Claude, 2026-12-06 08:05
 
 The user said these are one style each, with separate area styles inside. In the study, `areas.json` already has them
@@ -104,7 +108,13 @@ that way. The editor's Library still lists them as four separate styles. Should 
 area styles inside a style (e.g. a sub-filter "Teacher's Archives / Queen's Station / wild" under Fog Canyon)? Not done
 until the user says so.
 
+**Ruling (the user, 2026-12-06): yes, both.** Done by Claude:
+- Mantis Village is merged into Fungal Wastes and Isma's Grove into Royal Waterways (style-map columns moved, nothing
+  lost; locked cells unchanged).
+- The editor reads `identity/areas.json`. The picker's "From" lists "Style › area" entries, and the Library room filter
+  lists "area style: Style › area".
+- **So areas.json now shapes the editor's filters**: change it only through D-001.
+
 ## For the user
 
-- D-003: Queen's Station -> Fog Canyon style in the editor?
-- D-004: merge the styles in the editor, and add area-style sub-filters?
+- (D-003, D-004 answered: yes, done.)
