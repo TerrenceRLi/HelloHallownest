@@ -1,0 +1,61 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+black_solid	Masks > Solid fills	flat black rectangle used to block and fill	shadow/mask shape	shared	flat black	black fills	Calibration-1; Abyss_01, Abyss_02	3	sometimes solid
+cd_FG_rock_20	Terrain > Edges > Foreground rock	jagged dark foreground rock silhouette	foreground framing	shared	shell rock	cd_FG_rock	Calibration-1; Cliffs_01, Cliffs_06	3	
+roof_FG_rock_08_0001_05	Terrain > Ceilings > Hanging rock	pointed hanging ceiling rock	ceiling	shared	rock	roof_FG_rock_08	Calibration-1; Cliffs_06, Crossroads_01	3	
+Mines_Layered_0021_a	Scenery > Background rock	rounded background boulder mass	background scenery far	shared	rounded stone	Mines_Layered	Calibration-1; Cliffs_03, Crossroads_01	2	
+level_tile	Masks > Solid fills	huge black rectangle used as a room fill	shadow/mask shape	shared	flat black	black fills	Calibration-1; Abyss_01, Abyss_02	2	not solid; used in 333 rooms, often outside the play bounds
+floor_layered_0003_01	Terrain > Floors > Layered floor strips	thin dark strip along the walk line	walkable surface	shared	dark stone	floor_layered	Calibration-1; Cliffs_01, Cliffs_03	2	solid=0; the tilemap is the collider
+town_layered_0027_10	Scenery > Background rock	wide distant backdrop band	background scenery far	shared	stone	town_layered	Calibration-1; Abyss_01, Abyss_02	2	
+wall_07_0002_02	Terrain > Walls > Shell-rock walls	vertical stack of rounded shell segments	wall face	shared	shell	wall_07	Calibration-1; Cliffs_03, Crossroads_01	3	
+cliffs_layered_05_0001_a	Terrain > Walls > Cliff face pieces	small curved cliff-face pebble	wall face	Howling Cliffs	stone	cliffs_layered_05	Calibration-1; Cliffs_01, Cliffs_02	3	only the cliffs
+msk_generic	Masks > Secret masks	dark secret cover, solid and triggered	shadow/mask shape	shared	flat black	msk_generic	Calibration-1; Abyss_01	3	secret-mask
+Corpse_Candle_0007_a	Terrain > Walls > Cliff face pieces	thin horizontal cliff lip	terrain edge dressing	Howling Cliffs	stone	Corpse_Candle	Calibration-2; Cliffs_01, Cliffs_02	2	the set name is not a candle; the piece is a cliff strip
+tut_wall_r_0005_01	Terrain > Walls > Shell-rock walls	large shell-rock wall chunk of the tutorial cave	wall face	King's Pass	shell	tut_wall_r	Calibration-2; Cliffs_06, Crossroads_52	3	
+stalactite_01	Terrain > Ceilings > Hanging rock	thin stalactite	ceiling	shared	rock	stalactite	Calibration-2; Cliffs_02, Crossroads_03	3	
+vine_03	Plants > Vines > Breakable vines	thin wavy vine with nodes	breakable (intact)	Forgotten Crossroads	organic	vine_03	Calibration-2; Abyss_20, Crossroads_21	3	tagged breakable
+pole_10	Props > Poles > Breakable poles	thin pole with a fleur head	breakable (intact)	Forgotten Crossroads	metal	pole_10	Calibration-2; Crossroads_01, Crossroads_02	3	solid; broken base is pole_10_break_base
+weight_01	Props > Chains > Hanging weights	long chain ending in a cylindrical weight	play-layer prop	shared	metal	weight_01	Calibration-2; Cliffs_03, Crossroads_07	3	
+tmpl_left_0000_Layer-0	Buildings > Black Egg Temple	curved interior shell rib	background scenery near	Black Egg Temple	carved shell	tmpl_left	Calibration-2; Room_temple	3	
+ancient_wall_pieces_0002_a	Terrain > Rubble > Broken chunks	jagged broken wall fragment	play-layer prop	shared	stone	ancient_wall_pieces	Calibration-2; Abyss_08, Abyss_17	2	
+left_pillar	Buildings > Dirtmouth	fluted house column	background scenery near	Dirtmouth	carved stone	left_pillar	Calibration-2; Town	3	only Town
+ruind_roof_02	Terrain > Edges > Ledge caps	short thin lip on a platform	terrain edge dressing	Forgotten Crossroads	stone	ruind_roof	Calibration-2; Crossroads_05, Crossroads_07	2	
+plat_float_01	Terrain > Floors > Floating platforms	small platform of rounded stones, hollow underneath	walkable surface	shared	stone	plat_float	Calibration-3; Cliffs_01, Cliffs_02	3	solid
+attic_0004_5	Buildings > Grimm tent	horizontal tent beam	ceiling	Grimm Troupe tent	wood	attic	Calibration-3; Grimm_Main_Tent	2	only that room
+boss_door	Buildings > Black Egg Temple	sealed inner mask door	background scenery near	Black Egg Temple	carved shell	boss_door	Calibration-3; Room_temple	3	
+soul_totem_06_a	Props > Soul totems	soul totem, a vessel that is struck	interactive	shared	carved shell	soul_totem_06	Calibration-3; Cliffs_02, Crossroads_45	2	interactive and saved-state; isolated png is nearly black
+fung_acid_BG_03_0000_a	Terrain > Liquids > Acid pools	green acid pool graphic	hazard	shared	acid	fung_acid_BG	Calibration-3; Crossroads_35, Fungus1_01	2	drawn pool; not tagged hazard
+abyss_0008_blue_root_08	Plants > Roots	hanging blue roots	play-layer prop	shared	organic	abyss blue roots	Calibration-3; Abyss_08, Cliffs_04	2	
+tollbooth_bottom_03	Buildings > Toll booths	ornate metal stand, the booth lower frame	play-layer prop	shared	metal	tollbooth	Calibration-3; Crossroads_03, Fungus1_31	3	
+hot_spring_layers_0050_01-copy-21	Structures > Trim > Arched frieze bands	long band of tiny arches, reused outside the spring	background scenery near	shared	carved stone	hot_spring_layers	Calibration-3; Cliffs_03, Crossroads_07	3	not the hot spring room
+ruins_resting_extra_bits_0058_Layer-160	Props > Hanging frames	tall arched lattice with hanging cords	foreground framing	Forgotten Crossroads	metal	ruins_resting_extra_bits	Calibration-3; Crossroads_14	3	only Crossroads_14
+brk_cart_03	Props > Carts > Breakable carts	shell-bodied cart with one spoked wheel	breakable (intact)	shared	shell and metal	brk_cart	Calibration-3; Crossroads_01, Crossroads_05	3	solid, breakable
+Fung_Temple_0006_1	Buildings > Teacher's Archives	dark horizontal archive trim	terrain edge dressing	Teacher's Archives	carved stone	Fung_Temple	Calibration-4; Fungus3_archive, Fungus3_archive_02	2	isolated png nearly black; judged from the archive crop
+Pre-comp 8_007	Buildings > Teacher's Archives	tall thin archive support	background scenery near	Teacher's Archives	metal	Pre-comp 8	Calibration-4; Fungus3_archive, Fungus3_archive_02	2	no sprite png; room crop only
+archive_rag	Buildings > Teacher's Archives	hanging green strips	foreground framing	Teacher's Archives	organic	archive_rag	Calibration-4; Fungus3_archive	3	
+fungd_rock_05_0001_a	Terrain > Fog canyon > Bubble rock	bulbous fog rock	play-layer prop	wild Fog Canyon	rock	fungd_rock_05	Calibration-4; Fungus3_25, Fungus2_02	2	
+FC_set__0013_ee	Terrain > Fog canyon > Bubble rock	row of dark stones capped with pale bubbles	terrain edge dressing	wild Fog Canyon	pearl and rock	FC_set__0013	Calibration-4; Fungus3_28	3	only Fungus3_28
+mines_additions_02_0003_a	Scenery > Background rock	dark vertical background mass	background scenery far	shared	stone	mines_additions	Calibration-4; Fungus3_archive_02	2	heaviest in the Archives
+fog_canyon_plants_0012_1	Plants > Fog canyon plants	tall curving stalks with pink bubbles	foreground framing	wild Fog Canyon	organic	fog_canyon_plants	Calibration-4; Fungus3_25, Fungus3_25b	3	
+empty	Terrain > Fog canyon > Bubble rock	one glossy bubble	play-layer prop	wild Fog Canyon	pearl	fog bubbles	Calibration-4; Fungus3_28	3	the file name is not the object
+station_BG	Buildings > Station backdrops	large station-hall backdrop	background scenery far	shared	carved stone	station_BG	Calibration-4; Fungus2_01, Fungus2_02	2	also reused in wild fog rooms
+main_tank roof_02	Buildings > Teacher's Archives	roof over an archive tank	ceiling	Teacher's Archives	metal	main_tank	Calibration-4; Fungus3_archive_02	2	no sprite png; crop is the tank roof
+window_glows	Lights > Window glows	teal light inside the archive front windows	light/glow	Teacher's Archives	glass	window_glows	Calibration-5; Fungus3_47	3	only placement is the wild entrance room
+Shaman_Hut_Ruin	Buildings > Overgrown Mound	ribbed shell hut on a pebble base	background scenery near	wild Fog Canyon	shell	Shaman_Hut	Calibration-5; Fungus3_44	3	areas.json still lists this room as wild Fog Canyon
+guard_table_01	Props > Slabs	flat stone slab with loose rocks on top	play-layer prop	wild Fog Canyon	stone	guard_table	Calibration-5; Fungus3_25b	3	
+fung temple window arch small	Buildings > Teacher's Archives	small arched archive window	background scenery near	Teacher's Archives	carved stone and glass	fung temple window	Calibration-5; Fungus3_archive_02	2	no sprite png
+direction_sign_breakable_0003_bank	Props > Signs	small round sign with a spiral mark	play-layer prop	wild Fog Canyon	metal	direction_sign	Calibration-5; Fungus3_02	2	placed record is not tagged breakable
+fung_new_0133_Layer-236	Plants > Bushes	clump of heart-shaped leaves with glow dots	foreground framing	shared	leaves	fung_new_0133	Calibration-5; Crossroads_11_alt, Crossroads_35	3	also tagged secret-mask; the picture is a bush
+highway_01_layered_0004_Layer-5	Structures > Masonry > Highway blocks	small rounded masonry block	wall face	shared	carved stone	highway_01_layered	Calibration-5; Cliffs_03, Crossroads_01	3	
+white_light	Lights > Glows	soft radial white glow	light/glow	shared	light	white_light	Calibration-5; Abyss_01	3	a glow, not a lamp
+fungd_spikes_09_FG	Hazards > Thorn vines	curved branch with orange spikes	hazard	Queen's Gardens	organic	fungd_spikes	Calibration-5; Fungus1_05, Fungus3_26	3	also used in wild Greenpath and wild Fog Canyon
+stagdoor_0003_Color-Balance-1-copy-15	Terrain > Walls > Rounded stone columns	vertical stack of rounded stones	wall face	shared	stone	stagdoor	Calibration-5; Abyss_01	3	door-set piece reused as ordinary trim
+greenpath_black_solid	Masks > Solid fills	tiny black square fill	shadow/mask shape	shared	flat black	black fills	Calibration-6; Crossroads_11_alt	3	
+cd_archway_01	Structures > Arches > Shell arch crowns	shell-studded arch crown	ceiling	shared	shell	cd_archway	Calibration-6; Abyss_01, Cliffs_03	3	
+highlight_023	Lights > Glows	thin vertical highlight streak	light/glow	Queen's Gardens	light	highlight	Calibration-6; Fungus3_39	2	no sprite png
+hang_pot_1	Plants > Hanging pots	pot of leaves hung on a cord	foreground framing	shared	organic	hang_pot	Calibration-6; Fungus1_24, Fungus2_05	3	
+water_fog	Lights > Glows	vertical white fog gradient	light/glow	shared	light	water_fog	Calibration-6; Crossroads_03, Crossroads_11_alt	3	a fog sheet, not the water
+ancient_wall_pieces_0004_Color-Balance-1-copy-7 - Copy	Terrain > Rubble > Broken chunks	small broken chunk on a greenpath ledge	play-layer prop	wild Greenpath	stone	ancient_wall_pieces	Calibration-6; Fungus1_03	2	no sprite png
+BG_bush_set	Plants > Bushes	large rounded bush canopy	background scenery near	shared	leaves	BG_bush_set	Calibration-6; Crossroads_11_alt, Fungus1_01	3	
+arch_bottom_01	Structures > Arches > Arch courses	three stacked bars, the underside of a garden arch	terrain edge dressing	Queen's Gardens	carved stone	arch_bottom	Calibration-6; Fungus3_04, Fungus3_08	3	
+pipe_mask_02	Masks > Secret masks	soft black secret cover	shadow/mask shape	shared	flat black	pipe_mask	Calibration-6; Abyss_09, Crossroads_36	3	solid, secret-mask
+painting_junk	Props > Hut clutter	a scroll and cloth piled with small objects	play-layer prop	Sheo's hut	fabric	painting_junk	Calibration-6; Room_nailmaster_02	3	the hut render itself failed
