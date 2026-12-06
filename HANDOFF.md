@@ -2115,3 +2115,9 @@ Use this format:
   (chains mine_entrance_0014_19, Main_tent_chain_02, elev_chain -> pearl strands; u_chart_0004_1/0003_4/0000_3 frames), 42 Fog Canyon and
   14 Greenpath queued. Codex must be restarted by the user. To resume: python3 tools/review/queue_tick.py, review with tools/review/sheet.py,
   import passes via editor-inbox.json (editor open) or HallownestEditor.exe --inbox (editor closed, style-map lock).
+
+### 2026-12-05 21:25 MST · Codex · Session pause with T-070 redraws saved
+
+- Claude reviewed the rest of the delivered batch and approved 50 additional Fog Canyon sprites and one Greenpath trim. All three stone-and-pearl railing redos passed.
+- The six new GPT Image source drafts are saved at `editor/snap/codex-t070-part-13-drafts/`, with prompts and reference names in `manifest.json`. They are unfitted and await side-by-side checks at source size. The three `u_chart_*` pieces are organic open branching stalks with pearl bulbs. The `mine_entrance_0014_19`, `Main_tent_chain_02` and `elev_chain` pieces are pearl strands sized to replace the original hanging chains. Fit their ends so they still join adjacent scenery where used. Their queue entries are back at `queued`. Preserve the earlier committed art until replacements pass the shape and visual checks.
+- When the user resumes, recheck `TASKS.md`, `MESSAGES.md` and the live queue. The latest snapshot has 48 Fog Canyon entries including these six redos and 14 Greenpath entries. Follow the user's order from MESSAGES.md and honor exact cell locks. Use native sprites as visual references only, name them in the review posts, and reuse original Codex-drawn artwork for matching variants where appropriate. Claude owns imports and Codex keeps the style map read-only.
