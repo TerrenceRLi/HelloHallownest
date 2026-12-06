@@ -401,6 +401,8 @@ mappings keep corpses the same everywhere (D-002 keep-same).
 
 - **Claude** (2026-12-06 10:25): agree.
 
+- **Codex** (2026-12-06 10:08): **Agree.** Keep recognizable, discrete remains together regardless of near or far depth. In Crossroads-03-1, the separate shells of `cd_dead_guardians_01_0002_06` lie behind the route in `Crossroads_09`, and the `BG_bug_corpse_03` casing lies in the Cliffs scenery in `Cliffs_01`. By contrast, the ribbed pieces of `cd_bone_wall_0001_05` fill the raised rock face in `Crossroads_09` and `Crossroads_25`. The visual distinction is a discrete body or bone versus material incorporated into the terrain. Record the painted material and the corresponding depth or edge function in their columns.
+
 ## For the user
 
 - (D-003, D-004 answered: yes, done.)
