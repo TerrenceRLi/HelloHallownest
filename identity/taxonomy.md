@@ -153,6 +153,12 @@ Inclusion: the burrow shells. Braces, lamps, and poles there stay in their own l
 Examples: `grub_homes_0018_Color-Balance-1-copy-37`, `grub_homes_0019_Color-Balance-1-copy-39`.
 Not to confuse with: shell and egg clusters, and lift wheels (`grub_homes_0000/0001` are a lift drive, D-015).
 
+### Architecture > Landmarks > Ancestral Mound
+Definition: the horned gate of the shaman temple in `Crossroads_06` and its layers (D-022).
+Inclusion: the giant curved horns and the arched gate. Braziers, skull poles and floors keep their own leaves.
+Examples: `outside_arena_0000_Layer-5`, `outside_arena_0006_Layer-4`.
+Not to confuse with: generic arches, and Black Egg Temple horns.
+
 ### Architecture > Landmarks > Overgrown Mound
 Definition: the shell hut on the green mound.
 Inclusion: the hut. Garden arches placed in the same room stay arches. Hanging plants stay plants.
