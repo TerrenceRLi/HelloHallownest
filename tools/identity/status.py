@@ -33,21 +33,21 @@ def nxt(agent):
     for b, x, y, j in sched:
         if agent in (x, y) and not ex("catalog", f"{b}.{agent}.tsv"): todo.append(f"label {b} (blind, with {y if agent == x else x})"); break
     for b, x, y, j in sched:
-        if j == agent and ex("catalog", f"{b}.{x}.tsv") and ex("catalog", f"{b}.{y}.tsv") and not ex("catalog", f"{b}.tsv"):
+        if j == agent and sum(ex("catalog", f"{b}.{a}.tsv") for a in A) >= 2 and not ex("catalog", f"{b}.tsv"):
             todo.append(f"judge {b} (compare.py {b})"); break
     # substitutes (2026-12-06): an agent with no catalog output for IDLE_MIN minutes is treated as away; any agent who is
     # neither labeller nor judge of a batch may take an away labeller's place, and any non-labeller an away judge's place
     if not todo:
+        for b, x, y, j in sched:   # review mode: one label only, its partner away -> a reviewed second label (non-blind)
+            labels = [a for a in A if ex("catalog", f"{b}.{a}.tsv")]
+            if len(todo) == 0 and not ex("catalog", f"{b}.tsv") and len(labels) == 1 and agent not in labels and agent != j \
+               and all(away(m) for m in (x, y) if m not in labels):
+                todo.append(f"review label {b} (check {labels[0]}'s labels against the sheets; write {b}.{agent}.tsv, notes 'review')"); break
         for b, x, y, j in sched:
             labels = [a for a in A if ex("catalog", f"{b}.{a}.tsv")]
             if ex("catalog", f"{b}.tsv"): continue
             if len(labels) == 0 and agent != j and agent not in (x, y) and any(away(m) for m in (x, y)):
                 todo.append(f"substitute label {b} (blind; for away {', '.join(m for m in (x, y) if m not in labels and away(m))})"); break
-        for b, x, y, j in sched:   # review mode: one label only, its partner away -> a reviewed second label (non-blind)
-            labels = [a for a in A if ex("catalog", f"{b}.{a}.tsv")]
-            if not todo and not ex("catalog", f"{b}.tsv") and len(labels) == 1 and agent not in labels and agent != j \
-               and all(away(m) for m in (x, y) if m not in labels):
-                todo.append(f"review label {b} (check {labels[0]}'s labels against the sheets; write {b}.{agent}.tsv, notes 'review')"); break
         for b, x, y, j in sched:
             labels = [a for a in A if ex("catalog", f"{b}.{a}.tsv")]
             if not ex("catalog", f"{b}.tsv") and len(labels) >= 2 and agent not in labels and agent != j and away(j):
