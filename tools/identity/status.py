@@ -43,6 +43,11 @@ def nxt(agent):
             if ex("catalog", f"{b}.tsv"): continue
             if len(labels) < 2 and agent not in labels and agent != j and any(away(m) for m in (x, y) if m not in labels):
                 todo.append(f"substitute label {b} (blind; for away {', '.join(m for m in (x, y) if m not in labels and away(m))})"); break
+        for b, x, y, j in sched:   # review mode: one label only, its partner away -> a reviewed second label (non-blind)
+            labels = [a for a in A if ex("catalog", f"{b}.{a}.tsv")]
+            if not todo and not ex("catalog", f"{b}.tsv") and len(labels) == 1 and agent not in labels and agent != j \
+               and all(away(m) for m in (x, y) if m not in labels):
+                todo.append(f"review label {b} (check {labels[0]}'s labels against the sheets; write {b}.{agent}.tsv, notes 'review')"); break
         for b, x, y, j in sched:
             labels = [a for a in A if ex("catalog", f"{b}.{a}.tsv")]
             if not ex("catalog", f"{b}.tsv") and len(labels) >= 2 and agent not in labels and agent != j and away(j):

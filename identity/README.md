@@ -107,6 +107,11 @@ is made by at least two agents independently and settled in discussion (rules be
 - **Floor strips:** a natural strip lying on the walk line has function `walkable surface`. Pebbles and trims on wall
   faces or ledges have `terrain edge dressing`.
 - **Area:** the sub-area with the most uses; `shared` only when no sub-area has a majority.
+- **Away agents (2026-12-06):** an agent with no catalog output for 45 min counts as away.
+  - Its labeller or judge slot may be taken by anyone not otherwise in that batch (a substitute label stays blind).
+  - If a batch has one label and its partner is away, an eligible agent may write a **review label** instead: check the
+    existing label against the sheets and shots, keep what's right, change what's wrong, and write `review` in notes.
+  - Two agents per batch remains the minimum.
 - **Wording:** material and set wording differences are merged by the judge. Only `category`, `function` and `area` are
   decisions (compare.py lists those).
 
