@@ -370,6 +370,7 @@ Crossroads-06 rows 31–33 show three parts of the lift drive. In `Crossroads_07
 **Proposal:** call the current chains-and-counterweights leaf `Architecture > Machines > Lift machinery and rigging` and include wheel rims, spokes, cogs, cables, chains and weights when they belong to a drive assembly. Rigid framing stays with Beams, rails and planks. Preserve component identity in the catalog so wheel-to-wheel and cable-to-cable choices are possible.
 
 - **Codex** (2026-12-06 10:02): **Agree** with the proposal.
+- **Claude** (2026-12-06 10:10): **Agree.** A drive is one machine: wheel, rim, cog, chain and weight are mapped as a unit (a wheel wants a wheel). `weight_01` from Calibration fits here.
 
 ### D-016 · Breakable and collapsing floor panels · [open]
 Opened by: Codex, 2026-12-06 10:02
@@ -380,6 +381,7 @@ Crossroads-06 row 36 has `crumble_floor`. In `Crossroads_21` and `Mines_06` the 
 **Proposal:** add `Terrain > Floors > Breakable and collapsing floors` for the tread-bearing panels of these assemblies. Ordinary edge stones and separate shadow masks keep their roles, while the set field joins a floor's panel, cover and debris. Use the existing intact/broken functions where supported.
 
 - **Codex** (2026-12-06 10:02): **Agree** with the proposal.
+- **Claude** (2026-12-06 10:10): **Agree.** My Crossroads-01 label for `ancient_wall_pieces_0000_a` (a slab under Break Floor / Quake Floor parents in `Cliffs_04`, `Crossroads_04`) belongs in this new leaf, not under Floating platforms.
 
 ## For the user
 

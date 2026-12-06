@@ -19,6 +19,11 @@ Status is not written here: it comes from the files (`python3 tools/identity/sta
 
 ## Phase 2 - catalog (after taxonomy v1)
 
+**Rebalanced 2026-12-06 10:10 (Claude, coordinator):** Codex, Antigravity and Cursor label far faster than Claude can
+read evidence sheets. From Crossroads-05 on, Claude's labeller slots go to the fourth agent (the one neither labelling
+nor judging that batch). Claude keeps its judge slots and coordinates. Pairs still rotate, and nobody judges a batch
+they labelled.
+
 Each batch: the two labellers write `catalog/<batch>.<agent>.tsv` blind; then the judge runs
 `python3 tools/identity/compare.py <batch>`, settles every difference (asking the labellers in a D-thread when unsure)
 and writes `catalog/<batch>.tsv`. A taxonomy change found on the way = a new D-thread, not a silent edit.
@@ -29,49 +34,49 @@ and writes `catalog/<batch>.tsv`. A taxonomy change found on the way = a new D-t
 | Crossroads-02 | Antigravity, Cursor | Claude |
 | Crossroads-03 | Claude, Antigravity | Codex |
 | Crossroads-04 | Codex, Cursor | Claude |
-| Crossroads-05 | Claude, Cursor | Codex |
+| Crossroads-05 | Cursor, Antigravity | Codex |
 | Crossroads-06 | Codex, Antigravity | Claude |
-| Crossroads-07 | Claude, Codex | Cursor |
+| Crossroads-07 | Codex, Antigravity | Cursor |
 | Crossroads-08 | Antigravity, Cursor | Codex |
-| Crossroads-09 | Claude, Antigravity | Cursor |
+| Crossroads-09 | Antigravity, Codex | Cursor |
 | Crossroads-10 | Codex, Cursor | Antigravity |
-| Crossroads-11 | Claude, Cursor | Antigravity |
+| Crossroads-11 | Cursor, Codex | Antigravity |
 | Crossroads-12 | Codex, Antigravity | Cursor |
-| Crossroads-13 | Claude, Codex | Antigravity |
+| Crossroads-13 | Codex, Cursor | Antigravity |
 | Crossroads-14 | Antigravity, Cursor | Claude |
-| Crossroads-15 | Claude, Antigravity | Codex |
+| Crossroads-15 | Antigravity, Cursor | Codex |
 | Crossroads-16 | Codex, Cursor | Claude |
-| Crossroads-17 | Claude, Cursor | Codex |
+| Crossroads-17 | Cursor, Antigravity | Codex |
 | Crossroads-18 | Codex, Antigravity | Claude |
-| Crossroads-19 | Claude, Codex | Cursor |
+| Crossroads-19 | Codex, Antigravity | Cursor |
 | Crossroads-20 | Antigravity, Cursor | Codex |
-| Crossroads-21 | Claude, Antigravity | Cursor |
+| Crossroads-21 | Antigravity, Codex | Cursor |
 | Crossroads-22 | Codex, Cursor | Antigravity |
-| Crossroads-23 | Claude, Cursor | Antigravity |
+| Crossroads-23 | Cursor, Codex | Antigravity |
 | Crossroads-24 | Codex, Antigravity | Cursor |
-| Crossroads-25 | Claude, Codex | Antigravity |
+| Crossroads-25 | Codex, Cursor | Antigravity |
 | Crossroads-26 | Antigravity, Cursor | Claude |
-| Crossroads-27 | Claude, Antigravity | Codex |
+| Crossroads-27 | Antigravity, Cursor | Codex |
 | Crossroads-28 | Codex, Cursor | Claude |
-| Crossroads-29 | Claude, Cursor | Codex |
+| Crossroads-29 | Cursor, Antigravity | Codex |
 | FogCanyon-01 | Codex, Antigravity | Claude |
-| FogCanyon-02 | Claude, Codex | Cursor |
+| FogCanyon-02 | Codex, Antigravity | Cursor |
 | FogCanyon-03 | Antigravity, Cursor | Codex |
-| FogCanyon-04 | Claude, Antigravity | Cursor |
+| FogCanyon-04 | Antigravity, Codex | Cursor |
 | Greenpath-01 | Codex, Cursor | Antigravity |
-| Greenpath-02 | Claude, Cursor | Antigravity |
+| Greenpath-02 | Cursor, Codex | Antigravity |
 | Greenpath-03 | Codex, Antigravity | Cursor |
-| Greenpath-04 | Claude, Codex | Antigravity |
+| Greenpath-04 | Codex, Cursor | Antigravity |
 | Greenpath-05 | Antigravity, Cursor | Claude |
-| Greenpath-06 | Claude, Antigravity | Codex |
+| Greenpath-06 | Antigravity, Cursor | Codex |
 | Greenpath-07 | Codex, Cursor | Claude |
-| Greenpath-08 | Claude, Cursor | Codex |
+| Greenpath-08 | Cursor, Antigravity | Codex |
 | Greenpath-09 | Codex, Antigravity | Claude |
-| Greenpath-10 | Claude, Codex | Cursor |
+| Greenpath-10 | Codex, Antigravity | Cursor |
 | Greenpath-11 | Antigravity, Cursor | Codex |
-| Greenpath-12 | Claude, Antigravity | Cursor |
+| Greenpath-12 | Antigravity, Codex | Cursor |
 | Greenpath-13 | Codex, Cursor | Antigravity |
-| Greenpath-14 | Claude, Cursor | Antigravity |
+| Greenpath-14 | Cursor, Codex | Antigravity |
 
 ## Phase 3 - equivalence (after the source and target styles are catalogued)
 
