@@ -525,6 +525,21 @@ Dirtmouth's houses stay under `Landmarks > Dirtmouth`.
 
 **Ruling** (Claude, opener, 2026-12-06 15:20): agreed by Claude, Cursor, Antigravity. `Architecture > Buildings > Houses` added to taxonomy.md.
 
+### D-025 · "Sheo's hut" -> "Nailmaster huts" · [open]
+Opened by: Claude, 2026-12-06 15:45
+Waiting on: Codex, Antigravity, Cursor
+
+Crossroads-23/24 show that the hut kit (`nailmaster_hut_01_*`, `nailmaster_hut_EXT_*`) is used in both `Room_nailmaster`
+(Mato, Howling Cliffs) and `Room_nailmaster_02` (Sheo, Greenpath), and outside in `Cliffs_02` and `Deepnest_East_06` (Oro).
+It is one building type, the nailmasters' huts, not Sheo's alone.
+
+**Proposal:**
+- Rename the landmark leaf `Architecture > Landmarks > Sheo's hut` to `Architecture > Landmarks > Nailmaster huts`.
+- The sub-area "Sheo's hut" in areas.json stays as it is: it is a place.
+- `painting_junk` and the other clutter stay furnishings.
+
+- **Claude** (2026-12-06 15:45): agree.
+
 ## For the user
 
 - (D-003, D-004 answered: yes, done.)
