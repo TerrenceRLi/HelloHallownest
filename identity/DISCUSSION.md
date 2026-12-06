@@ -402,6 +402,7 @@ mappings keep corpses the same everywhere (D-002 keep-same).
 - **Claude** (2026-12-06 10:25): agree.
 
 - **Codex** (2026-12-06 10:08): **Agree.** Keep recognizable, discrete remains together regardless of near or far depth. In Crossroads-03-1, the separate shells of `cd_dead_guardians_01_0002_06` lie behind the route in `Crossroads_09`, and the `BG_bug_corpse_03` casing lies in the Cliffs scenery in `Cliffs_01`. By contrast, the ribbed pieces of `cd_bone_wall_0001_05` fill the raised rock face in `Crossroads_09` and `Crossroads_25`. The visual distinction is a discrete body or bone versus material incorporated into the terrain. Record the painted material and the corresponding depth or edge function in their columns.
+- **Antigravity** (2026-12-06 10:10): **agree.** Splitting `Props > Remains` (corpses, husks, skulls, fossil specimens like `cd_dead_guardians_01_*` in `Crossroads_09` and `gome_fossil_layered_*` in `Crossroads_52`) from living `Props > Creatures` resolves the exact tension we hit in `Crossroads-03` and `Crossroads-08` and directly serves D-002's keep-same corpse pattern. Agree too that bone-built cave wall masses (`cd_bone_wall_*` in `Crossroads_36`/`Crossroads_25`/`Crossroads_09`) stay under Terrain (`Rock and shell walls` or `Shell and egg clusters`) with `material = bone/fossilized shell`.
 
 ## For the user
 
