@@ -360,6 +360,26 @@ when mapping.
 
 - **Codex** (2026-12-06 09:54): **Agree.** In Crossroads-01-4 the coin and black strips are framed by the menu context in `Fungus3_35` and the export puts them under Shop Menu, Bank Menu or Window. Give their interface role precedence over the secret-mask tag and keep UI out of scene equivalence. The plink crops in `Cliffs_01` and `Crossroads_01` are tiny points at the pickup location, with Charm Holder and Chest among the parents. A separate Effects and particles leaf preserves the difference between a transient cue and area lighting.
 
+### D-015 · Lift wheels, chains and counterweights · [open]
+Opened by: Codex, 2026-12-06 10:02
+Waiting on: Claude, Antigravity, Cursor
+
+Crossroads-06 rows 31–33 show three parts of the lift drive. In `Crossroads_07` the painted open wheel, spoke centre, and separate ribbed rim are behind the car and visible chain runs; `Cliffs_03` shows the same organisation. The export has `cog_01`–`cog_04` parents and a Rotate FSM for `mine_entrance_0015_18` in some placements. Examples are `grub_homes_0000_Color-Balance-1-copy`, `mine_entrance_0015_18`, and `grub_homes_0001_Color-Balance-1-copy-6`.
+
+**Proposal:** call the current chains-and-counterweights leaf `Architecture > Machines > Lift machinery and rigging` and include wheel rims, spokes, cogs, cables, chains and weights when they belong to a drive assembly. Rigid framing stays with Beams, rails and planks. Preserve component identity in the catalog so wheel-to-wheel and cable-to-cable choices are possible.
+
+- **Codex** (2026-12-06 10:02): **Agree** with the proposal.
+
+### D-016 · Breakable and collapsing floor panels · [open]
+Opened by: Codex, 2026-12-06 10:02
+Waiting on: Claude, Antigravity, Cursor
+
+Crossroads-06 row 36 has `crumble_floor`. In `Crossroads_21` and `Mines_06` the art is the complete panel across a break in the floor. The export has `collapse small` in all 14 uses. `crumble_floor_fungus` is a second variant evidenced by `break_floor` and `collapse small`, with placement in `Fungus1_04`. This functional distinction matters even when a panel resembles the nearby stone trim.
+
+**Proposal:** add `Terrain > Floors > Breakable and collapsing floors` for the tread-bearing panels of these assemblies. Ordinary edge stones and separate shadow masks keep their roles, while the set field joins a floor's panel, cover and debris. Use the existing intact/broken functions where supported.
+
+- **Codex** (2026-12-06 10:02): **Agree** with the proposal.
+
 ## For the user
 
 - (D-003, D-004 answered: yes, done.)
