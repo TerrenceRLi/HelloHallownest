@@ -195,8 +195,8 @@ Inclusion: the shrine shell.
 Examples: the shrine carving in `Room_Slug_Shrine`.
 Not to confuse with: the acid shore (Terrain > Liquids) and Sheo's hut.
 
-### Architecture > Landmarks > Sheo's hut
-Definition: the nailmaster's own hut, a person's house, not a temple.
+### Architecture > Landmarks > Nailmaster huts
+Definition: the nailmasters' huts (Mato, Sheo, Oro share one kit; D-025), a person's house, not a temple.
 Inclusion: the hut shell. The scrolls and cloth inside are furnishings.
 Examples: `nailmaster_fung_hut` pieces. `painting_junk` is furnishings, not the hut.
 Not to confuse with: No Eyes, and with workshop clutter.
