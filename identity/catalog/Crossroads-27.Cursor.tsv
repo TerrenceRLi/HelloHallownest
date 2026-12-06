@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+stag_depot_0013_a	Architecture > Landmarks > Stag stations	double arch with a hanging drop	play-layer prop	Howling Cliffs	stone	stag_depot	Crossroads-27-1; Cliffs_03	3	median z -0.08
+stag_depot_0015_a	Architecture > Supports > Fences and railings	balcony railing	play-layer prop	Howling Cliffs	metal	stag_depot	Crossroads-27-1; Cliffs_03	3	median z 0.08
+stag_depot_0016_a	Architecture > Landmarks > Stag stations	stone plinth with a rail	play-layer prop	Howling Cliffs	stone	stag_depot	Crossroads-27-1; Cliffs_03	2	median z -0.05
+stag_depot_0017_a	Architecture > Landmarks > Stag stations	double arch on a column	play-layer prop	Howling Cliffs	stone	stag_depot	Crossroads-27-1; Cliffs_03	3	median z -0.06
+stag_depot_0018_a	Architecture > Landmarks > Stag stations	pair of tall arches	background scenery near	Howling Cliffs	stone	stag_depot	Crossroads-27-1; Cliffs_03	3	median z 4.08
+stag_depot_0019_a	Architecture > Landmarks > Stag stations	tall arch	background scenery far	Howling Cliffs	stone	stag_depot	Crossroads-27-1; Cliffs_03	3	median z 9.96
+stag_depot_0022_a	Props > Furnishings	hanging bell	background scenery near	Howling Cliffs	metal	stag_depot	Crossroads-27-1; Cliffs_03	2	median z 4.79
+stag_depot_0023_a	Architecture > Landmarks > Stag stations	tunnel seen through an arch	background scenery far	Howling Cliffs	stone	stag_depot	Crossroads-27-1; Cliffs_03	2	median z 17.00
+stag_depot_0025_a	Props > Signs	bound carved tablet	foreground framing	Howling Cliffs	stone	stag_depot	Crossroads-27-1; Cliffs_03	2	scenery, not interactive; median z -3.31
+stag_depot_0026_a	Props > Signs	bound carved tablet	play-layer prop	Howling Cliffs	stone	stag_depot	Crossroads-27-1; Cliffs_03	2	scenery, not interactive; median z 0.39
+stag_depot_0027_a	Terrain > Walls > Built walls	crenellated stone block	wall face	Howling Cliffs	stone	stag_depot	Crossroads-27-2; Cliffs_03	2	solid; median z -0.05
+stag_door_side_0000_stag_door_outside5	Terrain > Walls > Rock and shell walls	scalloped pebble lip	terrain edge dressing	Howling Cliffs	shell	stagdoor	Crossroads-27-2; Cliffs_02, Cliffs_03	2	door-set trim reused as a lip; median z -0.20
+stag_eggs_0000_Layer-4	Plants > Pods and eggs	wrapped egg	play-layer prop	Howling Cliffs	shell	stag_eggs	Crossroads-27-2; Cliffs_03	3	median z 0.34
+stag_eggs_0001_Layer-5	Plants > Pods and eggs	wrapped egg	background scenery near	Howling Cliffs	shell	stag_eggs	Crossroads-27-2; Cliffs_03	3	median z 1.30
+stag_eggs_0002_Layer-6	Plants > Pods and eggs	wrapped egg	foreground framing	Howling Cliffs	shell	stag_eggs	Crossroads-27-2; Cliffs_03	3	median z -3.75
+stag_eggs_0003_Layer-7	Plants > Pods and eggs	wrapped egg	background scenery near	Howling Cliffs	shell	stag_eggs	Crossroads-27-2; Cliffs_03	3	median z 1.34
+stag_eggs_0004_Layer-8	Plants > Pods and eggs	broken egg shard	play-layer prop	Howling Cliffs	shell	stag_eggs	Crossroads-27-2; Cliffs_03	2	median z 0.31
+stag_eggs_0005_Layer-9	Plants > Pods and eggs	stacked egg shards	play-layer prop	Howling Cliffs	shell	stag_eggs	Crossroads-27-2; Cliffs_03	2	median z -0.23
+stag_eggs_0006_Layer-3	Plants > Pods and eggs	cracked egg	play-layer prop	Howling Cliffs	shell	stag_eggs	Crossroads-27-2; Cliffs_03	3	median z 0.01
+stagdoor_0000_Color-Balance-1-copy-12	Terrain > Walls > Rock and shell walls	pebble cluster	terrain edge dressing	shared	shell	stagdoor	Crossroads-27-2; Cliffs_03, Ruins2_10	2	Howling Cliffs 13 of 26; median z -0.07
+stagdoor_0004_Color-Balance-1-copy-16	Terrain > Rock > Loose rock	pebble cliff with a cairn	play-layer prop	Ancestral Mound	shell	stagdoor	Crossroads-27-3; Crossroads_06	2	median z -0.14
+stagdoor_0006_Color-Balance-1-copy-18	Terrain > Rock > Loose rock	pebble heap	background scenery near	Ancestral Mound	shell	stagdoor	Crossroads-27-3; Crossroads_06	2	median z 2.85
+stalactite_01	Terrain > Ceilings > Cave roofs and stalactites	hanging tooth	foreground framing	Forgotten Crossroads	shell	stalactite	Crossroads-27-3; Cliffs_02, Crossroads_03	3	pure black RGB, shape from the alpha; 120 of 209; median z -1.07
+station_mid_thing	Architecture > Landmarks > Stag stations	paneled station wall	play-layer prop	Stag station	stone	station	Crossroads-27-3; Room_Town_Stag_Station	3	two window openings in the panel; median z 0.53
+station_pole	Props > Lamps	lamp post with hanging signs	breakable (intact)	shared	metal	station	Crossroads-27-3; Deepnest_26, Abyss_01	2	breakable on 19 of 23; Resting Grounds 5 of 23; median z 0.06
+Store_room_fader	Rendering > Soft masks	round shade	shadow/mask shape	Dirtmouth		Store_room	Crossroads-27-3; Room_Sly_Storeroom	3	feathered black disc stretched wide; median z 1.27
+templ_lamp_01	Props > Lamps	hanging globe lamp	light source object	Black Egg Temple	metal	templ_lamp	Crossroads-27-3; Room_temple, Fungus2_10	3	13 of 19; median z -0.23
+temple_ext_01	Architecture > Landmarks > Black Egg Temple	horned temple face	background scenery near	Black Egg Temple	shell	temple_ext	Crossroads-27-3; Crossroads_02	3	median z 1.20
+temple_ext_BG_0000_03	Architecture > Landmarks > Black Egg Temple	horned dome	background scenery far	Black Egg Temple	shell	temple_ext	Crossroads-27-3; Crossroads_02	3	median z 7.04
+temple_ext_BG_0001_02	Architecture > Landmarks > Black Egg Temple	horned dome	background scenery far	Black Egg Temple	shell	temple_ext	Crossroads-27-3; Crossroads_02	3	median z 16.30
+temple_ext_BG_0002_01	Architecture > Landmarks > Black Egg Temple	far dome	background scenery far	Black Egg Temple	shell	temple_ext	Crossroads-27-4; Crossroads_02	3	median z 24.20
+temple_ext_floor_01	Terrain > Floors > Built floors	ribbed floor lip	walkable surface	Black Egg Temple	shell	temple_ext	Crossroads-27-4; Room_temple	2	median z -0.12
+temple_ext_floor_02	Terrain > Floors > Built floors	ribbed floor lip	walkable surface	Black Egg Temple	shell	temple_ext	Crossroads-27-4; Room_temple	2	median z -0.24
+temple_int_door	Architecture > Landmarks > Black Egg Temple	pale door edge	foreground framing	Black Egg Temple	shell	temple_int	Crossroads-27-4; Room_temple	2	a pale sliver of the door; median z -1.28
+temple_int_egg_outside2	Architecture > Landmarks > Black Egg Temple	inner egg shell	background scenery far	Black Egg Temple	shell	temple_int	Crossroads-27-4; Room_temple	3	median z 5.33
+temple_int_stone	Terrain > Floors > Built floors	ribbed floor cap	walkable surface	Black Egg Temple	shell	temple_int	Crossroads-27-4; Room_temple	2	median z 0.48
+temple_int_stone_FG	Terrain > Floors > Built floors	ribbed floor cap	foreground framing	Black Egg Temple	shell	temple_int	Crossroads-27-4; Room_temple	2	pure black RGB, scalloped shape from the alpha; median z -4.33
+temple_lamp_03	Props > Lamps	hanging globe lamp	light source object	Black Egg Temple	metal	temple_lamp	Crossroads-27-4; Room_temple, Mines_33	3	6 of 9; median z -0.27
+temple_plat_wall_01	Architecture > Landmarks > Black Egg Temple	curved shell wall	wall face	Black Egg Temple	shell	temple_plat	Crossroads-27-4; Room_temple	2	median z -0.13
+tollbooth_bottom_02	Architecture > Machines > Toll booths	toll booth base	play-layer prop	Forgotten Crossroads	stone	tollbooth	Crossroads-27-4; Crossroads_03	3	solid; median z -0.21
