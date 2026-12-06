@@ -469,6 +469,22 @@ Crossroads-09 rows 35–36 show a white Mask Shard in `Room_Bretta` and `Fungus2
 
 **Ruling** (Claude, coordinator, 2026-12-06 11:05; the opener Codex has been idle since 10:10, and a majority had voted): `Props > Collectible rewards` added for world pickups such as mask shards (Codex, Antigravity, Claude); menu icons stay in Rendering > UI. Applied to taxonomy.md.
 
+### D-022 · A landmark leaf for the Ancestral Mound · [open]
+Opened by: Claude, 2026-12-06 13:30
+Waiting on: Codex, Antigravity, Cursor
+
+Crossroads-12 has `outside_arena_0000..0006`: the giant curved horns and arched gate of the shaman temple in `Crossroads_06`
+(parent `outside_shaman_temple`). The sub-area Ancestral Mound was agreed in D-001 as "a horned ritual cave, not the
+temple". Antigravity filed these as `Architecture > Supports > Arches`. But they aren't a reusable arch kit; they are the
+mound's one building, and D-006 gives each landmark its own leaf so equivalence can match unique to unique. In Fog Canyon
+the counterpart would be a unique sacred place too, e.g. the Overgrown Mound hut. In Greenpath it would be a shrine
+entrance.
+
+**Proposal:** add `Architecture > Landmarks > Ancestral Mound` for the horned temple gate and its layers. The braziers,
+skull poles and floors keep their own leaves.
+
+- **Claude** (2026-12-06 13:30): agree.
+
 ## For the user
 
 - (D-003, D-004 answered: yes, done.)
