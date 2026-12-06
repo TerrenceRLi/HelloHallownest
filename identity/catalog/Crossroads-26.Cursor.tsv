@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+sliding_wall0009	Terrain > Walls > Rock and shell walls	stacked shell wall	wall face	Forgotten Crossroads	shell	sliding_wall	Crossroads-26-1; Crossroads_33	2	solid; median z -0.33
+sly_beam_glow	Rendering > Glows	tall light shaft	light/glow	Dirtmouth		sly_beam	Crossroads-26-1; Room_Sly_Storeroom	2	a soft vertical beam with no fixture; median z 0.16
+Sly_Storeroom_0001_24	Props > Furnishings	hanging curtain	play-layer prop	Dirtmouth	cloth	Sly_Storeroom	Crossroads-26-1; Room_Sly_Storeroom	3	median z -0.13
+Sly_Storeroom_0002_23	Terrain > Floors > Built floors	floor lip with a shell underside	walkable surface	Dirtmouth	shell	Sly_Storeroom	Crossroads-26-1; Room_Sly_Storeroom	2	median z -0.04
+Sly_Storeroom_0003_22	Props > Furnishings	layered cloth	foreground framing	Dirtmouth	cloth	Sly_Storeroom	Crossroads-26-1; Room_Sly_Storeroom	2	median z -1.38
+Sly_Storeroom_0004_21	Terrain > Floors > Built floors	plank floor lip	walkable surface	Dirtmouth	wood	Sly_Storeroom	Crossroads-26-1; Room_Sly_Storeroom	2	median z -0.22
+Sly_Storeroom_0005_20	Props > Furnishings	curved cloth	foreground framing	Dirtmouth	cloth	Sly_Storeroom	Crossroads-26-1; Room_Sly_Storeroom	2	median z -1.31
+Sly_Storeroom_0006_19	Props > Furnishings	wavy cloth	play-layer prop	Dirtmouth	cloth	Sly_Storeroom	Crossroads-26-1; Room_Sly_Storeroom	2	median z -0.49
+Sly_Storeroom_0008_18	Terrain > Ceilings > Built eaves	molded corner	play-layer prop	Dirtmouth	stone	Sly_Storeroom	Crossroads-26-1; Room_Sly_Storeroom	2	median z -0.20
+Sly_Storeroom_0009_17	Props > Furnishings	tied curtain	background scenery near	Dirtmouth	cloth	Sly_Storeroom	Crossroads-26-1; Room_Sly_Storeroom	3	median z 3.04
+Sly_Storeroom_0010_16	Props > Furnishings	stoppered bottle and shells	foreground framing	Dirtmouth	shell	Sly_Storeroom	Crossroads-26-2; Room_Sly_Storeroom	2	median z -3.60
+Sly_Storeroom_0012_15	Terrain > Floors > Built floors	long floor lip	walkable surface	Dirtmouth	shell	Sly_Storeroom	Crossroads-26-2; Room_Sly_Storeroom	2	cloth and shell hang under the lip; median z -0.03
+Sly_Storeroom_0013_14	Props > Furnishings	pile of shell cones	foreground framing	Dirtmouth	shell	Sly_Storeroom	Crossroads-26-2; Room_Sly_Storeroom	2	stored clutter, not ground rock; median z -4.78
+Sly_Storeroom_0014_13	Props > Furnishings	curtain on a rod frame	background scenery near	Dirtmouth	cloth	Sly_Storeroom	Crossroads-26-2; Room_Sly_Storeroom	3	median z 2.50
+Sly_Storeroom_0015_12	Props > Furnishings	large ribbed shell	background scenery far	Dirtmouth	shell	Sly_Storeroom	Crossroads-26-2; Room_Sly_Storeroom	2	one stored shell, not ground rock; median z 5.27
+Sly_Storeroom_0016_11	Terrain > Walls > Built walls	wall of arched shelves	background scenery far	Dirtmouth	wood	Sly_Storeroom	Crossroads-26-2; Room_Sly_Storeroom	2	median z 7.25
+Sly_Storeroom_0017_10	Terrain > Walls > Built walls	wall of arched shelves	background scenery near	Dirtmouth	wood	Sly_Storeroom	Crossroads-26-2; Room_Sly_Storeroom	2	median z 2.21
+Sly_Storeroom_0018_9	Props > Furnishings	blade stood in a shell pile	play-layer prop	Dirtmouth	metal	Sly_Storeroom	Crossroads-26-2; Room_Sly_Storeroom	2	median z 0.15
+Sly_Storeroom_0019_8	Props > Furnishings	pile of shell cones	background scenery near	Dirtmouth	shell	Sly_Storeroom	Crossroads-26-2; Room_Sly_Storeroom	2	stored clutter, not ground rock; median z 3.52
+Sly_Storeroom_0020_75	Props > Furnishings	tall curtain	play-layer prop	Dirtmouth	cloth	Sly_Storeroom	Crossroads-26-2; Room_Sly_Storeroom	2	median z -0.09
+Sly_Storeroom_0021_7	Props > Furnishings	cloth canopy on a frame	play-layer prop	Dirtmouth	cloth	Sly_Storeroom	Crossroads-26-3; Room_Sly_Storeroom	2	median z -0.20
+Sly_Storeroom_0022_6	Props > Furnishings	bank of overlapping scales	background scenery far	Dirtmouth	cloth	Sly_Storeroom	Crossroads-26-3; Room_Sly_Storeroom	2	median z 5.12
+Sly_Storeroom_0024_4	Architecture > Supports > Pillars and columns	fluted column cluster	background scenery far	Dirtmouth	stone	Sly_Storeroom	Crossroads-26-3; Room_Sly_Storeroom	2	median z 5.64
+Sly_Storeroom_0025_3	Props > Furnishings	cloth-draped block	background scenery near	Dirtmouth	cloth	Sly_Storeroom	Crossroads-26-3; Room_Sly_Storeroom	2	median z 2.45
+Sly_Storeroom_0026_2	Props > Furnishings	stitched dome	background scenery far	Dirtmouth	cloth	Sly_Storeroom	Crossroads-26-3; Room_Sly_Storeroom	2	median z 6.00
+Sly_Storeroom_0027_1	Terrain > Walls > Built walls	long wall of arched shelves	background scenery near	Dirtmouth	wood	Sly_Storeroom	Crossroads-26-3; Room_Sly_Storeroom	2	median z 4.88
+Sly_Storeroom_0007_Layer-104	Props > Furnishings	hanging curved blade	play-layer prop	Dirtmouth	metal	Sly_Storeroom	Crossroads-26-3; Room_Sly_Storeroom	2	median z -0.02
+soul_totem_06_a	Props > Shrines and totems	soul totem	interactive	shared	stone	soul_totem	Crossroads-26-3; Cliffs_02, Crossroads_45	2	export has no opaque pixels; the sheet shows the totem; Crystal Peak 2 of 8; median z 0.01
+soul_totem_04_b	Props > Shrines and totems	soul totem	interactive	shared	stone	soul_totem	Crossroads-26-3; Crossroads_36, Deepnest_38, RestingGrounds_05	2	export has no opaque pixels; the sheet shows the totem; one use in each area; median z 0.01
+spa_pole	Props > Lamps	post with a hanging globe	light source object	shared	metal	spa_pole	Crossroads-26-3; Crossroads_30, Deepnest_30	2	one use in each area; median z -0.21
+spikes0000	Terrain > Spike banks	spike strip	play-layer prop	Forgotten Crossroads	shell	spikes	Crossroads-26-4; Crossroads_21, Crossroads_25	2	hazard on 30 of 176, the rest scenery; 125 of 176; median z -0.07
+stag_depot_0000_a	Props > Remains	horned stag corpse	foreground framing	Howling Cliffs	shell	stag_depot	Crossroads-26-4; Cliffs_03	3	median z -7.09
+stag_depot_0003_a	Props > Remains	stag corpse with a pack	background scenery near	Howling Cliffs	shell	stag_depot	Crossroads-26-4; Cliffs_03	3	median z 1.46
+stag_depot_0004_a	Props > Remains	horned stag corpse	background scenery near	Howling Cliffs	shell	stag_depot	Crossroads-26-4; Cliffs_03	3	median z 1.94
+stag_depot_0005_a	Props > Remains	horned stag corpse	background scenery near	Howling Cliffs	shell	stag_depot	Crossroads-26-4; Cliffs_03	3	median z 2.08
+stag_depot_0006_a	Props > Remains	stag corpse with a pack	background scenery near	Howling Cliffs	shell	stag_depot	Crossroads-26-4; Cliffs_03	3	median z 2.21
+stag_depot_0007_a	Props > Remains	curled stag corpse	play-layer prop	Howling Cliffs	shell	stag_depot	Crossroads-26-4; Cliffs_03	3	median z 0.55
+stag_depot_0009_a	Props > Furnishings	padded seat	play-layer prop	Howling Cliffs	cloth	stag_depot	Crossroads-26-4; Cliffs_03	2	median z 0.67
+stag_depot_0010_a	Props > Lamps	ornate lantern	light source object	Howling Cliffs	metal	stag_depot	Crossroads-26-4; Cliffs_03	2	median z 4.17
+stag_depot_0012_a	Terrain > Floors > Built floors	plank floor lip	walkable surface	Howling Cliffs	wood	stag_depot	Crossroads-26-4; Cliffs_03	2	median z -0.13
