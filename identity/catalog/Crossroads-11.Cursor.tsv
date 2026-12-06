@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+cd_lift_cords soft	Architecture > Machines > Chains and counterweights	pair of soft vertical lift cables	background scenery far	shared	metal	cd_lift	Crossroads-11-1; Crossroads_07, Ruins1_17	3	median z 33.50; no area majority
+cd_lift_top	Architecture > Machines > Chains and counterweights	lift crest with a wheel and two hanging weights	background scenery far	Forgotten Crossroads	metal	cd_lift	Crossroads-11-1; Crossroads_33, Crossroads_07	3	median z 24.48
+hot_spring_layers_0050_01-copy-21	Architecture > Supports > Beams, rails and planks	long straight rail	background scenery far	shared	metal	hot_spring_layers	Crossroads-11-1; Crossroads_33, Cliffs_03	3	parent lift_strut; no area majority; median z 5.76
+cd_vert_strut_01	Architecture > Supports > Beams, rails and planks	horizontal strut with a center boss	background scenery near	shared	metal	cd_vert_strut	Crossroads-11-1; Cliffs_03, Crossroads_07	3	median z 3.70; no area majority
+door	Architecture > Landmarks > Dirtmouth	arched door of the ribbed shop	background scenery near	Forgotten Crossroads	shell	door	Crossroads-11-1; Crossroads_04, Town	2	parent Mappers_house; two of three uses are Crossroads_04
+map_shop_closed_sign	Props > Signs	oval closed sign with ring marks	play-layer prop	Dirtmouth	shell	map_shop	Crossroads-11-1; Town	3	one use; median z 0.35
+town_layered_0029_08	Architecture > Landmarks > Dirtmouth	ribbed dome with round windows and a doorway	play-layer prop	Dirtmouth	shell	town_layered	Crossroads-11-1; Town	3	the map shop; median z 0.47
+town_layered_0030_07	Architecture > Landmarks > Dirtmouth	lower half of the same dome, sign in the door	play-layer prop	Dirtmouth	shell	town_layered	Crossroads-11-1; Town	3	median z 0.38
+crossraods_arch_mask	Rendering > Secret masks	feathered dark cover shaped like an arch	shadow/mask shape	Forgotten Crossroads	flat black	crossraods_arch_mask	Crossroads-11-1; Crossroads_21	2	parent Secret Mask; the edge is feathered
+FG_eggs_10_0000_05	Terrain > Rock > Shell and egg clusters	two clumps of shell eggs	foreground framing	Forgotten Crossroads	shell	FG_eggs	Crossroads-11-1; Crossroads_10, Room_Town_Stag_Station	3	median z -1.84
+FG_eggs_10_0001_04	Terrain > Rock > Shell and egg clusters	one clump of shell eggs	foreground framing	Forgotten Crossroads	shell	FG_eggs	Crossroads-11-2; Crossroads_10, Crossroads_08	3	median z -2.12
+FG_eggs_10_0002_03	Terrain > Rock > Shell and egg clusters	scattered shell eggs	foreground framing	Forgotten Crossroads	shell	FG_eggs	Crossroads-11-2; Crossroads_10, Crossroads_08	3	median z -1.73
+FG_eggs_10_0003_02	Terrain > Rock > Shell and egg clusters	a row of shell eggs	foreground framing	Forgotten Crossroads	shell	FG_eggs	Crossroads-11-2; Crossroads_10, Crossroads_08	3	median z -1.48
+FG_eggs_10_0004_01	Terrain > Rock > Shell and egg clusters	a row of small shell eggs	foreground framing	Forgotten Crossroads	shell	FG_eggs	Crossroads-11-2; Crossroads_10, Crossroads_07	3	median z -1.07
+msk_vessel_cave	Rendering > Secret masks	wide feathered dark cover	shadow/mask shape	Forgotten Crossroads	flat black	msk_vessel	Crossroads-11-2; Crossroads_37	2	parent Mask Bottom; tagged secret-mask
+Tut_msk_01	Rendering > Soft masks	large feathered dark cover	shadow/mask shape	King's Pass	flat black	Tut_msk	Crossroads-11-2; Tutorial_01	2	export PNG is blank; sheet crop is a dark cover; same family as Tut_msk_06
+Tut_msk_03	Rendering > Soft masks	feathered dark cover	shadow/mask shape	King's Pass	flat black	Tut_msk	Crossroads-11-2; Tutorial_01	2	export PNG is blank; median z -5.65
+Tut_msk_04	Rendering > Soft masks	feathered dark blob	shadow/mask shape	King's Pass	flat black	Tut_msk	Crossroads-11-2; Tutorial_01	3	RGB is black and the alpha is feathered
+mask_shard_plinth_0001_1	Props > Collectible rewards	pointed mask shard	interactive	shared	shell	mask_shard	Crossroads-11-2; Crossroads_13, Fungus2_01	3	the shard, not the stand; no area majority
+door_open0026	Architecture > Openings > Doorway backings	shell door with a dark round mouth	background scenery near	Forgotten Crossroads	shell	door_open	Crossroads-11-2; Crossroads_04	2	parent Mender Door; median z 1.10
+1505-0@2x	Terrain > Rock > Loose rock	tiny pale pebble	terrain edge dressing	Dirtmouth	stone	1505	Crossroads-11-3; Town	2	one use; parent MID Dressing
+cd_wall_01_r	Terrain > Walls > Rock and shell walls	stack of shell wall segments	wall face	Forgotten Crossroads	shell	cd_wall	Crossroads-11-3; Crossroads_10, Crossroads_03	3	play layer; median z -0.15
+highway_02_layered_0003_01	Terrain > Floors > Built floors	flat paving cap	walkable surface	shared	stone	highway	Crossroads-11-3; Fungus2_01, Cliffs_03	3	no area majority
+town_floor_01	Terrain > Floors > Natural floor strips	thin broken stone lip	walkable surface	Dirtmouth	stone	town_floor	Crossroads-11-3; Town, Crossroads_04	3	play layer
+town_floor_03	Terrain > Floors > Natural floor strips	thin broken stone lip	walkable surface	Dirtmouth	stone	town_floor	Crossroads-11-3; Town, Crossroads_04	3	play layer
+town_step_01	Terrain > Floors > Natural floor strips	curved stone step	walkable surface	Dirtmouth	stone	town_step	Crossroads-11-3; Town	2	thicker than the floor lips
+roof_05	Terrain > Ceilings > Cave roofs and stalactites	scalloped black roof silhouette	ceiling	Forgotten Crossroads	shell	roof	Crossroads-11-3; Crossroads_27, Mines_01	2	RGB is black and the alpha is feathered; median z -0.50
+mine_entrance_0011_22	Architecture > Supports > Arches	iron frame of the mine head	play-layer prop	Dirtmouth	metal	mine_entrance	Crossroads-11-3; Town	2	median z -0.33
+mine_entrance_0016_17	Architecture > Machines > Chains and counterweights	ornate spoked lift wheel	play-layer prop	Dirtmouth	metal	mine_entrance	Crossroads-11-3; Town	3	median z -0.18
+mine_entrance_0017_16	Architecture > Machines > Chains and counterweights	small spiral lift wheel	play-layer prop	Dirtmouth	metal	mine_entrance	Crossroads-11-3; Town	3	median z -0.18
+mine_entrance_0018_15	Architecture > Machines > Chains and counterweights	small spiral lift wheel	play-layer prop	Dirtmouth	metal	mine_entrance	Crossroads-11-4; Town	3	median z -0.18
+mine_entrance_0019_14	Architecture > Machines > Chains and counterweights	pair of curved cables	play-layer prop	Dirtmouth	metal	mine_entrance	Crossroads-11-4; Town	3	median z -0.18
+mine_entrance_0026_07	Terrain > Rock > Shell and egg clusters	curved shell ribs	foreground framing	Dirtmouth	shell	mine_entrance	Crossroads-11-4; Town	2	median z -2.63
+mine_entrance_0012_21	Architecture > Machines > Chains and counterweights	ornate lift cage with a grated basket	play-layer prop	Dirtmouth	metal	mine_entrance	Crossroads-11-4; Town	3	parent Mines Exit Lift; median z -0.09
+mine_entrance_0021_12	Architecture > Supports > Arches	arched mine portal with a fan top	play-layer prop	Dirtmouth	metal	mine_entrance	Crossroads-11-4; Town	3	median z 0.50
+town_mine_elev_cage000	Architecture > Machines > Chains and counterweights	barred front of the mine lift	play-layer prop	Dirtmouth	metal	town_mine_elev	Crossroads-11-4; Town	2	parent Mines Exit Lift; median z 0.00
+central_elev_cog	Architecture > Machines > Chains and counterweights	small spiral cog	background scenery near	shared	metal	central_elev	Crossroads-11-4; Room_Town_Stag_Station, Cliffs_03	3	no area majority; median z 0.75
+tramway_0023_Color-Balance-1-copy-9	Architecture > Machines > Chains and counterweights	ornate spoked wheel	background scenery near	shared	metal	tramway	Crossroads-11-4; Room_Town_Stag_Station, Cliffs_03	3	parent Tram Main and Stag Lift; no area majority
+wall_01	Terrain > Walls > Rock and shell walls	short stack of shell pebbles	wall face	Forgotten Crossroads	shell	wall	Crossroads-11-4; Crossroads_13, Crossroads_27	3	play layer; median z -0.13
+Mines_Layered_0019_a	Terrain > Rock > Loose rock	three rounded boulders	background scenery near	shared	stone	Mines_Layered	Crossroads-11-4; Mines_02, Crossroads_50	3	no area majority; median z 4.66
