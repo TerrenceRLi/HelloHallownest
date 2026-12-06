@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+ouiji_mat_lit	Terrain > Floors > Natural floor strips	lit floor lip	walkable surface	Dirtmouth	stone	ouiji	Crossroads-25-1; Room_Ouiji	2	pale center between shell stones; median z -0.07
+ouiji_new_wall	Rendering > Soft masks	soft dark pile	shadow/mask shape	Dirtmouth		ouiji	Crossroads-25-1; Room_Ouiji, Room_Jinn	2	feathered black shape; median z -0.41
+ouiji_room_door_ext_back	Architecture > Landmarks > Dirtmouth	curved house-door shell	background scenery near	Dirtmouth	shell	ouiji	Crossroads-25-1; Town	2	median z 0.81
+pilgrim_path_sign	Props > Signs	carved standing sign	play-layer prop	shared	stone	pilgrim_path	Crossroads-25-1; Crossroads_11_alt, Fungus2_21	3	one use in each area; median z 0.01
+pillar_cell	Architecture > Supports > Pillars and columns	stacked shell column	play-layer prop	shared	shell	pillar	Crossroads-25-1; Crossroads_11_alt, Ruins1_28	2	Forgotten Crossroads 6 and Left City 6 of 14; median z 0.07
+pillar_FG	Architecture > Supports > Pillars and columns	stacked shell column	foreground framing	Forgotten Crossroads	shell	pillar	Crossroads-25-1; Crossroads_07, Ruins2_08	3	21 of 32; median z -0.90
+plat_float_01	Terrain > Floors > Floating platforms	small shell platform	walkable surface	shared	shell	plat_float	Crossroads-25-1; Cliffs_01, Deepnest_East_04	3	solid platform; Forgotten Crossroads 27 of 81; median z 0.00
+plat_float_02	Terrain > Floors > Floating platforms	small shell platform	walkable surface	shared	shell	plat_float	Crossroads-25-1; Cliffs_01, Deepnest_East_07	3	solid platform; Kingdom's Edge 27 of 72; median z 0.00
+plat_float_03	Terrain > Floors > Floating platforms	small shell platform	walkable surface	shared	shell	plat_float	Crossroads-25-1; Deepnest_East_03, Cliffs_05	3	solid platform; Kingdom's Edge 22 of 62; median z 0.00
+plat_float_05	Terrain > Floors > Floating platforms	shell platform with hanging points	walkable surface	shared	shell	plat_float	Crossroads-25-1; Tutorial_01, Cliffs_01	3	solid platform; Kingdom's Edge 15 of 54; median z 0.00
+plat_float_07	Terrain > Floors > Floating platforms	long shell platform	walkable surface	shared	shell	plat_float	Crossroads-25-2; Cliffs_01, Deepnest_East_03	3	solid platform; Kingdom's Edge 25 of 72; median z 0.00
+rg_bits_02_0035_a	Props > Remains	cluster of skulls	background scenery near	Blue Lake	bone	rg_bits	Crossroads-25-2; Crossroads_50	3	median z 1.98
+roll_rock_04	Terrain > Rock > Loose rock	giant cracked shell boulder	background scenery far	Howling Cliffs	shell	roll_rock	Crossroads-25-2; Cliffs_01	2	median z 26.01
+roof_01	Terrain > Ceilings > Cave roofs and stalactites	scalloped ceiling lip	ceiling	Forgotten Crossroads	shell	roof	Crossroads-25-2; Crossroads_27, Crossroads_36	3	pure black, so the shape is the alpha; 31 of 37; median z 0.00
+roof_02	Terrain > Ceilings > Cave roofs and stalactites	scalloped ceiling lip	ceiling	Forgotten Crossroads	shell	roof	Crossroads-25-2; Crossroads_03	3	pure black, so the shape is the alpha; median z -0.04
+roof_04	Terrain > Ceilings > Cave roofs and stalactites	wide scalloped ceiling	foreground framing	Forgotten Crossroads	shell	roof	Crossroads-25-2; Crossroads_45, Mines_05	3	pure black, so the shape is the alpha; 55 of 74; median z -1.33
+roof_06	Terrain > Ceilings > Cave roofs and stalactites	scalloped ceiling with a drop	ceiling	Forgotten Crossroads	shell	roof	Crossroads-25-2; Crossroads_15, Crossroads_45	2	pure black, so the shape is the alpha; median z -0.50
+roof_07	Terrain > Ceilings > Cave roofs and stalactites	hanging roof teeth	ceiling	Forgotten Crossroads	shell	roof	Crossroads-25-2; Crossroads_36, Mines_01	2	pure black, so the shape is the alpha; 4 of 6; median z 0.00
+roof_01_flip	Terrain > Floors > Natural floor strips	scalloped floor lip	walkable surface	Forgotten Crossroads	shell	roof	Crossroads-25-2; Crossroads_03, Crossroads_36	2	the scallops sit on the top edge; median z -0.03
+room_miner_BG	Terrain > Rock > Loose rock	crystal boulder bank	background scenery near	Forgotten Crossroads	crystal	room_miner	Crossroads-25-2; Crossroads_45	2	median z 2.04
+room_miner_FG	Terrain > Rock > Loose rock	foreground rock mounds	foreground framing	Forgotten Crossroads	stone	room_miner	Crossroads-25-3; Crossroads_45	2	median z -0.79
+room_shop_BG	Architecture > Landmarks > Dirtmouth	shop interior	background scenery near	Dirtmouth	shell	room_shop	Crossroads-25-3; Room_shop	2	masks and shelves are painted into the room; median z 1.25
+room_shop_FG	Architecture > Landmarks > Dirtmouth	shop foreground arch	play-layer prop	Dirtmouth	shell	room_shop	Crossroads-25-3; Room_shop	2	the lamp and counter are painted into this foreground; median z -0.37
+rope	Architecture > Machines > Chains and counterweights	hanging rope	play-layer prop	Dirtmouth	cloth	rope	Crossroads-25-3; Room_Sly_Storeroom	2	a rope, not a lift; median z 0.10
+rubble_left_02	Terrain > Rock > Shell and egg clusters	shell-scale pile	play-layer prop	shared	shell	rubble_left	Crossroads-25-3; Crossroads_06, Ruins2_06, Fungus2_03	2	Right City 2 of 5; median z -0.26
+ruin_add_pillarend	Architecture > Supports > Pillars and columns	column capital	foreground framing	Ancestral Mound	shell	ruin_add	Crossroads-25-3; Crossroads_06, Crossroads_33	2	3 of 4; median z -0.53
+ruin_layered_0031_Layer-56	Architecture > Supports > Arches	paired arch ribs	play-layer prop	shared	shell	ruin_layered	Crossroads-25-3; Cliffs_03, Ruins2_11, Room_Queen	2	Howling Cliffs 7 and Right City 7 of 22; median z -0.23
+ruin_sign_01	Props > Signs	round sign on a twisted post	foreground framing	Forgotten Crossroads	wood	ruin_sign	Crossroads-25-3; Crossroads_46	3	median z -1.22
+ruind_roof_02	Terrain > Ceilings > Cave roofs and stalactites	row of curved roof tiles	ceiling	Forgotten Crossroads	shell	ruind_roof	Crossroads-25-3; Crossroads_05, Crossroads_07	2	median z -0.04
+ruins_resting_extra_bits_0058_Layer-160	Architecture > Supports > Arches	timber and iron portal frame	foreground framing	Forgotten Crossroads	metal	ruins_resting	Crossroads-25-3; Crossroads_14	3	median z -1.16
+salubra_ext_01	Terrain > Floors > Natural floor strips	shell floor lip	walkable surface	Forgotten Crossroads	shell	salubra_ext	Crossroads-25-4; Crossroads_04	2	median z -0.09
+salubra_ext_02	Terrain > Walls > Built walls	ornate shop gate	interactive	Forgotten Crossroads	metal	salubra_ext	Crossroads-25-4; Crossroads_04	2	the gate you open; no separate door leaf; median z 0.01
+scatter-maps_0002_1	Props > Furnishings	pale crescent scrap	play-layer prop	shared	paper	scatter-maps	Crossroads-25-4; Cliffs_01, Fungus3_25, Waterways_04b	2	main Waterways 4 of 17; median z 0.01
+shaman_temple_exterior	Architecture > Landmarks > Ancestral Mound	temple horn	background scenery far	Ancestral Mound	shell	shaman_temple	Crossroads-25-4; Crossroads_06	3	median z 5.95
+Shop Counter	Props > Furnishings	shell shop counter	play-layer prop	Dirtmouth	shell	Shop Counter	Crossroads-25-4; Room_shop	3	median z 0.02
+sign_post_01	Props > Signs	direction sign	play-layer prop	Forgotten Crossroads	wood	sign_post	Crossroads-25-4; Crossroads_01, Crossroads_10	3	median z 0.00
+sign_post_02	Props > Signs	direction sign	play-layer prop	Forgotten Crossroads	wood	sign_post	Crossroads-25-4; Crossroads_16, Crossroads_01	3	median z 0.00
+sign_post_03	Props > Signs	direction sign	interactive	Forgotten Crossroads	wood	sign_post	Crossroads-25-4; Crossroads_01	3	the sign you can use; median z -0.19
+sil_break_wall_01	Terrain > Walls > Rock and shell walls	cracked wall slab	breakable (intact)	Forgotten Crossroads	shell	sil_break_wall	Crossroads-25-4; Crossroads_07	3	breakable on its only placement; median z 0.05
+sleep_grimm_bg	Architecture > Landmarks > Grimm tent	dark red spiral cloth	background scenery far	Grimm Troupe tent	cloth	sleep_grimm	Crossroads-25-4; Grimm_Main_Tent	2	median z 10.81
