@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+tut_BG_set_02_0000_06	Terrain > Walls > Rock and shell walls	ribbed shell cave mass	background scenery near	Forgotten Crossroads	shell	tut_BG_set	Crossroads-10-1; Tutorial_01, Crossroads_37	3	median z 2.09
+tut_BG_set_02_0005_01	Terrain > Walls > Rock and shell walls	scattered shell curls of the same cave mass	background scenery far	Forgotten Crossroads	shell	tut_BG_set	Crossroads-10-1; Tutorial_01, Crossroads_42	3	median z 5.51
+tut_wall_r_0003_03	Terrain > Walls > Rock and shell walls	stacked shell column with a round cap	foreground framing	King's Pass	shell	tut_wall_r	Crossroads-10-1; Tutorial_01, Cliffs_06	3	median z -0.59
+tutorial_poles_0008_a	Props > Poles > Breakable poles	curved serrated horn you can break	breakable (intact)	King's Pass	shell	tutorial_poles	Crossroads-10-1; Tutorial_01	2	tagged breakable; the picture is a curved blade, not a straight post
+town_bench_lit	Props > Furnishings	ornate metal rest bench	interactive	shared	metal	town_bench	Crossroads-10-1; Crossroads_30, Crossroads_47	2	export PNG is blank; the room crop shows the bench; parent RestBench; no area majority
+hot_spring_layers_0035_Layer-2	Props > Shrines and totems	horned head of the hot-spring statue	background scenery far	shared	carved stone	hot_spring_layers	Crossroads-10-1; Crossroads_30, Deepnest_30	3	scenery statue, not an interactive shrine; one use in each of three areas
+hot_spring_layers_0036_Layer-8	Props > Shrines and totems	slice of the hot-spring statue face	background scenery far	shared	carved stone	hot_spring_layers	Crossroads-10-1; Crossroads_30, Ruins_Bathhouse	3	same statue; median z 32.68
+hot_spring_layers_0037_Layer-3	Props > Shrines and totems	horned head of the hot-spring statue	background scenery far	shared	carved stone	hot_spring_layers	Crossroads-10-1; Crossroads_30, Deepnest_30	3	same statue
+hot_spring_layers_0038_Layer-4	Props > Shrines and totems	face of the hot-spring statue	background scenery far	shared	carved stone	hot_spring_layers	Crossroads-10-1; Crossroads_30, Ruins_Bathhouse	3	same statue
+hot_spring_layers_0039_Layer-5	Props > Shrines and totems	smooth back of the hot-spring statue head	background scenery far	shared	carved stone	hot_spring_layers	Crossroads-10-1; Crossroads_30, Deepnest_30	3	same statue
+hot_spring_layers_0040_Layer-7	Props > Shrines and totems	horned head of the hot-spring statue	background scenery far	shared	carved stone	hot_spring_layers	Crossroads-10-2; Crossroads_30, Ruins_Bathhouse	3	same statue
+hot_spring_layers_0034_Layer-1-copy	Props > Shrines and totems	large horned head of the hot-spring statue	background scenery far	shared	carved stone	hot_spring_layers	Crossroads-10-2; Crossroads_30, Deepnest_30	3	seen in the Crossroads_30 room render
+hot_spring_layers_0033_water_glow	Rendering > Glows	wide glow over the spring water	light/glow	shared	light	hot_spring_layers	Crossroads-10-2; Crossroads_30, Ruins_Bathhouse	3	no area majority
+town_well_back	Architecture > Landmarks > Dirtmouth	round rim of the town well	background scenery near	Dirtmouth	stone	town_well	Crossroads-10-2; Town	2	one use; median z 1.01
+town_well_top	Architecture > Landmarks > Dirtmouth	iron well crown with three globes	background scenery near	Dirtmouth	metal	town_well	Crossroads-10-2; Town	2	the globes are part of the well, not a separate lamp
+town_floor_02	Terrain > Floors > Natural floor strips	thin broken stone lip	walkable surface	Dirtmouth	stone	town_floor	Crossroads-10-2; Town, Crossroads_04	3	play layer
+town_well_front	Architecture > Landmarks > Dirtmouth	front lip of the town well	foreground framing	Dirtmouth	stone	town_well	Crossroads-10-2; Town	2	median z -0.94
+cd_room_beam_glow	Rendering > Glows	tall pale light beam	light/glow	shared	light	cd_room_beam	Crossroads-10-2; Crossroads_50, Mines_30	2	tagged secret-mask; the picture is a light streak, not a dark cover
+vine_02	Plants > Infection growth	noded infection tendril	breakable (intact)	Forgotten Crossroads	organic	vine	Crossroads-10-2; Crossroads_01, Abyss_17	3	parent Infected Parent; tagged breakable
+floor_goop_03	Plants > Infection growth	small infection puddle	play-layer prop	Forgotten Crossroads	organic	floor_goop	Crossroads-10-2; Crossroads_21, Abyss_20	3	median z 0.04
+plat_float_09	Terrain > Floors > Floating platforms	shell deck with a pebble lip	walkable surface	shared	shell	plat_float	Crossroads-10-3; Deepnest_East_07, Cliffs_01	3	tagged platform; no area majority
+small_blob_010000	Plants > Infection growth	small glossy infection sac	foreground framing	Forgotten Crossroads	organic	small_blob	Crossroads-10-3; Crossroads_22, Crossroads_03	3	median z -2.29
+small_blob_020000	Plants > Infection growth	small glossy infection sac	play-layer prop	Forgotten Crossroads	organic	small_blob	Crossroads-10-3; Crossroads_22, Crossroads_13	3	median z 0.02
+small_blob_030000	Plants > Infection growth	small glossy infection sac	play-layer prop	Forgotten Crossroads	organic	small_blob	Crossroads-10-3; Crossroads_10, Crossroads_13	3	median z 0.10
+Ouiji_Cave_0012_ouiji_ext_door	Architecture > Landmarks > Dirtmouth	stone door with a lock plate	background scenery near	Dirtmouth	stone	Ouiji_Cave	Crossroads-10-3; Town	2	Jiji cave door, not a house front; median z 0.63
+rocks_BG_02	Terrain > Distant land	ribbed far shell hill	background scenery far	Dirtmouth	shell	rocks_BG	Crossroads-10-3; Town	3	median z 15.19
+rocks_right_left3_BG_03	Terrain > Walls > Rock and shell walls	stacked shell column of the cliff	background scenery far	Dirtmouth	shell	rocks_right_left	Crossroads-10-3; Town, Mines_34	3	median z 15.84
+town_layered_0000_37	Terrain > Walls > Rock and shell walls	row of shell domes on the cliff	foreground framing	Dirtmouth	shell	town_layered	Crossroads-10-3; Town	3	median z -4.13
+town_layered_0002_35	Terrain > Distant land	far shell mass with a spiral end	background scenery far	Dirtmouth	shell	town_layered	Crossroads-10-3; Town	3	median z 39.66
+town_layered_0003_34	Terrain > Distant land	huge ribbed shell hill	background scenery far	shared	shell	town_layered	Crossroads-10-3; Town, Mines_34	3	one use in each room; median z 255
+tut_edge_02_0000_04	Terrain > Rock > Loose rock	pile of blocky stones	background scenery near	Forgotten Crossroads	stone	tut_edge	Crossroads-10-4; Crossroads_18, Fungus1_28	3	median z 0.94
+tut_edge_02_0001_03	Terrain > Rock > Loose rock	pile of blocky stones	background scenery near	Forgotten Crossroads	stone	tut_edge	Crossroads-10-4; Crossroads_18, Fungus1_28	3	median z 2.10
+tut_edge_02_0002_02	Terrain > Walls > Rock and shell walls	ribbed shell edge with loose stones	background scenery near	shared	shell	tut_edge	Crossroads-10-4; Fungus1_28, Crossroads_18	2	no area majority; median z 2.62
+tut_edge_02_0003_01	Terrain > Walls > Rock and shell walls	two ribbed shell masses	background scenery near	Forgotten Crossroads	shell	tut_edge	Crossroads-10-4; Fungus1_28, Crossroads_18	3	median z 3.21
+tut_wall_l_0000s_0004_Color-Balance-1-copy	Terrain > Walls > Rock and shell walls	curved shell wall segment	background scenery near	shared	shell	tut_wall_l	Crossroads-10-4; Fungus1_28, Tutorial_01	3	median z -0.39; no area majority
+tut_wall_l_0000s_0000_Color-Balance-1-copy-9	Terrain > Walls > Rock and shell walls	fan of shell ribs	foreground framing	shared	shell	tut_wall_l	Crossroads-10-4; Fungus1_28, Tutorial_01	3	median z -1.18; no area majority
+tut_wall_l_0000s_0001_Color-Balance-1-copy-7	Terrain > Walls > Rock and shell walls	curved shell ribs	foreground framing	shared	shell	tut_wall_l	Crossroads-10-4; Fungus1_28, Tutorial_01	3	median z -1.17; no area majority
+tut_wall_l_0000s_0002_Color-Balance-1-copy-5	Terrain > Walls > Rock and shell walls	stacked shell wall segment	foreground framing	shared	shell	tut_wall_l	Crossroads-10-4; Fungus1_28, Tutorial_01	3	median z -0.88; no area majority
+tut_wall_l_0000s_0003_Color-Balance-1-copy-3	Terrain > Walls > Rock and shell walls	curved shell ribs	foreground framing	Howling Cliffs	shell	tut_wall_l	Crossroads-10-4; Fungus1_28, Tutorial_01	3	median z -0.58
+cd_lift_cords	Architecture > Machines > Chains and counterweights	pair of vertical lift cables	background scenery far	Forgotten Crossroads	metal	cd_lift	Crossroads-10-4; Crossroads_33, Crossroads_07	3	parent lift_BG; median z 9.56
