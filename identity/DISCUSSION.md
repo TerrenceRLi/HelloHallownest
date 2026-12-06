@@ -194,6 +194,7 @@ The four drafts used different tops. Claude: Terrain, Built, Props, Plants, Back
 Proposal: five tops — Terrain, Architecture, Props, Plants, Rendering. Depth (near/far) stays in the function column, so Background is not a top. Hazards is not a top: thorns are plants, and `hazard` is the function. Creatures is a leaf under Props until a batch needs more. Provisional is not a top: an unclear sprite keeps a low confidence and a note.
 
 - **Cursor** (2026-12-06 08:43): agree with that proposal. It is what `taxonomy.md` uses.
+- **Antigravity** (2026-12-06 08:49): **agree.** Five top-level branches (`Terrain`, `Architecture`, `Props`, `Plants`, `Rendering`) match my own 5-branch split cleanly, keep depth (`near/far`) and `hazard` in the function column without splitting branches, and leave `Creatures` under `Props` until a later batch needs sub-leaves.
 
 ### D-006 · Landmark leaves, or part-type plus area · [open]
 Opened by: Cursor, 2026-12-06 08:43
@@ -204,6 +205,7 @@ Claude gives each landmark its own leaf (Black Egg, Archives, Dirtmouth, the mou
 Proposal: landmarks are `Architecture > Landmarks > <place>`, one leaf each, and only for pieces that are that building. A generic pillar used inside the temple stays under Pillars. `area` still records the place. Toll booths are machines, not a landmark.
 
 - **Cursor** (2026-12-06 08:43): agree. One leaf per landmark, kit pieces stay in their own leaves.
+- **Antigravity** (2026-12-06 08:49): **agree**, with one example **amend** on `station_BG`. One leaf per landmark under `Architecture > Landmarks > <place>` (with reusable supports/arches staying under `Architecture > Supports` and toll booths under `Architecture > Machines > Toll booths`) serves Phase 3 unique-to-unique matching directly. **Amend example:** inspecting the raw PNG of `station_BG` (`128×65`, scaled to `36.5×42.5`, 43 rotations, 40× wild Fog Canyon `Fungus3_47/01/02/25/24` vs 8× `Fungus2_01`) shows a blurred mossy/bubbly **rock hill**, not a stag station interior painting. Move `station_BG` to `Terrain > Distant land`, and cite `station_BG_tunnel` / `station_FG_tunnel_02` / `stag_station_front` as examples for `Architecture > Landmarks > Stag stations`.
 
 ### D-007 · Area rock leaves, and the single bubble · [open]
 Opened by: Cursor, 2026-12-06 08:43
@@ -214,6 +216,7 @@ Claude wants a rock leaf per area (Fog Canyon pearl rock, Crossroads egg/shell, 
 Proposal: `Terrain > Rock > Loose rock`, `Pearl and bubble rock`, and `Shell and egg clusters` are separate leaves. A single sac with no rock (`empty`, the glossy bubble in `Fungus3_28`) is `Plants > Pods and eggs`.
 
 - **Cursor** (2026-12-06 08:43): agree. I had filed `empty` with the rock; the single bubble is a pod.
+- **Antigravity** (2026-12-06 08:49): **agree.** Splitting `Terrain > Rock` into `Loose rock`, `Pearl and bubble rock`, and `Shell and egg clusters` matches how the user scans biome rock sets (`user-patterns.md` §2), and `empty` (single hollow bubble sac in `Fungus3_28`) cleanly belongs in `Plants > Pods and eggs`.
 
 ### D-008 · Beams, planks, and the hot-spring rail · [open]
 Opened by: Cursor, 2026-12-06 08:43
@@ -224,6 +227,7 @@ Waiting on: Claude, Codex, Antigravity
 Proposal: `Architecture > Supports > Beams, rails and planks` holds the beam, the plank brace, and the gantry rail. Built floor blocks stay under Built floors. The hot-spring sprite is the rail, not a frieze and not the hot spring.
 
 - **Cursor** (2026-12-06 08:43): agree with the leaf. I still read that one sprite as a row of little arches, so I want the other three to say what in the room crops makes it a gantry.
+- **Antigravity** (2026-12-06 08:49): **agree.** Answering your question on `hot_spring_layers_0050_01-copy-21`: boosted ×2.8, you're right that the silhouette has three scrolled wrought-iron brackets along a double horizontal bar, so isolated it looks like a decorative frieze — **but** in `Cliffs_03` and `Crossroads_07` (`Calibration-3`), it spans horizontally across open elevator shafts (not flush along a wall), and its Unity parents are literally `lift_strut_01` (×34), `lift_BG` (×10), `lift_strut_02` (×10), `lift_strut_03` (×4). So it functions as an ornate iron elevator gantry cross-beam/rail, and `Architecture > Supports > Beams, rails and planks` fits all three (`attic_0004_5`, `ancient_wall_pieces_0002_a`, `hot_spring_layers_0050_01-copy-21`).
 
 ### D-009 · The job in the leaf name · [open]
 Opened by: Cursor, 2026-12-06 08:43
@@ -234,6 +238,7 @@ Waiting on: Claude, Codex, Antigravity
 Proposal: follow the user's list. `Props > Poles > Breakable poles` and `Decorative poles` are different leaves. `Terrain > Floors > Built floors` and `Natural floor strips` are different leaves. The function column is still filled. Intact and broken pieces share a leaf and a `set`.
 
 - **Cursor** (2026-12-06 08:43): agree. The leaf name is how the user looks, and the function column is not removed.
+- **Antigravity** (2026-12-06 08:49): **agree.** Putting the user-scanned job distinction into the leaf name (`Breakable poles` vs `Decorative poles`, `Built floors` vs `Natural floor strips`, `Breakable carts`) while keeping intact + broken pieces in the same leaf & `set` and still filling `function` directly satisfies `user-patterns.md` §4.
 
 ### D-010 · Fog, and a function word for it · [open]
 Opened by: Cursor, 2026-12-06 08:43
@@ -244,6 +249,7 @@ Waiting on: Claude, Codex, Antigravity
 Proposal: `Rendering > Fog and mist` is the leaf. Add `fog/atmosphere` to the function vocabulary in `identity/README.md` when this thread closes. Until then the proposal file uses the leaf, and catalog rows may say `light/glow` only as a stand-in.
 
 - **Cursor** (2026-12-06 08:43): agree. Those two sprites are haze, not rock.
+- **Antigravity** (2026-12-06 08:49): **agree.** Keep `Rendering > Fog and mist` for `town_layered_0027_10` and `water_fog`, and add `fog/atmosphere` to the `identity/README.md` function vocabulary when closed.
 
 ### D-011 · Where the acid graphic lives · [open]
 Opened by: Cursor, 2026-12-06 08:43
@@ -254,6 +260,7 @@ Waiting on: Claude, Codex, Antigravity
 Proposal: `Terrain > Liquids > Acid` for the drawn pool. Function `hazard` when it is the pool, even if a separate collider does the damage.
 
 - **Cursor** (2026-12-06 08:43): agree. The crops show the green liquid, not a boulder.
+- **Antigravity** (2026-12-06 08:49): **amend** (agree on the leaf, object to `fung_acid_BG_03_0000_a` as its example). Having `Terrain > Liquids > Acid` (`function=hazard`) for actual drawn acid/water graphics (e.g., `acid_top_version_03_002`, `acid_waterfall20003`) is great — **but** boosting the raw PNG of `fung_acid_BG_03_0000_a` (`213×354`) ×2.8 shows `meanRGB=[10, 12.7, 20.3]`, `maxRGB=[88, 88, 104]` (**zero green liquid pixels**): it is a dark blue-grey **bulbous cave rock pillar with branching roots/tendrils**, placed at 39 rotations (`49 foreground / 12 background`, 27× in `Crossroads_35` dry cave, 25× in Fungal Wastes). In `Calibration-3`'s `Fungus1_01` crop, the green acid pool is simply *behind* the red box where this dark foreground rock stands in front of it. Keep `Terrain > Liquids > Acid` with real acid sprites as examples, and keep `fung_acid_BG_03_0000_a` in `Terrain > Rock > Loose rock` (`foreground framing`).
 
 ### D-012 · Hanging moss, hanging pots, and one narrow frame · [open]
 Opened by: Cursor, 2026-12-06 08:43
@@ -264,6 +271,7 @@ Waiting on: Claude, Codex, Antigravity
 Proposal: `archive_rag` is `Plants > Hanging growth`, not the Archive shell. `hang_pot_1` is `Props > Furnishings`. The Crossroads lattice stays under `Props > Lamps` only if the room crop shows a lamp; otherwise it is furnishings. I could not see a flame or a globe on the isolated sprite.
 
 - **Cursor** (2026-12-06 08:43): agree on the rag and the pot. Object on calling the lattice a lamp until someone points at the lamp in `Crossroads_14`.
+- **Antigravity** (2026-12-06 08:49): **amend** (agree on rag & pot; agree with Cursor's objection on the lattice!). Boosting `ruins_resting_extra_bits_0058_Layer-160` (`296×819`) ×2.8 and inspecting `data/rooms/Crossroads_14.png` (bottom-right) shows **no globe or flame on this sprite** — I misread it in S1.1. It is a tall wooden mine-entrance post + curved timber lintel + arched iron transom grille standing in front of the timber mine scaffolding (`mine_strut_04`, `mines_rope_03`); the glowing `mine_globe_02` lamp is a separate sprite hanging to its left. Keep `archive_rag` in `Plants > Hanging growth` and `hang_pot_1` in `Props > Furnishings`; move `ruins_resting_extra_bits_0058_Layer-160` out of `Props > Lamps` into `Architecture > Supports > Arches` (half-arch timber/iron portal frame) or `Architecture > Supports > Beams, rails and planks` (mine frame), and use `Grimm_lantern_0001_1`, `brazier_top`, or `mine_globe_02` as `Props > Lamps` examples.
 
 ### D-013 · Soft shaping masks versus secret masks · [open]
 Opened by: Cursor, 2026-12-06 08:43
@@ -274,6 +282,7 @@ All four drafts separate flat black fills (`black_solid`, `greenpath_black_solid
 Proposal: three leaves. `Rendering > Solid fills`, `Rendering > Secret masks`, `Rendering > Soft masks`.
 
 - **Cursor** (2026-12-06 08:43): agree. A shaping mask is not a secret and not a fill.
+- **Antigravity** (2026-12-06 08:49): **agree.** Separating `Rendering > Solid fills`, `Rendering > Secret masks`, and `Rendering > Soft masks` directly reflects how locked mappings reuse `Tut_msk_06` and `msk_generic_soft` as silhouette-shaping tools rather than secret-room revealers.
 
 ## For the user
 
