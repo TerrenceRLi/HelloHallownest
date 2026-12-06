@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+acid_top_version_03_008	Terrain > Liquids > Acid	acid line	foreground framing	wild Fog Canyon	liquid	acid	FogCanyon-01-1; Fungus3_25b	2	median z -2.56
+acid_top_version_03_010	Terrain > Liquids > Acid	acid line	foreground framing	wild Fog Canyon	liquid	acid	FogCanyon-01-1; Fungus3_25b	2	median z -2.56
+acid_top_version_03_012	Terrain > Liquids > Acid	acid line	foreground framing	wild Fog Canyon	liquid	acid	FogCanyon-01-1; Fungus3_03	2	median z -0.98
+acid_top_version_03_028	Terrain > Liquids > Acid	acid line	foreground framing	wild Fog Canyon	liquid	acid	FogCanyon-01-1; Fungus3_24, Fungus2_12	2	no export png; room crop is the acid line; wild Fog Canyon 2 of 3; median z -1.19
+direction_sign_breakable_0003_bank	Props > Signs	dripping sign	play-layer prop	wild Fog Canyon	metal	sign	FogCanyon-01-1; Fungus3_02	3	not tagged breakable; median z 0.03
+jelly_lamp0000	Props > Lamps	small lamp	light source object	Teacher's Archives	light	jelly_lamp	FogCanyon-01-1; Fungus3_archive_02, Fungus3_47	1	no export png; room crop is a small orange light; Teacher's Archives 6 of 8
+Pre-comp 8_001	Architecture > Machines > Glass tanks	rune tube	foreground framing	Teacher's Archives	glass	archive_tube	FogCanyon-01-1; Fungus3_archive	2	no export png; room crop is the rune column; median z -6.10
+Pre-comp 8_002	Architecture > Machines > Glass tanks	rune tube	background scenery near	Teacher's Archives	glass	archive_tube	FogCanyon-01-1; Fungus3_archive	2	median z 1.80
+Pre-comp 8_003	Architecture > Machines > Glass tanks	rune tube	background scenery far	Teacher's Archives	glass	archive_tube	FogCanyon-01-1; Fungus3_archive, Fungus3_archive_02	2	median z 5.27
+Pre-comp 8_005	Architecture > Machines > Glass tanks	rune tube	background scenery near	Teacher's Archives	glass	archive_tube	FogCanyon-01-1; Fungus3_archive, Fungus3_archive_02	2	median z 1.02
+Pre-comp 8_007	Architecture > Machines > Glass tanks	rune tube	background scenery near	Teacher's Archives	glass	archive_tube	FogCanyon-01-2; Fungus3_archive_02, Fungus3_archive	3	median z 2.22
+Pre-comp 8_013	Architecture > Machines > Glass tanks	rune tube	play-layer prop	Teacher's Archives	glass	archive_tube	FogCanyon-01-2; Fungus3_archive, Fungus3_archive_02	2	median z 0.06
+Pre-comp 8_015	Architecture > Machines > Glass tanks	rune tube	background scenery near	Teacher's Archives	glass	archive_tube	FogCanyon-01-2; Fungus3_archive	2	median z 1.13
+Pre-comp 8_019	Architecture > Machines > Glass tanks	rune tube	background scenery near	Teacher's Archives	glass	archive_tube	FogCanyon-01-2; Fungus3_archive	2	no export png; room crop is the rune column; median z 1.60
+Pre-comp 8_020	Architecture > Machines > Glass tanks	rune tube	foreground framing	Teacher's Archives	glass	archive_tube	FogCanyon-01-2; Fungus3_archive	2	median z -2.61
+Pre-comp 8_028	Architecture > Machines > Glass tanks	rune tube	play-layer prop	Teacher's Archives	glass	archive_tube	FogCanyon-01-2; Fungus3_archive_02	2	no export png; room crop is the rune column; median z 0.06
+Pre-comp 8_033	Architecture > Machines > Glass tanks	rune tube	play-layer prop	Teacher's Archives	glass	archive_tube	FogCanyon-01-2; Fungus3_archive	2	no export png; room crop is the rune column; median z 0.06
+Pre-comp 8_043	Architecture > Machines > Glass tanks	rune tube	foreground framing	Teacher's Archives	glass	archive_tube	FogCanyon-01-2; Fungus3_archive	2	median z -7.64
+Pre-comp 8_048	Architecture > Machines > Glass tanks	rune tube	play-layer prop	Teacher's Archives	glass	archive_tube	FogCanyon-01-2; Fungus3_archive	2	median z 0.05
+Pre-comp 8_050	Architecture > Machines > Glass tanks	rune tube	play-layer prop	Teacher's Archives	glass	archive_tube	FogCanyon-01-2; Fungus3_archive_02	2	median z 0.05
+Fung_Temple_0030_25	Architecture > Landmarks > Teacher's Archives	iron bracket	play-layer prop	Teacher's Archives	metal	archive_plat	FogCanyon-01-3; Fungus3_archive_02, Fungus3_archive	2	median z -0.21
+Fung_Temple_0034_29	Architecture > Landmarks > Teacher's Archives	iron bracket	play-layer prop	Teacher's Archives	metal	archive_plat	FogCanyon-01-3; Fungus3_archive_02, Fungus3_archive	2	median z -0.13
+Inv_0017_divider	Rendering > UI	menu rule	UI/text	shared	paper	ui	FogCanyon-01-3; Fungus3_35, RestingGrounds_09	1	export frame is blank; one use in each of three areas; median z 34.09
+fung_new_0081_Layer-272	Plants > Vines and roots	budded vine	background scenery far	wild Fog Canyon	plant	big_vine	FogCanyon-01-3; Fungus3_47	3	median z 26.46
+fung_new_0082_Layer-271	Plants > Vines and roots	budded vine	background scenery far	wild Fog Canyon	plant	big_vine	FogCanyon-01-3; Fungus3_47	3	median z 26.26
+bubble_mid_set_0000_4	Plants > Pods and eggs	loose bubbles	background scenery near	wild Fog Canyon	glass	bubbles	FogCanyon-01-3; Fungus3_28	2	median z 3.62
+bubble_mid_set_0001_3	Plants > Pods and eggs	loose bubbles	background scenery near	wild Fog Canyon	glass	bubbles	FogCanyon-01-3; Fungus3_28	2	median z 4.31
+bubble_mid_set_0002_2	Plants > Pods and eggs	loose bubbles	background scenery far	wild Fog Canyon	glass	bubbles	FogCanyon-01-3; Fungus3_28	2	median z 5.12
+bubble_mid_set_0003_1	Plants > Pods and eggs	loose bubbles	background scenery far	wild Fog Canyon	glass	bubbles	FogCanyon-01-3; Fungus3_28	2	median z 5.16
+fog_canyon_collapser1	Terrain > Rock > Pearl and bubble rock	bubble mass	play-layer prop	wild Fog Canyon	stone	collapser	FogCanyon-01-3; Fungus3_28	2	median z -0.10
+Teacher_Binding_Shield	Architecture > Machines > Glass tanks	sealed tank	interactive	Teacher's Archives	glass	dreamer	FogCanyon-01-4; Fungus3_archive_02	1	export frame is blank; room crop is the sealed tank; interactive on both placements
+fung_new_0068_Layer-280	Plants > Pods and eggs	green pod	foreground framing	wild Fog Canyon	plant	dressing	FogCanyon-01-4; Fungus3_02, Fungus1_19	2	wild Fog Canyon 11 of 12; median z -3.50
+fung_BG_03	Terrain > Rock > Pearl and bubble rock	far bubble	background scenery far	wild Fog Canyon	stone	far_bubble	FogCanyon-01-4; Fungus3_47, Fungus3_02	2	median z 103.40
+fung_BG_04	Terrain > Rock > Pearl and bubble rock	far bubble	background scenery far	wild Fog Canyon	stone	far_bubble	FogCanyon-01-4; Fungus3_02, Fungus3_47	2	median z 42.28
+fung_BG_v10	Plants > Pods and eggs	glowing bubbles	background scenery far	wild Fog Canyon	glass	far_bubble	FogCanyon-01-4; Fungus3_02	2	median z 38.30
+fungd_rock_05_0003_a	Terrain > Rock > Pearl and bubble rock	bubble rock	play-layer prop	wild Fog Canyon	stone	fungd_rock	FogCanyon-01-4; Fungus3_02, Fungus3_25	3	wild Fog Canyon 153 of 166; median z -0.36
+fungd_rock_06_0003_a	Terrain > Rock > Pearl and bubble rock	bubble rock	play-layer prop	wild Fog Canyon	stone	fungd_rock	FogCanyon-01-4; Fungus3_01, Fungus3_02	3	median z -0.50
+fungd_rock_06_0004_a	Terrain > Rock > Pearl and bubble rock	bubble rock	play-layer prop	wild Fog Canyon	stone	fungd_rock	FogCanyon-01-4; Fungus3_01, Fungus3_02	3	median z -0.13
+FC_set__0016_fog_canyon_wall_02	Terrain > Rock > Pearl and bubble rock	bubble wall	foreground framing	wild Fog Canyon	stone	fc_wall	FogCanyon-01-4; Fungus3_28	3	median z -2.58
+FC_set__0017_fog_canyon_wall_01	Terrain > Rock > Pearl and bubble rock	bubble lip	play-layer prop	wild Fog Canyon	stone	fc_wall	FogCanyon-01-4; Fungus3_28	2	median z -0.44
