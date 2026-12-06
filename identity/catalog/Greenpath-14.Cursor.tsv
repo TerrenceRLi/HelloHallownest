@@ -1,0 +1,20 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+ruin_add_girder	Architecture > Supports > Beams, rails and planks	iron girder	walkable surface	Unn's shelter / Lake of Unn	metal	girder	Greenpath-14-1; Fungus1_26	2	terrain and solid on the only use; median z 0.00
+scatter-maps_0001_2	Plants > Bushes	leaf	play-layer prop	shared	plant	scatter	Greenpath-14-1; Fungus1_06, Mines_05	2	main Waterways 5 of 27; median z 0.01
+slug_floor	Terrain > Floors > Natural floor strips	organic lip	terrain edge dressing	Unn's shelter / Lake of Unn	plant	slug_floor	Greenpath-14-1; Fungus1_Slug, Fungus1_26	2	no terrain tag; median z -0.12
+Slug_Shrine_0000_a	Architecture > Landmarks > Unn's shelter	shrine interior	background scenery near	Unn's shelter / Lake of Unn	stone	unn_shrine	Greenpath-14-1; Room_Slug_Shrine	3	median z 0.85
+Slug_Shrine_0001_a	Terrain > Liquids > Water	lake edge	play-layer prop	Unn's shelter / Lake of Unn	water	unn_lake	Greenpath-14-1; Room_Slug_Shrine	2	rock lip with water bands; median z -0.13
+Slug_Shrine_0002_a	Terrain > Floors > Natural floor strips	rock lip	play-layer prop	Unn's shelter / Lake of Unn	stone	unn_shrine	Greenpath-14-1; Room_Slug_Shrine	2	median z -0.27
+Slug_Shrine_0003_a	Architecture > Landmarks > Unn's shelter	root curtain	play-layer prop	Unn's shelter / Lake of Unn	plant	unn_shrine	Greenpath-14-1; Room_Slug_Shrine	2	pure black hanging roots; median z -0.40
+Spike_BGs_0003_Layer-36	Plants > Thorns	thorn	background scenery far	Queen's Gardens	plant	thorn	Greenpath-14-1; Fungus3_23	2	no hazard tag; median z 12.77
+station_FG_tunnel_02_royal_garden	Architecture > Landmarks > Stag stations	station tunnel	play-layer prop	Queen's Gardens	stone	stag_station	Greenpath-14-1; Fungus3_40	3	median z -0.10
+tent_piece	Props > Furnishings	cloth awning	foreground framing	wild Greenpath	cloth	tent	Greenpath-14-1; Fungus1_11, Fungus1_30	3	median z -2.99
+thorn_mid_back	Plants > Thorns	thorn mass	background scenery far	shared	plant	thorn	Greenpath-14-2; Fungus3_49, Fungus1_14	2	Queen's Gardens 19 of 48; no hazard tag; median z 5.62
+thorn_plinth	Terrain > Floors > Floating platforms	thorn deck	walkable surface	wild Greenpath	plant	thorn	Greenpath-14-2; Fungus1_14	2	terrain and solid; median z -0.22
+thorns_wall	Plants > Thorns	thorn bank	play-layer prop	Queen's Gardens	plant	thorn	Greenpath-14-2; Fungus3_10, Fungus3_11	2	pure black; Queen's Gardens 50 of 65; no hazard tag; median z -0.01
+white_knight_dead_0000_6	Props > Remains	claw	play-layer prop	Queen's Gardens	shell	white_knight	Greenpath-14-2; Fungus3_48	2	median z -0.37
+white_knight_dead_0001_5	Props > Remains	horn	foreground framing	Queen's Gardens	shell	white_knight	Greenpath-14-2; Fungus3_48	2	median z -2.24
+white_knight_dead_0002_4	Props > Remains	curled husk	background scenery near	Queen's Gardens	shell	white_knight	Greenpath-14-2; Fungus3_48	3	median z 2.27
+white_knight_dead_0003_3	Props > Remains	armored limb	play-layer prop	Queen's Gardens	shell	white_knight	Greenpath-14-2; Fungus3_48	3	median z 0.18
+white_knight_dead_0004_2	Props > Remains	cloaked husk	foreground framing	Queen's Gardens	shell	white_knight	Greenpath-14-2; Fungus3_48	3	median z -1.60
+white_knight_dead_0005_1	Props > Remains	kneeling husk	play-layer prop	Queen's Gardens	shell	white_knight	Greenpath-14-2; Fungus3_48	3	median z 0.36
