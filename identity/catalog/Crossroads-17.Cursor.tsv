@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+Mines_Layered_0018_a	Props > Shrines and totems	spiked shell niche of the lore tablet	play-layer prop	King's Pass	shell	Mines_Layered	Crossroads-17-1; Tutorial_01	2	parent Tut_tablet_top; scenery, no interactive tag; median z 0.07
+u_chart_0000_3	Architecture > Landmarks > Grimm tent	hanging cord ornament	background scenery near	Grimm Troupe tent	cloth	u_chart	Crossroads-17-1; Grimm_Main_Tent	2	median z 1.33
+u_chart_0002_1	Architecture > Landmarks > Grimm tent	narrow hanging ornament	foreground framing	Grimm Troupe tent	cloth	u_chart	Crossroads-17-1; Grimm_Main_Tent	2	median z -4.24
+u_chart_0003_4	Architecture > Landmarks > Grimm tent	hanging cord ornament	background scenery near	Grimm Troupe tent	cloth	u_chart	Crossroads-17-1; Grimm_Main_Tent	2	median z 0.90
+u_chart_0004_1	Architecture > Landmarks > Grimm tent	hanging cord ornament	background scenery near	Grimm Troupe tent	cloth	u_chart	Crossroads-17-1; Grimm_Main_Tent	2	median z 0.63
+town_grave_cross_bits_01_0013_Color-Balance-1-copy-14	Architecture > Supports > Pillars and columns	column with a two-mask capital	foreground framing	Forgotten Crossroads	shell	vault	Crossroads-17-1; Crossroads_01	3	parent vault_01; median z -0.68
+town_grave_cross_bits_01_0016_Color-Balance-1-copy-10	Architecture > Supports > Pillars and columns	feathered capital	background scenery near	Forgotten Crossroads	shell	vault	Crossroads-17-1; Crossroads_01	2	parent vault_01; median z 3.17
+vessel_plinth_0000_3	Props > Furnishings	vessel-fragment plinth	play-layer prop	shared	shell	vessel_plinth	Crossroads-17-1; Crossroads_13, Deepnest_38	3	the stand, not the fragment; no area majority; median z -0.06
+vessel_plinth_0002_1	Props > Furnishings	small vessel stand	play-layer prop	shared	shell	vessel_plinth	Crossroads-17-1; Crossroads_37, Deepnest_38	3	no area majority; median z 0.26
+wall_07_0000_04	Terrain > Walls > Rock and shell walls	stack of shell scales	terrain edge dressing	Forgotten Crossroads	shell	wall	Crossroads-17-1; Crossroads_13, Tutorial_01	2	median z -0.87
+tmpl_left_0000_Layer-0	Architecture > Landmarks > Black Egg Temple	left temple wall with ribs	background scenery near	Black Egg Temple	shell	tmpl	Crossroads-17-2; Room_temple	3	median z 2.70
+tmpl_left_0001_Layer-1	Architecture > Landmarks > Black Egg Temple	left temple rib	background scenery far	Black Egg Temple	shell	tmpl	Crossroads-17-2; Room_temple	3	median z 7.49
+tmpl_left_0002_Layer-2	Architecture > Landmarks > Black Egg Temple	left temple rib	background scenery far	Black Egg Temple	shell	tmpl	Crossroads-17-2; Room_temple	3	median z 15.46
+tmpl_left_0003_Layer-3	Architecture > Landmarks > Black Egg Temple	left temple rib	background scenery far	Black Egg Temple	shell	tmpl	Crossroads-17-2; Room_temple	3	median z 21.99
+tmpl_left_0004_Layer-4	Architecture > Landmarks > Black Egg Temple	left temple rib	background scenery far	Black Egg Temple	shell	tmpl	Crossroads-17-2; Room_temple	3	median z 26.52
+tmpl_left_0005_Layer-5	Architecture > Landmarks > Black Egg Temple	far left temple rib	background scenery far	Black Egg Temple	shell	tmpl	Crossroads-17-2; Room_temple	2	median z 31.44
+tmpl_right_0000_Layer-0	Architecture > Landmarks > Black Egg Temple	right temple rib	background scenery far	Black Egg Temple	shell	tmpl	Crossroads-17-2; Room_temple	3	median z 5.87
+tmpl_right_0001_Layer-1	Architecture > Landmarks > Black Egg Temple	right temple rib	background scenery far	Black Egg Temple	shell	tmpl	Crossroads-17-2; Room_temple	3	median z 10.07
+tmpl_right_0002_Layer-2	Architecture > Landmarks > Black Egg Temple	right temple rib	background scenery far	Black Egg Temple	shell	tmpl	Crossroads-17-2; Room_temple	3	median z 15.20
+tmpl_right_0003_Layer-3	Architecture > Landmarks > Black Egg Temple	right temple rib	background scenery far	Black Egg Temple	shell	tmpl	Crossroads-17-2; Room_temple	3	median z 20.50
+tmpl_right_0004_Layer-4	Architecture > Landmarks > Black Egg Temple	right temple rib	background scenery far	Black Egg Temple	shell	tmpl	Crossroads-17-3; Room_temple	3	median z 25.97
+tmpl_right_0005_Layer-5	Architecture > Landmarks > Black Egg Temple	right temple rib	background scenery far	Black Egg Temple	shell	tmpl	Crossroads-17-3; Room_temple	3	median z 30.88
+tmpl_right_0006_Layer-7	Architecture > Landmarks > Black Egg Temple	far right temple rib	background scenery far	Black Egg Temple	shell	tmpl	Crossroads-17-3; Room_temple	2	median z 43.02
+tmpl_right_0007_Layer-6	Architecture > Landmarks > Black Egg Temple	right temple rib	background scenery far	Black Egg Temple	shell	tmpl	Crossroads-17-3; Room_temple	3	median z 37.06
+wd_pole_02	Props > Poles > Decorative poles	skull totem with hanging bones	foreground framing	shared	bone	wd_pole	Crossroads-17-3; Crossroads_06, Mines_35	2	4 of 8 placements break; no area majority; median z -1.03
+wd_pole_04	Props > Poles > Decorative poles	horned skull totem	foreground framing	shared	bone	wd_pole	Crossroads-17-3; Crossroads_06, Mines_28	2	4 of 8 placements break; no area majority; median z -1.28
+wd_pole_01	Props > Poles > Decorative poles	short skull post	breakable (intact)	Ancestral Mound	bone	wd_pole	Crossroads-17-3; Crossroads_06	2	3 of 3 placements break; median z 0.27
+wd_pole_03	Props > Poles > Decorative poles	stacked-skull post	foreground framing	Ancestral Mound	bone	wd_pole	Crossroads-17-3; Crossroads_06, Mines_35	2	4 of 8 placements break; median z -1.13
+town_grave_cross_bits_01_0017_Color-Balance-1-copy-9	Terrain > Walls > Rock and shell walls	three shell scales of the well	background scenery near	Forgotten Crossroads	shell	well	Crossroads-17-3; Crossroads_01	2	parent well_back; median z 2.69
+town_grave_cross_bits_01_0018_Color-Balance-1-copy-18	Terrain > Walls > Rock and shell walls	layered shell of the well	background scenery near	Forgotten Crossroads	shell	well	Crossroads-17-3; Crossroads_01	2	parent well_back; median z 3.18
+town_grave_cross_bits_01_0019_Color-Balance-1-copy-20	Terrain > Walls > Rock and shell walls	banded shell of the well	background scenery near	Forgotten Crossroads	shell	well	Crossroads-17-4; Crossroads_01	2	parent well_back; median z 3.50
+town_grave_cross_bits_01_0020_Color-Balance-1-copy-19	Terrain > Walls > Rock and shell walls	shell scale of the well	background scenery near	Forgotten Crossroads	shell	well	Crossroads-17-4; Crossroads_01	2	parent well_back; median z 3.91
+town_grave_cross_bits_01_0021_Color-Balance-1-copy-21	Terrain > Walls > Rock and shell walls	two shell-scale clusters	background scenery far	Forgotten Crossroads	shell	well	Crossroads-17-4; Crossroads_01	2	parent well_back; median z 5.30
+town_grave_cross_bits_01_0022_Color-Balance-1-copy-22	Terrain > Walls > Rock and shell walls	curved shell of the well	background scenery near	Forgotten Crossroads	shell	well	Crossroads-17-4; Crossroads_01	2	parent well_back; median z 4.72
+grass1_idle_00000	Plants > Stalks and fungi	curled pale grass	play-layer prop	Forgotten Crossroads	plant	grass	Crossroads-17-4; Tutorial_01, Crossroads_04	3	median z 0.00
+grass5_idle_00000	Plants > Stalks and fungi	curled pale grass	play-layer prop	Forgotten Crossroads	plant	grass	Crossroads-17-4; Crossroads_04, Crossroads_01	3	median z 0.38
+grass4_idle_00000	Plants > Stalks and fungi	curled pale grass	play-layer prop	Forgotten Crossroads	plant	grass	Crossroads-17-4; Crossroads_03, Tutorial_01	3	median z 0.38
+grass3_idle_00000	Plants > Stalks and fungi	curled pale grass	play-layer prop	Forgotten Crossroads	plant	grass	Crossroads-17-4; Tutorial_01, Crossroads_08	3	median z 0.38
+grass2_idle_00000	Plants > Stalks and fungi	pale grass blades	play-layer prop	Forgotten Crossroads	plant	grass	Crossroads-17-4; Crossroads_02, Crossroads_19	3	median z 0.34
+hot_spring_layers_0027_01-copy-78	Architecture > Supports > Arches	carved moth-wing crest	foreground framing	shared	shell	hot_spring_layers	Crossroads-17-4; Cliffs_03, Crossroads_07	2	parent wing_symbol; no area majority; median z -0.88
