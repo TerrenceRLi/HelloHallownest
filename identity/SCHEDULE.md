@@ -111,7 +111,7 @@ Order: Crossroads -> Fog Canyon first, then Crossroads -> Greenpath.
   - says "needs drawing" only when composing can't do it (a broken variant, a signature building), with a brief.
 - **Merge.** The group's judge merges the proposals into `<Gnn>.md` (the README record, with votes and dissent).
 - **Policy, 2026-12-06 15:50 (Codex away):**
-  - **Major groups** (landmarks, buildings, supports, or 5+ sprites): Claude judges. Claude's merge is the third
+  - **Major groups** (landmarks, buildings, or 8+ sprites): Claude judges. Claude's merge is the third
     independent view beside the Antigravity and Cursor proposals.
   - **Minor groups:** Antigravity or Cursor judges from the two proposals.
   - A group is ready to merge once Antigravity and Cursor have both proposed.

@@ -73,10 +73,10 @@ def main():
          "| id | sub-area | leaf | sprites | judge | locked | sprites |", "|---|---|---|---|---|---|---|"]
     n = max([int(v[0][1:]) for v in keep.values()] or [0])
     for i, ((ar, cat), ss) in enumerate(sorted(groups.items(), key=lambda kv: (kv[0][0], kv[0][1]))):
-        major = len(ss) >= 5 or cat.startswith(("Architecture > Landmarks", "Architecture > Buildings", "Architecture > Supports"))
+        major = len(ss) >= 8 or cat.startswith(("Architecture > Landmarks", "Architecture > Buildings"))
         if (ar, cat) in keep: gid, judge = keep[(ar, cat)]
         else: n += 1; gid, judge = f"G{n:03d}", None
-        if judge in (None, "Codex") or (major and judge != "Claude") or (not major and judge == "Claude" and False):
+        if judge in (None, "Codex") or (major and judge != "Claude") or (not major and judge == "Claude"):
             judge = "Claude" if major else A[int(gid[1:]) % len(A)]
         lk = sum(1 for s in ss if s in locked)
         L.append(f"| {gid} | {ar} | {cat} | {len(ss)} | {judge} | {lk} | " + ", ".join(f"`{s}`" for s in sorted(ss)[:12]) + (" ..." if len(ss) > 12 else "") + " |")
