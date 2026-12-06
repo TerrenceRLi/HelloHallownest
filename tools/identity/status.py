@@ -64,7 +64,8 @@ def nxt(agent):
             for g in re.findall(r"^\| (G\d+) \| (.+?) \| (.+?) \| \d+ \| (\w+) \|", open(gp, encoding="utf-8").read(), re.M):
                 props = [a for a in A if os.path.exists(os.path.join(d, f"{g[0]}.{a}.md"))]
                 done = os.path.exists(os.path.join(d, f"{g[0]}.md"))
-                if g[3] == agent and not done and (len(props) == 4 or len(props) >= 3 and all(away(a) for a in A if a not in props)):
+                # merge when Antigravity and Cursor have proposed (Codex away; Claude's merge/proposal is the third view on major groups)
+                if g[3] == agent and not done and {"Antigravity", "Cursor"} <= set(props):
                     todo.append(f"merge {m} {g[0]} ({len(props)} proposals) -> {m}/{g[0]}.md"); break
     return todo or ["nothing ready: wait and check again"]
 

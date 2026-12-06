@@ -8,7 +8,7 @@ Re-run after more batches are judged; existing judges stay (they are read back f
 import csv, glob, json, os, re, sys, collections
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 ID = os.path.join(REPO, "identity")
-A = ["Codex", "Antigravity", "Cursor", "Claude"]
+A = ["Antigravity", "Cursor"]   # judges of minor groups; major groups: Claude (policy 2026-12-06 15:50, Codex away)
 SKIP = ("Rendering > UI", "Rendering > Effects and particles")
 
 def slug(s): return re.sub(r"[^A-Za-z0-9]+", "", s)
@@ -73,8 +73,11 @@ def main():
          "| id | sub-area | leaf | sprites | judge | locked | sprites |", "|---|---|---|---|---|---|---|"]
     n = max([int(v[0][1:]) for v in keep.values()] or [0])
     for i, ((ar, cat), ss) in enumerate(sorted(groups.items(), key=lambda kv: (kv[0][0], kv[0][1]))):
+        major = len(ss) >= 5 or cat.startswith(("Architecture > Landmarks", "Architecture > Buildings", "Architecture > Supports"))
         if (ar, cat) in keep: gid, judge = keep[(ar, cat)]
-        else: n += 1; gid, judge = f"G{n:03d}", A[n % len(A)]
+        else: n += 1; gid, judge = f"G{n:03d}", None
+        if judge in (None, "Codex") or (major and judge != "Claude") or (not major and judge == "Claude" and False):
+            judge = "Claude" if major else A[int(gid[1:]) % len(A)]
         lk = sum(1 for s in ss if s in locked)
         L.append(f"| {gid} | {ar} | {cat} | {len(ss)} | {judge} | {lk} | " + ", ".join(f"`{s}`" for s in sorted(ss)[:12]) + (" ..." if len(ss) > 12 else "") + " |")
     open(gp, "w", encoding="utf-8").write("\n".join(L) + "\n")

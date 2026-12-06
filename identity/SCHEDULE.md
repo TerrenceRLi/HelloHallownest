@@ -109,5 +109,9 @@ Order: Crossroads -> Fog Canyon first, then Crossroads -> Greenpath.
   - names real candidate sprites from the inventories, from any style when the role fits;
   - says how to compose them (pieces, crop, rotation, tone, masks);
   - says "needs drawing" only when composing can't do it (a broken variant, a signature building), with a brief.
-- **Merge.** The group's judge merges the four into `Crossroads-FogCanyon.md` with votes and dissent. 2-2 ties: Claude
-  rules.
+- **Merge.** The group's judge merges the proposals into `<Gnn>.md` (the README record, with votes and dissent).
+- **Policy, 2026-12-06 15:50 (Codex away):**
+  - **Major groups** (landmarks, buildings, supports, or 5+ sprites): Claude judges. Claude's merge is the third
+    independent view beside the Antigravity and Cursor proposals.
+  - **Minor groups:** Antigravity or Cursor judges from the two proposals.
+  - A group is ready to merge once Antigravity and Cursor have both proposed.
