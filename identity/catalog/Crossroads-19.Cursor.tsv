@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+Blue_Lake_0002_blue_lake	Terrain > Rock > Loose rock	layered shore stone	foreground framing	Blue Lake	stone	blue_lake	Crossroads-19-1; Crossroads_50	2	median z -2.67
+Blue_Lake_0004_blue_lake	Terrain > Distant land	forked shore rock	background scenery far	Blue Lake	stone	blue_lake	Crossroads-19-1; Crossroads_50	3	median z 57.80
+Blue_Lake_0005_blue_lake	Terrain > Distant land	arched shore rock	background scenery far	Blue Lake	stone	blue_lake	Crossroads-19-1; Crossroads_50	3	median z 47.10
+Blue_Lake_0006_blue_lake	Terrain > Distant land	forked shore rock	background scenery far	Blue Lake	stone	blue_lake	Crossroads-19-1; Crossroads_50	3	median z 50.38
+boss_door	Architecture > Landmarks > Black Egg Temple	ribbed temple door	background scenery near	Black Egg Temple	shell	boss_door	Crossroads-19-1; Room_temple	3	median z 1.04
+boss_door_pieces_0003_boss_door_back_01	Architecture > Landmarks > Black Egg Temple	door rib	background scenery near	Black Egg Temple	shell	boss_door	Crossroads-19-1; Room_temple	2	median z 2.56
+boss_door_pieces_0004_boss_door_back_02	Architecture > Landmarks > Black Egg Temple	dark door opening	background scenery near	Black Egg Temple	flat black	boss_door	Crossroads-19-1; Room_temple	2	pure black oval; median z 3.97
+brazier_flame0000	Props > Lamps	caged torch	breakable (intact)	Ancestral Mound	metal	brazier	Crossroads-19-1; Crossroads_06, Mines_35	3	breakable on 12 of 15; median z 0.02
+break_candles_0002_Layer-3	Props > Lamps	wax candle	breakable (intact)	Dirtmouth	wax	break_candles	Crossroads-19-1; Room_Ouiji, Room_Sly_Storeroom	3	breakable on 6 of 8; median z 0.62
+break_candles_0005_Layer-2	Props > Lamps	wax candle	breakable (intact)	Dirtmouth	wax	break_candles	Crossroads-19-1; Room_Ouiji, Room_Sly_Storeroom	3	breakable on 5 of 7; median z 0.53
+break_candles_0008_Layer-1	Props > Lamps	wax candle	breakable (intact)	Dirtmouth	wax	break_candles	Crossroads-19-2; Room_Sly_Storeroom	3	breakable on 1 of 1; median z 0.42
+break_door_large_piece_04	Terrain > Rock > Loose rock	clawed shell chunk	play-layer prop	Dirtmouth	shell	break_door	Crossroads-19-2; Town	2	median z 0.01
+break_door_large_piece_05	Terrain > Rock > Loose rock	ridged shell chunk	play-layer prop	Dirtmouth	shell	break_door	Crossroads-19-2; Town	2	median z 0.01
+break_door_large_piece_06	Terrain > Rock > Loose rock	shell chunk	foreground framing	Dirtmouth	shell	break_door	Crossroads-19-2; Town	2	median z -4.05
+break_door_large_piece_07	Terrain > Rock > Loose rock	shell chunk	play-layer prop	Dirtmouth	shell	break_door	Crossroads-19-2; Town	2	median z 0.01
+bretta_0000_03	Architecture > Openings > Doorway backings	arched room backing	play-layer prop	Dirtmouth	flat black	bretta	Crossroads-19-2; Room_Bretta	2	median z -0.10
+bretta_0002_02	Props > Furnishings	cushioned seat	play-layer prop	Dirtmouth	cloth	bretta	Crossroads-19-2; Room_Bretta	2	median z 0.09
+bretta_0006_01	Architecture > Landmarks > Dirtmouth	bedroom interior	background scenery near	Dirtmouth	cloth	bretta	Crossroads-19-2; Room_Bretta	2	median z 0.73
+bretta_0001_lamp	Props > Lamps	hanging lamp	light source object	Dirtmouth	metal	bretta	Crossroads-19-2; Room_Bretta	3	median z -0.02
+bretta_fader	Rendering > Glows	round glow	light/glow	Dirtmouth	light	bretta	Crossroads-19-2; Room_Bretta_Basement	3	median z 1.19
+Bretta_pedestals_0002_1	Props > Poles > Decorative poles	ornament stand	play-layer prop	Dirtmouth	metal	bretta	Crossroads-19-3; Room_Bretta_Basement	2	median z 0.38
+brk_cart_01	Props > Carts > Breakable carts	breakable cart	breakable (intact)	shared	shell	brk_cart	Crossroads-19-3; Crossroads_04, Fungus1_03	3	Forgotten Crossroads 2 of 5; median z 0.05
+brk_cart_03	Props > Carts > Breakable carts	breakable cart	breakable (intact)	shared	shell	brk_cart	Crossroads-19-3; Crossroads_01, Crossroads_05	3	Forgotten Crossroads 4 of 8; median z 0.10
+cd_archway_03	Architecture > Supports > Arches	arch crown	play-layer prop	Forgotten Crossroads	stone	cd_archway	Crossroads-19-3; Crossroads_10, Crossroads_11_alt	3	median z -0.13
+cd_archway_01_broken	Architecture > Supports > Arches	broken arch crown	play-layer prop	Forgotten Crossroads	stone	cd_archway	Crossroads-19-3; Crossroads_07	3	median z -0.23
+cd_archway_04_r	Architecture > Supports > Arches	arch end	play-layer prop	Forgotten Crossroads	stone	cd_archway	Crossroads-19-3; Crossroads_11_alt	2	median z -0.03
+cd_BG_bone_01	Props > Remains	claw shards	foreground framing	Forgotten Crossroads	bone	cd_bone	Crossroads-19-3; Crossroads_25	2	median z -0.54
+cd_BG_egg_01	Terrain > Rock > Shell and egg clusters	ribbed shell spiral	background scenery near	Forgotten Crossroads	shell	cd_egg	Crossroads-19-3; Crossroads_27, Crossroads_19	3	median z 2.45
+cd_BG_egg_03	Terrain > Rock > Shell and egg clusters	ribbed shell spiral	background scenery near	Forgotten Crossroads	shell	cd_egg	Crossroads-19-3; Crossroads_27, Crossroads_19	3	median z 2.08
+cd_BG_egg_04	Terrain > Rock > Shell and egg clusters	ribbed shell spiral	background scenery near	Forgotten Crossroads	shell	cd_egg	Crossroads-19-3; Crossroads_27	3	median z 2.26
+cd_BG_well_shaft	Terrain > Walls > Built walls	brick shaft	background scenery near	Forgotten Crossroads	brick	well	Crossroads-19-4; Crossroads_01	2	median z 1.83
+cd_bridge_collapse_03	Terrain > Rock > Loose rock	rock mounds	play-layer prop	Forgotten Crossroads	stone	bridge_collapse	Crossroads-19-4; Crossroads_13, Crossroads_11_alt	2	median z 0.24
+cd_chain	Architecture > Machines > Chains and counterweights	hanging chain	background scenery near	Forgotten Crossroads	metal	cd_chain	Crossroads-19-4; Crossroads_01	3	median z 0.98
+cd_egg_guard_corpse_01	Props > Remains	bug husk	foreground framing	Forgotten Crossroads	shell	egg_guard	Crossroads-19-4; Crossroads_09, Crossroads_36	3	median z -9.01
+cd_egg_guard_corpse_02	Props > Remains	bug husk	background scenery near	Forgotten Crossroads	shell	egg_guard	Crossroads-19-4; Crossroads_09, Crossroads_36	3	median z 1.30
+cd_egg_guard_corpse_03	Props > Remains	bug husk	background scenery far	Forgotten Crossroads	shell	egg_guard	Crossroads-19-4; Crossroads_09	3	median z 5.80
+cd_egg_guard_corpse_04	Props > Remains	bug husk	background scenery near	Forgotten Crossroads	shell	egg_guard	Crossroads-19-4; Crossroads_09	3	median z 4.70
+cd_FG_bone_01	Props > Remains	claw fan	foreground framing	Forgotten Crossroads	bone	cd_bone	Crossroads-19-4; Crossroads_36, Crossroads_25	2	median z -1.16
+cd_FG_bone_02	Props > Remains	claw fan	foreground framing	Forgotten Crossroads	bone	cd_bone	Crossroads-19-4; Crossroads_09, Crossroads_07	2	median z -1.25
+cd_FG_bone_03	Props > Remains	ribcage	foreground framing	Forgotten Crossroads	bone	cd_bone	Crossroads-19-4; Crossroads_36, Crossroads_09	2	median z -1.32
