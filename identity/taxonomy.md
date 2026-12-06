@@ -26,6 +26,18 @@ Inclusion: the platform body. A separate lip that only dresses that top stays wi
 Examples: `plat_float_01`, `fung_plat_float_09`.
 Not to confuse with: floor strips that hug a large collider, and with built eaves that you do not stand on.
 
+### Terrain > Floors > Breakable and collapsing floors
+Definition: the floor panel of a breakable or collapsing floor, and its broken pieces (D-016).
+Inclusion: panels under Break Floor, Quake Floor, or Collapser parents. Edge stones and shadow masks keep their own leaves.
+Examples: `crumble_floor`, `crumble_floor_fungus`, `ancient_wall_pieces_0000_a`.
+Not to confuse with: floating platforms, and natural floor strips.
+
+### Terrain > Spike banks
+Definition: the art of a fixed spike hazard (D-019).
+Inclusion: spike strips on an `Enemy_spike`-style hazard. Function `hazard`.
+Examples: `spikes_still`.
+Not to confuse with: stalactites (cave roofs) and thorns (plants).
+
 ### Terrain > Walls > Rock and shell walls
 Definition: unhewn rock, shell, or pebble pieces that face the side of solid ground or a cliff.
 Inclusion: vertical natural wall dressing, including the tutorial shell chunks and the cliff pebbles.
@@ -135,6 +147,12 @@ Inclusion: pieces used to build that tent.
 Examples: `attic_0004_5` is the beam; the curtains in `Grimm_Main_Tent` are the cloth.
 Not to confuse with: Crossroads stone, and a lamp that is only a light prop.
 
+### Architecture > Landmarks > Grubfather's home
+Definition: the nest cells and mound layers around the Grubfather in `Crossroads_38` (D-020).
+Inclusion: the burrow shells. Braces, lamps, and poles there stay in their own leaves.
+Examples: `grub_homes_0018_Color-Balance-1-copy-37`, `grub_homes_0019_Color-Balance-1-copy-39`.
+Not to confuse with: shell and egg clusters, and lift wheels (`grub_homes_0000/0001` are a lift drive, D-015).
+
 ### Architecture > Landmarks > Overgrown Mound
 Definition: the shell hut on the green mound.
 Inclusion: the hut. Garden arches placed in the same room stay arches. Hanging plants stay plants.
@@ -190,9 +208,9 @@ Examples: `tollbooth_bottom_03`.
 Not to confuse with: a pillar, and a direction sign.
 
 ### Architecture > Machines > Chains and counterweights
-Definition: lift chains, cables, and the weights on them.
-Inclusion: the rigging. A rigid rail is a beam. A vine is a plant.
-Examples: `weight_01`.
+Definition: lift and hoist rigging: wheels, cogs, rims, chains, cables, and the weights on them (widened by D-015).
+Inclusion: the rigging, including hanging chains that are not a lift. A rigid rail is a beam. A vine is a plant.
+Examples: `weight_01`, `grub_homes_0000_Color-Balance-1-copy` (open wheel), `mine_entrance_0015_18` (ribbed wheel), `Main_tent_chain_02`.
 Not to confuse with: beams, and hanging plants.
 
 ## Props
@@ -247,6 +265,12 @@ Inclusion: a recognizable body or bone at any depth. Bone built into a wall or r
 Examples: `cd_dead_guardians_01_*` (`Crossroads_09`), `BG_bug_corpse_03` (`Cliffs_01`), `corpse_set_01_*`, `gome_fossil_layered_*`.
 Not to confuse with: `cd_bone_wall_*` (Shell and egg clusters), living creatures, and shrines.
 
+### Props > Collectible rewards
+Definition: a world object the player collects (D-021).
+Inclusion: mask shards, vessel fragments, and other pickups. Function `interactive`. The stand stays furnishing.
+Examples: `Heart_Piece_01`, `Heart_piece_02`.
+Not to confuse with: UI icons (Rendering > UI), and furnishings.
+
 ### Props > Creatures
 Definition: a part of an enemy, an NPC, or a boss.
 Inclusion: creature art. Scenery bones used as rocks stay terrain or remains, noted on the sprite.
@@ -284,6 +308,12 @@ Definition: an upright plant or mushroom, including Fog Canyon stalks that carry
 Inclusion: the stalk. Loose bubbles with no stalk are pods. Bubble rock is the rock leaf.
 Examples: `fog_canyon_plants_0012_1`.
 Not to confuse with: bushes, and pearl rock.
+
+### Plants > Infection growth
+Definition: the Infection's orange growth: sacs, tendrils, drips, and floor deposits (D-018).
+Inclusion: art that belongs to the infected state. It stays the same in every area (keep-same).
+Examples: `large_blob_010000`, `large_blob_020000`, `vine_01`, `vine_03`, `floor_goop_01`, `orange_drip_010000`.
+Not to confuse with: ordinary vines and roots, and Lifeblood.
 
 ### Plants > Thorns
 Definition: a branch or briar whose picture is the spikes.

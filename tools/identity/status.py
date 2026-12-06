@@ -35,6 +35,28 @@ def nxt(agent):
     for b, x, y, j in sched:
         if j == agent and ex("catalog", f"{b}.{x}.tsv") and ex("catalog", f"{b}.{y}.tsv") and not ex("catalog", f"{b}.tsv"):
             todo.append(f"judge {b} (compare.py {b})"); break
+    # substitutes (2026-12-06): an agent with no catalog output for IDLE_MIN minutes is treated as away; any agent who is
+    # neither labeller nor judge of a batch may take an away labeller's place, and any non-labeller an away judge's place
+    if not todo:
+        for b, x, y, j in sched:
+            labels = [a for a in A if ex("catalog", f"{b}.{a}.tsv")]
+            if ex("catalog", f"{b}.tsv"): continue
+            if len(labels) < 2 and agent not in labels and agent != j and any(away(m) for m in (x, y) if m not in labels):
+                todo.append(f"substitute label {b} (blind; for away {', '.join(m for m in (x, y) if m not in labels and away(m))})"); break
+        for b, x, y, j in sched:
+            labels = [a for a in A if ex("catalog", f"{b}.{a}.tsv")]
+            if not ex("catalog", f"{b}.tsv") and len(labels) >= 2 and agent not in labels and agent != j and away(j):
+                todo.append(f"substitute judge {b} (for away {j}; compare.py {b})"); break
     return todo or ["nothing ready: wait and check again"]
+
+import time, glob
+IDLE_MIN = 45
+def away(a):
+    fs = glob.glob(os.path.join(ID, "catalog", f"*.{a}.tsv")) + glob.glob(os.path.join(ID, "catalog", "*.tsv"))
+    mine = [f for f in fs if f.endswith(f".{a}.tsv")]
+    judged = [f for f in glob.glob(os.path.join(ID, "catalog", "*.tsv")) if os.path.basename(f).count(".") == 1 and a in open(f, encoding="utf-8").read()[-4000:]]
+    last = max([os.path.getmtime(f) for f in mine + judged] or [0])
+    return time.time() - last > IDLE_MIN * 60
 for a in ([sys.argv[1]] if len(sys.argv) > 1 else A):
+    if away(a): print(f"({a}: no catalog output for {IDLE_MIN}+ min - treated as away; others may substitute)")
     print(a + ":"); [print("  -", t) for t in nxt(a)]
