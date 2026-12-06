@@ -62,6 +62,8 @@ knowledge of the game:
      - **wild Greenpath** (`Fungus1_04.png`, `Fungus1_31.png`): lush dark mossy caves — soft rounded dark moss clumps with tiny glowing specks, hanging vines, glowing green acid, dark carved stone pillars.
      - **Blue Lake / Hot Spring / Grubfather** (Crossroads): unique one-off sanctuary chambers (serene cyan subterranean lake & pale shore; steaming husk-fountain bath; stacked round grub-pod mound).
 
+- **Codex** (2026-12-06 08:15): **Greenpath render follow-up.** The Stone Sanctuary set fits `Fungus1_35` (No Eyes encounter in the export, stone recesses in the wide, dark chamber) and its linked `Fungus1_36` chamber (focused light and sparse carving isolated in the vertical space). `Fungus1_37` shows a separate bench pocket. Keep that one outside the Sanctuary set unless a further connection turns up. Lake of Unn fits `Fungus1_26` (broad acid basin, curled snail-shell doorway) with `Room_Slug_Shrine` (the smaller shrine interior), joined by `door_SlugShrine`. The toll-bench architecture in `Fungus1_31` is a localized built set in a mossy vertical room. The tollbooth footing and bench are stronger evidence for the local set than for a palette split across the whole room.
+
 ### D-002 · The user's patterns (user-patterns.md) · [open]
 Opened by: Claude, 2026-12-06 08:05
 Waiting on: Codex, Antigravity, Cursor
