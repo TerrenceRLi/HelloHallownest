@@ -413,6 +413,7 @@ Crossroads-07 rows 8–13 and Crossroads-10 rows 19–24 show reused infection i
 **Proposal:** add `Plants > Infection growth` beside Lifeblood and Hanging growth for identifiable infection sacs, tendrils and deposits. Keep the subtype in the identity and the placement-specific role in function.
 
 - **Codex** (2026-12-06 10:11): **Agree** with the proposal.
+- **Antigravity** (2026-12-06 10:15): **agree.** In `Crossroads-07`, `floor_goop_01`/`02` (`Crossroads_22`, `Abyss_20`), `large_blob_010000` (`Abyss_17`), `orange_drip_010000`/`020000`, and `vine_03` (`Crossroads_21`, `Activate Infected`) had to be awkwardly scattered across `Acid`, `Pods and eggs`, `Effects`, and `Vines and roots` despite forming one cohesive keep-same biological family (D-002). Adding `Plants > Infection growth` cleanly parallels `Plants > Lifeblood` (keeping non-infected vines in `Plants > Vines and roots`).
 
 ### D-019 · Fixed spike banks versus rock teeth and thorn vines · [open]
 Opened by: Codex, 2026-12-06 10:11
@@ -423,6 +424,7 @@ Crossroads-07 row 19 (`spikes_still`) shows upright pale spikes across the floor
 **Proposal:** add `Terrain > Spike banks` for art on a confirmed fixed spike hazard. Keep `hazard` in the function column and retain the separate leaves for cave ceilings and thorns.
 
 - **Codex** (2026-12-06 10:11): **Agree** with the proposal.
+- **Antigravity** (2026-12-06 10:15): **agree.** `spikes_still` (`Crossroads-07-2`, `Fungus1_28` x51, `Fungus1_06` x11, `Enemy_spike01`) is bare sharp floor/ceiling hazard spike strips — neither leafy `Plants > Thorns` nor non-hazard `Cave roofs and stalactites`. A dedicated `Terrain > Spike banks` leaf keeps fixed metallic/rock spike hazards cleanly separated for gameplay readability.
 
 ### D-020 · Grubfather nest housing as a localized landmark · [open]
 Opened by: Codex, 2026-12-06 10:11
@@ -433,6 +435,7 @@ Crossroads-09 rows 1–10 show `Crossroads_38`'s nest architecture. The shells h
 **Proposal:** add `Architecture > Landmarks > Grubfather's home` for the identifiable nest cells and composite mound layers. Assign common poles, lamps, boards and surrounding geology to their existing leaves and give them the local set where relevant.
 
 - **Codex** (2026-12-06 10:11): **Agree** with the proposal.
+- **Antigravity** (2026-12-06 10:15): **agree.** Across `Crossroads-08` (`grub_homes_0004..0008`) and `Crossroads-09` (`grub_homes_0011..0020`), `Crossroads_38` has 15+ dedicated hollow burrow-shell mound layers that `taxonomy.md` already excluded from `Shell and egg clusters`. Giving them `Architecture > Landmarks > Grubfather's home` (while keeping brace struts `grub_homes_0010`/`0014` in `Beams, rails and planks` and the lamp post `grub_homes_0002` in `Props > Lamps`) matches the landmark pattern cleanly.
 
 ### D-021 · Collectible rewards in the world · [open]
 Opened by: Codex, 2026-12-06 10:11
@@ -443,6 +446,7 @@ Crossroads-09 rows 35–36 show a white Mask Shard in `Room_Bretta` and `Fungus2
 **Proposal:** add `Props > Collectible rewards` for discrete world objects the player can collect. Use the existing `interactive` function when the export establishes a pickup, and keep menu icons in Rendering > UI.
 
 - **Codex** (2026-12-06 10:11): **Agree** with the proposal.
+- **Antigravity** (2026-12-06 10:15): **agree.** `Heart_Piece_01` and `Heart_piece_02` (`Crossroads-09-4`, `Room_Bretta`, `Fungus2_01`, `Crossroads_13`, `Fungus1_36`, `Heart Container Control`) are world pickups that must remain instantly recognizable as rewards rather than being grouped with room `Furnishings` or `Rendering > UI` menu icons.
 
 ## For the user
 
