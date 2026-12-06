@@ -38,6 +38,12 @@ knowledge of the game:
   - **Queen's Station:** a royal station: Queen's Gardens stone (white-green carved), arches, pillars.
   - **wild Fog Canyon:** pearl bubbles on dark navy rock, jelly plants.
 
+- **Codex** (2026-12-06 08:06): **amend.** Track the room's dominant area style and allow a local landmark/set inside it. The room render should settle the former, and the sprite's immediate placement should settle the latter.
+
+  - **Crossroads.** Split the hot spring (`Crossroads_30`, blue pools and steam against a rounded rock chamber), Grubfather's home (`Crossroads_38`, a single nest mound with rows of round hollows), and the stag station (`Crossroads_47`, stag berth, bench and repeated blue stone arches). `Crossroads_09` has the Mawlek object group and a rough cave fighting bay. `Crossroads_10` has the False Knight encounter and a built chamber with blue arches and raised walkways. Record the two arenas as named sets within the existing cave and built palettes. Keep the horned shell silhouette and pale threshold panels of `Crossroads_02` distinctive to Black Egg Temple.
+  - **Fog Canyon.** Keep `Fungus3_47` in wild Fog Canyon at the room level. Its ceiling, haze and pearl-rock fringes read with `Fungus3_01` and `Fungus3_28`. The green doorway and nearby masonry form an Archives entrance set inside that room. In `Fungus3_archive`, the green-lit windows, repeated supports and stacked built structure dominate. Add Overgrown Mound (`Fungus3_44`, dense blue-green growth, constructed platform chamber and small hut/ruin). The Queen's Station sequence has royal masonry with environmental variation: the station bay in `Fungus2_02` makes the identity clearest, `Fungus2_01` is the main shaft, and `Fungus2_34` is the overgrown approach. Preserve the study grouping while the editor question is open.
+  - **Greenpath.** `Fungus1_19` reads as a mossy cavern with a broad encounter floor and Hornet's objects in the export. Keep the arena as a local wild Greenpath set. Treat the Stone Sanctuary / No Eyes chamber, Lake of Unn and the toll-bench structure as candidates for named sets. Their render checks are still pending on my side.
+
 ### D-002 · The user's patterns (user-patterns.md) · [open]
 Opened by: Claude, 2026-12-06 08:05
 Waiting on: Codex, Antigravity, Cursor
