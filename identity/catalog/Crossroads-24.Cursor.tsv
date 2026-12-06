@@ -1,0 +1,41 @@
+sprite	category	identity	function	area	material	set	evidence	confidence	notes
+nail_cliff_bench_room_bits_0004_8	Terrain > Ceilings > Built eaves	corner trim	play-layer prop	Howling Cliffs	wood	nail_room	Crossroads-24-1; Room_nailmaster	2	median z -0.07
+nail_cliff_bench_room_bits_0005_7	Props > Furnishings	bound horn	background scenery near	Howling Cliffs	shell	nail_room	Crossroads-24-1; Room_nailmaster	2	median z 4.04
+nail_cliff_bench_room_bits_0006_6	Props > Furnishings	cloth valance	background scenery near	Howling Cliffs	cloth	nail_room	Crossroads-24-1; Room_nailmaster	2	median z 3.33
+nail_cliff_bench_room_bits_0007_5	Props > Furnishings	carved mask	background scenery far	Howling Cliffs	shell	nail_room	Crossroads-24-1; Room_nailmaster	3	median z 7.72
+nail_cliff_bench_room_bits_0008_4	Rendering > Glows	round glow	light/glow	Howling Cliffs	light	nail_room	Crossroads-24-1; Room_nailmaster	2	soft radial; median z 4.32
+nail_cliff_bench_room_bits_0010_2	Terrain > Rock > Loose rock	smooth stone	background scenery near	Howling Cliffs	stone	nail_room	Crossroads-24-1; Room_nailmaster	2	median z 0.68
+nail_cliff_bench_room_bits_0011_1	Props > Furnishings	scroll shelves	background scenery far	Howling Cliffs	wood	nail_room	Crossroads-24-1; Room_nailmaster	3	median z 7.78
+nail_cliff_bench_room_bits_0000_12bench	Props > Furnishings	cloth bench	interactive	Howling Cliffs	cloth	nail_room	Crossroads-24-1; Room_nailmaster	3	interactive on the only placement; median z 0.03
+nailmaster_03_cloth	Props > Furnishings	hanging cloth	foreground framing	Dirtmouth	cloth	nail_cloth	Crossroads-24-1; Room_Sly_Storeroom, Room_nailmaster	2	Dirtmouth 37 of 57; median z -4.52
+nailmaster_FG_nail	Props > Furnishings	hanging nail	foreground framing	Howling Cliffs	metal	nail_cloth	Crossroads-24-1; Room_nailmaster, Room_nailmaster_02	2	Howling Cliffs 6 of 7; median z -7.19
+nailmaster_hut_01_0009_back	Props > Furnishings	broken mask	background scenery near	shared	shell	nail_hut	Crossroads-24-2; Room_nailmaster, Room_nailmaster_02	2	Howling Cliffs 1, Sheo's hut 1; median z 3.91
+nailmaster_hut_01_0011_BG	Props > Furnishings	hut interior	background scenery far	Howling Cliffs	wood	nail_hut	Crossroads-24-2; Room_nailmaster	2	painted room; median z 9.27
+nailmaster_hut_01_0005_door_left	Props > Furnishings	door curtain	background scenery near	Howling Cliffs	cloth	nail_hut	Crossroads-24-2; Room_nailmaster, Room_nailmaster_02	2	Howling Cliffs 3 of 4; median z 1.08
+nailmaster_hut_01_0000_FG2	Props > Furnishings	hanging tools	foreground framing	Howling Cliffs	metal	nail_hut	Crossroads-24-2; Room_nailmaster, Room_nailmaster_02	2	pure black; Howling Cliffs 3 of 4; median z -12.09
+nailmaster_hut_01_0001_floor	Terrain > Floors > Built floors	scalloped trim	terrain edge dressing	Howling Cliffs	stone	nail_hut	Crossroads-24-2; Room_nailmaster, Room_nailmaster_02	2	Howling Cliffs 2 of 3; median z -0.26
+nailmaster_hut_01_0002_glow	Rendering > Glows	light shaft	light/glow	shared	light	nail_hut	Crossroads-24-2; Room_nailmaster, Room_nailmaster_02	2	one use in each of three areas; median z -1.27
+nailmaster_hut_01_0006_mid_FG	Props > Furnishings	hanging weapons	foreground framing	Howling Cliffs	metal	nail_hut	Crossroads-24-2; Room_nailmaster, Room_nailmaster_02	2	pure black; Howling Cliffs 4 of 6; median z -3.68
+nailmaster_hut_01_0010_right	Props > Furnishings	stacked blades	background scenery near	shared	metal	nail_hut	Crossroads-24-2; Room_nailmaster, Room_nailmaster_02	2	Howling Cliffs 1, Sheo's hut 1; median z 1.28
+nailmaster_hut_01_0007_roof_01	Architecture > Landmarks > Sheo's hut	thatched roof	background scenery near	shared	cloth	nail_hut	Crossroads-24-2; Room_nailmaster, Room_nailmaster_02	2	Howling Cliffs 1, Sheo's hut 1; median z 2.56
+nailmaster_hut_01_0004_room_FG	Architecture > Landmarks > Sheo's hut	lamp canopy	ceiling	shared	cloth	nail_hut	Crossroads-24-2; Room_nailmaster, Room_nailmaster_02	2	solid on both placements; median z -0.05
+nailmaster_hut_EXT_0000_1	Architecture > Landmarks > Sheo's hut	thorned dome	background scenery near	shared	shell	nail_ext	Crossroads-24-3; Cliffs_02, Deepnest_East_06	3	Howling Cliffs 1, Kingdom's Edge 1; median z 2.34
+nailmaster_hut_EXT_0001_2	Architecture > Landmarks > Sheo's hut	thorn screen	background scenery near	shared	shell	nail_ext	Crossroads-24-3; Cliffs_02, Deepnest_East_06	2	one use in each of three areas; median z 2.61
+nailmaster_hut_EXT_0001_3	Rendering > Soft masks	blurred shade	background scenery near	shared	air	nail_ext	Crossroads-24-3; Cliffs_02, Deepnest_East_06	2	one use in each of three areas; median z 3.90
+Nailmasters_FG_pieces_0004_Layer-54	Terrain > Ceilings > Cave roofs and stalactites	hanging teeth	foreground framing	shared	stone	nail_fg	Crossroads-24-3; Room_nailmaster, Room_nailmaster_02	2	pure black; Howling Cliffs 7 of 19; median z -8.16
+Nailmasters_FG_pieces_0006_Layer-49	Terrain > Rock > Loose rock	smooth stone	foreground framing	Howling Cliffs	stone	nail_fg	Crossroads-24-3; Room_nailmaster, Room_nailmaster_02	2	pure black; Howling Cliffs 15 of 18; median z -5.71
+Nailmasters_FG_pieces_0007_Layer-50	Terrain > Rock > Loose rock	claw rock	foreground framing	Howling Cliffs	stone	nail_fg	Crossroads-24-3; Room_nailmaster	2	pure black; median z -5.91
+Nailmasters_FG_pieces_0008_Layer-51	Architecture > Machines > Chains and counterweights	cord loop	foreground framing	Howling Cliffs	cloth	nail_fg	Crossroads-24-3; Room_nailmaster, Room_nailmaster_02	2	pure black; Howling Cliffs 6 of 10; median z -8.07
+orb_set_0011_12	Terrain > Rock > Shell and egg clusters	ribbed shell	background scenery far	Forgotten Crossroads	shell	orb	Crossroads-24-3; Crossroads_13	2	median z 5.29
+Ouiji_Cave_0011_bg_far	Terrain > Ceilings > Cave roofs and stalactites	candle cave	background scenery far	Dirtmouth	stone	ouiji	Crossroads-24-3; Room_Ouiji	2	median z 15.77
+Ouiji_Cave_0009_bg_main	Architecture > Supports > Arches	stone arch	background scenery near	Dirtmouth	stone	ouiji	Crossroads-24-3; Room_Jinn, Room_Ouiji	3	median z 3.42
+Ouiji_Cave_0010_bg_mid	Architecture > Supports > Arches	stone arch	background scenery far	Dirtmouth	stone	ouiji	Crossroads-24-4; Room_Ouiji	3	median z 9.35
+Ouiji_Cave_0001_candle_fg_04	Props > Lamps	drip candles	light source object	Dirtmouth	wax	ouiji	Crossroads-24-4; Room_Ouiji	3	median z -6.15
+Ouiji_Cave_0002_candle_fg_03	Props > Lamps	drip candle	light source object	Dirtmouth	wax	ouiji	Crossroads-24-4; Room_Ouiji	3	median z -1.31
+Ouiji_Cave_0003_candle_fg_02	Props > Lamps	drip candles	light source object	Dirtmouth	wax	ouiji	Crossroads-24-4; Room_Ouiji	3	median z -2.23
+Ouiji_Cave_0005_fg	Terrain > Floors > Natural floor strips	pebble lip	walkable surface	Dirtmouth	stone	ouiji	Crossroads-24-4; Room_Ouiji	2	median z -0.06
+Ouiji_Cave_0007_mid_candles2	Props > Lamps	drip candles	light source object	Dirtmouth	wax	ouiji	Crossroads-24-4; Room_Ouiji	3	median z 1.66
+Ouiji_Cave_0008_mid_candles1	Props > Lamps	drip candles	light source object	Dirtmouth	wax	ouiji	Crossroads-24-4; Room_Ouiji	3	median z 2.74
+Ouiji_Cave_0006_ouiji_door_glow	Rendering > Glows	door glow	light/glow	Dirtmouth	light	ouiji	Crossroads-24-4; Room_Jinn, Room_Ouiji	2	median z 0.00
+Ouiji_Cave_0013_ouiji_ext_cave	Architecture > Supports > Arches	shell arch	play-layer prop	Dirtmouth	shell	ouiji	Crossroads-24-4; Town	2	median z 0.59
+Ouiji_Cave_0014_ouiji_ext_door_int	Architecture > Openings > Doorway backings	dark door	background scenery near	Dirtmouth	shell	ouiji	Crossroads-24-4; Town	2	median z 1.80
