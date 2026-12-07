@@ -125,3 +125,12 @@ new labels:
   highway end are loose rock (`Hallownest_Gate_0016_04`, `cd_highway_break_front_01`).
 - Smaller fixes: `queen_0013_a` and `ruins_resting_extra_bits_0066` -> cave roofs; `fung_new_0090_d` -> cave roofs;
   `stag_depot_0027_a` -> built floors; the Nightmare Lantern's rubble -> Grimm tent.
+- **(23:20-23:28, 100 more moves) Whole building exteriors are Buildings, landmarks included.**
+  - The user moved into Buildings > Houses: the Black Egg Temple dome and far copies (`temple_ext_*`), the No Eyes
+    temple facade, Unn's shelter dome, the nailmaster hut exterior, the Dirtmouth Stag Station, and all Dirtmouth houses
+    and skyline.
+  - Interiors split into Interior back walls / Interior foreground frames.
+  - The temple's entrance column is an Entrance; its first horn panel is an Entrance background.
+  - So D-033 goes further than drafted: a landmark's building shell also goes by its job (a building). The area keeps
+    the landmark. Its equivalence group (area x Houses) still maps landmark to landmark (Black Egg Temple -> Teacher's
+    Archives / No Eyes temple).
