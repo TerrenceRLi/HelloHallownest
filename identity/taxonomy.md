@@ -163,6 +163,10 @@ Not to confuse with: Houses (dwellings), and the White Lady's cocoon (a landmark
 
 ### Architecture > Landmarks
 Pieces that exist as one particular building. A generic pillar reused inside that building stays under Pillars. The `area` column still records the place. One leaf per landmark, because equivalence matches a unique building to a unique building (D-006).
+**The user, 2026-12-06 (D-033):** a landmark leaf holds the building itself: its shell, dome, facade, the silhouette
+that makes it that place. An ordinary job inside it (a back wall, floor, lamp, window, doorway backing) goes in the job's
+leaf, e.g. `Mapper_home_0003_a_02` -> Interior back walls. The `area` column keeps the landmark, and equivalence groups
+split by area, so the piece still gets that landmark's own mapping.
 
 ### Architecture > Landmarks > Black Egg Temple
 Definition: the sacred sealed shell: the horned dome, the pale door, the inner ribs.
