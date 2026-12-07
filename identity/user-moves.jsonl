@@ -6,3 +6,50 @@
 {"time": "2026-12-06 22:40", "sprite": "charm_shop_0001_Color-Balance-1-copy-3", "from": "Terrain > Walls > Built walls", "to": "Architecture > Buildings > Houses"}
 {"time": "2026-12-06 22:40", "sprite": "royal_garden_BG_structure_0000_Layer-4_cage", "from": "Terrain > Walls > Built walls", "to": "Terrain > Distant land"}
 {"time": "2026-12-06 22:40", "sprite": "royal_garden_BG_structure_0001_Group-1", "from": "Terrain > Walls > Built walls", "to": "Terrain > Distant land"}
+{"time": "2026-12-06 22:51", "sprite": "Fung_Temple_0039_34", "from": "Architecture > Openings > Doorway backings", "to": "Architecture > Openings > Windows"}
+{"time": "2026-12-06 22:51", "sprite": "door_02", "from": "Architecture > Openings > Doorway backings", "to": "Architecture > Openings > Windows"}
+{"time": "2026-12-06 22:52", "sprite": "Ouiji_Cave_0014_ouiji_ext_door_int", "from": "Architecture > Openings > Doorway backings", "to": "Architecture > Openings > Entrance backgrounds"}
+{"time": "2026-12-06 22:52", "sprite": "door_02", "from": "Architecture > Openings > Windows", "to": "Architecture > Openings > Doorway backings"}
+{"time": "2026-12-06 22:52", "sprite": "Fung_Temple_0039_34", "from": "Architecture > Openings > Windows", "to": "Architecture > Openings > Doorway backings"}
+{"time": "2026-12-06 22:53", "sprite": "ancient_wall_cliffs", "from": "Terrain > Walls > Rock and shell walls", "to": "Terrain > Floors > Breakable and collapsing floors"}
+{"time": "2026-12-06 22:53", "sprite": "ancient_wall_pieces_0000_a_slug", "from": "Terrain > Walls > Rock and shell walls", "to": "Terrain > Floors > Breakable and collapsing floors"}
+{"time": "2026-12-06 22:53", "sprite": "break0000", "from": "Terrain > Walls > Rock and shell walls", "to": "Terrain > Floors > Breakable and collapsing floors"}
+{"time": "2026-12-06 22:54", "sprite": "cd_broken_wall", "from": "Terrain > Walls > Rock and shell walls", "to": "Architecture > Openings > Entrances"}
+{"time": "2026-12-06 22:54", "sprite": "tut_wall_l_0007_02", "from": "Terrain > Walls > Rock and shell walls", "to": "Architecture > Openings > Entrances"}
+{"time": "2026-12-06 22:54", "sprite": "tut_wall_l_0008_01", "from": "Terrain > Walls > Rock and shell walls", "to": "Architecture > Openings > Entrances"}
+{"time": "2026-12-06 22:55", "sprite": "fung_new_0137_Layer-232", "from": "Terrain > Walls > Built walls", "to": "Architecture > Openings > Windows"}
+{"time": "2026-12-06 22:55", "sprite": "fung_new_0138_Layer-231", "from": "Terrain > Walls > Built walls", "to": "Architecture > Openings > Entrances"}
+{"time": "2026-12-06 22:55", "sprite": "fung_new_0139_Layer-230", "from": "Terrain > Walls > Built walls", "to": "Architecture > Openings > Windows"}
+{"time": "2026-12-06 22:55", "sprite": "fung_new_0139_Layer-230_broken", "from": "Terrain > Walls > Built walls", "to": "Architecture > Openings > Windows"}
+{"time": "2026-12-06 22:55", "sprite": "fung_new_0140_Layer-228", "from": "Terrain > Walls > Built walls", "to": "Architecture > Openings > Windows"}
+{"time": "2026-12-06 22:55", "sprite": "fungd_wall_01", "from": "Terrain > Walls > Built walls", "to": "Architecture > Supports > Arches"}
+{"time": "2026-12-06 22:55", "sprite": "fungd_wall_01_r", "from": "Terrain > Walls > Built walls", "to": "Architecture > Supports > Arches"}
+{"time": "2026-12-06 22:55", "sprite": "fungd_wall_03", "from": "Terrain > Walls > Built walls", "to": "Architecture > Supports > Arches"}
+{"time": "2026-12-06 22:56", "sprite": "fung_acid_bg_01", "from": "Terrain > Rock > Loose rock", "to": "Terrain > Distant land"}
+{"time": "2026-12-06 22:56", "sprite": "cd_BG_well_shaft", "from": "Terrain > Walls > Built walls", "to": "Terrain > Distant land"}
+{"time": "2026-12-06 22:56", "sprite": "well_extension_0001_1", "from": "Terrain > Walls > Built walls", "to": "Terrain > Distant land"}
+{"time": "2026-12-06 22:56", "sprite": "cell_BG", "from": "Terrain > Walls > Built walls", "to": "Architecture > Openings > Entrance backgrounds"}
+{"time": "2026-12-06 22:56", "sprite": "cd_room_BG_02", "from": "Terrain > Walls > Built walls", "to": "Terrain > Distant land"}
+{"time": "2026-12-06 22:56", "sprite": "cd_room_BG_01", "from": "Terrain > Walls > Built walls", "to": "Terrain > Distant land"}
+{"time": "2026-12-06 22:56", "sprite": "cd_highway_break_front_01", "from": "Terrain > Walls > Built walls", "to": "Terrain > Rock > Loose rock"}
+{"time": "2026-12-06 22:57", "sprite": "Hallownest_Gate_0016_04", "from": "Terrain > Walls > Built walls", "to": "Terrain > Rock > Loose rock"}
+{"time": "2026-12-06 22:57", "sprite": "cd_well_brick_r", "from": "Terrain > Walls > Built walls", "to": "Terrain > Walls > Rock and shell walls"}
+{"time": "2026-12-06 22:57", "sprite": "cd_well_brick_l", "from": "Terrain > Walls > Built walls", "to": "Terrain > Walls > Rock and shell walls"}
+{"time": "2026-12-06 22:57", "sprite": "well_bricks_r", "from": "Terrain > Walls > Built walls", "to": "Terrain > Walls > Rock and shell walls"}
+{"time": "2026-12-06 22:57", "sprite": "queen_0014_a", "from": "Terrain > Walls > Built walls", "to": "Architecture > Openings > Entrances"}
+{"time": "2026-12-06 22:57", "sprite": "queen_0013_a", "from": "Terrain > Walls > Built walls", "to": "Terrain > Ceilings > Cave roofs and stalactites"}
+{"time": "2026-12-06 22:57", "sprite": "stag_depot_0027_a", "from": "Terrain > Walls > Built walls", "to": "Terrain > Floors > Built floors"}
+{"time": "2026-12-06 22:57", "sprite": "ruins_resting_extra_bits_0066_Layer-168", "from": "Terrain > Ceilings > Built eaves", "to": "Terrain > Ceilings > Cave roofs and stalactites"}
+{"time": "2026-12-06 22:58", "sprite": "Grimm_lantern_0004_4_rubble", "from": "Terrain > Rock > Loose rock", "to": "Architecture > Landmarks > Grimm tent"}
+{"time": "2026-12-06 22:58", "sprite": "fung_new_0090_d", "from": "Terrain > Rock > Loose rock", "to": "Terrain > Ceilings > Cave roofs and stalactites"}
+{"time": "2026-12-06 22:59", "sprite": "cliffs_layered_02_0000_a", "from": "Terrain > Rock > Loose rock", "to": "Terrain > Rock > Shell and egg clusters"}
+{"time": "2026-12-06 22:59", "sprite": "cliffs_layered_02_0001_a", "from": "Terrain > Rock > Loose rock", "to": "Terrain > Rock > Shell and egg clusters"}
+{"time": "2026-12-06 22:59", "sprite": "cliffs_layered_02_0002_a", "from": "Terrain > Rock > Loose rock", "to": "Terrain > Rock > Shell and egg clusters"}
+{"time": "2026-12-06 22:59", "sprite": "roll_rock_04", "from": "Terrain > Rock > Loose rock", "to": "Terrain > Rock > Shell and egg clusters"}
+{"time": "2026-12-06 22:59", "sprite": "cliffs_layered_02_0005_a", "from": "Terrain > Rock > Loose rock", "to": "Terrain > Rock > Shell and egg clusters"}
+{"time": "2026-12-06 22:59", "sprite": "cliffs_layered_02_0006_a", "from": "Terrain > Rock > Loose rock", "to": "Terrain > Rock > Shell and egg clusters"}
+{"time": "2026-12-06 22:59", "sprite": "cliffs_layered_02_0004_a", "from": "Terrain > Rock > Loose rock", "to": "Terrain > Rock > Shell and egg clusters"}
+{"time": "2026-12-06 22:59", "sprite": "cliffs_layered_02_0003_a", "from": "Terrain > Rock > Loose rock", "to": "Terrain > Rock > Shell and egg clusters"}
+{"time": "2026-12-06 23:00", "sprite": "rocks_FG_03", "from": "Terrain > Rock > Loose rock", "to": "Terrain > Rock > Shell and egg clusters"}
+{"time": "2026-12-06 23:00", "sprite": "tut_rocks_0007_02", "from": "Terrain > Rock > Loose rock", "to": "Terrain > Rock > Shell and egg clusters"}
+{"time": "2026-12-06 23:00", "sprite": "tut_rocks_0004_05", "from": "Terrain > Rock > Loose rock", "to": "Terrain > Rock > Shell and egg clusters"}

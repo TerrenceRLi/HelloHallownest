@@ -105,3 +105,23 @@ Buildings, Decorations) to find one wall piece, and near-identical sprites sit i
 say **what the object is and what it does**, specifically: breakable poles, decoration poles, brick walls, brick floors,
 road lights, stone walls, stone floors, hanging plants, plants, bushes, chains/vines, houses, fences, etc. Categories can
 be nested and need not be on one level.
+
+## 5. What the user's category moves teach (category editor, 2026-12-06 22:25-23:00; 55 moves)
+
+The user re-sorted sprites by **what they look like and do in the scene**, not by their atlas set. Follow these for
+new labels:
+- **Breakable walls go with breakable floors.** `ancient_wall_cliffs`, `break0000`, `ancient_wall_pieces_0000_a_slug`
+  -> Breakable and collapsing floors. The leaf now means "breakable terrain" (rename pending, D-031).
+- **Arched recesses and niches are windows**: `fung_new_0137/0139/0140` (+ `_broken`). The curved jamb
+  `fung_new_0138` is an entrance.
+- **Carved wall blocks with an arch cut are arches**: `fungd_wall_01`, `fungd_wall_01_r`, `fungd_wall_03`.
+- **Room backdrops are distant land, not walls**: `cd_room_BG_01/02`, the well shaft `cd_BG_well_shaft`,
+  `well_extension_0001_1`, `fung_acid_bg_01`.
+- **Entrances (D-030):** `cd_broken_wall`, `tut_wall_l_0007_02/0008_01`, `queen_0014_a`. **Entrance backgrounds:**
+  `cell_BG`, `Ouiji_Cave_0014_ouiji_ext_door_int`.
+- **Ribbed shell-like rock lobes are shell and egg clusters**, not loose rock: the `cliffs_layered_02_*` set,
+  `roll_rock_04`, `rocks_FG_03`, `tut_rocks_*`.
+- **Brick well frames are rock walls** (`cd_well_brick_l/r`, `well_bricks_r`). A tilted masonry slab and a broken
+  highway end are loose rock (`Hallownest_Gate_0016_04`, `cd_highway_break_front_01`).
+- Smaller fixes: `queen_0013_a` and `ruins_resting_extra_bits_0066` -> cave roofs; `fung_new_0090_d` -> cave roofs;
+  `stag_depot_0027_a` -> built floors; the Nightmare Lantern's rubble -> Grimm tent.

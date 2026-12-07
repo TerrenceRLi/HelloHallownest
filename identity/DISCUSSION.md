@@ -624,6 +624,13 @@ backgrounds` are added to taxonomy.md. The user assigns the sprites in the categ
 there: structural pieces with at least half their placements framing a room-edge transition, near the play layer. In
 equivalence, an entrance maps to the target's own entrance frames, so the player still reads the way out.
 
+### D-031 · Rename "Breakable and collapsing floors" to cover breakable walls? · [open: question for the user]
+Opened by: Claude, 2026-12-06 23:08
+
+The user moved three breakable walls (`ancient_wall_cliffs`, `break0000`, `ancient_wall_pieces_0000_a_slug`) into
+`Terrain > Floors > Breakable and collapsing floors`. Proposal: rename the leaf `Terrain > Breakable terrain` (walls and
+floors you break or that collapse) so its name matches its content. Waiting on the user.
+
 ## For the user
 
 - (D-003, D-004 answered: yes, done.)
