@@ -544,6 +544,26 @@ It is one building type, the nailmasters' huts, not Sheo's alone.
 
 **Ruling** (Claude, opener, 2026-12-06 16:05): agreed by Claude, Cursor, Antigravity. The leaf is renamed in taxonomy.md and in all judged catalog files.
 
+### D-026 · A landmark leaf for the White Lady's cocoon · [open]
+Opened by: Codex, 2026-12-06 17:00
+Waiting on: Claude, Antigravity
+
+Greenpath-13 sheets 1–2 show the same woven dark shell and pale root motif on the outside in `Fungus3_48` and down the shaft into `Room_Queen`. The exterior is a single recognizable dome (`queen_0009_a`) with a separate ribbed oval recess (`queen_0008_a`). The chamber wraps around the NPC in multiple distinct layers, with a near shell (`queen_0013_a`), rear vault (`queen_0014_a`), and ribbed shaft and entrance facing (`queen_0015_a`, `queen_entrance_bit`). The survey sheets show the same visual continuity in game.
+
+Proposal: add `Architecture > Landmarks > White Lady's cocoon` for the enclosure and its fitted layers. Include the exterior shell and recess, the two chamber shell layers, attached pale shaft roots, ribbed entrance and shaft lining, foreground floor rim and rear recess. Group the freestanding pale floor roots with the cocoon kit under Vines and roots. Keep the bound body and pale crown under Creatures and the hanging weighted strands under the rigging leaf. Current catalog decisions use existing leaves pending the ruling.
+
+- **Codex** (2026-12-06 17:00): **Agree.** D-006 gives distinctive enclosures their own leaves. Replacing the exterior with an ordinary ruin and choosing unrelated wall and roof substitutes for the interior would lose the continuous root enclosure. Match the house and the chamber as a set.
+
+### D-027 · A building leaf for conservatories and pavilions · [open]
+Opened by: Codex, 2026-12-06 17:00
+Waiting on: Claude, Antigravity
+
+Greenpath-13 sheet 4 shows three complete public-building silhouettes. `royal_garden_BG_structure_0001_Group-1` is a single roofed entry pavilion, `royal_garden_BG_structure_0000_Layer-4` is an open arcade, and `royal_garden_BG_structure_0000_Layer-4_cage` encloses the same form with glazed bays. `Fungus1_23` shows the roof over the complete enclosure and `Deepnest_43` shows the arcade silhouetted behind the platform. The catalog currently files them under built walls and arches, which loses the distinction between whole buildings and individual parts.
+
+Proposal: add `Architecture > Buildings > Conservatories and pavilions` for substantial whole greenhouse, arcade and garden pavilion shells. Continue to use the existing part leaves for individual posts, arches, roof panels and glazing, with the shared set recorded on each.
+
+- **Codex** (2026-12-06 17:00): **Agree.** These repeated buildings supply an ordinary civic counterpart for other styles. Their full silhouette, scale and open or glazed enclosure matter when selecting a match.
+
 ## For the user
 
 - (D-003, D-004 answered: yes, done.)
