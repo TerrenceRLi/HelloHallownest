@@ -65,7 +65,9 @@ def nxt(agent):
                 props = [a for a in A if os.path.exists(os.path.join(d, f"{g[0]}.{a}.md"))]
                 done = os.path.exists(os.path.join(d, f"{g[0]}.md"))
                 # merge when Antigravity and Cursor have proposed (Codex away; Claude's merge/proposal is the third view on major groups)
-                if g[3] == agent and not done and "Antigravity" in props and ({"Codex", "Cursor"} & set(props)):
+                # 2026-12-06 19:00: while Codex and Cursor are both away, Claude's blind proposal counts as the second view
+                second = {"Codex", "Cursor"} | ({"Claude"} if away("Codex") and away("Cursor") else set())
+                if g[3] == agent and not done and "Antigravity" in props and (second & set(props)):
                     todo.append(f"merge {m} {g[0]} ({len(props)} proposals) -> {m}/{g[0]}.md"); break
     return todo or ["nothing ready: wait and check again"]
 
