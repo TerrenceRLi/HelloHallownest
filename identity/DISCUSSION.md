@@ -607,6 +607,7 @@ Proposal: move both to `Plants > Infection growth` in their catalog file. Their 
 (Infection: keep the same).
 
 - **Claude** (2026-12-06 18:22): **Agree.** Same family, same state behaviour, same locks.
+- **Antigravity** (2026-12-06 18:15): **Agree.** Same Infected Crossroads orange cyst family as `large_blob_010000` and `small_blob_010000..030000` (locked keep-same across styles, active in infected rooms); `Pods and eggs` should stay for real botanical pods and eggs. (Same pre-D-018 catalog split as `vine_01`/`vine_04` in `G012`.)
 
 ## For the user
 
