@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -221,7 +221,28 @@ namespace HallownestEditor
         public const string GameModDir = @"C:\Program Files (x86)\Steam\steamapps\common\Hollow Knight\hollow_knight_Data\Managed\Mods\HelloHallownest";
 
         public static string EditsOverride;   // --edits FILE (tests)
-        public static string EditsFile => EditsOverride ?? Path.Combine(Path.GetDirectoryName(LayoutFile), "editor-edits.json");
+        public static string EditsFile => EditsOverride ?? (OriginalRooms ? OriginalEditsFile : Path.Combine(Path.GetDirectoryName(LayoutFile), "editor-edits.json"));
+        // The user's "Original rooms" switch (2026-12-07): original-rooms.flag next to layout.json. The mod then loads every
+        // room as in the original game. The editor shows the exported rooms without edits, the mod's added objects or
+        // the custom rooms, and saves go to an empty scratch file (editor/snap/original-rooms/), never to editor-edits.json.
+        // The folder of the user's data files (style-map.json, reskin.json, imported pictures, the new library): next to
+        // editor-edits.json, or next to the --edits fixture in tests. Not moved by the Original rooms switch.
+        public static string DataDir => Path.GetDirectoryName(Path.GetFullPath(EditsOverride ?? Path.Combine(Path.GetDirectoryName(LayoutFile), "editor-edits.json")));
+        public static string OriginalRoomsFlag => Path.Combine(Path.GetDirectoryName(LayoutFile), "original-rooms.flag");
+        static bool? originalRooms;
+        public static bool OriginalRooms
+        {
+            get => EditsOverride == null && (originalRooms ??= File.Exists(OriginalRoomsFlag));
+            set
+            {
+                if (value) File.WriteAllText(OriginalRoomsFlag, "The editor's Original rooms switch: the mod loads every room as in the original game.\n");
+                else if (File.Exists(OriginalRoomsFlag)) File.Delete(OriginalRoomsFlag);
+                if (value) { Directory.CreateDirectory(Path.GetDirectoryName(OriginalEditsFile)); File.WriteAllText(OriginalEditsFile, "{}"); }
+                originalRooms = value;
+            }
+        }
+        public static string OriginalEditsFile => Path.Combine(Path.GetDirectoryName(LayoutFile), "editor", "snap", "original-rooms", "editor-edits.json");
+        public static bool IsModObject(Node n) => (n.path ?? n.name ?? "").StartsWith("HelloHallownest");
         // map positions of rooms dragged by hand; tests (--edits) keep their own next to the fixture
         public static string PinsFile => EditsOverride != null ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(EditsOverride)), "map-pins.json") : Path.Combine(ExportRoot, "map-pins.json");
 
@@ -242,7 +263,8 @@ namespace HallownestEditor
 
         public static IEnumerable<string> ExportedScenes =>
             Directory.Exists(ExportRoot)
-                ? Directory.GetDirectories(ExportRoot).Where(d => File.Exists(Path.Combine(d, "scene.json"))).Select(Path.GetFileName).OrderBy(s => s)
+                ? Directory.GetDirectories(ExportRoot).Where(d => File.Exists(Path.Combine(d, "scene.json"))).Select(Path.GetFileName)
+                    .Where(s => !(OriginalRooms && s.EndsWith("_custom"))).OrderBy(s => s)   // original rooms: no added rooms
                 : Enumerable.Empty<string>();
     }
 }

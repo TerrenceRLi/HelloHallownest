@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -41,6 +41,7 @@ namespace HallownestEditor
         {
             var dir = Path.Combine(Paths.ExportRoot, scene);
             var file = JsonSerializer.Deserialize<SceneFile>(File.ReadAllText(Path.Combine(dir, "scene.json")), Json.Read);
+            if (Paths.OriginalRooms) file.objects = file.objects.Where(n => !Paths.IsModObject(n)).ToList();   // the mod's own objects (platforms, cave, ...)
             var doc = new Document { Scene = file, ExportDir = Paths.ExportRoot };
             int i = 0;
             foreach (var n in file.objects) { n.Order = i++; n.BaseColliders = n.colliders.ToList(); n.ResetState(); }
@@ -96,7 +97,7 @@ namespace HallownestEditor
         {
             Ops.Clear();
             redo.Clear();
-            artHides = LoadArtHides();
+            artHides = Paths.OriginalRooms ? new() : LoadArtHides();
             var f = ReadEditsFile();
             if (f.rooms.TryGetValue(Scene.scene, out var room) && room?.edits != null)
                 foreach (var op in room.edits) { op.Saved = true; op.Batch = nextBatch++; Ops.Add(op); }

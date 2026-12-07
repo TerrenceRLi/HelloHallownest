@@ -1,0 +1,732 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+
+namespace HallownestEditor
+{
+    // The new Object Library (the user's "Editor Changes", 2026-12-07). Its own top-level window: the editor opens it,
+    // and it stays open when the editor closes. Four tabs:
+    //   Object detail (default)  - list with filters | the picture and its details | the room preview with the map
+    //   Regions                  - assign each sprite a region: one by one (type-ahead name field) or as a list (drag)
+    //   Object categories        - the same, for what the object is ("stone walls", "planks", ...)
+    //   Style mapping            - style > region columns x category rows; each cell lists its sprites
+    // Undo/redo: Ctrl+Z / Ctrl+Y (ObjectStore). Double-tap Right arrow: show the previewed room in the editor.
+    public class ObjectLibraryWindow : Window
+    {
+        public static ObjectLibraryWindow Instance;
+        static readonly Brush Bg = new SolidColorBrush(Color.FromRgb(30, 33, 48)), Panel = new SolidColorBrush(Color.FromRgb(24, 26, 38)),
+                              Bar = new SolidColorBrush(Color.FromRgb(42, 46, 64)), Fg = new SolidColorBrush(Color.FromRgb(221, 221, 238)),
+                              Dim = new SolidColorBrush(Color.FromRgb(140, 146, 170)), Accent = new SolidColorBrush(Color.FromRgb(255, 140, 60));
+
+        readonly TabControl tabs = new() { Background = Bg };
+        readonly Grid root = new();
+        readonly FullMap fullMap = new();
+        readonly TextBlock status = new() { Foreground = Dim, Margin = new Thickness(8, 2, 8, 2) };
+        DetailTab detail; Categorizer regions, categories; MappingTab mapping;
+        DateTime lastRight = DateTime.MinValue;
+
+        public static ObjectLibraryWindow Open()
+        {
+            if (Instance != null && Instance.IsLoaded) { if (Instance.WindowState == WindowState.Minimized) Instance.WindowState = WindowState.Normal; Instance.Activate(); return Instance; }
+            Instance = new ObjectLibraryWindow(); Instance.Show(); return Instance;
+        }
+
+        ObjectLibraryWindow()
+        {
+            Title = "Object Library"; Width = 1500; Height = 920; Background = Bg; WindowState = WindowState.Maximized;
+            FontFamily = new FontFamily("Segoe UI"); FontSize = 12; Foreground = Fg;
+            var dock = new DockPanel();
+            var top = new DockPanel { Background = Bar };
+            var undoB = new Button { Content = "↶ Undo", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2), ToolTip = "Ctrl+Z" };
+            var redoB = new Button { Content = "↷ Redo", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2), ToolTip = "Ctrl+Y" };
+            var editorB = new Button { Content = "Editor ◀", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2), ToolTip = "Show the room editor (it stays open)" };
+            undoB.Click += (_, _) => Undo(); redoB.Click += (_, _) => Redo(); editorB.Click += (_, _) => ShowEditor(null, null);
+            var left = new StackPanel { Orientation = Orientation.Horizontal };
+            left.Children.Add(editorB); left.Children.Add(undoB); left.Children.Add(redoB);
+            DockPanel.SetDock(left, Dock.Left); top.Children.Add(left); top.Children.Add(status);
+            DockPanel.SetDock(top, Dock.Top); dock.Children.Add(top);
+            dock.Children.Add(tabs);
+            root.Children.Add(dock); root.Children.Add(fullMap);
+            Content = root;
+            status.Text = "Loading the pictures of all exported rooms...";
+            KeyDown += OnKey;
+            Closed += (_, _) => { if (Instance == this) Instance = null; };
+            fullMap.RoomPicked += r => ActivePreview?.ShowRoom(r);
+            ObjectStore.Changed += OnStoreChanged;
+            Closed += (_, _) => ObjectStore.Changed -= OnStoreChanged;
+            Loaded += async (_, _) =>
+            {
+                if (Library.Pictures.Count == 0) await Task.Run(() => Library.Scan());
+                ObjectStore.Load();
+                StudyNotes.Load();
+                detail = new DetailTab(this); regions = new Categorizer(this, ObjectStore.Field.Region); categories = new Categorizer(this, ObjectStore.Field.Category); mapping = new MappingTab(this);
+                tabs.Items.Add(new TabItem { Header = "Object detail", Content = detail });
+                tabs.Items.Add(new TabItem { Header = "Regions", Content = regions });
+                tabs.Items.Add(new TabItem { Header = "Object categories", Content = categories });
+                tabs.Items.Add(new TabItem { Header = "Style mapping", Content = mapping });
+                tabs.SelectedIndex = 0;
+                tabs.SelectionChanged += (_, e) => { if (e.Source == tabs && tabs.SelectedItem is TabItem { Content: MappingTab m }) m.Rebuild(); };
+                status.Text = $"{Library.Pictures.Count} pictures · library.json: {ObjectStore.Data.regions.Count} regions, {ObjectStore.Data.categories.Count} categories, {ObjectStore.Data.sprites.Count} sprites placed";
+                if (pending != null) { var p = pending; pending = null; ShowObject(p); }
+            };
+        }
+
+        // tests (--objlib): a tab, a sprite, a mode ("list" = the categorizers' list, "map" = the full map overlay)
+        public void TestSetup(int tab, string sprite, string mode)
+        {
+            tabs.SelectedIndex = tab;
+            if (sprite != null && tab == 0) detail.Select(sprite);
+            if (mode == "list") (tab == 1 ? regions : categories)?.TestList();
+            if (mode != null && mode.StartsWith("type:")) File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestType(mode[5..]));
+            if (sprite != null && ActivePreview is RoomPreview p) { if (tab != 0) p.ShowSprite(sprite); if (mode == "map") OpenMap(p); }
+        }
+        string pending;
+        // The editor's double-click: the Object detail tab, on that sprite.
+        public void ShowObject(string sprite)
+        {
+            if (detail == null) { pending = sprite; return; }
+            tabs.SelectedIndex = 0; detail.Select(sprite);
+        }
+
+        RoomPreview ActivePreview => (tabs.SelectedItem as TabItem)?.Content switch
+        {
+            DetailTab d => d.Preview, Categorizer c => c.Preview, _ => null
+        };
+        public void OpenMap(RoomPreview p)
+        {
+            var p2 = ObjectStore.Pic(p.Sprite);
+            fullMap.Show(new HashSet<string>(p2?.Uses.Select(u => u.room) ?? Enumerable.Empty<string>()), p.Room);
+        }
+
+        public void SetStatus(string s) => status.Text = s;
+
+        void OnStoreChanged()
+        {
+            regions?.Refresh(); categories?.Refresh(); detail?.RefreshDetails();
+            if (tabs.SelectedItem is TabItem { Content: MappingTab m }) m.Rebuild();
+            status.Text = ObjectStore.UndoLabel is string l ? $"Saved · last: {l}" : "Saved";
+        }
+        void Undo() { if (!ObjectStore.CanUndo) { status.Text = "Nothing to undo"; return; } ObjectStore.Undo(); }
+        void Redo() { if (!ObjectStore.CanRedo) { status.Text = "Nothing to redo"; return; } ObjectStore.Redo(); }
+
+        void OnKey(object sender, KeyEventArgs e)
+        {
+            bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+            if (fullMap.Visibility == Visibility.Visible && e.Key == Key.Escape) { fullMap.Hide(); e.Handled = true; return; }
+            if (Keyboard.FocusedElement is TextBox && !ctrl) return;   // typing in a name field
+            if (ctrl && e.Key == Key.Z) { Undo(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.Y) { Redo(); e.Handled = true; }
+            else if (e.Key == Key.Right && !ctrl)
+            {
+                if ((DateTime.Now - lastRight).TotalMilliseconds < 400) { ActivePreview?.RequestShowRoom(); lastRight = DateTime.MinValue; e.Handled = true; }
+                else lastRight = DateTime.Now;
+            }
+        }
+
+        // ---- the editor link ----
+        public void ShowEditor(string room, string sprite)
+        {
+            var ed = Application.Current.Windows.OfType<MainWindow>().FirstOrDefault();
+            if (ed == null) { ed = new MainWindow(room); ed.Show(); }
+            if (ed.WindowState == WindowState.Minimized) ed.WindowState = WindowState.Maximized;
+            ed.Activate();
+            if (room != null) ed.ShowRoomWith(room, sprite);
+        }
+
+        public RoomPreview MakePreview()
+        {
+            var p = new RoomPreview();
+            p.MapRequested += () => OpenMap(p);
+            p.ShowRoomRequested += (r, s) => ShowEditor(r, s);
+            return p;
+        }
+
+        // ================= shared bits =================
+        // Thumbnails: decoded on the UI thread while it's idle, in small batches (about 2 ms each; background-thread
+        // decoding dropped pictures), newest requests first so what's on screen comes in first.
+        public static class Thumbs
+        {
+            static readonly Dictionary<string, BitmapSource> cache = new();
+            static readonly LinkedList<(string sprite, Image img, int size)> queue = new();
+            static bool pumping;
+            public static void Load(string sprite, Image into, int size = 96)
+            {
+                if (cache.TryGetValue(sprite + "|" + size, out var b)) { into.Source = b; return; }
+                queue.AddFirst((sprite, into, size));
+                if (!pumping) { pumping = true; into.Dispatcher.BeginInvoke(Pump, DispatcherPriority.Background); }
+            }
+            static void Pump()
+            {
+                var until = DateTime.Now.AddMilliseconds(30);
+                while (queue.Count > 0 && DateTime.Now < until)
+                {
+                    var (sprite, img, size) = queue.First.Value; queue.RemoveFirst();
+                    if ((string)img.Tag != sprite) continue;                 // a recycled row now shows another sprite
+                    string key = sprite + "|" + size;
+                    if (!cache.TryGetValue(key, out var bmp))
+                    {
+                        var path = ObjectStore.Pic(sprite)?.Image;
+                        if (path == null || !File.Exists(path)) continue;
+                        try
+                        {
+                            var bi = new BitmapImage(); bi.BeginInit(); bi.UriSource = new Uri(path); bi.DecodePixelWidth = size; bi.CacheOption = BitmapCacheOption.OnLoad; bi.EndInit(); bi.Freeze();
+                            cache[key] = bmp = bi;
+                        }
+                        catch (Exception) { continue; }
+                    }
+                    img.Source = bmp;
+                }
+                if (queue.Count > 0) Application.Current.Dispatcher.BeginInvoke(Pump, DispatcherPriority.Background); else pumping = false;
+            }
+        }
+
+        public static Border Tile(string sprite, int size = 96)
+        {
+            var img = new Image { Width = size, Height = size, Stretch = Stretch.Uniform, Tag = sprite };
+            Thumbs.Load(sprite, img, size);
+            var name = new TextBlock { Text = sprite, Foreground = Dim, FontSize = 10, Width = size, TextTrimming = TextTrimming.CharacterEllipsis, TextAlignment = TextAlignment.Center };
+            var sp = new StackPanel(); sp.Children.Add(new Border { Background = Checker, Child = img }); sp.Children.Add(name);
+            return new Border { Child = sp, Margin = new Thickness(3), Padding = new Thickness(2), Tag = sprite, BorderThickness = new Thickness(2), BorderBrush = Brushes.Transparent, ToolTip = sprite, Cursor = Cursors.Hand };
+        }
+        static readonly Brush Checker = MakeChecker();
+        static Brush MakeChecker()
+        {
+            var d = new DrawingGroup();
+            d.Children.Add(new GeometryDrawing(new SolidColorBrush(Color.FromRgb(150, 153, 162)), null, new RectangleGeometry(new Rect(0, 0, 16, 16))));
+            d.Children.Add(new GeometryDrawing(new SolidColorBrush(Color.FromRgb(170, 173, 182)), null, new GeometryGroup { Children = { new RectangleGeometry(new Rect(0, 0, 8, 8)), new RectangleGeometry(new Rect(8, 8, 8, 8)) } }));
+            var b = new DrawingBrush(d) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 16, 16), ViewportUnits = BrushMappingMode.Absolute }; b.Freeze(); return b;
+        }
+
+        public static IEnumerable<string> AllSprites => Library.Pictures.Select(p => p.Key).Distinct().OrderBy(k => k, StringComparer.OrdinalIgnoreCase);
+
+        // ================= Object detail =================
+        public class DetailTab : Grid
+        {
+            readonly ObjectLibraryWindow w;
+            public readonly RoomPreview Preview;
+            readonly ListBox list = new() { Background = Panel, Foreground = Fg, BorderThickness = new Thickness(0) };
+            readonly TextBox search = new() { Margin = new Thickness(4) };
+            readonly ComboBox styleF = new() { Margin = new Thickness(4, 0, 4, 4) }, regionF = new() { Margin = new Thickness(4, 0, 4, 4) }, catF = new() { Margin = new Thickness(4, 0, 4, 4) };
+            readonly Image big = new() { Stretch = Stretch.Uniform, MaxHeight = 520, Margin = new Thickness(10) };
+            readonly TextBlock title = new() { FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Fg, Margin = new Thickness(10, 8, 10, 0), TextWrapping = TextWrapping.Wrap };
+            readonly StackPanel facts = new() { Margin = new Thickness(10, 0, 10, 10) };
+            readonly ColumnDefinition leftCol = new() { Width = new GridLength(300) }, rightCol = new() { Width = new GridLength(560) };
+            string current;
+
+            public DetailTab(ObjectLibraryWindow w)
+            {
+                this.w = w; Preview = w.MakePreview();
+                ColumnDefinitions.Add(leftCol); ColumnDefinitions.Add(new ColumnDefinition()); ColumnDefinitions.Add(rightCol);
+                // left: list + filters
+                var lp = new DockPanel { Background = Panel };
+                var fl = new StackPanel();
+                fl.Children.Add(search);
+                foreach (var (label, box) in new[] { ("Style", styleF), ("Region", regionF), ("Category", catF) })
+                { fl.Children.Add(new TextBlock { Text = label, Foreground = Dim, Margin = new Thickness(6, 2, 0, 0) }); fl.Children.Add(box); }
+                DockPanel.SetDock(fl, Dock.Top); lp.Children.Add(fl);
+                VirtualizingPanel.SetIsVirtualizing(list, true); VirtualizingPanel.SetVirtualizationMode(list, VirtualizationMode.Recycling);
+                list.ItemTemplate = ItemTemplate();
+                lp.Children.Add(list);
+                SetColumn(lp, 0); Children.Add(lp);
+                // centre
+                var c = new DockPanel();
+                var cbar = new DockPanel { Background = Bar };
+                var hideL = new ToggleButton { Content = "◧ List", IsChecked = true, Margin = new Thickness(4), Padding = new Thickness(6, 1, 6, 1) };
+                var hideR = new ToggleButton { Content = "Room ◨", IsChecked = true, Margin = new Thickness(4), Padding = new Thickness(6, 1, 6, 1) };
+                hideL.Click += (_, _) => { leftCol.Width = new GridLength(hideL.IsChecked == true ? 300 : 0); };
+                hideR.Click += (_, _) => { rightCol.Width = new GridLength(hideR.IsChecked == true ? 560 : 0); };
+                DockPanel.SetDock(hideL, Dock.Left); DockPanel.SetDock(hideR, Dock.Right); cbar.Children.Add(hideL); cbar.Children.Add(hideR); cbar.Children.Add(new TextBlock());
+                DockPanel.SetDock(cbar, Dock.Top); c.Children.Add(cbar);
+                var cs = new StackPanel();
+                cs.Children.Add(title); cs.Children.Add(new Border { Background = Checker, Child = big, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(10) }); cs.Children.Add(facts);
+                c.Children.Add(new ScrollViewer { Content = cs, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+                SetColumn(c, 1); Children.Add(c);
+                SetColumn(Preview, 2); Children.Add(Preview);
+                // filters
+                styleF.ItemsSource = new[] { "All styles" }.Concat(Library.Styles).ToList(); styleF.SelectedIndex = 0;
+                FillFilterBoxes();
+                search.TextChanged += (_, _) => Filter(); styleF.SelectionChanged += (_, _) => Filter(); regionF.SelectionChanged += (_, _) => Filter(); catF.SelectionChanged += (_, _) => Filter();
+                list.SelectionChanged += (_, _) => { if (list.SelectedItem is string s) Show(s); };
+                Filter();
+            }
+
+            void FillFilterBoxes()
+            {
+                string r = regionF.SelectedItem as string, k = catF.SelectedItem as string;
+                regionF.ItemsSource = new[] { "All regions", "(no region)" }.Concat(ObjectStore.Names(ObjectStore.Field.Region).OrderBy(x => x)).ToList();
+                catF.ItemsSource = new[] { "All categories", "(no category)" }.Concat(ObjectStore.Names(ObjectStore.Field.Category).OrderBy(x => x)).ToList();
+                regionF.SelectedItem = r != null && ((List<string>)regionF.ItemsSource).Contains(r) ? r : "All regions";
+                catF.SelectedItem = k != null && ((List<string>)catF.ItemsSource).Contains(k) ? k : "All categories";
+            }
+
+            static DataTemplate ItemTemplate()
+            {
+                var sp = new FrameworkElementFactory(typeof(StackPanel)); sp.SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
+                var im = new FrameworkElementFactory(typeof(SpriteThumb)); im.SetBinding(SpriteThumb.SpriteProperty, new System.Windows.Data.Binding());
+                var tb = new FrameworkElementFactory(typeof(TextBlock)); tb.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding()); tb.SetValue(TextBlock.MarginProperty, new Thickness(6, 0, 0, 0)); tb.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
+                sp.AppendChild(im); sp.AppendChild(tb);
+                return new DataTemplate { VisualTree = sp };
+            }
+
+            void Filter()
+            {
+                string q = search.Text.Trim(); string st = styleF.SelectedItem as string, rg = regionF.SelectedItem as string, ct = catF.SelectedItem as string;
+                var items = AllSprites.Where(s =>
+                {
+                    if (q.Length > 0 && s.IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0) return false;
+                    if (st != null && st != "All styles" && !(ObjectStore.Pic(s) is Library.Picture p && Library.InStyle(p, st))) return false;
+                    var r = ObjectStore.Get(s, ObjectStore.Field.Region); var c = ObjectStore.Get(s, ObjectStore.Field.Category);
+                    if (rg == "(no region)" ? r != null : rg != null && rg != "All regions" && r != rg) return false;
+                    if (ct == "(no category)" ? c != null : ct != null && ct != "All categories" && c != ct) return false;
+                    return true;
+                }).ToList();
+                list.ItemsSource = items;
+                w.SetStatus($"{items.Count} objects shown");
+            }
+
+            public void Select(string sprite)
+            {
+                if (!(list.ItemsSource as List<string>)?.Contains(sprite) ?? true) { search.Text = ""; styleF.SelectedIndex = 0; regionF.SelectedIndex = 0; catF.SelectedIndex = 0; Filter(); }
+                list.SelectedItem = sprite; list.ScrollIntoView(sprite); Show(sprite);
+            }
+
+            public void RefreshDetails() { FillFilterBoxes(); if (current != null) Show(current); }
+
+            void Show(string s)
+            {
+                current = s; title.Text = s;
+                big.Tag = s; big.Source = null;
+                var p = ObjectStore.Pic(s);
+                if (p?.Image is string img && File.Exists(img))
+                {
+                    var b = new BitmapImage(); b.BeginInit(); b.UriSource = new Uri(img); b.CacheOption = BitmapCacheOption.OnLoad; b.EndInit(); b.Freeze(); big.Source = b;
+                    big.Width = Math.Min(560, b.PixelWidth); big.Height = double.NaN;
+                }
+                facts.Children.Clear();
+                void Row(string k, string v) { var g = new DockPanel { Margin = new Thickness(0, 2, 0, 2) }; var kb = new TextBlock { Text = k, Width = 150, Foreground = Dim }; DockPanel.SetDock(kb, Dock.Left); g.Children.Add(kb); g.Children.Add(new TextBlock { Text = v, Foreground = Fg, TextWrapping = TextWrapping.Wrap }); facts.Children.Add(g); }
+                var meta = p?.Meta;
+                if (meta != null) Row("Size", $"{meta.w} x {meta.h} px · {meta.w / meta.ppu:0.##} x {meta.h / meta.ppu:0.##} units (ppu {meta.ppu:0})");
+                Row("Region", ObjectStore.Get(s, ObjectStore.Field.Region) ?? "-");
+                Row("Object category", ObjectStore.Get(s, ObjectStore.Field.Category) ?? "-");
+                if (p != null)
+                {
+                    var byStyle = p.Uses.GroupBy(u => Library.StyleOf(u.room)).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}");
+                    Row("Uses", $"{p.Uses.Count} placements in {p.Rooms.Count()} rooms · " + string.Join(", ", byStyle));
+                    Row("Depth", p.Depth + (p.Materials.Count > 0 ? " · material " + string.Join(", ", p.Materials) : ""));
+                }
+                if (StudyNotes.For(s) is StudyNotes.Note n)
+                {
+                    facts.Children.Add(new TextBlock { Text = "From the identity study (reference, set aside 2026-12-07)", Foreground = Accent, Margin = new Thickness(0, 10, 0, 2), FontWeight = FontWeights.SemiBold });
+                    Row("Identity", n.identity); Row("Function", n.function); Row("Study category", n.category); Row("Sub-area", n.area);
+                    if (!string.IsNullOrWhiteSpace(n.material)) Row("Material", n.material);
+                    if (!string.IsNullOrWhiteSpace(n.set)) Row("Set", n.set);
+                }
+                Preview.ShowSprite(s);
+            }
+        }
+
+        // A list-row thumbnail that loads its picture lazily (virtualized lists recycle these).
+        public class SpriteThumb : Image
+        {
+            public static readonly DependencyProperty SpriteProperty = DependencyProperty.Register(nameof(Sprite), typeof(string), typeof(SpriteThumb),
+                new PropertyMetadata(null, (d, e) => { var t = (SpriteThumb)d; t.Source = null; t.Tag = e.NewValue; if (e.NewValue is string s) Thumbs.Load(s, t, 40); }));
+            public string Sprite { get => (string)GetValue(SpriteProperty); set => SetValue(SpriteProperty, value); }
+            public SpriteThumb() { Width = 40; Height = 40; Stretch = Stretch.Uniform; }
+        }
+
+        // ================= Regions / Object categories =================
+        public class Categorizer : Grid
+        {
+            readonly ObjectLibraryWindow w; readonly ObjectStore.Field field;
+            public readonly RoomPreview Preview;
+            readonly ToggleButton oneMode = new() { Content = "One by one", IsChecked = true, Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2) };
+            readonly ToggleButton listMode = new() { Content = "List", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2) };
+            readonly CheckBox unassignedOnly = new() { Content = "Only unassigned", IsChecked = true, Foreground = Fg, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };
+            readonly ComboBox styleF = new() { Margin = new Thickness(4), MinWidth = 130 };
+            readonly Grid body = new();
+            // one by one
+            readonly Image big = new() { Stretch = Stretch.Uniform, Margin = new Thickness(10) };
+            readonly TextBlock name = new() { FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = Fg, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
+            readonly TextBlock pos = new() { Foreground = Dim, HorizontalAlignment = HorizontalAlignment.Center };
+            readonly TextBox entry = new() { FontSize = 15, Padding = new Thickness(4), MinWidth = 380 };
+            readonly Popup suggest = new() { StaysOpen = false, AllowsTransparency = true, Placement = PlacementMode.Top };
+            readonly ListBox suggestList = new() { MaxHeight = 260, MinWidth = 380, Background = Bar, Foreground = Fg };
+            List<string> queue = new(); int index;
+            // list
+            readonly ListBox menu = new() { Background = Panel, Foreground = Fg, BorderThickness = new Thickness(0) };
+            readonly ScrollViewer listScroll = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            readonly StackPanel sections = new();
+            readonly HashSet<string> extended = new();
+            readonly HashSet<string> selected = new();
+            string selectedSprite;
+
+            string Noun => field == ObjectStore.Field.Region ? "region" : "object category";
+
+            public Categorizer(ObjectLibraryWindow w, ObjectStore.Field field)
+            {
+                this.w = w; this.field = field; Preview = w.MakePreview();
+                ColumnDefinitions.Add(new ColumnDefinition()); ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(540) });
+                var left = new DockPanel();
+                var bar = new StackPanel { Orientation = Orientation.Horizontal, Background = Bar };
+                bar.Children.Add(oneMode); bar.Children.Add(listMode); bar.Children.Add(unassignedOnly);
+                bar.Children.Add(new TextBlock { Text = "Style", Foreground = Dim, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 2, 0) }); bar.Children.Add(styleF);
+                bar.Children.Add(new TextBlock { Text = field == ObjectStore.Field.Region ? "  Regions: the specific small areas inside a style (e.g. Teacher's Archives in Fog Canyon)." : "  Object categories: what the object is (e.g. stone walls, planks, collapse floors).", Foreground = Dim, VerticalAlignment = VerticalAlignment.Center });
+                DockPanel.SetDock(bar, Dock.Top); left.Children.Add(bar);
+                left.Children.Add(body);
+                SetColumn(left, 0); Children.Add(left);
+                SetColumn(Preview, 1); Children.Add(Preview);
+                styleF.ItemsSource = new[] { "All styles" }.Concat(Library.Styles).ToList(); styleF.SelectedIndex = 0;
+                oneMode.Click += (_, _) => { oneMode.IsChecked = true; listMode.IsChecked = false; Build(); };
+                listMode.Click += (_, _) => { listMode.IsChecked = true; oneMode.IsChecked = false; Build(); };
+                unassignedOnly.Click += (_, _) => Build(); styleF.SelectionChanged += (_, _) => Build();
+                suggest.Child = new Border { BorderBrush = Dim, BorderThickness = new Thickness(1), Child = suggestList };
+                suggestList.MouseUp += (_, _) => PickSuggestion();
+                entry.TextChanged += (_, _) => UpdateSuggestions();
+                entry.PreviewKeyDown += EntryKey;
+                Build();
+            }
+
+            public void TestList() { listMode.IsChecked = true; oneMode.IsChecked = false; Build(); }
+            // tests: type `text`, take the first suggestion with Tab, Enter; then undo and redo
+            public string TestType(string text)
+            {
+                var log = new System.Text.StringBuilder();
+                string first = Current;
+                entry.Focus(); entry.Text = text; UpdateSuggestions();
+                log.AppendLine($"sprite {first}; typed '{text}'; dropdown open={suggest.IsOpen} items={string.Join("|", (suggestList.ItemsSource as List<string>) ?? new())}");
+                HandleKey(Key.Tab);
+                log.AppendLine($"after Tab: field='{entry.Text}', still {first} -> {ObjectStore.Get(first, field) ?? "(none)"}");
+                HandleKey(Key.Enter);
+                log.AppendLine($"after Enter: {first} -> {ObjectStore.Get(first, field)}; now showing {Current}");
+                ObjectStore.Undo(); log.AppendLine($"after undo: {first} -> {ObjectStore.Get(first, field) ?? "(none)"}");
+                ObjectStore.Redo(); log.AppendLine($"after redo: {first} -> {ObjectStore.Get(first, field) ?? "(none)"}");
+                entry.Text = "Brand new region"; Submit(); log.AppendLine($"new name: {Current} ... names now {string.Join("|", ObjectStore.Names(field))}");
+                ObjectStore.Undo(); log.AppendLine($"undo new: names {string.Join("|", ObjectStore.Names(field))}");
+                return log.ToString();
+            }
+            public void Refresh()
+            {
+                if (listMode.IsChecked == true) BuildList(); else ShowCurrent();
+            }
+
+            IEnumerable<string> Pool()
+            {
+                string st = styleF.SelectedItem as string;
+                return AllSprites.Where(s => st == null || st == "All styles" || (ObjectStore.Pic(s) is Library.Picture p && Library.InStyle(p, st)));
+            }
+
+            void Build() { if (listMode.IsChecked == true) BuildList(); else BuildOne(); }
+
+            // ---- one by one ----
+            void BuildOne()
+            {
+                body.Children.Clear();
+                queue = Pool().Where(s => unassignedOnly.IsChecked != true || ObjectStore.Get(s, field) == null).ToList();
+                index = Math.Min(index, Math.Max(0, queue.Count - 1));
+                var d = new DockPanel();
+                var bottom = new StackPanel { Background = Bar };
+                var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(8) };
+                var prev = new Button { Content = "◀ Prev", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2), ToolTip = "Up arrow (outside the name field)" };
+                var next = new Button { Content = "Next ▶", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2), ToolTip = "Down arrow (outside the name field)" };
+                var submit = new Button { Content = "Submit (Enter)", Margin = new Thickness(4), Padding = new Thickness(10, 2, 10, 2), FontWeight = FontWeights.SemiBold };
+                var clear = new Button { Content = "Clear", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2), ToolTip = $"Remove this sprite's {Noun}" };
+                prev.Click += (_, _) => Step(-1); next.Click += (_, _) => Step(1); submit.Click += (_, _) => Submit();
+                clear.Click += (_, _) => { if (Current != null) ObjectStore.Assign(new[] { Current }, field, null, $"clear {Noun} of {Current}"); };
+                row.Children.Add(prev); row.Children.Add(new TextBlock { Text = $"{char.ToUpper(Noun[0])}{Noun[1..]}:", Foreground = Fg, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 6, 0) });
+                row.Children.Add(entry); row.Children.Add(submit); row.Children.Add(clear); row.Children.Add(next);
+                bottom.Children.Add(row);
+                bottom.Children.Add(new TextBlock { Text = "Type a name: matching ones drop down (click, scroll, or Tab to take the highlighted one). Enter or Submit assigns it and moves to the next sprite. A new name becomes a new " + Noun + ".", Foreground = Dim, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 6) });
+                suggest.PlacementTarget = entry;
+                DockPanel.SetDock(bottom, Dock.Bottom); d.Children.Add(bottom);
+                var c = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                c.Children.Add(name); c.Children.Add(pos);
+                c.Children.Add(new Border { Background = Checker, Child = big, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(10), MaxHeight = 560 });
+                d.Children.Add(c);
+                body.Children.Add(d);
+                ShowCurrent();
+                Dispatcher.BeginInvoke(() => entry.Focus(), DispatcherPriority.Input);
+            }
+
+            string Current => index >= 0 && index < queue.Count ? queue[index] : null;
+            void Step(int by) { if (queue.Count == 0) return; index = Math.Clamp(index + by, 0, queue.Count - 1); ShowCurrent(); }
+
+            void ShowCurrent()
+            {
+                if (listMode.IsChecked == true) return;
+                var s = Current;
+                if (s == null) { name.Text = unassignedOnly.IsChecked == true ? $"Every sprite here has a {Noun}." : "No sprites."; big.Source = null; pos.Text = ""; return; }
+                name.Text = s;
+                var have = ObjectStore.Get(s, field);
+                pos.Text = $"{index + 1} of {queue.Count}" + (have != null ? $" · now: {have}" : "") + (StudyNotes.For(s) is StudyNotes.Note n ? $" · study: {n.identity}" : "");
+                big.Source = null;
+                if (ObjectStore.Pic(s)?.Image is string img && File.Exists(img))
+                {
+                    var b = new BitmapImage(); b.BeginInit(); b.UriSource = new Uri(img); b.CacheOption = BitmapCacheOption.OnLoad; b.EndInit(); b.Freeze(); big.Source = b;
+                    big.MaxWidth = Math.Min(700, Math.Max(160, b.PixelWidth * 2)); big.MaxHeight = 480;
+                }
+                Preview.ShowSprite(s);
+            }
+
+            void UpdateSuggestions()
+            {
+                string q = entry.Text.Trim();
+                var names = ObjectStore.Names(field);
+                if (q.Length == 0 || names.Count == 0) { suggest.IsOpen = false; return; }
+                var m = names.Where(n => n.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
+                             .OrderBy(n => n.StartsWith(q, StringComparison.OrdinalIgnoreCase) ? 0 : 1).ThenBy(n => n).ToList();
+                if (m.Count == 0 || (m.Count == 1 && m[0].Equals(q, StringComparison.OrdinalIgnoreCase))) { suggest.IsOpen = false; return; }
+                suggestList.ItemsSource = m; suggestList.SelectedIndex = 0; suggest.IsOpen = true;
+            }
+            void PickSuggestion()
+            {
+                if (suggestList.SelectedItem is string s) { entry.Text = s; entry.CaretIndex = s.Length; }
+                suggest.IsOpen = false; entry.Focus();
+            }
+            void EntryKey(object sender, KeyEventArgs e) { if (HandleKey(e.Key)) e.Handled = true; }
+            bool HandleKey(Key k)
+            {
+                var e = new KeyState { Key = k };
+                EntryKeyCore(e); return e.Handled;
+            }
+            class KeyState { public Key Key; public bool Handled; }
+            void EntryKeyCore(KeyState e)
+            {
+                if (e.Key == Key.Tab && suggest.IsOpen) { PickSuggestion(); e.Handled = true; }
+                else if (e.Key == Key.Down && suggest.IsOpen) { suggestList.SelectedIndex = Math.Min(suggestList.Items.Count - 1, suggestList.SelectedIndex + 1); suggestList.ScrollIntoView(suggestList.SelectedItem); e.Handled = true; }
+                else if (e.Key == Key.Up && suggest.IsOpen) { suggestList.SelectedIndex = Math.Max(0, suggestList.SelectedIndex - 1); suggestList.ScrollIntoView(suggestList.SelectedItem); e.Handled = true; }
+                else if (e.Key == Key.Enter) { suggest.IsOpen = false; Submit(); e.Handled = true; }
+                else if (e.Key == Key.Escape && suggest.IsOpen) { suggest.IsOpen = false; e.Handled = true; }
+                else if (e.Key == Key.PageDown) { Step(1); e.Handled = true; }
+                else if (e.Key == Key.PageUp) { Step(-1); e.Handled = true; }
+            }
+            void Submit()
+            {
+                var s = Current; string v = entry.Text.Trim();
+                if (s == null || v.Length == 0) return;
+                // the user's case for an existing name
+                v = ObjectStore.Names(field).FirstOrDefault(n => n.Equals(v, StringComparison.OrdinalIgnoreCase)) ?? v;
+                bool unassigned = unassignedOnly.IsChecked == true;
+                ObjectStore.Assign(new[] { s }, field, v, $"{s} -> {v}");
+                w.SetStatus($"{s} -> {v} (Ctrl+Z to undo)");
+                if (unassigned) { queue.RemoveAt(index); if (index >= queue.Count) index = Math.Max(0, queue.Count - 1); }
+                else index = Math.Min(index + 1, queue.Count - 1);
+                ShowCurrent(); entry.SelectAll(); entry.Focus();
+            }
+
+            // ---- list ----
+            void BuildList()
+            {
+                body.Children.Clear();
+                var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230) }); g.ColumnDefinitions.Add(new ColumnDefinition());
+                var names = ObjectStore.Names(field).OrderBy(n => field == ObjectStore.Field.Region ? ObjectStore.StyleOfRegion(n) : "").ThenBy(n => n).ToList();
+                var counts = names.ToDictionary(n => n, n => ObjectStore.Members(n, field).Count());
+                var menuItems = names.Select(n => $"{n}  ({counts[n]})").ToList(); menuItems.Add("Unassigned");
+                menu.ItemsSource = menuItems;
+                menu.SelectionChanged -= MenuJump; menu.SelectionChanged += MenuJump;
+                var mp = new DockPanel { Background = Panel };
+                var head = new TextBlock { Text = "Jump to · drop here", Foreground = Dim, Margin = new Thickness(6, 4, 6, 4) }; DockPanel.SetDock(head, Dock.Top); mp.Children.Add(head);
+                var add = new DockPanel { Margin = new Thickness(4) }; var addBox = new TextBox(); var addB = new Button { Content = "+ New", Padding = new Thickness(6, 1, 6, 1) };
+                DockPanel.SetDock(addB, Dock.Right); add.Children.Add(addB); add.Children.Add(addBox);
+                addB.Click += (_, _) => { ObjectStore.AddCategoryName(field, addBox.Text); addBox.Text = ""; };
+                DockPanel.SetDock(add, Dock.Bottom); mp.Children.Add(add);
+                mp.Children.Add(menu);
+                menu.AllowDrop = true; menu.DragOver -= MenuDragOver; menu.DragOver += MenuDragOver; menu.Drop -= MenuDrop; menu.Drop += MenuDrop;
+                Grid.SetColumn(mp, 0); g.Children.Add(mp);
+                sections.Children.Clear();
+                var pool = new HashSet<string>(Pool());
+                string lastStyle = null;
+                foreach (var n in names)
+                {
+                    if (field == ObjectStore.Field.Region && ObjectStore.StyleOfRegion(n) is string st && st != lastStyle)
+                    { sections.Children.Add(new TextBlock { Text = st, FontSize = 16, FontWeight = FontWeights.Bold, Foreground = Accent, Margin = new Thickness(8, 14, 0, 0) }); lastStyle = st; }
+                    sections.Children.Add(Section(n, ObjectStore.Members(n, field).Where(pool.Contains).OrderBy(x => x).ToList()));
+                }
+                sections.Children.Add(Section(null, pool.Where(s => ObjectStore.Get(s, field) == null).ToList()));
+                listScroll.Content = sections;
+                listScroll.AllowDrop = true;
+                listScroll.PreviewDragOver -= AutoScroll; listScroll.PreviewDragOver += AutoScroll;
+                Grid.SetColumn(listScroll, 1); g.Children.Add(listScroll);
+                body.Children.Add(g);
+            }
+
+            FrameworkElement Section(string n, List<string> members)
+            {
+                string key = n ?? "\u0001unassigned";
+                var box = new StackPanel { Margin = new Thickness(6, 6, 6, 2), Tag = n ?? "" };
+                var head = new DockPanel();
+                head.Children.Add(new TextBlock { Text = (n ?? "Unassigned") + $":  ({members.Count})", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = n == null ? Dim : Fg });
+                box.Children.Add(head);
+                var wrap = new WrapPanel { Tag = n ?? "", Background = Brushes.Transparent, MinHeight = 30 };
+                int limit = extended.Contains(key) ? int.MaxValue : (n == null ? 60 : 24);
+                foreach (var s in members.Take(limit)) wrap.Children.Add(ListTile(s));
+                box.Children.Add(wrap);
+                if (members.Count > limit)
+                {
+                    var more = new Button { Content = $"(Extend) +{members.Count - limit} more", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(4), Padding = new Thickness(8, 1, 8, 1) };
+                    more.Click += (_, _) => { extended.Add(key); BuildList(); };
+                    box.Children.Add(more);
+                }
+                else if (extended.Contains(key) && members.Count > 24)
+                {
+                    var less = new Button { Content = "(Collapse)", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(4), Padding = new Thickness(8, 1, 8, 1) };
+                    less.Click += (_, _) => { extended.Remove(key); BuildList(); };
+                    box.Children.Add(less);
+                }
+                box.AllowDrop = true; box.Drop += (_, e) => DropOn(n, e); box.DragOver += (_, e) => { e.Effects = DragDropEffects.Move; e.Handled = true; };
+                return box;
+            }
+
+            Border ListTile(string s)
+            {
+                var t = Tile(s, 80);
+                if (selected.Contains(s)) t.BorderBrush = Accent;
+                t.MouseLeftButtonDown += (_, e) =>
+                {
+                    if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) { if (!selected.Add(s)) selected.Remove(s); }
+                    else if (!selected.Contains(s)) { selected.Clear(); selected.Add(s); }
+                    selectedSprite = s; Preview.ShowSprite(s);
+                    foreach (var b in FindTiles()) b.BorderBrush = selected.Contains((string)b.Tag) ? Accent : Brushes.Transparent;
+                    if (e.ClickCount == 2) { w.ShowObject(s); return; }
+                    dragFrom = e.GetPosition(listScroll);
+                };
+                t.MouseMove += (_, e) =>
+                {
+                    if (e.LeftButton != MouseButtonState.Pressed || dragFrom == null) return;
+                    if ((e.GetPosition(listScroll) - dragFrom.Value).Length < 6) return;
+                    dragFrom = null;
+                    var items = selected.Contains(s) ? selected.ToList() : new List<string> { s };
+                    DragDrop.DoDragDrop(t, new DataObject("sprites", items), DragDropEffects.Move);
+                };
+                return t;
+            }
+            Point? dragFrom;
+            IEnumerable<Border> FindTiles() => sections.Children.OfType<StackPanel>().SelectMany(b => b.Children.OfType<WrapPanel>()).SelectMany(wp => wp.Children.OfType<Border>());
+
+            void DropOn(string target, DragEventArgs e)
+            {
+                if (e.Data.GetData("sprites") is not List<string> items) return;
+                ObjectStore.Assign(items, field, target, $"{items.Count} -> {target ?? "unassigned"}");
+                w.SetStatus($"Moved {items.Count} to {target ?? "Unassigned"} (Ctrl+Z to undo)");
+                selected.Clear(); e.Handled = true;
+            }
+            void MenuDragOver(object sender, DragEventArgs e) { e.Effects = DragDropEffects.Move; e.Handled = true; }
+            void MenuDrop(object sender, DragEventArgs e)
+            {
+                var item = (e.OriginalSource as DependencyObject) is DependencyObject d ? ItemsControl.ContainerFromElement(menu, d) as ListBoxItem : null;
+                if (item?.Content is not string label) return;
+                DropOn(label == "Unassigned" ? null : label[..label.LastIndexOf("  (", StringComparison.Ordinal)], e);
+            }
+            void MenuJump(object sender, SelectionChangedEventArgs e)
+            {
+                if (menu.SelectedItem is not string label) return;
+                string n = label == "Unassigned" ? "" : label[..label.LastIndexOf("  (", StringComparison.Ordinal)];
+                var sec = sections.Children.OfType<StackPanel>().FirstOrDefault(b => (string)b.Tag == n);
+                sec?.BringIntoView(new Rect(0, 0, 10, listScroll.ViewportHeight));
+            }
+            // dragging near the top or bottom edge scrolls the list
+            void AutoScroll(object sender, DragEventArgs e)
+            {
+                var p = e.GetPosition(listScroll); double edge = 50;
+                if (p.Y < edge) listScroll.ScrollToVerticalOffset(listScroll.VerticalOffset - (edge - p.Y) * 0.6);
+                else if (p.Y > listScroll.ViewportHeight - edge) listScroll.ScrollToVerticalOffset(listScroll.VerticalOffset + (p.Y - (listScroll.ViewportHeight - edge)) * 0.6);
+            }
+        }
+
+        // ================= Style mapping (display only for now) =================
+        public class MappingTab : ScrollViewer
+        {
+            readonly ObjectLibraryWindow w;
+            readonly HashSet<string> extended = new();
+            public MappingTab(ObjectLibraryWindow w) { this.w = w; HorizontalScrollBarVisibility = ScrollBarVisibility.Auto; VerticalScrollBarVisibility = ScrollBarVisibility.Auto; Rebuild(); }
+            public void Rebuild()
+            {
+                var regs = ObjectStore.Names(ObjectStore.Field.Region).Select(r => (style: ObjectStore.StyleOfRegion(r), region: r))
+                    .OrderBy(x => Array.IndexOf(Library.Styles, x.style) is int i && i >= 0 ? i : 999).ThenBy(x => x.region).ToList();
+                var cats = ObjectStore.Names(ObjectStore.Field.Category).OrderBy(c => c).ToList();
+                var g = new Grid { Margin = new Thickness(8) };
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(170) });
+                foreach (var _ in regs) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230) });
+                for (int i = 0; i < cats.Count + 2; i++) g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Border Cell(UIElement c, int row, int col, int span = 1, Brush bg = null)
+                {
+                    var b = new Border { Child = c, BorderBrush = new SolidColorBrush(Color.FromRgb(70, 76, 100)), BorderThickness = new Thickness(0.5), Background = bg, Padding = new Thickness(4) };
+                    Grid.SetRow(b, row); Grid.SetColumn(b, col); Grid.SetColumnSpan(b, span); g.Children.Add(b); return b;
+                }
+                TextBlock T(string s, bool bold = false, Brush fg = null) => new() { Text = s, Foreground = fg ?? Fg, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap };
+                Cell(T("Style", true, Dim), 0, 0, 1, Bar); Cell(T("Region", true, Dim), 1, 0, 1, Bar);
+                int col = 1;
+                foreach (var grp in regs.GroupBy(x => x.style))
+                {
+                    int n = grp.Count();
+                    Cell(T(grp.Key, true, Accent), 0, col, n, Bar);
+                    foreach (var x in grp) { Cell(T(x.region, true), 1, col, 1, Bar); col++; }
+                }
+                for (int r = 0; r < cats.Count; r++)
+                {
+                    Cell(T(cats[r], true), r + 2, 0, 1, Bar);
+                    for (int c = 0; c < regs.Count; c++)
+                    {
+                        var members = ObjectStore.Data.sprites.Where(kv => kv.Value.category == cats[r] && kv.Value.region == regs[c].region).Select(kv => kv.Key).OrderBy(k => k).ToList();
+                        if (members.Count == 0) { Cell(T("-", false, Dim), r + 2, c + 1); continue; }
+                        string key = cats[r] + "|" + regs[c].region;
+                        var wp = new WrapPanel();
+                        int lim = extended.Contains(key) ? int.MaxValue : 6;
+                        foreach (var s in members.Take(lim))
+                        {
+                            var t = Tile(s, 60); t.MouseLeftButtonDown += (_, e) => { if (e.ClickCount == 2) w.ShowObject(s); };
+                            t.ToolTip = s + " (double-click: details)"; wp.Children.Add(t);
+                        }
+                        var sp = new StackPanel(); sp.Children.Add(wp);
+                        if (members.Count > lim) { var more = new Button { Content = $"(extend) +{members.Count - lim}", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(6, 0, 6, 0) }; more.Click += (_, _) => { extended.Add(key); Rebuild(); }; sp.Children.Add(more); }
+                        Cell(sp, r + 2, c + 1);
+                    }
+                }
+                if (regs.Count == 0 || cats.Count == 0)
+                    Content = new TextBlock { Text = "The grid fills in as you add regions (Regions tab) and object categories (Object categories tab): columns are area styles and their regions, rows are object categories, and each cell lists the sprites with that region and category.", Foreground = Dim, Margin = new Thickness(20), TextWrapping = TextWrapping.Wrap, MaxWidth = 700, HorizontalAlignment = HorizontalAlignment.Left };
+                else Content = g;
+            }
+        }
+    }
+
+    // The identity study's labels (identity/catalog/<batch>.tsv), shown as reference in the Object detail tab: the user
+    // set the study aside on 2026-12-07 but wants it for the object descriptions.
+    public static class StudyNotes
+    {
+        public class Note { public string category, identity, function, area, material, set; }
+        static Dictionary<string, Note> notes;
+        public static void Load()
+        {
+            notes = new();
+            try
+            {
+                var dir = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(Paths.LayoutFile)), "identity", "catalog");
+                if (!Directory.Exists(dir)) return;
+                foreach (var f in Directory.GetFiles(dir, "*.tsv"))
+                {
+                    if (Path.GetFileName(f).Count(c => c == '.') > 1) continue;   // <batch>.<agent>.tsv: blind labels
+                    var lines = File.ReadAllLines(f); if (lines.Length < 2) continue;
+                    var h = lines[0].Split('\t').ToList();
+                    int I(string c) => h.IndexOf(c);
+                    foreach (var l in lines.Skip(1))
+                    {
+                        var c = l.Split('\t'); string G(string k) => I(k) >= 0 && I(k) < c.Length ? c[I(k)] : "";
+                        notes[G("sprite").Trim()] = new Note { category = G("category"), identity = G("identity"), function = G("function"), area = G("area"), material = G("material"), set = G("set") };
+                    }
+                }
+            }
+            catch (IOException) { }
+        }
+        public static Note For(string sprite) => sprite != null && notes != null && notes.TryGetValue(sprite, out var n) ? n : null;
+    }
+}

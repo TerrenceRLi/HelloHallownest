@@ -1,8 +1,8 @@
-<Window x:Class="HallownestEditor.MainWindow"
+﻿<Window x:Class="HallownestEditor.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:HallownestEditor"
-        Title="Hallownest Room Editor" Width="1680" Height="980" Background="#1E2130"
+        Title="Hallownest Room Editor" Width="1680" Height="980" WindowState="Maximized" Background="#1E2130"
         FontFamily="Segoe UI" FontSize="12">
     <Window.Resources>
         <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#DDE"/></Style>
@@ -13,7 +13,8 @@
     <DockPanel>
         <!-- top bar: room, history, saving, menus -->
         <DockPanel DockPanel.Dock="Top" Background="#2A2E40" LastChildFill="True">
-            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+            <WrapPanel Orientation="Horizontal" DockPanel.Dock="Top">
+                <Button Content="◀ Back" Margin="4,4,2,4" Padding="8,2" FontWeight="SemiBold" Click="Back_Click" ToolTip="Back to the Object Library (or double-tap Left arrow). Both stay open."/>
                 <TextBlock Text="Room" VerticalAlignment="Center" Margin="10,0,6,0" Foreground="#9AB"/>
                 <ComboBox x:Name="SceneBox" Width="190" Margin="2,4" SelectionChanged="SceneBox_SelectionChanged"/>
                 <Button Content="Fit" Click="Fit_Click" ToolTip="Zoom to show the whole room"/>
@@ -38,17 +39,26 @@
                             <TextBlock Text="Objects" Style="{StaticResource Head}"/>
                             <Button x:Name="ShowAllButton" Content="Show all hidden" Click="ShowAll_Click" HorizontalAlignment="Stretch" ToolTip="Show every object you hid (H)"/>
                             <Button x:Name="UnlockAllButton" Content="Unlock all" Click="UnlockAll_Click" HorizontalAlignment="Stretch" ToolTip="Unlock every object you locked (L)"/>
+                            <TextBlock Text="Reference" Style="{StaticResource Head}"/>
+                            <Button Content="Old library (old categories, style mapping)" Click="OldLibrary_Click" HorizontalAlignment="Stretch" ToolTip="The previous Object Library with its old automatic categories and the (now empty) style mapping, kept for reference"/>
                             <TextBlock Text="Map" Style="{StaticResource Head}"/>
                             <Button x:Name="ResetMapButton" Content="Reset map positions" Click="ResetMap_Click" HorizontalAlignment="Stretch" ToolTip="Forget rooms you dragged on the map - back to the automatic layout"/>
                         </StackPanel>
                     </Border>
                 </Popup>
-                <Button Content="Library" Margin="2,4" Padding="10,2" FontWeight="SemiBold" Click="Library_Click" ToolTip="Every picture and special object of all exported rooms, in categories: export/import pictures and replace pictures by others (reskin)"/>
+                <Button Content="Library" Margin="2,4" Padding="10,2" FontWeight="SemiBold" Click="Library_Click" ToolTip="The Object Library (its own window): object details, your regions and object categories, and the style mapping grid. Double-click an object in the room to open it there."/>
                 <Button Content="⟳ Refresh" Margin="2,4" Padding="8,2" Click="Refresh_Click" ToolTip="Redraw this room with the Library's current pictures and style mapping (after edits in the Library or by another tool); also installs the updated reskin for the game"/>
                 <TextBlock Text="Style" Foreground="#CCD" VerticalAlignment="Center" Margin="8,0,4,0"/>
                 <ComboBox x:Name="StyleBox" Width="130" Margin="0,4,6,4" SelectionChanged="StyleBox_SelectionChanged" ToolTip="Reskin this room: every picture that isn't in the chosen style becomes its counterpart in that style (Library &gt; Style mapping); pictures without one stay. Original = the room as exported plus your edits - the reskin is a layer on top and never changes them."/>
                 <Button Content="Area…" Margin="0,4,6,4" Padding="8,2" Click="AreaReskin_Click" ToolTip="Reskin a whole area (all or some of its rooms) to a style at once, or put it back to Original"/>
                 <ToggleButton x:Name="WorldButton" Content="World map" Margin="2,4" Padding="10,2" FontWeight="SemiBold" Click="World_Click" ToolTip="All rooms and every transition between them: drag rooms to move them, drag from one gate to another to connect them (W)"/>
+                <Rectangle Width="1" Fill="#556" Margin="8,6"/>
+                <ToggleButton x:Name="OriginalRoomsButton" Content="Original rooms" Margin="2,4" Padding="8,2" Click="OriginalRooms_Click" ToolTip="On: every room exactly as the original game, in the editor and in the game (no room edits, added rooms, platforms, hidden cave, secret tunnels, reskin). Your edits are kept, just not shown or applied; saves while on go to a scratch file, never to your edits. Off: your edits again."/>
+                <ToggleButton x:Name="PickModeButton" Content="Selector" IsChecked="True" Margin="2,4" Padding="8,2" Click="PickMode_Click" ToolTip="Selector: click selects, nothing moves; double-click an object to open it in the Library. Off: the normal Select tool (drag to move)."/>
+                <Button x:Name="BackgroundButton" Content="BG 100%" Margin="2,4" Padding="8,2" Click="Background_Click" ToolTip="The blurry background layers (z &gt; 2): full, faded to 30%, or hidden. Click to cycle."/>
+                <ToggleButton x:Name="LeftPanelButton" Content="◧ Objects" Margin="2,4" Padding="8,2" Click="Panels_Click" ToolTip="Show the left panel: objects, layers, tags and the tool strip"/>
+                <ToggleButton x:Name="RightPanelButton" Content="Props ◨" Margin="2,4" Padding="8,2" Click="Panels_Click" ToolTip="Show the right panel: the selected object's properties"/>
+                <ToggleButton x:Name="BottomPanelButton" Content="⬓ Log" Margin="2,4" Padding="8,2" Click="Panels_Click" ToolTip="Show the bottom panels: the change log and the status bar"/>
                 <ToggleButton x:Name="RoomMenuButton" Content="Room ▾" Margin="2,4" Padding="10,2"/>
                 <Popup IsOpen="{Binding IsChecked, ElementName=RoomMenuButton, Mode=TwoWay}" PlacementTarget="{Binding ElementName=RoomMenuButton}" StaysOpen="False" AllowsTransparency="True">
                     <Border Background="#2A2E40" BorderBrush="#556" BorderThickness="1" Padding="8">
@@ -62,31 +72,31 @@
                         </StackPanel>
                     </Border>
                 </Popup>
-            </StackPanel>
+            </WrapPanel>
             <TextBlock x:Name="StatusText" VerticalAlignment="Center" Margin="14,0" Foreground="#FC6" TextTrimming="CharacterEllipsis"/>
         </DockPanel>
         <!-- status bar -->
-        <DockPanel DockPanel.Dock="Bottom" Background="#2A2E40">
+        <DockPanel x:Name="StatusBarPanel" DockPanel.Dock="Bottom" Background="#2A2E40">
             <TextBlock x:Name="CursorText" Margin="8,2" Width="220"/>
             <TextBlock x:Name="HintText" Margin="8,2" Foreground="#99A"
                        Text="Wheel: zoom · Right/middle drag or Space+drag: pan · Click: select · Drag: move (Shift: snap) · Drag yellow points: edit hitbox · Double-click hitbox edge: add point · Alt+click / right-click point: remove it · S over a line point: split · Rooms around: drag to move on the map, double-click to edit · Del: delete · Ctrl+D: clone · Ctrl+C / Ctrl+V: copy / paste (also into other rooms) · Arrows: nudge 0.1 (Shift 1) · H: hide · L: lock"/>
         </DockPanel>
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="320"/>
-                <ColumnDefinition Width="4"/>
+                <ColumnDefinition x:Name="LeftCol" Width="320"/>
+                <ColumnDefinition x:Name="LeftSplitCol" Width="4"/>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="4"/>
-                <ColumnDefinition Width="340"/>
+                <ColumnDefinition x:Name="RightSplitCol" Width="4"/>
+                <ColumnDefinition x:Name="RightCol" Width="340"/>
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="4"/>
-                <RowDefinition Height="190"/>
+                <RowDefinition x:Name="BottomSplitRow" Height="4"/>
+                <RowDefinition x:Name="BottomRow" Height="190"/>
             </Grid.RowDefinitions>
 
             <!-- left: objects / layers / tags -->
-            <TabControl Grid.Column="0" Grid.RowSpan="3" Background="#23263A">
+            <TabControl x:Name="LeftPanel" Grid.Column="0" Grid.RowSpan="3" Background="#23263A">
                 <TabItem Header="Objects">
                     <DockPanel>
                         <TextBox x:Name="SearchBox" DockPanel.Dock="Top" Margin="2" TextChanged="Search_TextChanged" ToolTip="Search by name, path or tag"/>
@@ -105,12 +115,12 @@
                     <ScrollViewer><StackPanel x:Name="TagsPanel" Margin="6"/></ScrollViewer>
                 </TabItem>
             </TabControl>
-            <GridSplitter Grid.Column="1" Grid.RowSpan="3" HorizontalAlignment="Stretch" Background="#111"/>
+            <GridSplitter x:Name="LeftSplitter" Grid.Column="1" Grid.RowSpan="3" HorizontalAlignment="Stretch" Background="#111"/>
 
             <!-- centre: the room -->
             <DockPanel Grid.Column="2" Grid.Row="0">
                 <!-- tools, grouped -->
-                <Border DockPanel.Dock="Left" Background="#23263A" BorderBrush="#111" BorderThickness="0,0,1,0">
+                <Border x:Name="ToolsPanel" DockPanel.Dock="Left" Background="#23263A" BorderBrush="#111" BorderThickness="0,0,1,0">
                     <StackPanel Width="128" Margin="6,4">
                         <StackPanel.Resources>
                             <Style TargetType="ToggleButton"><Setter Property="Margin" Value="0,2"/><Setter Property="Padding" Value="8,4"/><Setter Property="HorizontalContentAlignment" Value="Left"/></Style>
@@ -133,10 +143,10 @@
                     <local:MapView x:Name="Map"/>
                 </Border>
             </DockPanel>
-            <GridSplitter Grid.Column="2" Grid.ColumnSpan="3" Grid.Row="1" HorizontalAlignment="Stretch" Background="#111"/>
+            <GridSplitter x:Name="BottomSplitter" Grid.Column="2" Grid.ColumnSpan="3" Grid.Row="1" HorizontalAlignment="Stretch" Background="#111"/>
 
             <!-- bottom: change log -->
-            <DockPanel Grid.Column="2" Grid.Row="2" Grid.ColumnSpan="3" Background="#23263A">
+            <DockPanel x:Name="BottomPanel" Grid.Column="2" Grid.Row="2" Grid.ColumnSpan="3" Background="#23263A">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
                     <TextBlock Text="Change log" Style="{StaticResource Head}" Margin="6,4"/>
                     <Button Content="Remove selected" Click="RemoveOps_Click"/>
@@ -155,9 +165,9 @@
                 </ListView>
             </DockPanel>
 
-            <GridSplitter Grid.Column="3" Grid.Row="0" HorizontalAlignment="Stretch" Background="#111"/>
+            <GridSplitter x:Name="RightSplitter" Grid.Column="3" Grid.Row="0" HorizontalAlignment="Stretch" Background="#111"/>
             <!-- right: properties -->
-            <ScrollViewer Grid.Column="4" Grid.Row="0" Background="#23263A">
+            <ScrollViewer x:Name="RightPanel" Grid.Column="4" Grid.Row="0" Background="#23263A">
                 <StackPanel x:Name="Props" Margin="8"/>
             </ScrollViewer>
 

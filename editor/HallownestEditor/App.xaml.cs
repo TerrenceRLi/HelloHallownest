@@ -330,6 +330,51 @@ namespace HallownestEditor
                 timer.Start();
                 return;
             }
+            if (a.Length >= 2 && a[0] == "--thumbtime")   // --thumbtime OUT.txt: how long 100 library thumbnails take to decode
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew(); Library.Scan(); long scan = sw.ElapsedMilliseconds; sw.Restart();
+                int n = 0; long big = 0;
+                foreach (var p in Library.Pictures.Take(100))
+                {
+                    var path = p.Image; if (path == null || !File.Exists(path)) continue;
+                    var t0 = sw.ElapsedMilliseconds;
+                    var bmp = new BitmapImage(); bmp.BeginInit(); bmp.UriSource = new Uri(path); bmp.DecodePixelWidth = 80; bmp.CacheOption = BitmapCacheOption.OnLoad; bmp.EndInit(); bmp.Freeze();
+                    big = Math.Max(big, sw.ElapsedMilliseconds - t0); n++;
+                }
+                File.WriteAllText(a[1], $"scan {scan} ms; {n} thumbs in {sw.ElapsedMilliseconds} ms (slowest {big} ms)");
+                Shutdown(0); return;
+            }
+            if (a.Length >= 2 && (a[0] == "--objlib" || a[0] == "--editorshot"))   // --objlib OUT.png [TAB 0-3] [SPRITE] [list|map]; --editorshot OUT.png [world|room SCENE]
+            {
+                Window w;
+                if (a[0] == "--objlib") { var ow = ObjectLibraryWindow.Open(); ow.WindowState = WindowState.Normal; ow.Width = 1700; ow.Height = 980; w = ow; }
+                else { var mw = new MainWindow(a.Length >= 4 ? a[3] : null) { WindowState = WindowState.Normal, Width = 1700, Height = 980 }; mw.Show(); w = mw; }
+                var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(a[0] == "--objlib" ? 14 : 12) };
+                int stage = 0;
+                timer.Tick += (_, _) =>
+                {
+                    try
+                    {
+                        if (stage == 0 && w is ObjectLibraryWindow o)
+                        {
+                            o.TestSetup(a.Length >= 3 ? int.Parse(a[2]) : 0, a.Length >= 4 && a[3] != "-" ? a[3] : null, a.Length >= 5 ? a[4] : null);
+                            stage = 1; timer.Interval = TimeSpan.FromSeconds(double.TryParse(Environment.GetEnvironmentVariable("HH_SHOT_WAIT"), out var sw) ? sw : 4); return;
+                        }
+                        if (stage == 0 && w is MainWindow m && a.Length >= 3 && a[2] == "room") { m.TestLeaveWorld(); stage = 1; timer.Interval = TimeSpan.FromSeconds(4); return; }
+                        timer.Stop();
+                        var el = (FrameworkElement)w.Content;
+                        var bmp = new RenderTargetBitmap((int)el.ActualWidth, (int)el.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                        bmp.Render(el);
+                        var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(bmp));
+                        using (var f = File.Create(a[1])) enc.Save(f);
+                        if (w is MainWindow mm2) File.WriteAllText(a[1] + ".txt", mm2.TestRenderTiming());
+                    }
+                    catch (Exception ex) { File.WriteAllText(a[1] + ".err.txt", ex.ToString()); }
+                    Shutdown(0);
+                };
+                timer.Start();
+                return;
+            }
             if (a.Length >= 2 && a[0] == "--libshot")   // --libshot OUT.png [map|pictures|special] [NAME]: the Library window (NAME selected)
             {
                 var w = new LibraryWindow(null, null) { Width = 1280, Height = 820 };

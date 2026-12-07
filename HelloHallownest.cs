@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using System.Collections.Generic;
 using Modding;
 using Scene = UnityEngine.SceneManagement.Scene;
@@ -179,6 +179,7 @@ namespace HelloHallownest
         // handy for choosing where to put platforms or spawn enemies.
         private void OnHeroUpdate()
         {
+            if (originalRooms) goto position;
             if (Settings.AddHiddenCave)
                 hiddenCave?.Update(HeroController.instance);
             if (Settings.AddSecretTunnel)
@@ -186,7 +187,7 @@ namespace HelloHallownest
             townTunnel?.Update(HeroController.instance);
             EditorFeatures.Update(HeroController.instance);
             CustomRooms.Update();
-
+        position:
             if (!UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.P))
                 return;
             var pos = HeroController.instance.transform.position;
@@ -200,6 +201,7 @@ namespace HelloHallownest
         private void OnBeginSceneTransition(On.GameManager.orig_BeginSceneTransition orig, GameManager self,
                                             GameManager.SceneLoadInfo info)
         {
+            if (OriginalRooms.On) { orig(self, info); return; }   // the user's original-rooms switch
             CustomRooms.Redirect(info);   // a new room made in the editor loads its host room
             if (Settings.AddSecretRoom)
                 secretRoom?.RedirectTransition(self.sceneName, info);
@@ -219,7 +221,7 @@ namespace HelloHallownest
                 photoTour.Start();
             }
 
-            if (!Settings.SpawnVengefly || vengeflySpawner == null)
+            if (!Settings.SpawnVengefly || vengeflySpawner == null || originalRooms)
                 return;
             if (USceneManager.GetActiveScene().name != VengeflySpawner.TargetScene)
                 return;
@@ -229,6 +231,7 @@ namespace HelloHallownest
             Log($"Spawned Vengefly at {enemy.transform.position} (Knight at {self.transform.position})");
         }
 
+        private bool originalRooms;   // OriginalRooms.On, read once per room change
         private void OnSceneChanged(Scene from, Scene to)
         {
             Log($"Entered scene: {to.name}");
@@ -238,6 +241,15 @@ namespace HelloHallownest
 
             inGameplay = IsGameplayScene(to.name);
             swingCounter?.SetVisible(Settings.ShowSwingCounter && inGameplay);
+            originalRooms = OriginalRooms.On;
+            if (originalRooms)
+            {
+                // every room exactly as the original game: none of the room changes below
+                CaveCamera.Active = false;
+                if (IsGameplayScene(to.name)) { TerminalCommands.TryRegister(this); DevBridge.OnRoomEntered(); }
+                Log($"Original rooms (original-rooms.flag): {to.name} left as in the game");
+                goto message;
+            }
 
             // Room-structure changes go here: the new room is now the active scene, so
             // anything we Instantiate belongs to it and is cleaned up when we leave.
@@ -270,7 +282,7 @@ namespace HelloHallownest
             if (Settings.AddSecretTunnel)
                 secretTunnel?.OnSceneChanged(to, Settings.ResetHiddenCave || Settings.PhotoTour);
             townTunnel?.OnSceneChanged(to, Settings.ResetHiddenCave || Settings.PhotoTour);
-
+        message:
             if (!Settings.ShowRoomMessage || !inGameplay)
                 return;
 

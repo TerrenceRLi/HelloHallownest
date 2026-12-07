@@ -20,7 +20,8 @@ namespace HallownestEditor
         public MainWindow(string scene = null)
         {
             InitializeComponent();
-            Map.SelectionChanged += n => { ShowProps(n); SelectInTree(n); };
+            // hidden panels aren't updated on every selection (the user's lag report, 2026-12-07): they catch up when shown
+            Map.SelectionChanged += n => { if (RightPanelButton.IsChecked == true) ShowProps(n); if (LeftPanelButton.IsChecked == true) SelectInTree(n); };
             Map.CursorMoved += p => CursorText.Text = $"x {p.X:0.00}   y {p.Y:0.00}   zoom {Map.Zoom:0.#} px/unit";
             Map.OpsRequested += AddOps;
             Map.Hint += h => StatusText.Text = h;
@@ -28,6 +29,10 @@ namespace HallownestEditor
             Map.FeatureOpened += EditFeature;
             Map.GateOpened += EditGateTarget;
             Map.ObjectOpened += OpenInLibrary;
+            ApplyPanels();
+            if (Paths.EditsOverride == null && !File.Exists(Paths.OriginalRoomsFlag) && !File.Exists(Path.Combine(Path.GetDirectoryName(Paths.OriginalRoomsFlag), "original-rooms.off")))
+                Paths.OriginalRooms = true;   // the user (2026-12-07): start with the original rooms
+            OriginalRoomsButton.IsChecked = Paths.OriginalRooms;
             WatchMapFiles();
             Map.FeatureChanged += (f, r) =>
             {
@@ -121,6 +126,7 @@ namespace HallownestEditor
                 Dispatcher.BeginInvoke(new Action(Map.FitRoom), System.Windows.Threading.DispatcherPriority.Loaded);
                 StatusText.Text = $"{scene}: {doc.Nodes.Count} objects, exported {doc.Scene.exportedAt}";
                 ShowProps(null);
+                if (!startedInWorld) { startedInWorld = true; Dispatcher.BeginInvoke(new Action(EnterWorld), System.Windows.Threading.DispatcherPriority.ApplicationIdle); }
             }
             catch (Exception ex)
             {
@@ -698,6 +704,12 @@ namespace HallownestEditor
                 return;
             }
             bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control), shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+            if (e.Key == Key.Left && !ctrl && !(Keyboard.FocusedElement is TextBox))
+            {
+                if ((DateTime.Now - lastLeft).TotalMilliseconds < 400) { lastLeft = DateTime.MinValue; BackToLibrary(); e.Handled = true; return; }
+                lastLeft = DateTime.Now;
+            }
+            if (Map.PickOnly && Map.Mode == MapView.Tool.Select && e.Key is Key.Left or Key.Right or Key.Up or Key.Down) { e.Handled = true; return; }   // selector: never moves
             var n = Map.Selected;
             var item = Map.SelectedFeature != null && doc != null && doc.Ops.Contains(Map.SelectedFeature) ? Map.SelectedFeature : null;
             if (item != null && e.Key == Key.Delete) { doc.RemoveOps(new[] { item }); Map.SelectedFeature = null; StatusText.Text = "Item removed (Ctrl+Z to undo)."; e.Handled = true; return; }
@@ -1371,7 +1383,35 @@ namespace HallownestEditor
         }
 
         private LibraryWindow library;
-        private void Library_Click(object sender, RoutedEventArgs e) => ShowLibrary();
+        private void Library_Click(object sender, RoutedEventArgs e) => ObjectLibraryWindow.Open();
+        private void OldLibrary_Click(object sender, RoutedEventArgs e) => ShowLibrary();   // the old library: reference for the old categories
+        DateTime lastLeft = DateTime.MinValue;
+        private void Back_Click(object sender, RoutedEventArgs e) => BackToLibrary();
+        public void TestLeaveWorld() => LeaveWorld(null);
+        public string TestRenderTiming()
+        {
+            var t = new List<double>();
+            for (int i = 0; i < 5; i++) { Map.InvalidateVisual(); Map.UpdateLayout(); Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Render); t.Add(MapView.LastRenderMs); }
+            return $"{doc?.SceneName}: {doc?.Nodes.Count} objects; full redraw ms: {string.Join(", ", t.Select(x => x.ToString("0")))}";
+        }
+        private void BackToLibrary() => ObjectLibraryWindow.Open();
+
+        // From the new library ("Show room" / double-tap Right): open `room` with every placement of `sprite` selected.
+        public void ShowRoomWith(string room, string sprite)
+        {
+            if (InWorld) LeaveWorld(room);
+            if (doc?.SceneName != room)
+            {
+                if (!ConfirmLeave()) return;
+                SceneBox.SelectedItem = room;
+            }
+            if (doc?.SceneName != room) { StatusText.Text = $"{room} isn't an exported room"; return; }
+            var hits = doc.Nodes.Where(n => n.renderer?.sprite == sprite).ToList();
+            if (hits.Count == 0) { StatusText.Text = $"{sprite} isn't placed in {room}"; return; }
+            Map.SetSelection(hits, hits[0]);
+            Dispatcher.BeginInvoke(new Action(() => Map.FocusOn(hits[0])), System.Windows.Threading.DispatcherPriority.Loaded);
+            StatusText.Text = $"{room}: {hits.Count} placement{(hits.Count == 1 ? "" : "s")} of {sprite} selected · Back (or double-tap Left) returns to the Library";
+        }
         private void AreaReskin_Click(object sender, RoutedEventArgs e)
         {
             var w = new AreaReskinWindow(this, doc?.SceneName, StyleBox.SelectedItem as string == StyleMap.Original ? null : StyleBox.SelectedItem as string);
@@ -1466,12 +1506,58 @@ namespace HallownestEditor
             if (string.IsNullOrEmpty(key))   // a group (special object): its first picture
                 key = Descendants(n).Select(c => c.renderer?.sprite).FirstOrDefault(k => !string.IsNullOrEmpty(k));
             if (string.IsNullOrEmpty(key)) { StatusText.Text = $"{n.name} has no picture, so it isn't in the style mapping"; return; }
-            var w = ShowLibrary();
-            if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
-            w.ShowObject(key, doc?.Scene?.scene);
+            ObjectLibraryWindow.Open().ShowObject(key);
             StatusText.Text = $"Library: {key}";
         }
         static IEnumerable<Node> Descendants(Node n) { foreach (var c in n.Children) { yield return c; foreach (var d in Descendants(c)) yield return d; } }
+
+        // ---------- layout (the user's "Editor Changes", 2026-12-07) ----------
+        bool startedInWorld;
+        private void Panels_Click(object sender, RoutedEventArgs e)
+        {
+            ApplyPanels();
+            if (sender == RightPanelButton && RightPanelButton.IsChecked == true) ShowProps(Map.Selected);
+            if (sender == LeftPanelButton && LeftPanelButton.IsChecked == true && Map.Selected != null) SelectInTree(Map.Selected);
+        }
+        private void ApplyPanels()
+        {
+            bool l = LeftPanelButton.IsChecked == true, r = RightPanelButton.IsChecked == true, b = BottomPanelButton.IsChecked == true;
+            LeftCol.Width = new GridLength(l ? 320 : 0); LeftSplitCol.Width = new GridLength(l ? 4 : 0);
+            LeftPanel.Visibility = LeftSplitter.Visibility = ToolsPanel.Visibility = l ? Visibility.Visible : Visibility.Collapsed;
+            RightCol.Width = new GridLength(r ? 340 : 0); RightSplitCol.Width = new GridLength(r ? 4 : 0);
+            RightPanel.Visibility = RightSplitter.Visibility = r ? Visibility.Visible : Visibility.Collapsed;
+            BottomRow.Height = new GridLength(b ? 190 : 0); BottomSplitRow.Height = new GridLength(b ? 4 : 0);
+            BottomPanel.Visibility = BottomSplitter.Visibility = StatusBarPanel.Visibility = b ? Visibility.Visible : Visibility.Collapsed;
+        }
+        private void OriginalRooms_Click(object sender, RoutedEventArgs e)
+        {
+            bool want = OriginalRoomsButton.IsChecked == true;
+            if (!ConfirmLeave()) { OriginalRoomsButton.IsChecked = !want; return; }   // unsaved edits: save or drop them first
+            Paths.OriginalRooms = want;
+            string off = Path.Combine(Path.GetDirectoryName(Paths.OriginalRoomsFlag), "original-rooms.off");
+            if (want) { if (File.Exists(off)) File.Delete(off); } else File.WriteAllText(off, "The user turned Original rooms off in the editor.\n");
+            MapLayout.Invalidate();
+            var scenes = Paths.ExportedScenes.ToList();
+            string cur = doc?.SceneName;
+            SceneBox.ItemsSource = scenes;
+            SceneBox.SelectedItem = cur != null && scenes.Contains(cur) ? cur : scenes.FirstOrDefault();
+            if (SceneBox.SelectedItem is string sc && sc == cur) OpenScene(sc);
+            if (InWorld) World.Refresh();
+            StatusText.Text = want ? "Original rooms: every room as in the original game (editor and game). Your edits are kept, not shown."
+                                   : "Your room edits are shown and applied again.";
+        }
+        private void PickMode_Click(object sender, RoutedEventArgs e)
+        {
+            Map.PickOnly = PickModeButton.IsChecked == true;
+            StatusText.Text = Map.PickOnly ? "Selector: click selects, nothing moves; double-click opens the object in the Library"
+                                           : "Select tool: drag to move objects";
+        }
+        private void Background_Click(object sender, RoutedEventArgs e)
+        {
+            Map.BackgroundOpacity = Map.BackgroundOpacity > 0.9 ? 0.3 : Map.BackgroundOpacity > 0.1 ? 0 : 1;
+            BackgroundButton.Content = Map.BackgroundOpacity > 0.9 ? "BG 100%" : Map.BackgroundOpacity > 0.1 ? "BG 30%" : "BG hidden";
+            Map.InvalidateVisual();
+        }
 
         private void World_Click(object sender, RoutedEventArgs e)
         {

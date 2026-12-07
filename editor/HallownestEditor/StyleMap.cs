@@ -74,7 +74,7 @@ namespace HallownestEditor
         class OldRow { public string name { get; set; } public string from { get; set; } public Dictionary<string, string> to { get; set; } = new(); }
 
         public static FileData Data = new();
-        public static string FilePath => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(Paths.EditsFile)), "style-map.json");
+        public static string FilePath => System.IO.Path.Combine(Paths.DataDir, "style-map.json");
         static Dictionary<string, HashSet<string>> objects = new();
 
         public static IEnumerable<string> StyleNames => Data.styles.Select(s => s.name);

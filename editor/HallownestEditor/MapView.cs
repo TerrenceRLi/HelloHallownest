@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -26,8 +26,8 @@ namespace HallownestEditor
             new() { Name = "Far background (z > 10)", Contains = n => Z(n) > 10, Locked = true },
             new() { Name = "Background (z 2 to 10)", Contains = n => Z(n) > 2 && Z(n) <= 10, Locked = true },
             new() { Name = "Near background (z 0.05 to 2)", Contains = n => Z(n) > 0.05 && Z(n) <= 2 },
-            new() { Name = "Tile map (solid rock)", Contains = n => n.IsTileMap },
-            new() { Name = "Rock (Rock tool, z 0)", Contains = n => false, IsRock = true },
+            // the user (2026-12-07): the Rock tool's blocks share the tile map's layer (one switch for all solid rock)
+            new() { Name = "Tile map & rock (solid rock)", Contains = n => n.IsTileMap, IsRock = true },
             new() { Name = "Gameplay plane (z ≈ 0)", Contains = n => !n.IsTileMap && Math.Abs(Z(n)) <= 0.05 },
             new() { Name = "Foreground (z -2 to -0.05)", Contains = n => Z(n) < -0.05 && Z(n) >= -2 },
             new() { Name = "Near foreground (z < -2)", Contains = n => Z(n) < -2 },
@@ -53,6 +53,11 @@ namespace HallownestEditor
         public bool ShowPerspective;
 
         public enum Tool { Select, Carve, Gate, Shade, Camera, Breakable, Darkness, Rock }
+        // Selector mode (the user, 2026-12-07; on by default): clicks select but never move, scale or rotate anything;
+        // double-click opens the object in the Library.
+        public bool PickOnly = true;
+        // Opacity of the background layers (z > 2), the blurry backdrop: 1, 0.3, or 0 (hidden). The user's toggle.
+        public double BackgroundOpacity = 1;
         public DepthLayer RockLayer => Layers.FirstOrDefault(l => l.IsRock);
 
         // Rock blocks, black like the game's rock, at depth 0: drawn in the art pass between what's behind z 0 and
@@ -286,6 +291,28 @@ namespace HallownestEditor
             return false;
         }
 
+        // One object's art (split out of OnRender so the background layers can be faded as a group, the user 2026-12-07)
+        void DrawArt(DrawingContext dc, Node n, Rect view, Geometry carveClip)
+        {
+            if (ShowReskin && DrawReskinned(dc, n, view)) return;
+            var m = ImageToScreen(n, true);
+            var r = n.renderer.rect;
+            double w = r[2] - r[0], h = r[3] - r[1];
+            var sb = new Rect(0, 0, w, h); sb.Transform(m);
+            if (!sb.IntersectsWith(view)) return;
+            var bmp = Images.For(Doc.ImagePath(n), Math.Max(sb.Width, sb.Height));
+            if (bmp == null) return;
+            bool clip = n.IsTileMap && carveClip != null;
+            if (clip) dc.PushClip(carveClip);
+            dc.PushTransform(new MatrixTransform(m));
+            bool faded = n.EffAlpha < 0.999;
+            if (faded) dc.PushOpacity(n.EffAlpha);
+            dc.DrawImage(bmp, new Rect(0, 0, w, h));
+            if (faded) dc.Pop();
+            dc.Pop();
+            if (clip) dc.Pop();
+        }
+
         public DepthLayer Layer(Node n) => Layers.FirstOrDefault(l => l.Contains(n));
 
         public bool Shown(Node n)
@@ -503,7 +530,13 @@ namespace HallownestEditor
 
         // ---------- drawing ----------
 
+        public static double LastRenderMs;   // timing for tests (--editorshot writes it)
         protected override void OnRender(DrawingContext dc)
+        {
+            var renderClock = System.Diagnostics.Stopwatch.StartNew();
+            try { RenderAll(dc); } finally { LastRenderMs = renderClock.Elapsed.TotalMilliseconds; }
+        }
+        void RenderAll(DrawingContext dc)
         {
             dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(18, 20, 28)), null, new Rect(0, 0, ActualWidth, ActualHeight));
             if (Doc == null) return;
@@ -534,23 +567,10 @@ namespace HallownestEditor
                 {
                     if (!rocksDrawn && DepthLayer.Z(n) < -0.001) { DrawRockFill(dc); rocksDrawn = true; }   // only art nearer than z 0 covers rock
                     if (!Shown(n) || !HasVisibleArt(n)) continue;
-                    if (ShowReskin && DrawReskinned(dc, n, view)) continue;
-                    var m = ImageToScreen(n, true);
-                    var r = n.renderer.rect;
-                    double w = r[2] - r[0], h = r[3] - r[1];
-                    var sb = new Rect(0, 0, w, h); sb.Transform(m);
-                    if (!sb.IntersectsWith(view)) continue;
-                    var bmp = Images.For(Doc.ImagePath(n), Math.Max(sb.Width, sb.Height));
-                    if (bmp == null) continue;
-                    bool clip = n.IsTileMap && carveClip != null;
-                    if (clip) dc.PushClip(carveClip);
-                    dc.PushTransform(new MatrixTransform(m));
-                    bool faded = n.EffAlpha < 0.999;
-                    if (faded) dc.PushOpacity(n.EffAlpha);
-                    dc.DrawImage(bmp, new Rect(0, 0, w, h));
-                    if (faded) dc.Pop();
-                    dc.Pop();
-                    if (clip) dc.Pop();
+                    bool bgFade = BackgroundOpacity < 0.999 && DepthLayer.Z(n) > 2;
+                    if (bgFade && BackgroundOpacity < 0.01) continue;
+                    if (bgFade) dc.PushOpacity(BackgroundOpacity);
+                    try { DrawArt(dc, n, view, carveClip); } finally { if (bgFade) dc.Pop(); }
                 }
             if (!rocksDrawn) DrawRockFill(dc);
 
@@ -869,6 +889,33 @@ namespace HallownestEditor
             {
                 mode2From = pos;
                 CaptureMouse();
+                return;
+            }
+            // Selector mode: select only (click), area-select (drag on nothing / Ctrl), open in the Library (double-click)
+            if (e.ChangedButton == MouseButton.Left && PickOnly && Mode == Tool.Select && Doc != null)
+            {
+                var wp = ToWorld(pos); var sz = Doc.Scene.sceneSize;
+                bool inR = sz != null && wp.X >= 0 && wp.Y >= 0 && wp.X <= sz[0] && wp.Y <= sz[1];
+                if (e.ClickCount == 2)
+                {
+                    var nb2 = NeighborRooms.FirstOrDefault(r => r.Bounds.Contains(wp));
+                    if (nb2 != null && !inR) { NeighborOpened?.Invoke(nb2.Scene); return; }
+                    if (PickAt(pos, out _) is Node o2 && ObjectOpened != null)
+                    {
+                        if (!Selection.Contains(o2)) SetSelection(new[] { o2 }, o2);
+                        ObjectOpened(o2);
+                    }
+                    return;
+                }
+                bool ctrl1 = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+                var hit1 = PickAt(pos, out _);
+                if (hit1 == null || ctrl1)
+                {
+                    marqueeFrom = pos; marqueeTo = pos; pendingCtrlClick = ctrl1 ? hit1 : null;
+                    CaptureMouse(); InvalidateVisual(); return;
+                }
+                SetSelection(new[] { hit1 }, hit1);
+                InvalidateVisual();
                 return;
             }
             if (e.ChangedButton == MouseButton.Left && e.ClickCount == 1 && !Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && BeginScale(pos))

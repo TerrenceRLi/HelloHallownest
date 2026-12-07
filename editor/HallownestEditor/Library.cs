@@ -253,9 +253,9 @@ namespace HallownestEditor
             public Dictionary<string, Choice> special { get; set; } = new();
         }
         public static StoreFile Store = new();
-        public static string StorePath => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(Paths.EditsFile)), "object-library.json");
+        public static string StorePath => Path.Combine(Paths.DataDir, "object-library.json");
         public static string SpriteDir => Path.Combine(Paths.ExportRoot, "sprites");
-        public static string ImportDir => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(Paths.EditsFile)), "editor", "assets", "imported");
+        public static string ImportDir => Path.Combine(Paths.DataDir, "editor", "assets", "imported");
 
         public static List<Picture> Pictures = new();
         // Every sprite drawn by a SpriteRenderer, plain or part of a special object (breakable, animated, ...): the style
@@ -523,7 +523,7 @@ namespace HallownestEditor
     public static class Reskin
     {
         public static ReskinFile File_ = new();
-        public static string FilePath => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(Paths.EditsFile)), "reskin.json");
+        public static string FilePath => Path.Combine(Paths.DataDir, "reskin.json");
         public static string InstallDir => Paths.EditsOverride != null
             ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(Paths.EditsOverride)), "Reskin")
             : Path.Combine(Paths.GameModDir, "Reskin");

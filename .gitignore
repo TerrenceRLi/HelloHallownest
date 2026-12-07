@@ -20,3 +20,6 @@ editor-inbox.log
 # identity study: generated evidence (rebuild with tools/identity/context.py, render-rooms.sh)
 identity/data/
 identity/shots/
+
+# the editor's "Original rooms" switch (local state)
+original-rooms.flag
