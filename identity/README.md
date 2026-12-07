@@ -167,3 +167,12 @@ python3 tools/identity/shots.py --areas STYLES    # in-game survey sheets per ro
 
 `identity/data/` is generated and git-ignored: rebuild it rather than editing it. Everything else in `identity/` is
 committed (take the `git` lock; stage only `identity/` files you wrote).
+
+## The user's category editor (2026-12-06)
+
+`tools/identity/category-editor.cmd` (or `py -3 tools/identity/catserver.py`) serves
+http://127.0.0.1:8765/categories.html. The user drags sprites between categories there. Each move is written straight
+into `catalog/<batch>.tsv` (with "user moved from X (date)" in notes) and logged in `user-moves.jsonl`.
+**The user's moves are ground truth:** never move such a sprite back. If a move affects a merged equivalence record,
+Claude regenerates the groups (`groups.py`) and revisits that record. Rebuild the pages with
+`py -3 tools/identity/pages.py`.
