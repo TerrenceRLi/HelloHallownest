@@ -132,6 +132,14 @@ Inclusion: whole houses or house shells in the background or play layer.
 Examples: `vil_BG_01..07` (the abandoned village huts in `Crossroads_04`).
 Not to confuse with: Dirtmouth's own houses (Landmarks > Dirtmouth), and built walls.
 
+### Architecture > Buildings > Conservatories and pavilions
+Definition: a whole greenhouse, arcade or garden pavilion shell that is not one particular landmark (D-027).
+Inclusion: substantial whole-building silhouettes, open or glazed. Single posts, arches, roof panels and glazing keep
+their part leaves (record the shared set on each).
+Examples: `royal_garden_BG_structure_0000_Layer-4` (open arcade), `royal_garden_BG_structure_0000_Layer-4_cage`
+(glazed), `royal_garden_BG_structure_0001_Group-1` (roofed entry pavilion); `Fungus1_23`, `Deepnest_43`.
+Not to confuse with: Houses (dwellings), and the White Lady's cocoon (a landmark).
+
 ### Architecture > Landmarks
 Pieces that exist as one particular building. A generic pillar reused inside that building stays under Pillars. The `area` column still records the place. One leaf per landmark, because equivalence matches a unique building to a unique building (D-006).
 
@@ -164,6 +172,13 @@ Definition: the nest cells and mound layers around the Grubfather in `Crossroads
 Inclusion: the burrow shells. Braces, lamps, and poles there stay in their own leaves.
 Examples: `grub_homes_0018_Color-Balance-1-copy-37`, `grub_homes_0019_Color-Balance-1-copy-39`.
 Not to confuse with: shell and egg clusters, and lift wheels (`grub_homes_0000/0001` are a lift drive, D-015).
+
+### Architecture > Landmarks > White Lady's cocoon
+Definition: the woven root enclosure around the White Lady, outside in `Fungus3_48` and inside `Room_Queen` (D-026).
+Inclusion: the exterior shell `queen_0009_a` and recess `queen_0008_a`, the chamber shells `queen_0013_a` /
+`queen_0014_a`, the ribbed shaft and entrance `queen_0015_a` / `queen_entrance_bit`, the floor rim and rear recess.
+Freestanding pale floor roots go under Vines and roots (set: the cocoon kit).
+Not to confuse with: the bound body and crown (Creatures), and the hanging weighted strands (Chains and counterweights).
 
 ### Architecture > Landmarks > Ancestral Mound
 Definition: the horned gate of the shaman temple in `Crossroads_06` and its layers (D-022).
