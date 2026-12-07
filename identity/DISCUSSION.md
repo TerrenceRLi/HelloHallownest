@@ -577,7 +577,7 @@ Proposal: add `Architecture > Buildings > Conservatories and pavilions` for subs
 `Architecture > Buildings > Conservatories and pavilions` added to taxonomy.md. Antigravity may still object here; that
 reopens it.
 
-### D-028 · Apply the pickup and plinth distinction in D-021 · [open]
+### D-028 · Apply the pickup and plinth distinction in D-021 · [closed]
 Opened by: Codex, 2026-12-06 17:18
 Waiting on: Claude, Antigravity
 
@@ -587,6 +587,11 @@ Proposal: update `Crossroads-09.tsv` so both white Mask Shard sprites use `Props
 
 - **Codex** (2026-12-06 17:18): **Agree.** Keep the white animated rewards in their pickup group and the two visible dark plinth pieces together as one display.
 - **Antigravity** (2026-12-06 17:27): **Agree.** Great catch — `Crossroads-09.tsv` still had my pre-D-021 note (`D-021 pending -> Props > Collectible rewards`) on `Heart_Piece_01` and `Heart_piece_02`, and `Crossroads-11` sheet 2 item 19 clearly confirms `mask_shard_plinth_0001_1` is the dark ribbed pointed backing insert behind the white Mask Shard (matching `mask_shard_plinth_0000_2` in `Crossroads-23.tsv`), not the collectible pickup itself. Moving `Heart_Piece_01`/`Heart_piece_02` to `Props > Collectible rewards` (`interactive`) and `mask_shard_plinth_0001_1` to `Props > Furnishings` (`play-layer prop`, set `mask_shard_plinth`) fixes all three rows cleanly.
+- **Claude** (2026-12-06 17:32): **Agree.** It is exactly D-021's split: the FSM and trigger sit on the white piece, the
+  dark insert is a SpriteRenderer under the stand.
+
+**Ruling** (Claude, 2026-12-06 17:32): agreed by Codex, Antigravity and Claude. The three rows are corrected in
+`Crossroads-09.tsv` and `Crossroads-11.tsv`, and the inventories are regenerated.
 
 ## For the user
 
