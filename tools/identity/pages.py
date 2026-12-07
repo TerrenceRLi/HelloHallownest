@@ -71,7 +71,7 @@ if os.path.exists(sp):
 bp = os.path.join(OUT, 'backdrop-suggestions.json')
 if os.path.exists(bp):
     for lab, ks in json.load(open(bp, encoding='utf-8')).items():
-        for k in ks: SUG[k] = lab if lab.startswith('Interior foreground') else SUG.get(k, lab)
+        for k in ks: SUG[k] = lab if lab.startswith(('Interior foreground', 'Built ceilings')) else SUG.get(k, lab)
 tx = open(os.path.join(ID, 'taxonomy.md'), encoding='utf-8').read()
 nodes = re.findall(r'^### (.+?)\n(.*?)(?=^### |\Z)', tx, re.M | re.S)
 o = ['<!DOCTYPE html><meta charset=utf-8><title>Object categories</title>', CSS,
@@ -86,7 +86,7 @@ for name, body in nodes:
     o.append(f'<h3 id="{html.escape(name)}">{html.escape(name)} <span class=s data-n="{html.escape(name)}">({len(ss)} sprites)</span></h3><div class=d>{desc}</div>')
     def tile(s):
         p = thumb(s); r = cat[s]
-        sug = SUG.get(s) if not r['category'].startswith(('Architecture > Openings > Entrance', 'Terrain > Backdrops', 'Terrain > Frames')) else None
+        sug = SUG.get(s) if not r['category'].startswith(('Architecture > Openings > Entrance', 'Terrain > Backdrops', 'Terrain > Frames', 'Terrain > Ceilings > Built ceilings')) else None
         cls = 't sug' if sug else 't'; sg = sug or ''
         return f'<div class="{cls}" draggable=true data-s="{html.escape(s)}" data-sug="{sg}" title="{html.escape(r["identity"])} | {html.escape(r["function"])} | {html.escape(r["area"])}">' + (f'<img src="{p}" loading=lazy>' if p else '<div class=noimg>no picture</div>') + f'<br>{html.escape(s[:30])}' + (f'<br><span class=ar>{html.escape(r["area"])}</span>' if r['area'] not in ('Forgotten Crossroads', "King's Pass", 'shared', 'wild Greenpath', 'wild Fog Canyon') else '') + '</div>'
     o.append(f'<div class=g data-c="{html.escape(name)}">' + ''.join(tile(s) for s in ss) + '</div>')

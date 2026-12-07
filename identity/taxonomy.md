@@ -66,6 +66,12 @@ Inclusion: stalactites, pointed roof rocks, and the foreground rock teeth around
 Examples: `stalactite_01`, `roof_FG_rock_08_0001_05`, `cd_FG_rock_20`.
 Not to confuse with: a built eave, a thorn, and a chain.
 
+### Terrain > Ceilings > Built ceilings
+Definition: the inside ceiling of a built space: vaults, roof domes seen from inside, beams and canopies over a room
+(the user, 2026-12-06; D-035).
+Examples: `nailmaster_hut_01_0007_roof_01`, `Fung_Temple2_0002_1`.
+Not to confuse with: built eaves (exterior overhangs and corbels), cave roofs, interior back walls.
+
 ### Terrain > Ceilings > Built eaves
 Definition: a constructed lip under a floor, roof, or platform.
 Inclusion: short architectural caps and soffits, not natural stalactites.
@@ -154,9 +160,10 @@ Inclusion: fences, balcony rails, and grates.
 Examples: `fung_fence_02`, the Crossroads iron rails on the stag depot.
 Not to confuse with: a single pole, and a window.
 
-### Architecture > Buildings > Houses
-Definition: an ordinary dwelling or hut that is not one particular landmark (D-024).
-Inclusion: whole houses or house shells in the background or play layer.
+### Architecture > Buildings > Building exteriors
+Definition: the outside of a whole building: houses, huts, shops, temples, stations (renamed from Houses by the user,
+2026-12-06, D-035; was D-024). A landmark's own building shell belongs here too; its `area` keeps the landmark (D-033).
+Inclusion: whole building shells, domes and facades in the background or play layer.
 Examples: `vil_BG_01..07` (the abandoned village huts in `Crossroads_04`).
 Not to confuse with: Dirtmouth's own houses (Landmarks > Dirtmouth), and built walls.
 
