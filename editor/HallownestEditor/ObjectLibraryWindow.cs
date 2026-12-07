@@ -60,7 +60,7 @@ namespace HallownestEditor
             root.Children.Add(dock); root.Children.Add(fullMap);
             Content = root;
             status.Text = "Loading the pictures of all exported rooms...";
-            KeyDown += OnKey;
+            PreviewKeyDown += OnKey;
             Closed += (_, _) => { if (Instance == this) Instance = null; };
             fullMap.RoomPicked += r => ActivePreview?.ShowRoom(r);
             ObjectStore.Changed += OnStoreChanged;
@@ -88,6 +88,7 @@ namespace HallownestEditor
             tabs.SelectedIndex = tab;
             if (sprite != null && tab == 0) detail.Select(sprite);
             if (mode == "list") (tab == 1 ? regions : categories)?.TestList();
+            if (mode == "rebuild") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestRebuild());
             if (mode != null && mode.StartsWith("type:")) File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestType(mode[5..]));
             if (sprite != null && ActivePreview is RoomPreview p) { if (tab != 0) p.ShowSprite(sprite); if (mode == "map") OpenMap(p); }
         }
@@ -124,7 +125,14 @@ namespace HallownestEditor
         {
             bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
             if (fullMap.Visibility == Visibility.Visible && e.Key == Key.Escape) { fullMap.Hide(); e.Handled = true; return; }
-            if (Keyboard.FocusedElement is TextBox && !ctrl) return;   // typing in a name field
+            // Left/Right never change a dropdown (a closed ComboBox steps its selection on arrows: that silently changed
+            // the Style filter when the user double-tapped Right, 2026-12-07)
+            if (Keyboard.FocusedElement is DependencyObject fo && FindUp<ComboBox>(fo) is ComboBox cb && !cb.IsDropDownOpen && e.Key is Key.Left or Key.Right) e.Handled = true;
+            if (Keyboard.FocusedElement is TextBox tb && !ctrl)
+            {
+                // typing in a name field: Right only counts toward the double-tap with the cursor at the end of the text
+                if (e.Key != Key.Right || tb.CaretIndex < tb.Text.Length || tb.SelectionLength > 0) return;
+            }
             if (ctrl && e.Key == Key.Z) { Undo(); e.Handled = true; }
             else if (ctrl && e.Key == Key.Y) { Redo(); e.Handled = true; }
             else if (e.Key == Key.Right && !ctrl)
@@ -132,6 +140,13 @@ namespace HallownestEditor
                 if ((DateTime.Now - lastRight).TotalMilliseconds < 400) { ActivePreview?.RequestShowRoom(); lastRight = DateTime.MinValue; e.Handled = true; }
                 else lastRight = DateTime.Now;
             }
+        }
+
+        static T FindUp<T>(DependencyObject d) where T : DependencyObject
+        {
+            for (; d != null; d = d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
+                if (d is T t) return t;
+            return null;
         }
 
         // ---- the editor link ----
@@ -398,6 +413,13 @@ namespace HallownestEditor
             }
 
             public void TestList() { listMode.IsChecked = true; oneMode.IsChecked = false; Build(); }
+            public string TestRebuild()
+            {
+                for (int i = 0; i < 3; i++) { styleF.SelectedIndex = (styleF.SelectedIndex + 1) % 4; unassignedOnly.IsChecked = !unassignedOnly.IsChecked; Build(); }
+                TestList(); Build(); styleF.SelectedIndex = 2; Refresh();
+                oneMode.IsChecked = true; listMode.IsChecked = false; Build(); TestList(); styleF.SelectedIndex = 0;
+                return "rebuilds ok";
+            }
             // tests: type `text`, take the first suggestion with Tab, Enter; then undo and redo
             public string TestType(string text)
             {
@@ -428,6 +450,21 @@ namespace HallownestEditor
 
             void Build() { if (listMode.IsChecked == true) BuildList(); else BuildOne(); }
 
+            // The fields (entry, picture, menu, list) are reused across rebuilds; WPF won't add an element that still has
+            // its old (detached) parent, so take it out of that first. (Crash 2026-12-07 03:34: a style-filter change
+            // rebuilt the one-by-one view.)
+            static T Free<T>(T e) where T : FrameworkElement
+            {
+                switch (e.Parent)
+                {
+                    case Panel p: p.Children.Remove(e); break;
+                    case Decorator d: d.Child = null; break;
+                    case ContentControl c: c.Content = null; break;
+                    case ItemsControl i: i.Items.Remove(e); break;
+                }
+                return e;
+            }
+
             // ---- one by one ----
             void BuildOne()
             {
@@ -444,14 +481,14 @@ namespace HallownestEditor
                 prev.Click += (_, _) => Step(-1); next.Click += (_, _) => Step(1); submit.Click += (_, _) => Submit();
                 clear.Click += (_, _) => { if (Current != null) ObjectStore.Assign(new[] { Current }, field, null, $"clear {Noun} of {Current}"); };
                 row.Children.Add(prev); row.Children.Add(new TextBlock { Text = $"{char.ToUpper(Noun[0])}{Noun[1..]}:", Foreground = Fg, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 6, 0) });
-                row.Children.Add(entry); row.Children.Add(submit); row.Children.Add(clear); row.Children.Add(next);
+                row.Children.Add(Free(entry)); row.Children.Add(submit); row.Children.Add(clear); row.Children.Add(next);
                 bottom.Children.Add(row);
                 bottom.Children.Add(new TextBlock { Text = "Type a name: matching ones drop down (click, scroll, or Tab to take the highlighted one). Enter or Submit assigns it and moves to the next sprite. A new name becomes a new " + Noun + ".", Foreground = Dim, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 6) });
                 suggest.PlacementTarget = entry;
                 DockPanel.SetDock(bottom, Dock.Bottom); d.Children.Add(bottom);
                 var c = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                c.Children.Add(name); c.Children.Add(pos);
-                c.Children.Add(new Border { Background = Checker, Child = big, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(10), MaxHeight = 560 });
+                c.Children.Add(Free(name)); c.Children.Add(Free(pos));
+                c.Children.Add(new Border { Background = Checker, Child = Free(big), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(10), MaxHeight = 560 });
                 d.Children.Add(c);
                 body.Children.Add(d);
                 ShowCurrent();
@@ -540,7 +577,7 @@ namespace HallownestEditor
                 DockPanel.SetDock(addB, Dock.Right); add.Children.Add(addB); add.Children.Add(addBox);
                 addB.Click += (_, _) => { ObjectStore.AddCategoryName(field, addBox.Text); addBox.Text = ""; };
                 DockPanel.SetDock(add, Dock.Bottom); mp.Children.Add(add);
-                mp.Children.Add(menu);
+                mp.Children.Add(Free(menu));
                 menu.AllowDrop = true; menu.DragOver -= MenuDragOver; menu.DragOver += MenuDragOver; menu.Drop -= MenuDrop; menu.Drop += MenuDrop;
                 Grid.SetColumn(mp, 0); g.Children.Add(mp);
                 sections.Children.Clear();
@@ -556,7 +593,7 @@ namespace HallownestEditor
                 listScroll.Content = sections;
                 listScroll.AllowDrop = true;
                 listScroll.PreviewDragOver -= AutoScroll; listScroll.PreviewDragOver += AutoScroll;
-                Grid.SetColumn(listScroll, 1); g.Children.Add(listScroll);
+                Grid.SetColumn(listScroll, 1); g.Children.Add(Free(listScroll));
                 body.Children.Add(g);
             }
 

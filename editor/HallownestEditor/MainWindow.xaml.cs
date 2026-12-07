@@ -704,6 +704,14 @@ namespace HallownestEditor
                 return;
             }
             bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control), shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+            // a focused, closed dropdown (Room, Style) would step its selection on Left/Right: never let it
+            if (e.Key is Key.Left or Key.Right && Keyboard.FocusedElement is FrameworkElement fe
+                && (fe as ComboBox ?? fe.TemplatedParent as ComboBox ?? ItemsControl.ItemsControlFromItemContainer(fe) as ComboBox) is ComboBox cbx && !cbx.IsDropDownOpen)
+            {
+                if (e.Key == Key.Left && (DateTime.Now - lastLeft).TotalMilliseconds < 400) { lastLeft = DateTime.MinValue; BackToLibrary(); }
+                else if (e.Key == Key.Left) lastLeft = DateTime.Now;
+                e.Handled = true; return;
+            }
             if (e.Key == Key.Left && !ctrl && !(Keyboard.FocusedElement is TextBox))
             {
                 if ((DateTime.Now - lastLeft).TotalMilliseconds < 400) { lastLeft = DateTime.MinValue; BackToLibrary(); e.Handled = true; return; }

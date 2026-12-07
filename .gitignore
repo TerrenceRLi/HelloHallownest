@@ -23,3 +23,4 @@ identity/shots/
 
 # the editor's "Original rooms" switch (local state)
 original-rooms.flag
+editor/crash.log

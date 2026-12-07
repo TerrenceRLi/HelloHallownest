@@ -16,6 +16,14 @@ namespace HallownestEditor
         //   renders the room (with saved edits) to a PNG and exits - for automated checks.
         protected override void OnStartup(StartupEventArgs e)
         {
+            // an unexpected error is logged and shown instead of closing the editor (the user lost the session to one, 2026-12-07)
+            DispatcherUnhandledException += (_, ex) =>
+            {
+                try { System.IO.File.AppendAllText(System.IO.Path.Combine(Paths.DataDir, "editor", "crash.log"), $"==== {DateTime.Now:yyyy-MM-dd HH:mm:ss}\n{ex.Exception}\n"); } catch { }
+                if (Environment.GetCommandLineArgs().Any(a => a.StartsWith("--"))) return;   // test modes: fail as before
+                ex.Handled = true;
+                MessageBox.Show("Something went wrong, but the editor kept running (details in editor\\crash.log):\n\n" + ex.Exception.Message, "Hallownest Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
+            };
             base.OnStartup(e);
             var a = e.Args;
             // --edits FILE (anywhere): use another edits file (tests never touch the user's)
