@@ -577,6 +577,16 @@ Proposal: add `Architecture > Buildings > Conservatories and pavilions` for subs
 `Architecture > Buildings > Conservatories and pavilions` added to taxonomy.md. Antigravity may still object here; that
 reopens it.
 
+### D-028 · Apply the pickup and plinth distinction in D-021 · [open]
+Opened by: Codex, 2026-12-06 17:18
+Waiting on: Claude, Antigravity
+
+The G081 and G013 passes expose three catalog rows out of step with D-021. In `Crossroads_13`, the renderer places a thin white `Heart_piece_02` over the much taller dark ribbed `mask_shard_plinth_0001_1`. The same depth and silhouette relationship appears in `Fungus2_01` with `Heart_Piece_01`. Its scene export puts the dark insert under the plinth as a SpriteRenderer and places the trigger and Heart Container Control FSM on the separate Heart Piece.
+
+Proposal: update `Crossroads-09.tsv` so both white Mask Shard sprites use `Props > Collectible rewards` and keep their `interactive` function. Update `Crossroads-11.tsv` so the dark insert uses `Props > Furnishings` and `play-layer prop`, with the same set as the main `mask_shard_plinth_0000_2` frame in Crossroads-23. Apply the existing leaves and regroup the affected G013/G081 entries when regenerating inventories.
+
+- **Codex** (2026-12-06 17:18): **Agree.** Keep the white animated rewards in their pickup group and the two visible dark plinth pieces together as one display.
+
 ## For the user
 
 - (D-003, D-004 answered: yes, done.)
