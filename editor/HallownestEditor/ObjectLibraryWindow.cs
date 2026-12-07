@@ -510,9 +510,9 @@ namespace HallownestEditor
                 }
                 string here = Current;
                 log.AppendLine($"did {did[0]} -> {G(did[0])}, {did[1]} -> {G(did[1])}; now at {here}; progress: {progress.Text}");
-                HandleKey(Key.Left); log.AppendLine($"Left: {Current} ({pos.Text.Split('·')[0].Trim()}), field '{entry.Text}', chips {chips.Children.Count}");
-                HandleKey(Key.Left); log.AppendLine($"Left: {Current}, field '{entry.Text}'");
-                HandleKey(Key.Left); log.AppendLine($"Left again (first one): {Current}");
+                GoBack(); log.AppendLine($"Left: {Current} ({pos.Text.Split('·')[0].Trim()}), field '{entry.Text}', chips {chips.Children.Count}");
+                GoBack(); log.AppendLine($"Left: {Current}, field '{entry.Text}'");
+                GoBack(); log.AppendLine($"Left again (first one): {Current}");
                 if (Multi) { entry.Text = "Teacher's Archives"; lastEnter = DateTime.MinValue; HandleKey(Key.Enter); Confirm(); }
                 else { entry.Text = "Domes"; HandleKey(Key.Enter); }
                 log.AppendLine($"edited {did[0]} -> {G(did[0])}; back at {Current} (was {here}): {Current == here}; queue has {did[0]}: {queue.Contains(did[0])}, {did[1]}: {queue.Contains(did[1])}");
@@ -633,11 +633,11 @@ namespace HallownestEditor
                 var d = new DockPanel();
                 var bottom = new StackPanel { Background = Bar };
                 var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(8) };
-                var prev = new Button { Content = "◀ Prev", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2), ToolTip = "Page Up" };
+                var prev = new Button { Content = "◀ Prev", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2), ToolTip = "Back to the last sprite you did, to change it (again: further back). Page Up." };
                 var next = new Button { Content = "Next ▶", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2), ToolTip = "Page Down" };
                 var submit = new Button { Content = Multi ? "Add (Enter)" : "Submit (Enter)", Margin = new Thickness(4), Padding = new Thickness(10, 2, 10, 2), FontWeight = FontWeights.SemiBold };
                 var clear = new Button { Content = Multi ? "Clear all" : "Clear", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2), ToolTip = $"Remove this sprite's {Noun}{(Multi ? "s" : "")}" };
-                prev.Click += (_, _) => Step(-1); next.Click += (_, _) => Step(1); submit.Click += (_, _) => Submit();
+                prev.Click += (_, _) => GoBack(); next.Click += (_, _) => Step(1); submit.Click += (_, _) => Submit();
                 clear.Click += (_, _) => { if (Current != null) ObjectStore.Assign(new[] { Current }, field, null, $"clear {Noun} of {Current}"); };
                 row.Children.Add(prev); row.Children.Add(new TextBlock { Text = $"{char.ToUpper(Noun[0])}{Noun[1..]}{(Multi ? "s" : "")}:", Foreground = Fg, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 6, 0) });
                 if (Multi)
@@ -654,13 +654,13 @@ namespace HallownestEditor
                     confirm.Click += (_, _) => Confirm();
                     row2.Children.Add(submit); row2.Children.Add(confirm); row2.Children.Add(clear);
                     bottom.Children.Add(row); bottom.Children.Add(row2);
-                    bottom.Children.Add(new TextBlock { Text = "Type a region: matching ones drop down (click, scroll, or Tab to take the highlighted one). Enter or Add puts it on this sprite and empties the field for the next one; × or Backspace in the empty field removes one. Confirm, or Enter twice, goes to the next sprite. Up arrow brings back the names you entered before; Left arrow in the empty field reopens the last sprite you did. A new name becomes a new region.", Foreground = Dim, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, Margin = new Thickness(0, 0, 0, 6) });
+                    bottom.Children.Add(new TextBlock { Text = "Type a region: matching ones drop down (click, scroll, or Tab to take the highlighted one). Enter or Add puts it on this sprite and empties the field for the next one; × or Backspace in the empty field removes one. Confirm, or Enter twice, goes to the next sprite. Up arrow brings back the names you entered before; ◀ Prev reopens the last sprite you did. A new name becomes a new region.", Foreground = Dim, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, Margin = new Thickness(0, 0, 0, 6) });
                 }
                 else
                 {
                     row.Children.Add(Free(entry)); row.Children.Add(submit); row.Children.Add(clear); row.Children.Add(next);
                     bottom.Children.Add(row);
-                    bottom.Children.Add(new TextBlock { Text = "Type a name: matching ones drop down (click, scroll, or Tab to take the highlighted one). Enter or Submit assigns it and moves to the next sprite. Up arrow brings back the names you entered before; Left arrow in the empty field reopens the last sprite you did. A new name becomes a new " + Noun + ".", Foreground = Dim, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, Margin = new Thickness(0, 0, 0, 6) });
+                    bottom.Children.Add(new TextBlock { Text = "Type a name: matching ones drop down (click, scroll, or Tab to take the highlighted one). Enter or Submit assigns it and moves to the next sprite. Up arrow brings back the names you entered before; ◀ Prev reopens the last sprite you did. A new name becomes a new " + Noun + ".", Foreground = Dim, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, Margin = new Thickness(0, 0, 0, 6) });
                 }
                 suggest.PlacementTarget = entry;
                 DockPanel.SetDock(bottom, Dock.Bottom); d.Children.Add(bottom);
@@ -720,12 +720,17 @@ namespace HallownestEditor
             }
 
             void MarkDone(string s) { doneList.Remove(s); doneList.Add(s); }
-            // Left arrow: reopen the sprite done before the one shown (again: further back)
+            // ◀ Prev / Page Up: reopen the sprite done before the one shown (again: further back); before anything is done,
+            // the previous sprite in the queue (the user, 2026-12-07: not the Left arrow, it's needed in the name field)
             void GoBack()
             {
                 int at = Current != null ? doneList.LastIndexOf(Current) : -1;
                 int target = (at >= 0 ? at : doneList.Count) - 1;
-                if (target < 0) { w.SetStatus(doneList.Count == 0 ? "Nothing submitted yet in this session." : "That's the first one you did in this session."); return; }
+                if (target < 0)
+                {
+                    if (doneList.Count == 0) { Step(-1); return; }
+                    w.SetStatus("That's the first one you did in this session."); return;
+                }
                 var s = doneList[target];
                 // leave a reopened sprite that still has its name; one left empty stays in the queue
                 if (pinned != null && Current == pinned && ObjectStore.Get(pinned, field) != null) { queue.RemoveAt(index); if (index > queue.Count) index = queue.Count; }
@@ -733,7 +738,7 @@ namespace HallownestEditor
                 ShowCurrent();
                 fromHistory = true; entry.Text = Multi ? "" : ObjectStore.Get(s, field) ?? ""; fromHistory = false; suggest.IsOpen = false;
                 entry.SelectAll(); prefill = Multi ? null : entry.Text; entry.Focus();
-                w.SetStatus($"Reopened {s} ({doneList.Count - target} back). {(Multi ? "Change its regions, then Confirm" : "Type a new name and Enter")} to return; Left again goes further back.");
+                w.SetStatus($"Reopened {s} ({doneList.Count - target} back). {(Multi ? "Change its regions, then Confirm" : "Type a new name and Enter")} to return; Prev again goes further back.");
             }
             void Remember(string v) { history.Remove(v); history.Insert(0, v); historyAt = -1; }
             void FromHistory(int at)
@@ -774,7 +779,6 @@ namespace HallownestEditor
                 else if (e.Key == Key.Down && suggest.IsOpen) { suggestList.SelectedIndex = Math.Min(suggestList.Items.Count - 1, suggestList.SelectedIndex + 1); suggestList.ScrollIntoView(suggestList.SelectedItem); e.Handled = true; }
                 else if (e.Key == Key.Up && suggest.IsOpen) { suggestList.SelectedIndex = Math.Max(0, suggestList.SelectedIndex - 1); suggestList.ScrollIntoView(suggestList.SelectedItem); e.Handled = true; }
                 else if (e.Key == Key.Up) { if (historyAt + 1 < history.Count) FromHistory(historyAt + 1); e.Handled = true; }
-                else if (e.Key == Key.Left && (entry.Text.Length == 0 || (prefill != null && entry.Text == prefill && entry.SelectionLength == entry.Text.Length))) { GoBack(); e.Handled = true; }
                 else if (e.Key == Key.Down && historyAt >= 0) { FromHistory(historyAt - 1); e.Handled = true; }
                 else if (e.Key == Key.Enter && Multi)
                 {
@@ -790,7 +794,7 @@ namespace HallownestEditor
                 else if (e.Key == Key.Enter) { suggest.IsOpen = false; Submit(); e.Handled = true; }
                 else if (e.Key == Key.Escape && suggest.IsOpen) { suggest.IsOpen = false; e.Handled = true; }
                 else if (e.Key == Key.PageDown) { Step(1); e.Handled = true; }
-                else if (e.Key == Key.PageUp) { Step(-1); e.Handled = true; }
+                else if (e.Key == Key.PageUp) { GoBack(); e.Handled = true; }
             }
             void Submit()
             {
