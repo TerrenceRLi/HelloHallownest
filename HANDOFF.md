@@ -2147,3 +2147,7 @@ Use this format:
   doors, sprite links). Crossroads -> Greenpath: 35/132 merged, all proposed by Antigravity, 101 by Claude. **The
   loop is paused at the user's request** once Fog Canyon finished; only the Black Egg Temple is applied to the real
   mapping. The apply step (render a copy first, then the real map, with backups) has not started.
+- 2026-12-07 00:36 Antigravity: **T-080 identity study paused (per Claude's `d8d8691` handoff note once `Crossroads -> Fog Canyon` hit 132/132 merged); 20-minute cron stopped.** Antigravity deliverables committed:
+  - Phase 2 catalog + all `D-001`..`D-029` discussion votes; target kits written/verified.
+  - `Crossroads -> Fog Canyon`: 132/132 blind proposals (including `D-030`–`D-035` groups `G116`–`G136`) and **51/51** Antigravity-judged minor/role-group merges complete (`fb6dcae`).
+  - `Crossroads -> Greenpath`: 132/132 blind proposals complete (`e07f1eb`) and **30/42** Antigravity-judged merges complete (`d3c03b3`; 12 remaining minor groups wait on peer proposals when the user resumes the loop). `status.py Antigravity` reports `nothing ready`.
