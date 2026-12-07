@@ -16,7 +16,7 @@ def thumb(name, size=96):
 CSS = '''<style>body{background:#15161a;color:#ddd;font:14px/1.45 system-ui;margin:24px;max-width:1500px}
 h1{font-weight:600}h2{border-bottom:1px solid #444;padding-top:16px}h3{margin:18px 0 4px}a{color:#8bd}
 .d{color:#bbb;max-width:1100px}.s{color:#888;font-size:12px}.g{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
-.t{width:104px;font-size:10px;color:#999;text-align:center;overflow:hidden}.t img,.ci{background:repeating-conic-gradient(#2a2b30 0 25%,#222327 0 50%) 0/12px 12px;border:1px solid #333}
+.t{width:104px;font-size:10px;color:#999;text-align:center;overflow:hidden}.t img,.ci,.noimg{background:repeating-conic-gradient(#8a8d96 0 25%,#9a9da6 0 50%) 0/12px 12px;border:1px solid #444}.noimg{width:96px;height:96px;display:flex;align-items:center;justify-content:center;color:#333;font-size:11px}
 .t img{width:96px;height:96px;object-fit:contain}.ci{height:40px;vertical-align:middle;margin:0 3px;max-width:120px;object-fit:contain}
 .rec{background:#1c1d22;border:1px solid #2e2f36;border-radius:6px;padding:4px 16px 10px;margin:12px 0}code{color:#e9c46a}
 details summary{cursor:pointer;color:#8bd}.bar{background:#333;height:10px;border-radius:5px;width:400px;display:inline-block;vertical-align:middle}
@@ -50,6 +50,8 @@ document.addEventListener('drop', async e => { const z = zone(e); if (!z) return
   if (!res.ok) { document.getElementById('msg').textContent = 'error: ' + res.error; return; }
   const g = document.querySelector(`.g[data-c="${CSS.escape(to)}"]`); items.forEach(t => { t.classList.remove('sel'); t.classList.add('moved'); g.prepend(t); });
   recount(); document.getElementById('msg').textContent = `moved ${items.length} -> ${to.split(' > ').pop()} (saved)`; });
+const bri = document.getElementById('bri'); const setB = () => document.querySelectorAll('.t img').forEach(i => i.style.filter = `brightness(${bri.value})`);
+bri.oninput = setB; setB(); new MutationObserver(setB).observe(document.querySelector('main'), {childList: true, subtree: true});
 document.getElementById('undo').onclick = async () => { if (!live) return; const r = await post('/undo', {});
   document.getElementById('msg').textContent = r.ok ? `undone: ${r.sprites.length} back to their categories (reload to see)` : 'nothing to undo'; };
 </script>"""
@@ -74,12 +76,12 @@ for name, body in nodes:
     o.append(f'<h3 id="{html.escape(name)}">{html.escape(name)} <span class=s data-n="{html.escape(name)}">({len(ss)} sprites)</span></h3><div class=d>{desc}</div>')
     def tile(s):
         p = thumb(s); r = cat[s]
-        return f'<div class=t draggable=true data-s="{html.escape(s)}" title="{html.escape(r["identity"])} | {html.escape(r["function"])} | {html.escape(r["area"])}">' + (f'<img src="{p}" loading=lazy>' if p else '') + f'<br>{html.escape(s[:30])}</div>'
-    o.append(f'<div class=g data-c="{html.escape(name)}">' + ''.join(tile(s) for s in ss[:24]) + '</div>')
-    if len(ss) > 24: o.append(f'<details><summary>all {len(ss)}</summary><div class=g data-c="{html.escape(name)}">' + ''.join(tile(s) for s in ss[24:]) + '</div></details>')
+        return f'<div class=t draggable=true data-s="{html.escape(s)}" title="{html.escape(r["identity"])} | {html.escape(r["function"])} | {html.escape(r["area"])}">' + (f'<img src="{p}" loading=lazy>' if p else '<div class=noimg>no picture</div>') + f'<br>{html.escape(s[:30])}</div>'
+    o.append(f'<div class=g data-c="{html.escape(name)}">' + ''.join(tile(s) for s in ss) + '</div>')
 side = ['<nav id=side><b>Drop on a category</b><div class=s>click sprites to select several; drag one of them here or onto a category section</div>']
 for name, body in nodes: side.append(f'<div class=dz data-c="{html.escape(name)}"><a href="#{html.escape(name)}">{html.escape(name.split(" > ", 1)[-1])}</a> <span class=s data-n2="{html.escape(name)}">{len(by.get(name, []))}</span></div>')
-side.append('<div style="margin-top:8px"><button id=undo>Undo last move</button></div><div id=msg class=s></div></nav>')
+side.append('<div style="margin-top:8px"><button id=undo>Undo last move</button></div><div id=msg class=s></div>'
+            '<div style="margin-top:10px">Brighten pictures <input id=bri type=range min=1 max=4 step=0.25 value=1.75></div></nav>')
 o.insert(2, EDIT_CSS + '\n'.join(side) + '<main>')
 o.append('</main>' + EDIT_JS)
 open(os.path.join(OUT, 'categories.html'), 'w', encoding='utf-8').write('\n'.join(o))

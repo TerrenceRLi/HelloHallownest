@@ -46,6 +46,7 @@ class H(http.server.SimpleHTTPRequestHandler):
                 s.reply({'ok': True, 'sprites': [m['sprite'] for m in last]})
             else: s.reply({'ok': False, 'error': 'unknown'})
         except Exception as e: s.reply({'ok': False, 'error': str(e)})
-socketserver.TCPServer.allow_reuse_address = True
-with socketserver.TCPServer(('127.0.0.1', 8765), H) as srv:
+socketserver.ThreadingTCPServer.allow_reuse_address = True
+socketserver.ThreadingTCPServer.daemon_threads = True
+with socketserver.ThreadingTCPServer(('127.0.0.1', 8765), H) as srv:   # threaded: the page loads ~1800 pictures
     print('category editor: http://127.0.0.1:8765/categories.html'); srv.serve_forever()
