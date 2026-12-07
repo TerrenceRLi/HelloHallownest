@@ -430,7 +430,7 @@ namespace HallownestEditor
                 HandleKey(Key.Tab);
                 log.AppendLine($"after Tab: field='{entry.Text}', still {first} -> {ObjectStore.Get(first, field) ?? "(none)"}");
                 HandleKey(Key.Enter);
-                log.AppendLine($"after Enter: {first} -> {ObjectStore.Get(first, field)}; now showing {Current}");
+                log.AppendLine($"after Enter: {first} -> {ObjectStore.Get(first, field)}; now showing {Current}; field='{entry.Text}'");
                 ObjectStore.Undo(); log.AppendLine($"after undo: {first} -> {ObjectStore.Get(first, field) ?? "(none)"}");
                 ObjectStore.Redo(); log.AppendLine($"after redo: {first} -> {ObjectStore.Get(first, field) ?? "(none)"}");
                 entry.Text = "Brand new region"; Submit(); log.AppendLine($"new name: {Current} ... names now {string.Join("|", ObjectStore.Names(field))}");
@@ -558,7 +558,8 @@ namespace HallownestEditor
                 w.SetStatus($"{s} -> {v} (Ctrl+Z to undo)");
                 if (unassigned) { queue.RemoveAt(index); if (index >= queue.Count) index = Math.Max(0, queue.Count - 1); }
                 else index = Math.Min(index + 1, queue.Count - 1);
-                ShowCurrent(); entry.SelectAll(); entry.Focus();
+                // the field is emptied after a submit, ready for the next name (the user, 2026-12-07)
+                ShowCurrent(); entry.Clear(); suggest.IsOpen = false; entry.Focus();
             }
 
             // ---- list ----
