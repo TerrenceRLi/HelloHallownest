@@ -512,6 +512,10 @@ namespace HallownestEditor
                 log.AppendLine($"Mine Shaft (only 1829-1@2x, hidden uses): {ObjectStore.StyleOfRegion("Mine Shaft")}");
                 ObjectStore.SetRegionStyle("Mine Shaft", "Greenpath"); log.AppendLine($"set Greenpath: {ObjectStore.StyleOfRegion("Mine Shaft")}");
                 ObjectStore.Undo(); log.AppendLine($"undo: {ObjectStore.StyleOfRegion("Mine Shaft")}");
+                ObjectStore.SetRegionStyle("Mine Shaft", "Shared"); ObjectStore.SetRegionStyle("Dirtmouth", "shared");
+                log.AppendLine($"new style: Mine Shaft {ObjectStore.StyleOfRegion("Mine Shaft")}, Dirtmouth {ObjectStore.StyleOfRegion("Dirtmouth")}, custom [{string.Join("|", ObjectStore.CustomStyles)}]");
+                ObjectStore.Undo(); ObjectStore.Undo(); log.AppendLine($"undo both: Mine Shaft {ObjectStore.StyleOfRegion("Mine Shaft")}, custom [{string.Join("|", ObjectStore.CustomStyles)}]");
+                ObjectStore.Redo(); var cm0 = StyleMenu("Dirtmouth"); cm0.IsOpen = true; log.AppendLine($"menu has: {string.Join(", ", cm0.Items.OfType<MenuItem>().Skip(15).Select(m => m.Header))}"); cm0.IsOpen = false;
                 TestList(); var cm = StyleMenu("Mine Shaft"); cm.IsOpen = true; log.AppendLine($"menu items: {cm.Items.Count}"); cm.IsOpen = false;
                 UpdateLayout();
                 // what a right-click on the region's title lands on, and the menu it would open
@@ -849,8 +853,41 @@ namespace HallownestEditor
                         mi.Click += (_, _) => { ObjectStore.SetRegionStyle(region, st); w.SetStatus($"{region}: area style {st} (Ctrl+Z to undo)"); };
                         cm.Items.Add(mi);
                     }
+                    var custom = ObjectStore.CustomStyles;
+                    if (custom.Count > 0)
+                    {
+                        cm.Items.Add(new Separator()); cm.Items.Add(new MenuItem { Header = "Your styles", IsEnabled = false, FontWeight = FontWeights.SemiBold });
+                        foreach (var st in custom)
+                        {
+                            var mi = new MenuItem { Header = st, IsCheckable = true, IsChecked = chosen == st };
+                            mi.Click += (_, _) => { ObjectStore.SetRegionStyle(region, st); w.SetStatus($"{region}: style {st} (Ctrl+Z to undo)"); };
+                            cm.Items.Add(mi);
+                        }
+                    }
+                    cm.Items.Add(new Separator());
+                    var add = new MenuItem { Header = "New style…", ToolTip = "A style of your own, e.g. for objects that belong to no area (black solids)" };
+                    add.Click += (_, _) =>
+                    {
+                        if (AskText("New style", $"A name for the new style (for {region}):", "") is string nm && nm.Trim().Length > 0)
+                        { ObjectStore.SetRegionStyle(region, nm); w.SetStatus($"{region}: style {ObjectStore.RegionStyleChoice(region)} (Ctrl+Z to undo)"); }
+                    };
+                    cm.Items.Add(add);
                 };
                 return cm;
+            }
+            // a small "type a name" dialog
+            string AskText(string title, string prompt, string initial)
+            {
+                var win = new Window { Title = title, Owner = Window.GetWindow(this), SizeToContent = SizeToContent.WidthAndHeight, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize, Background = Bar };
+                var sp = new StackPanel { Margin = new Thickness(14) };
+                var box = new TextBox { Text = initial, MinWidth = 320, Margin = new Thickness(0, 6, 0, 10), FontSize = 14 };
+                var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
+                var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 80 };
+                var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right }; row.Children.Add(ok); row.Children.Add(cancel);
+                sp.Children.Add(new TextBlock { Text = prompt, Foreground = Fg }); sp.Children.Add(box); sp.Children.Add(row);
+                win.Content = sp; ok.Click += (_, _) => win.DialogResult = true;
+                win.Loaded += (_, _) => { box.Focus(); box.SelectAll(); };
+                return win.ShowDialog() == true ? box.Text : null;
             }
             static readonly Brush ActiveHead = new SolidColorBrush(Color.FromRgb(60, 75, 125));
             void HighlightList()

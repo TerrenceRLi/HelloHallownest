@@ -147,11 +147,20 @@ namespace HallownestEditor
         // A region's area style chosen by the user (null = automatic, from where its objects are used).
         public static void SetRegionStyle(string region, string style)
         {
+            style = CanonStyle(style);
             var info = Data.regions.FirstOrDefault(r => r.name == region); if (info == null || info.style == style) return;
             var st = new Step { label = $"{region}: style {style ?? "automatic"}" }; st.styles.Add((region, info.style, style));
             info.style = style; undo.Push(st); redo.Clear(); Save();
         }
         public static string RegionStyleChoice(string region) => Data.regions.FirstOrDefault(r => r.name == region)?.style;
+        // The user's own styles (the user, 2026-12-07: a style for objects like the black solids that belong to no area):
+        // any region style that isn't one of the game's area styles. One disappears when no region uses it.
+        public static List<string> CustomStyles => Data.regions.Select(r => r.style).Where(st => st != null && !Library.Styles.Contains(st)).Distinct().OrderBy(x => x).ToList();
+        public static string CanonStyle(string style)
+        {
+            style = style?.Trim(); if (string.IsNullOrEmpty(style)) return null;
+            return Library.Styles.Concat(CustomStyles).FirstOrDefault(x => x.Equals(style, StringComparison.OrdinalIgnoreCase)) ?? style;
+        }
 
         public static void Undo() { if (undo.Count == 0) return; var s = undo.Pop(); Replay(s, back: true); redo.Push(s); Save(); }
         public static void Redo() { if (redo.Count == 0) return; var s = redo.Pop(); Replay(s, back: false); undo.Push(s); Save(); }
