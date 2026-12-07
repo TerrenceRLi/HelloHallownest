@@ -88,6 +88,9 @@ namespace HallownestEditor
             tabs.SelectedIndex = tab;
             if (sprite != null && tab == 0) detail.Select(sprite);
             if (mode == "list") (tab == 1 ? regions : categories)?.TestList();
+            if (mode == "chips") regions.TestChips();
+            if (mode == "listkeys") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestListKeys());
+            if (mode == "regions") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), regions.TestRegions());
             if (mode == "rebuild") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestRebuild());
             if (mode != null && mode.StartsWith("type:")) File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestType(mode[5..]));
             if (sprite != null && ActivePreview is RoomPreview p) { if (tab != 0) p.ShowSprite(sprite); if (mode == "map") OpenMap(p); }
@@ -127,6 +130,8 @@ namespace HallownestEditor
             if (fullMap.Visibility == Visibility.Visible && e.Key == Key.Escape) { fullMap.Hide(); e.Handled = true; return; }
             // Left/Right never change a dropdown (a closed ComboBox steps its selection on arrows: that silently changed
             // the Style filter when the user double-tapped Right, 2026-12-07)
+            // list view keys (Delete/Backspace, Ctrl+C/V) - not while typing in a field
+            if (!(Keyboard.FocusedElement is TextBox) && (tabs.SelectedItem as TabItem)?.Content is Categorizer cz && cz.ListKey(e.Key, ctrl)) { e.Handled = true; return; }
             if (Keyboard.FocusedElement is DependencyObject fo && FindUp<ComboBox>(fo) is ComboBox cb && !cb.IsDropDownOpen && e.Key is Key.Left or Key.Right) e.Handled = true;
             if (Keyboard.FocusedElement is TextBox tb && !ctrl)
             {
@@ -301,8 +306,8 @@ namespace HallownestEditor
                 {
                     if (q.Length > 0 && s.IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0) return false;
                     if (st != null && st != "All styles" && !(ObjectStore.Pic(s) is Library.Picture p && Library.InStyle(p, st))) return false;
-                    var r = ObjectStore.Get(s, ObjectStore.Field.Region); var c = ObjectStore.Get(s, ObjectStore.Field.Category);
-                    if (rg == "(no region)" ? r != null : rg != null && rg != "All regions" && r != rg) return false;
+                    var rs = ObjectStore.GetList(s, ObjectStore.Field.Region); var c = ObjectStore.Get(s, ObjectStore.Field.Category);
+                    if (rg == "(no region)" ? rs.Length > 0 : rg != null && rg != "All regions" && !rs.Contains(rg)) return false;
                     if (ct == "(no category)" ? c != null : ct != null && ct != "All categories" && c != ct) return false;
                     return true;
                 }).ToList();
@@ -332,7 +337,7 @@ namespace HallownestEditor
                 void Row(string k, string v) { var g = new DockPanel { Margin = new Thickness(0, 2, 0, 2) }; var kb = new TextBlock { Text = k, Width = 150, Foreground = Dim }; DockPanel.SetDock(kb, Dock.Left); g.Children.Add(kb); g.Children.Add(new TextBlock { Text = v, Foreground = Fg, TextWrapping = TextWrapping.Wrap }); facts.Children.Add(g); }
                 var meta = p?.Meta;
                 if (meta != null) Row("Size", $"{meta.w} x {meta.h} px · {meta.w / meta.ppu:0.##} x {meta.h / meta.ppu:0.##} units (ppu {meta.ppu:0})");
-                Row("Region", ObjectStore.Get(s, ObjectStore.Field.Region) ?? "-");
+                Row("Regions", ObjectStore.Get(s, ObjectStore.Field.Region) ?? "-");
                 Row("Object category", ObjectStore.Get(s, ObjectStore.Field.Category) ?? "-");
                 if (p != null)
                 {
@@ -378,12 +383,19 @@ namespace HallownestEditor
             readonly Popup suggest = new() { StaysOpen = false, AllowsTransparency = true, Placement = PlacementMode.Top };
             readonly ListBox suggestList = new() { MaxHeight = 260, MinWidth = 380, Background = Bar, Foreground = Fg };
             List<string> queue = new(); int index;
+            // regions: several per sprite, shown as chips in front of the name field (the user, 2026-12-07)
+            bool Multi => field == ObjectStore.Field.Region;
+            readonly WrapPanel chips = new() { VerticalAlignment = VerticalAlignment.Center };
+            DateTime lastEnter = DateTime.MinValue;
             // list
             readonly ListBox menu = new() { Background = Panel, Foreground = Fg, BorderThickness = new Thickness(0) };
             readonly ScrollViewer listScroll = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             readonly StackPanel sections = new();
             readonly HashSet<string> extended = new();
-            readonly HashSet<string> selected = new();
+            readonly Dictionary<string, string> selected = new();   // list view: sprite -> the section it was selected in ("" = Unassigned)
+            string activeSection;   // list view: the section picked by its title or by selecting one of its objects (paste target)
+            List<string> clip = new();   // regions: Ctrl+C
+            string pinned;   // one by one: a sprite opened from the list (shown even when it already has a name)
             string selectedSprite;
 
             string Noun => field == ObjectStore.Field.Region ? "region" : "object category";
@@ -394,7 +406,9 @@ namespace HallownestEditor
                 ColumnDefinitions.Add(new ColumnDefinition()); ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(540) });
                 var left = new DockPanel();
                 var bar = new StackPanel { Orientation = Orientation.Horizontal, Background = Bar };
-                bar.Children.Add(oneMode); bar.Children.Add(listMode); bar.Children.Add(unassignedOnly);
+                // one by one always shows the sprites without a name yet (the user, 2026-12-07); a sprite double-clicked in the
+                // list is opened there too, to change it by hand
+                bar.Children.Add(oneMode); bar.Children.Add(listMode);
                 bar.Children.Add(new TextBlock { Text = "Style", Foreground = Dim, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 2, 0) }); bar.Children.Add(styleF);
                 bar.Children.Add(new TextBlock { Text = field == ObjectStore.Field.Region ? "  Regions: the specific small areas inside a style (e.g. Teacher's Archives in Fog Canyon)." : "  Object categories: what the object is (e.g. stone walls, planks, collapse floors).", Foreground = Dim, VerticalAlignment = VerticalAlignment.Center });
                 DockPanel.SetDock(bar, Dock.Top); left.Children.Add(bar);
@@ -413,9 +427,50 @@ namespace HallownestEditor
             }
 
             public void TestList() { listMode.IsChecked = true; oneMode.IsChecked = false; Build(); }
+            // double-click in the list: open that sprite one by one
+            public void OpenOne(string sprite) { pinned = sprite; oneMode.IsChecked = true; listMode.IsChecked = false; Build(); }
+            public void TestChips() { foreach (var t in new[] { "Black Egg Temple", "Dirtmouth" }) { entry.Text = t; lastEnter = DateTime.MinValue; HandleKey(Key.Enter); } entry.Text = "Teach"; UpdateSuggestions(); }
+            public string TestRegions()
+            {
+                var log = new System.Text.StringBuilder(); string L(string x) => string.Join("|", ObjectStore.GetList(x, field));
+                string first = Current; entry.Focus();
+                entry.Text = "black"; UpdateSuggestions(); HandleKey(Key.Tab); lastEnter = DateTime.MinValue; HandleKey(Key.Enter);
+                log.AppendLine($"Tab+Enter: {first} -> [{L(first)}], showing {Current}, field='{entry.Text}', chips {chips.Children.Count}");
+                lastEnter = DateTime.MinValue; entry.Text = "dirtmouth"; HandleKey(Key.Enter);
+                log.AppendLine($"Enter 'dirtmouth': [{L(first)}], showing {Current}, chips {chips.Children.Count}");
+                lastEnter = DateTime.MinValue; HandleKey(Key.Back); log.AppendLine($"Backspace: [{L(first)}], chips {chips.Children.Count}");
+                ObjectStore.Undo(); log.AppendLine($"undo: [{L(first)}], chips {chips.Children.Count}");
+                lastEnter = DateTime.MinValue; HandleKey(Key.Enter); log.AppendLine($"one Enter on empty: showing {Current}");
+                HandleKey(Key.Enter); log.AppendLine($"second Enter: showing {Current} (first was {first}); field='{entry.Text}'");
+                log.AppendLine($"members Dirtmouth: {string.Join(",", ObjectStore.Members("Dirtmouth", field))}");
+                ObjectStore.Move(new[] { first }, field, "Dirtmouth", "Teacher's Archives"); log.AppendLine($"move Dirtmouth->Teacher's: [{L(first)}]");
+                ObjectStore.Move(new[] { first }, field, "Teacher's Archives", null); log.AppendLine($"move to unassigned: [{L(first)}]");
+                log.AppendLine($"migrated old file: temple_ext_01 [{L("temple_ext_01")}] cat {ObjectStore.Get("temple_ext_01", ObjectStore.Field.Category)}");
+                TestList(); log.AppendLine("list built");
+                return log.ToString();
+            }
+            public string TestListKeys()
+            {
+                var log = new System.Text.StringBuilder(); string L(string x) => ObjectStore.Get(x, field) ?? "-";
+                TestList();
+                string a = ObjectStore.Members(ObjectStore.Names(field)[0], field).First(), sec = ObjectStore.Names(field)[0];
+                selected.Clear(); selected[a] = sec; ListKey(Key.Delete, false); log.AppendLine($"Delete {a} in {sec}: now {L(a)}");
+                ObjectStore.Undo(); log.AppendLine($"undo: {L(a)}");
+                if (Multi)
+                {
+                    string b = ObjectStore.Members("Teacher's Archives", field).First();
+                    selected.Clear(); selected[b] = "Teacher's Archives"; ListKey(Key.C, true);
+                    activeSection = "Dirtmouth"; ListKey(Key.V, true); log.AppendLine($"copy {b} -> paste Dirtmouth: {L(b)}");
+                    selected.Clear(); selected[b] = "Dirtmouth"; ListKey(Key.Back, false); log.AppendLine($"Backspace {b} in Dirtmouth: {L(b)}");
+                }
+                OpenOne(a); log.AppendLine($"double-click {a}: one by one shows {Current} ({L(a)}), queue {queue.Count}");
+                if (Multi) Confirm(); else { entry.Text = "Domes"; Submit(); }
+                log.AppendLine($"after confirm/submit: {a} {L(a)}, showing {Current}, still queued: {queue.Contains(a)}");
+                return log.ToString();
+            }
             public string TestRebuild()
             {
-                for (int i = 0; i < 3; i++) { styleF.SelectedIndex = (styleF.SelectedIndex + 1) % 4; unassignedOnly.IsChecked = !unassignedOnly.IsChecked; Build(); }
+                for (int i = 0; i < 3; i++) { styleF.SelectedIndex = (styleF.SelectedIndex + 1) % 4; Build(); }
                 TestList(); Build(); styleF.SelectedIndex = 2; Refresh();
                 oneMode.IsChecked = true; listMode.IsChecked = false; Build(); TestList(); styleF.SelectedIndex = 0;
                 return "rebuilds ok";
@@ -471,19 +526,39 @@ namespace HallownestEditor
                 body.Children.Clear();
                 queue = Pool().Where(s => unassignedOnly.IsChecked != true || ObjectStore.Get(s, field) == null).ToList();
                 index = Math.Min(index, Math.Max(0, queue.Count - 1));
+                if (pinned != null) { if (!queue.Contains(pinned)) queue.Insert(index, pinned); index = queue.IndexOf(pinned); }
                 var d = new DockPanel();
                 var bottom = new StackPanel { Background = Bar };
                 var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(8) };
                 var prev = new Button { Content = "◀ Prev", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2), ToolTip = "Up arrow (outside the name field)" };
                 var next = new Button { Content = "Next ▶", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2), ToolTip = "Down arrow (outside the name field)" };
-                var submit = new Button { Content = "Submit (Enter)", Margin = new Thickness(4), Padding = new Thickness(10, 2, 10, 2), FontWeight = FontWeights.SemiBold };
-                var clear = new Button { Content = "Clear", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2), ToolTip = $"Remove this sprite's {Noun}" };
+                var submit = new Button { Content = Multi ? "Add (Enter)" : "Submit (Enter)", Margin = new Thickness(4), Padding = new Thickness(10, 2, 10, 2), FontWeight = FontWeights.SemiBold };
+                var clear = new Button { Content = Multi ? "Clear all" : "Clear", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2), ToolTip = $"Remove this sprite's {Noun}{(Multi ? "s" : "")}" };
                 prev.Click += (_, _) => Step(-1); next.Click += (_, _) => Step(1); submit.Click += (_, _) => Submit();
                 clear.Click += (_, _) => { if (Current != null) ObjectStore.Assign(new[] { Current }, field, null, $"clear {Noun} of {Current}"); };
-                row.Children.Add(prev); row.Children.Add(new TextBlock { Text = $"{char.ToUpper(Noun[0])}{Noun[1..]}:", Foreground = Fg, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 6, 0) });
-                row.Children.Add(Free(entry)); row.Children.Add(submit); row.Children.Add(clear); row.Children.Add(next);
-                bottom.Children.Add(row);
-                bottom.Children.Add(new TextBlock { Text = "Type a name: matching ones drop down (click, scroll, or Tab to take the highlighted one). Enter or Submit assigns it and moves to the next sprite. A new name becomes a new " + Noun + ".", Foreground = Dim, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 6) });
+                row.Children.Add(prev); row.Children.Add(new TextBlock { Text = $"{char.ToUpper(Noun[0])}{Noun[1..]}{(Multi ? "s" : "")}:", Foreground = Fg, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 6, 0) });
+                if (Multi)
+                {
+                    // [Wild Crossroads ×] [Dirtmouth ×] [type here...] in one box that looks like a text field
+                    entry.BorderThickness = new Thickness(0); entry.MinWidth = 220; entry.Background = Brushes.White; entry.VerticalAlignment = VerticalAlignment.Center;
+                    var inner = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
+                    inner.Children.Add(Free(chips)); inner.Children.Add(Free(entry));
+                    var tagBox = new Border { Background = Brushes.White, BorderBrush = Dim, BorderThickness = new Thickness(1), Padding = new Thickness(3), Width = 640, Child = inner, Cursor = Cursors.IBeam };
+                    tagBox.MouseLeftButtonDown += (_, _) => entry.Focus();
+                    row.Children.Add(tagBox); row.Children.Add(next);
+                    var row2 = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 4) };
+                    var confirm = new Button { Content = "Confirm ▶  (Enter twice)", Margin = new Thickness(4), Padding = new Thickness(10, 2, 10, 2), FontWeight = FontWeights.SemiBold, ToolTip = "Done with this sprite: go to the next one" };
+                    confirm.Click += (_, _) => Confirm();
+                    row2.Children.Add(submit); row2.Children.Add(confirm); row2.Children.Add(clear);
+                    bottom.Children.Add(row); bottom.Children.Add(row2);
+                    bottom.Children.Add(new TextBlock { Text = "Type a region: matching ones drop down (click, scroll, or Tab to take the highlighted one). Enter or Add puts it on this sprite and empties the field for the next one; × or Backspace in the empty field removes one. Confirm, or Enter twice, goes to the next sprite. A new name becomes a new region.", Foreground = Dim, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, Margin = new Thickness(0, 0, 0, 6) });
+                }
+                else
+                {
+                    row.Children.Add(Free(entry)); row.Children.Add(submit); row.Children.Add(clear); row.Children.Add(next);
+                    bottom.Children.Add(row);
+                    bottom.Children.Add(new TextBlock { Text = "Type a name: matching ones drop down (click, scroll, or Tab to take the highlighted one). Enter or Submit assigns it and moves to the next sprite. A new name becomes a new " + Noun + ".", Foreground = Dim, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 6) });
+                }
                 suggest.PlacementTarget = entry;
                 DockPanel.SetDock(bottom, Dock.Bottom); d.Children.Add(bottom);
                 var c = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -495,6 +570,15 @@ namespace HallownestEditor
                 Dispatcher.BeginInvoke(() => entry.Focus(), DispatcherPriority.Input);
             }
 
+            // regions: done with this sprite (Confirm / Enter twice). With "Only unassigned" it leaves the queue once it has one.
+            void Confirm()
+            {
+                var s = Current; if (s == null) return;
+                if (s == pinned || (unassignedOnly.IsChecked == true && ObjectStore.GetList(s, field).Length > 0)) { if (s == pinned) pinned = null; queue.RemoveAt(index); if (index >= queue.Count) index = Math.Max(0, queue.Count - 1); }
+                else index = Math.Min(index + 1, queue.Count - 1);
+                ShowCurrent(); entry.Clear(); suggest.IsOpen = false; entry.Focus();
+            }
+
             string Current => index >= 0 && index < queue.Count ? queue[index] : null;
             void Step(int by) { if (queue.Count == 0) return; index = Math.Clamp(index + by, 0, queue.Count - 1); ShowCurrent(); }
 
@@ -502,10 +586,12 @@ namespace HallownestEditor
             {
                 if (listMode.IsChecked == true) return;
                 var s = Current;
+                chips.Children.Clear();
                 if (s == null) { name.Text = unassignedOnly.IsChecked == true ? $"Every sprite here has a {Noun}." : "No sprites."; big.Source = null; pos.Text = ""; return; }
                 name.Text = s;
                 var have = ObjectStore.Get(s, field);
-                pos.Text = $"{index + 1} of {queue.Count}" + (have != null ? $" · now: {have}" : "") + (StudyNotes.For(s) is StudyNotes.Note n ? $" · study: {n.identity}" : "");
+                if (Multi) foreach (var r in ObjectStore.GetList(s, field)) chips.Children.Add(Chip(s, r));
+                pos.Text = $"{index + 1} of {queue.Count}" + (have != null && !Multi ? $" · now: {have}" : "") + (StudyNotes.For(s) is StudyNotes.Note n ? $" · study: {n.identity}" : "");
                 big.Source = null;
                 if (ObjectStore.Pic(s)?.Image is string img && File.Exists(img))
                 {
@@ -513,6 +599,16 @@ namespace HallownestEditor
                     big.MaxWidth = Math.Min(700, Math.Max(160, b.PixelWidth * 2)); big.MaxHeight = 480;
                 }
                 Preview.ShowSprite(s);
+            }
+
+            FrameworkElement Chip(string sprite, string region)
+            {
+                var sp = new StackPanel { Orientation = Orientation.Horizontal };
+                sp.Children.Add(new TextBlock { Text = region, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, FontSize = 14 });
+                var x = new Button { Content = "×", Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(4, -2, 4, 0), Background = Brushes.Transparent, Foreground = Brushes.White, BorderThickness = new Thickness(0), FontSize = 14, Cursor = Cursors.Hand, ToolTip = $"Remove {region}" };
+                x.Click += (_, _) => { ObjectStore.RemoveFrom(new[] { sprite }, field, region, $"{sprite} -{region}"); w.SetStatus($"{sprite}: removed {region} (Ctrl+Z to undo)"); entry.Focus(); };
+                sp.Children.Add(x);
+                return new Border { Child = sp, Background = new SolidColorBrush(Color.FromRgb(70, 90, 150)), CornerRadius = new CornerRadius(3), Padding = new Thickness(7, 2, 3, 2), Margin = new Thickness(0, 1, 4, 1) };
             }
 
             void UpdateSuggestions()
@@ -542,6 +638,17 @@ namespace HallownestEditor
                 if (e.Key == Key.Tab && suggest.IsOpen) { PickSuggestion(); e.Handled = true; }
                 else if (e.Key == Key.Down && suggest.IsOpen) { suggestList.SelectedIndex = Math.Min(suggestList.Items.Count - 1, suggestList.SelectedIndex + 1); suggestList.ScrollIntoView(suggestList.SelectedItem); e.Handled = true; }
                 else if (e.Key == Key.Up && suggest.IsOpen) { suggestList.SelectedIndex = Math.Max(0, suggestList.SelectedIndex - 1); suggestList.ScrollIntoView(suggestList.SelectedItem); e.Handled = true; }
+                else if (e.Key == Key.Enter && Multi)
+                {
+                    // Enter adds the typed region and stays; a second Enter right after goes to the next sprite
+                    suggest.IsOpen = false; e.Handled = true;
+                    bool twice = (DateTime.Now - lastEnter).TotalMilliseconds < 500;
+                    lastEnter = twice ? DateTime.MinValue : DateTime.Now;
+                    if (entry.Text.Trim().Length > 0) Submit();
+                    if (twice) Confirm();
+                }
+                else if (e.Key == Key.Back && Multi && entry.Text.Length == 0 && ObjectStore.GetList(Current, field) is { Length: > 0 } have)
+                { var last = have[^1]; ObjectStore.RemoveFrom(new[] { Current }, field, last, $"{Current} -{last}"); w.SetStatus($"{Current}: removed {last} (Ctrl+Z to undo)"); e.Handled = true; }
                 else if (e.Key == Key.Enter) { suggest.IsOpen = false; Submit(); e.Handled = true; }
                 else if (e.Key == Key.Escape && suggest.IsOpen) { suggest.IsOpen = false; e.Handled = true; }
                 else if (e.Key == Key.PageDown) { Step(1); e.Handled = true; }
@@ -551,11 +658,20 @@ namespace HallownestEditor
             {
                 var s = Current; string v = entry.Text.Trim();
                 if (s == null || v.Length == 0) return;
+                if (Multi)
+                {
+                    v = ObjectStore.Canon(field, v);
+                    ObjectStore.AddTo(new[] { s }, field, v, $"{s} +{v}");
+                    w.SetStatus($"{s}: +{v} (Ctrl+Z to undo) · Confirm or Enter twice for the next sprite");
+                    entry.Clear(); suggest.IsOpen = false; entry.Focus();
+                    return;
+                }
                 // the user's case for an existing name
                 v = ObjectStore.Names(field).FirstOrDefault(n => n.Equals(v, StringComparison.OrdinalIgnoreCase)) ?? v;
                 bool unassigned = unassignedOnly.IsChecked == true;
                 ObjectStore.Assign(new[] { s }, field, v, $"{s} -> {v}");
                 w.SetStatus($"{s} -> {v} (Ctrl+Z to undo)");
+                if (s == pinned) pinned = null;
                 if (unassigned) { queue.RemoveAt(index); if (index >= queue.Count) index = Math.Max(0, queue.Count - 1); }
                 else index = Math.Min(index + 1, queue.Count - 1);
                 // the field is emptied after a submit, ready for the next name (the user, 2026-12-07)
@@ -592,7 +708,7 @@ namespace HallownestEditor
                 }
                 sections.Children.Add(Section(null, pool.Where(s => ObjectStore.Get(s, field) == null).ToList()));
                 listScroll.Content = sections;
-                listScroll.AllowDrop = true;
+                listScroll.AllowDrop = true; listScroll.Focusable = true; listScroll.FocusVisualStyle = null;
                 listScroll.PreviewDragOver -= AutoScroll; listScroll.PreviewDragOver += AutoScroll;
                 Grid.SetColumn(listScroll, 1); g.Children.Add(Free(listScroll));
                 body.Children.Add(g);
@@ -602,12 +718,13 @@ namespace HallownestEditor
             {
                 string key = n ?? "\u0001unassigned";
                 var box = new StackPanel { Margin = new Thickness(6, 6, 6, 2), Tag = n ?? "" };
-                var head = new DockPanel();
-                head.Children.Add(new TextBlock { Text = (n ?? "Unassigned") + $":  ({members.Count})", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = n == null ? Dim : Fg });
+                var head = new DockPanel { Tag = n ?? "", Cursor = Cursors.Hand, Background = (n ?? "") == activeSection ? ActiveHead : Brushes.Transparent, ToolTip = Multi && n != null ? "Click to pick this region: Ctrl+V pastes copied objects here" : null };
+                head.Children.Add(new TextBlock { Text = (n ?? "Unassigned") + $":  ({members.Count})", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = n == null ? Dim : Fg, Padding = new Thickness(4, 1, 4, 1) });
+                head.MouseLeftButtonDown += (_, _) => { activeSection = n ?? ""; selected.Clear(); HighlightList(); Keyboard.Focus(listScroll); };
                 box.Children.Add(head);
                 var wrap = new WrapPanel { Tag = n ?? "", Background = Brushes.Transparent, MinHeight = 30 };
                 int limit = extended.Contains(key) ? int.MaxValue : (n == null ? 60 : 24);
-                foreach (var s in members.Take(limit)) wrap.Children.Add(ListTile(s));
+                foreach (var s in members.Take(limit)) wrap.Children.Add(ListTile(s, n ?? ""));
                 box.Children.Add(wrap);
                 if (members.Count > limit)
                 {
@@ -625,17 +742,20 @@ namespace HallownestEditor
                 return box;
             }
 
-            Border ListTile(string s)
+            string dragSection;   // the region section a drag started in (null = Unassigned)
+            Border ListTile(string s, string section)
             {
                 var t = Tile(s, 80);
-                if (selected.Contains(s)) t.BorderBrush = Accent;
+                if (selected.TryGetValue(s, out var sec0) && sec0 == section) t.BorderBrush = Accent;
                 t.MouseLeftButtonDown += (_, e) =>
                 {
-                    if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) { if (!selected.Add(s)) selected.Remove(s); }
-                    else if (!selected.Contains(s)) { selected.Clear(); selected.Add(s); }
+                    bool here = selected.TryGetValue(s, out var sc) && sc == section;
+                    if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) { if (here) selected.Remove(s); else selected[s] = section; }
+                    else if (!here) { selected.Clear(); selected[s] = section; }
+                    activeSection = section; Keyboard.Focus(listScroll);
                     selectedSprite = s; Preview.ShowSprite(s);
-                    foreach (var b in FindTiles()) b.BorderBrush = selected.Contains((string)b.Tag) ? Accent : Brushes.Transparent;
-                    if (e.ClickCount == 2) { w.ShowObject(s); return; }
+                    HighlightList();
+                    if (e.ClickCount == 2) { OpenOne(s); return; }
                     dragFrom = e.GetPosition(listScroll);
                 };
                 t.MouseMove += (_, e) =>
@@ -643,17 +763,76 @@ namespace HallownestEditor
                     if (e.LeftButton != MouseButtonState.Pressed || dragFrom == null) return;
                     if ((e.GetPosition(listScroll) - dragFrom.Value).Length < 6) return;
                     dragFrom = null;
-                    var items = selected.Contains(s) ? selected.ToList() : new List<string> { s };
-                    DragDrop.DoDragDrop(t, new DataObject("sprites", items), DragDropEffects.Move);
+                    var items = selected.ContainsKey(s) ? selected.Keys.ToList() : new List<string> { s };
+                    dragSection = section == "" ? null : section;
+                    DragDrop.DoDragDrop(t, new DataObject("sprites", items), DragDropEffects.Move | DragDropEffects.Copy);
                 };
                 return t;
             }
             Point? dragFrom;
+            static readonly Brush ActiveHead = new SolidColorBrush(Color.FromRgb(60, 75, 125));
+            void HighlightList()
+            {
+                foreach (var box in sections.Children.OfType<StackPanel>())
+                {
+                    if (box.Children.Count > 0 && box.Children[0] is DockPanel h) h.Background = (string)h.Tag == activeSection ? ActiveHead : Brushes.Transparent;
+                    foreach (var wp in box.Children.OfType<WrapPanel>())
+                        foreach (var b in wp.Children.OfType<Border>())
+                            b.BorderBrush = selected.TryGetValue((string)b.Tag, out var sc) && sc == (string)wp.Tag ? Accent : Brushes.Transparent;
+                }
+            }
+
+            // list view keys: Delete/Backspace take the selected objects out of the section they're selected in;
+            // regions: Ctrl+C copies them, Ctrl+V adds them to the picked region (the user, 2026-12-07)
+            public bool ListKey(Key k, bool ctrl)
+            {
+                if (listMode.IsChecked != true) return false;
+                if (!ctrl && k is Key.Delete or Key.Back)
+                {
+                    var groups = selected.Where(kv => kv.Value != "").GroupBy(kv => kv.Value).ToList();
+                    if (groups.Count == 0) { w.SetStatus("Select objects in a " + Noun + " first (Unassigned ones have nothing to remove)."); return true; }
+                    int n = 0;
+                    foreach (var g in groups)
+                    {
+                        var items = g.Select(kv => kv.Key).ToList(); n += items.Count;
+                        if (Multi) ObjectStore.RemoveFrom(items, field, g.Key, $"{items.Count} -{g.Key}");
+                        else ObjectStore.Assign(items, field, null, $"{items.Count} -> unassigned");
+                    }
+                    w.SetStatus($"Removed {n} from {string.Join(", ", groups.Select(g => g.Key))} (Ctrl+Z to undo)");
+                    selected.Clear(); return true;
+                }
+                if (ctrl && Multi && k == Key.C)
+                {
+                    if (selected.Count == 0) { w.SetStatus("Select objects to copy first."); return true; }
+                    clip = selected.Keys.ToList();
+                    w.SetStatus($"Copied {clip.Count}: pick a region (its title or one of its objects), then Ctrl+V");
+                    return true;
+                }
+                if (ctrl && Multi && k == Key.V)
+                {
+                    if (clip.Count == 0) { w.SetStatus("Nothing copied yet (select objects, Ctrl+C)."); return true; }
+                    if (string.IsNullOrEmpty(activeSection)) { w.SetStatus("Pick a region to paste into: click its title or one of its objects."); return true; }
+                    ObjectStore.AddTo(clip, field, activeSection, $"{clip.Count} +{activeSection}");
+                    w.SetStatus($"Pasted {clip.Count} into {activeSection} (Ctrl+Z to undo)");
+                    return true;
+                }
+                return false;
+            }
             IEnumerable<Border> FindTiles() => sections.Children.OfType<StackPanel>().SelectMany(b => b.Children.OfType<WrapPanel>()).SelectMany(wp => wp.Children.OfType<Border>());
 
             void DropOn(string target, DragEventArgs e)
             {
                 if (e.Data.GetData("sprites") is not List<string> items) return;
+                if (Multi)
+                {
+                    // regions: a drag moves the sprites from the section it started in; holding Ctrl adds the region instead
+                    bool add = e.KeyStates.HasFlag(DragDropKeyStates.ControlKey);
+                    if (target == dragSection) return;
+                    if (add && target != null) ObjectStore.AddTo(items, field, target, $"{items.Count} +{target}");
+                    else ObjectStore.Move(items, field, dragSection, target, $"{items.Count}: {dragSection ?? "unassigned"} -> {target ?? "unassigned"}");
+                    w.SetStatus($"{(add ? "Added" : "Moved")} {items.Count} {(add ? "to" : "from " + (dragSection ?? "Unassigned") + " to")} {target ?? "Unassigned"} (Ctrl+Z to undo)");
+                    selected.Clear(); e.Handled = true; return;
+                }
                 ObjectStore.Assign(items, field, target, $"{items.Count} -> {target ?? "unassigned"}");
                 w.SetStatus($"Moved {items.Count} to {target ?? "Unassigned"} (Ctrl+Z to undo)");
                 selected.Clear(); e.Handled = true;
@@ -669,6 +848,7 @@ namespace HallownestEditor
             {
                 if (menu.SelectedItem is not string label) return;
                 string n = label == "Unassigned" ? "" : label[..label.LastIndexOf("  (", StringComparison.Ordinal)];
+                activeSection = n; HighlightList();
                 var sec = sections.Children.OfType<StackPanel>().FirstOrDefault(b => (string)b.Tag == n);
                 sec?.BringIntoView(new Rect(0, 0, 10, listScroll.ViewportHeight));
             }
@@ -715,7 +895,7 @@ namespace HallownestEditor
                     Cell(T(cats[r], true), r + 2, 0, 1, Bar);
                     for (int c = 0; c < regs.Count; c++)
                     {
-                        var members = ObjectStore.Data.sprites.Where(kv => kv.Value.category == cats[r] && kv.Value.region == regs[c].region).Select(kv => kv.Key).OrderBy(k => k).ToList();
+                        var members = ObjectStore.Data.sprites.Where(kv => kv.Value.category == cats[r] && kv.Value.regions?.Contains(regs[c].region) == true).Select(kv => kv.Key).OrderBy(k => k).ToList();
                         if (members.Count == 0) { Cell(T("-", false, Dim), r + 2, c + 1); continue; }
                         string key = cats[r] + "|" + regs[c].region;
                         var wp = new WrapPanel();

@@ -1,21 +1,27 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace HallownestEditor
 {
     // The user's own categorization for the new Object Library (the user's "Editor Changes", 2026-12-07):
     //   regions          - specific small areas inside an area style (Teacher's Archives in Fog Canyon, Black Egg Temple in
-    //                      Crossroads, ...), one per sprite;
+    //                      Crossroads, ...), any number per sprite (the user, 2026-12-07: "Wild Crossroads" + "Dirtmouth");
     //   object categories - what an object is ("stone walls", "brick walls", "collapse floors", ...), one per sprite.
     // Saved as library.json next to editor-edits.json (the user's work: never committed). Started empty on 2026-12-07;
     // the old categories and mappings are kept for reference (editor/snap/backup-2026-12-07-before-new-library/, identity/).
     public static class ObjectStore
     {
         public class RegionInfo { public string name { get; set; } public string style { get; set; } }   // style: null = automatic
-        public class Entry { public string region { get; set; } public string category { get; set; } }
+        public class Entry
+        {
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string region { get; set; }   // old files: one region (read, then moved into regions)
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string> regions { get; set; }
+            public string category { get; set; }
+        }
         public class FileData
         {
             public int version { get; set; } = 1;
@@ -32,6 +38,8 @@ namespace HallownestEditor
         {
             try { Data = File.Exists(FilePath) ? JsonSerializer.Deserialize<FileData>(File.ReadAllText(FilePath)) ?? new() : new(); }
             catch (JsonException) { Data = new(); }
+            foreach (var e in Data.sprites.Values)
+                if (e.region != null) { e.regions ??= new(); if (!e.regions.Contains(e.region)) e.regions.Insert(0, e.region); e.region = null; }
             undo.Clear(); redo.Clear();
         }
 
@@ -46,17 +54,23 @@ namespace HallownestEditor
 
         // ---- the two fields, read and written through one place so undo covers everything ----
         public enum Field { Region, Category }
-        public static string Get(string sprite, Field f) =>
-            Data.sprites.TryGetValue(sprite, out var e) ? (f == Field.Region ? e.region : e.category) : null;
+        // Get: display text (regions joined with ", "), null when there's none. GetList: the values themselves.
+        public static string Get(string sprite, Field f) { var l = GetList(sprite, f); return l.Length == 0 ? null : string.Join(", ", l); }
+        public static string[] GetList(string sprite, Field f)
+        {
+            if (sprite == null || !Data.sprites.TryGetValue(sprite, out var e)) return Array.Empty<string>();
+            return f == Field.Region ? (e.regions?.ToArray() ?? Array.Empty<string>()) : (e.category == null ? Array.Empty<string>() : new[] { e.category });
+        }
+        public static bool Has(string sprite, Field f, string name) => GetList(sprite, f).Contains(name);
         public static List<string> Names(Field f) => f == Field.Region ? Data.regions.Select(r => r.name).ToList() : Data.categories.ToList();
         public static IEnumerable<string> Members(string name, Field f) =>
-            Data.sprites.Where(kv => (f == Field.Region ? kv.Value.region : kv.Value.category) == name).Select(kv => kv.Key);
+            Data.sprites.Where(kv => f == Field.Region ? kv.Value.regions?.Contains(name) == true : kv.Value.category == name).Select(kv => kv.Key);
 
         // One user action (an assignment of several sprites, a drag, a new name). Undo/redo replays the inverse.
         class Step
         {
             public string label;
-            public List<(string sprite, Field f, string before, string after)> sets = new();
+            public List<(string sprite, Field f, string[] before, string[] after)> sets = new();
             public List<(Field f, string name)> addedNames = new();
         }
         static readonly Stack<Step> undo = new(), redo = new();
@@ -64,17 +78,42 @@ namespace HallownestEditor
         public static bool CanRedo => redo.Count > 0;
         public static string UndoLabel => undo.Count > 0 ? undo.Peek().label : null;
 
-        // Assign `name` (null = clear) to each sprite in `field`; a new name is added to its list.
-        public static void Assign(IEnumerable<string> sprites, Field f, string name, string label = null)
+        // An existing name in its stored spelling (typing "dirtmouth" picks "Dirtmouth").
+        public static string Canon(Field f, string name)
         {
             name = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
-            var step = new Step { label = label ?? $"{(name ?? "clear")} ({f})" };
-            if (name != null && !Names(f).Contains(name)) { AddName(f, name); step.addedNames.Add((f, name)); }
+            return name == null ? null : Names(f).FirstOrDefault(n => n.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? name;
+        }
+        // Set exactly `name` (null = clear all) on each sprite.
+        public static void Assign(IEnumerable<string> sprites, Field f, string name, string label = null)
+        {
+            name = Canon(f, name);
+            Change(sprites, f, _ => name == null ? Array.Empty<string>() : new[] { name }, name, label ?? $"{(name ?? "clear")} ({f})");
+        }
+        // Regions: add one / remove one / move from one to another (from null = add, to null = remove).
+        public static void AddTo(IEnumerable<string> sprites, Field f, string name, string label = null)
+        {
+            name = Canon(f, name); if (name == null) return;
+            if (f == Field.Category) { Assign(sprites, f, name, label); return; }
+            Change(sprites, f, b => b.Contains(name) ? b : b.Append(name).ToArray(), name, label ?? $"+{name}");
+        }
+        public static void RemoveFrom(IEnumerable<string> sprites, Field f, string name, string label = null) =>
+            Change(sprites, f, b => b.Where(x => x != name).ToArray(), null, label ?? $"-{name}");
+        public static void Move(IEnumerable<string> sprites, Field f, string from, string to, string label = null)
+        {
+            to = Canon(f, to);
+            if (f == Field.Category) { Assign(sprites, f, to, label); return; }
+            Change(sprites, f, b => b.Where(x => x != from).Concat(to == null ? Array.Empty<string>() : new[] { to }).Distinct().ToArray(), to, label ?? $"{from ?? "unassigned"} -> {to ?? "unassigned"}");
+        }
+        static void Change(IEnumerable<string> sprites, Field f, Func<string[], string[]> edit, string newName, string label)
+        {
+            var step = new Step { label = label };
+            if (newName != null && !Names(f).Contains(newName)) { AddName(f, newName); step.addedNames.Add((f, newName)); }
             foreach (var s in sprites.Distinct())
             {
-                var before = Get(s, f);
-                if (before == name) continue;
-                Set(s, f, name); step.sets.Add((s, f, before, name));
+                var before = GetList(s, f); var after = edit(before).Distinct().ToArray();
+                if (before.SequenceEqual(after)) continue;
+                Set(s, f, after); step.sets.Add((s, f, before, after));
             }
             if (step.sets.Count == 0 && step.addedNames.Count == 0) return;
             undo.Push(step); redo.Clear(); Save();
@@ -95,11 +134,11 @@ namespace HallownestEditor
             if (back) foreach (var (f, n) in s.addedNames) RemoveName(f, n);
         }
 
-        static void Set(string sprite, Field f, string v)
+        static void Set(string sprite, Field f, string[] v)
         {
             if (!Data.sprites.TryGetValue(sprite, out var e)) Data.sprites[sprite] = e = new Entry();
-            if (f == Field.Region) e.region = v; else e.category = v;
-            if (e.region == null && e.category == null) Data.sprites.Remove(sprite);
+            if (f == Field.Region) e.regions = v.Length == 0 ? null : v.ToList(); else e.category = v.FirstOrDefault();
+            if ((e.regions == null || e.regions.Count == 0) && e.category == null) Data.sprites.Remove(sprite);
         }
         static void AddName(Field f, string n)
         {
