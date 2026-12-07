@@ -216,6 +216,20 @@ Inclusion: the hut shell. The scrolls and cloth inside are furnishings.
 Examples: `nailmaster_fung_hut` pieces. `painting_junk` is furnishings, not the hut.
 Not to confuse with: No Eyes, and with workshop clutter.
 
+### Architecture > Openings > Entrances
+Definition: the frame around a room-edge transition, where the player walks or drops out of the room into the next
+one (the user, 2026-12-06; D-030). Not a door: no door opens, it's the mouth of the passage at the map's border.
+Inclusion: the rock, shell or built pieces that shape that mouth at or in front of the play layer.
+Examples: `hot_spring_layers_0004_01-copy-84` (the tall shell-rock column flanking the tunnel to the Grubfather).
+Not to confuse with: doors and gates (interactive), doorway backings, and ordinary wall dressing away from exits.
+
+### Architecture > Openings > Entrance backgrounds
+Definition: the layer behind an entrance that gives the passage depth: the tunnel wall or recess seen through the
+mouth (the user, 2026-12-06; D-030).
+Inclusion: pieces layered directly behind an entrance, behind the play layer.
+Examples: `hot_spring_layers_0006_01-copy-86` (the pleated strip behind the Grubfather tunnel entrance).
+Not to confuse with: doorway backings (behind a door or alcove), and distant land.
+
 ### Architecture > Openings > Windows
 Definition: a framed window, including glass arches. The light in the glass is a glow.
 Inclusion: the frame or the pane as an object.

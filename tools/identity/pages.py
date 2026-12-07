@@ -23,7 +23,7 @@ details summary{cursor:pointer;color:#8bd}.bar{background:#333;height:10px;borde
 .bar i{display:block;height:10px;border-radius:5px;background:#5a9}</style>'''
 EDIT_CSS = """<style>#side{position:fixed;left:0;top:0;bottom:0;width:250px;overflow:auto;background:#1b1c21;border-right:1px solid #333;padding:10px;font-size:12px}
 main{margin-left:270px}.dz{padding:2px 4px;border-radius:4px}.dz.over,.g.over{background:#2c4a3a;outline:1px dashed #5a9}
-.t{cursor:grab}.t.sel{outline:2px solid #e9c46a;background:#2b2a20}.t.moved{outline:2px solid #5a9}#msg{margin-top:8px;color:#9c9}
+.t{cursor:grab}.t.sug{outline:2px dashed #6ab0ff}.t.sug::after{content:'exit?';display:block;color:#6ab0ff;font-size:10px}.t.sel{outline:2px solid #e9c46a;background:#2b2a20}.t.moved{outline:2px solid #5a9}#msg{margin-top:8px;color:#9c9}
 #warn{background:#5a2a2a;padding:8px;border-radius:6px;display:none}</style>"""
 EDIT_JS = """<script>
 const live = location.protocol.startsWith('http');
@@ -62,6 +62,12 @@ for f in glob.glob(os.path.join(ID, 'catalog', '*.tsv')):
     for r in csv.DictReader(open(f, encoding='utf-8'), delimiter='\t'): cat[r['sprite'].strip()] = r
 by = collections.defaultdict(list)
 for s, r in cat.items(): by[r['category']].append(s)
+SUG = {}
+sp = os.path.join(OUT, 'entrance-suggestions.json')
+if os.path.exists(sp):
+    j = json.load(open(sp, encoding='utf-8'))
+    for k in j['entrance']: SUG[k] = 'Entrances'
+    for k in j['background']: SUG[k] = 'Entrance backgrounds'
 tx = open(os.path.join(ID, 'taxonomy.md'), encoding='utf-8').read()
 nodes = re.findall(r'^### (.+?)\n(.*?)(?=^### |\Z)', tx, re.M | re.S)
 o = ['<!DOCTYPE html><meta charset=utf-8><title>Object categories</title>', CSS,
@@ -76,11 +82,14 @@ for name, body in nodes:
     o.append(f'<h3 id="{html.escape(name)}">{html.escape(name)} <span class=s data-n="{html.escape(name)}">({len(ss)} sprites)</span></h3><div class=d>{desc}</div>')
     def tile(s):
         p = thumb(s); r = cat[s]
-        return f'<div class=t draggable=true data-s="{html.escape(s)}" title="{html.escape(r["identity"])} | {html.escape(r["function"])} | {html.escape(r["area"])}">' + (f'<img src="{p}" loading=lazy>' if p else '<div class=noimg>no picture</div>') + f'<br>{html.escape(s[:30])}</div>'
+        sug = SUG.get(s) if not r['category'].startswith('Architecture > Openings > Entrance') else None
+        cls = 't sug' if sug else 't'; sg = sug or ''
+        return f'<div class="{cls}" draggable=true data-s="{html.escape(s)}" data-sug="{sg}" title="{html.escape(r["identity"])} | {html.escape(r["function"])} | {html.escape(r["area"])}">' + (f'<img src="{p}" loading=lazy>' if p else '<div class=noimg>no picture</div>') + f'<br>{html.escape(s[:30])}</div>'
     o.append(f'<div class=g data-c="{html.escape(name)}">' + ''.join(tile(s) for s in ss) + '</div>')
 side = ['<nav id=side><b>Drop on a category</b><div class=s>click sprites to select several; drag one of them here or onto a category section</div>']
 for name, body in nodes: side.append(f'<div class=dz data-c="{html.escape(name)}"><a href="#{html.escape(name)}">{html.escape(name.split(" > ", 1)[-1])}</a> <span class=s data-n2="{html.escape(name)}">{len(by.get(name, []))}</span></div>')
 side.append('<div style="margin-top:8px"><button id=undo>Undo last move</button></div><div id=msg class=s></div>'
+            '<div style="margin-top:8px;color:#6ab0ff">Blue dashed outline = sits at a room-edge exit: a candidate for Entrances / Entrance backgrounds (D-030)</div>'
             '<div style="margin-top:10px">Brighten pictures <input id=bri type=range min=1 max=4 step=0.25 value=1.75></div></nav>')
 o.insert(2, EDIT_CSS + '\n'.join(side) + '<main>')
 o.append('</main>' + EDIT_JS)

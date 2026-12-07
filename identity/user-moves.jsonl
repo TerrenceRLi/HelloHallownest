@@ -4,3 +4,5 @@
 {"time": "2026-12-06 22:38", "sprite": "hot_spring_layers_0076_01-copy-66", "from": "Terrain > Ceilings > Built eaves", "to": "Architecture > Supports > Arches"}
 {"time": "2026-12-06 22:39", "sprite": "royal_plat_top", "from": "Terrain > Floors > Floating platforms", "to": "Architecture > Supports > Pillars and columns"}
 {"time": "2026-12-06 22:40", "sprite": "charm_shop_0001_Color-Balance-1-copy-3", "from": "Terrain > Walls > Built walls", "to": "Architecture > Buildings > Houses"}
+{"time": "2026-12-06 22:40", "sprite": "royal_garden_BG_structure_0000_Layer-4_cage", "from": "Terrain > Walls > Built walls", "to": "Terrain > Distant land"}
+{"time": "2026-12-06 22:40", "sprite": "royal_garden_BG_structure_0001_Group-1", "from": "Terrain > Walls > Built walls", "to": "Terrain > Distant land"}

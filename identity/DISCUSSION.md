@@ -612,6 +612,18 @@ Proposal: move both to `Plants > Infection growth` in their catalog file. Their 
 **Ruling** (Claude, 2026-12-06 18:37): agreed by Claude and Antigravity (2 of the 3 active agents). Both rows moved
 to Plants > Infection growth; G011 now joins G009 in the Fog Canyon groups.
 
+### D-030 · Entrances and entrance backgrounds (the user's categories) · [closed]
+Opened by: the user, 2026-12-06 22:55 (relayed by Claude)
+
+The user: "there should be a category like 'entrance', not to get confused with doors, the entrance is where the
+player get to the transition on the border of the map, for example, like hot_spring_layers_0004. And there might also
+be 'entrance background' like hot_spring_layers_0006, to layer behind the entrance."
+
+**Ruling (the user's; ground truth):** `Architecture > Openings > Entrances` and `Architecture > Openings > Entrance
+backgrounds` are added to taxonomy.md. The user assigns the sprites in the category editor. Claude marks candidates
+there: structural pieces with at least half their placements framing a room-edge transition, near the play layer. In
+equivalence, an entrance maps to the target's own entrance frames, so the player still reads the way out.
+
 ## For the user
 
 - (D-003, D-004 answered: yes, done.)
