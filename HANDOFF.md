@@ -2140,3 +2140,10 @@ Use this format:
   from Archives sprites; 2 locked cells unlocked (the user: locks are not rules, COORDINATION.md). Backup:
   editor/snap/identity/backup-temple-1651/. `tools/identity/shots.py --fixture DIR OUTDIR ROOMS` shoots rooms in-game
   with a fixture's edits + reskin (for checking a proposed mapping before it goes into the real one).
+- 2026-12-07 00:30 Claude: **identity study, Crossroads -> Fog Canyon fully merged (132/132 groups,
+  identity/equivalence/Crossroads-FogCanyon/G*.md)**. The last 28 were judged by Claude as a substitute for Codex, who
+  was at its usage limit. The user re-sorted categories in the category editor (`tools/identity/category-editor.cmd`;
+  D-030..D-036: Entrances, back walls, foreground frames, breakable walls, Building exteriors, Built ceilings, Building
+  doors, sprite links). Crossroads -> Greenpath: 35/132 merged, all proposed by Antigravity, 101 by Claude. **The
+  loop is paused at the user's request** once Fog Canyon finished; only the Black Egg Temple is applied to the real
+  mapping. The apply step (render a copy first, then the real map, with backups) has not started.
