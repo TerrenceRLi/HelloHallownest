@@ -18,7 +18,7 @@ Groups come from the agreed catalog (re-run tools/identity/groups.py as more bat
 | G002 | Black Egg Temple | Architecture > Landmarks > Black Egg Temple | 32 | Claude | 1 | `boss_door`, `boss_door_pieces_0000_mask_teacher`, `boss_door_pieces_0001_mask_beast`, `boss_door_pieces_0002_mask_watcher`, `boss_door_pieces_0003_boss_door_back_01`, `boss_door_pieces_0004_boss_door_back_02`, `roof_top`, `temple_ext_01`, `temple_ext_BG_0000_03`, `temple_ext_BG_0001_02`, `temple_ext_BG_0002_01`, `temple_int_FG_wall` ... |
 | G064 | Black Egg Temple | Architecture > Supports > Pillars and columns | 1 | Antigravity | 1 | `town_grave_cross_bits_01_0014_Color-Balance-1-copy-15` |
 | G065 | Black Egg Temple | Props > Lamps | 2 | Antigravity | 0 | `templ_lamp_01`, `temple_lamp_03` |
-| G066 | Black Egg Temple | Terrain > Floors > Built floors | 2 | Antigravity | 2 | `temple_ext_floor_01`, `temple_ext_floor_02` |
+| G066 | Black Egg Temple | Terrain > Floors > Built floors | 2 | Antigravity | 0 | `temple_ext_floor_01`, `temple_ext_floor_02` |
 | G003 | Blue Lake | Plants > Bushes | 2 | Codex | 2 | `beach_extras_0004_2`, `beach_extras_0005_1` |
 | G067 | Blue Lake | Props > Remains | 1 | Codex | 1 | `rg_bits_02_0035_a` |
 | G068 | Blue Lake | Terrain > Distant land | 6 | Antigravity | 2 | `Blue_Lake_0000_blue_lake`, `Blue_Lake_0004_blue_lake`, `Blue_Lake_0005_blue_lake`, `Blue_Lake_0006_blue_lake`, `_0000_blue_shell1`, `_0006_blue_shell1` |
@@ -37,9 +37,8 @@ Groups come from the agreed catalog (re-run tools/identity/groups.py as more bat
 | G007 | Crossroads common | Architecture > Supports > Fences and railings | 8 | Claude | 0 | `cd_arch_fence_01`, `fence_01`, `highway_FG_0003_Layer-81`, `hot_spring_layers_0061_01-copy-37`, `hot_spring_layers_0078_01-copy-70`, `hot_spring_layers_0080_01-copy-72`, `vil_FG_fence`, `vil_fence_02` |
 | G008 | Crossroads common | Architecture > Supports > Pillars and columns | 16 | Claude | 10 | `cd_archbase_01`, `cd_pillar_01`, `cd_pillar_03`, `cd_wall_01`, `cd_wall_01_solid`, `cd_wall_04`, `crossroads_false_door_0000_4`, `crossroads_false_door_0002_2`, `crossroads_false_door_0003_1`, `pillar_FG`, `pillar_cell`, `storeroom_shrunk_0003_3` ... |
 | G078 | Crossroads common | Plants > Bushes | 2 | Antigravity | 1 | `fung_FG_03`, `lift_bushes` |
-| G009 | Crossroads common | Plants > Infection growth | 12 | Claude | 7 | `dark_blob_02`, `floor_goop_01`, `floor_goop_02`, `floor_goop_03`, `large_blob_010000`, `orange_drip_010000`, `orange_drip_020000`, `small_blob_010000`, `small_blob_020000`, `small_blob_030000`, `vine_02`, `vine_03` |
+| G009 | Crossroads common | Plants > Infection growth | 14 | Claude | 9 | `dark_blob_02`, `floor_goop_01`, `floor_goop_02`, `floor_goop_03`, `large_blob_010000`, `large_blob_020000`, `large_blob_030000`, `orange_drip_010000`, `orange_drip_020000`, `small_blob_010000`, `small_blob_020000`, `small_blob_030000` ... |
 | G010 | Crossroads common | Plants > Lifeblood | 5 | Antigravity | 5 | `blue_door_0009_blue_vine_01`, `health_plant_0001_base2`, `health_plant_0005_base1`, `health_plant_010013`, `health_plant_020007` |
-| G011 | Crossroads common | Plants > Pods and eggs | 2 | Codex | 2 | `large_blob_020000`, `large_blob_030000` |
 | G079 | Crossroads common | Plants > Stalks and fungi | 5 | Codex | 5 | `grass1_idle_00000`, `grass2_idle_00000`, `grass3_idle_00000`, `grass4_idle_00000`, `grass5_idle_00000` |
 | G012 | Crossroads common | Plants > Vines and roots | 2 | Antigravity | 2 | `vine_01`, `vine_04` |
 | G080 | Crossroads common | Props > Carts > Breakable carts | 3 | Antigravity | 0 | `brk_cart_01`, `brk_cart_03`, `hot_spring_layers_0062_01-copy-39` |
