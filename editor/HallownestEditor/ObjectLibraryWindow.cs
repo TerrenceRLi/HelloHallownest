@@ -82,6 +82,7 @@ namespace HallownestEditor
             };
         }
 
+        public bool Ready => detail != null;
         // tests (--objlib): a tab, a sprite, a mode ("list" = the categorizers' list, "map" = the full map overlay)
         public void TestSetup(int tab, string sprite, string mode)
         {
@@ -94,6 +95,24 @@ namespace HallownestEditor
             if (mode == "rebuild") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestRebuild());
             if (mode != null && mode.StartsWith("type:")) File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestType(mode[5..]));
             if (sprite != null && ActivePreview is RoomPreview p) { if (tab != 0) p.ShowSprite(sprite); if (mode == "map") OpenMap(p); }
+            if (mode == "hit" && ActivePreview is RoomPreview hp) File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), TestHits(hp));
+        }
+        // tests: what a click at the centre of the thumbnail map / the full map would land on
+        string TestHits(RoomPreview p)
+        {
+            UpdateLayout();
+            string At(FrameworkElement el)
+            {
+                var pt = el.TranslatePoint(new Point(el.ActualWidth / 2, el.ActualHeight / 2), this);
+                var hit = VisualTreeHelper.HitTest(this, pt)?.VisualHit;
+                var chain = new List<string>();
+                for (var d = hit as DependencyObject; d != null && chain.Count < 4; d = VisualTreeHelper.GetParent(d)) chain.Add(d.GetType().Name);
+                return string.Join(" < ", chain);
+            }
+            var log = "thumbnail: " + At(p.Mini) + "\n";
+            OpenMap(p); UpdateLayout();
+            log += "full map: " + At(fullMap.Map) + "\n";
+            return log;
         }
         string pending;
         // The editor's double-click: the Object detail tab, on that sprite.

@@ -363,6 +363,7 @@ namespace HallownestEditor
                 {
                     try
                     {
+                        if (stage == 0 && w is ObjectLibraryWindow ow0 && !ow0.Ready) return;   // the library is still loading
                         if (stage == 0 && w is ObjectLibraryWindow o)
                         {
                             o.TestSetup(a.Length >= 3 ? int.Parse(a[2]) : 0, a.Length >= 4 && a[3] != "-" ? a[3] : null, a.Length >= 5 ? a[4] : null);

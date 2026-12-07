@@ -357,6 +357,14 @@ namespace HelloHallownest
                     case "reskin":   // replaced pictures in this room (editor Library -> Reskin)
                         return new { ok = true, state = Reskin.State(scene) };
 
+                    case "scenelist":   // every scene in the game's build, in build order
+                    {
+                        var names = new List<string>();
+                        for (int i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings; i++)
+                            names.Add(System.IO.Path.GetFileNameWithoutExtension(UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(i)));
+                        return new { ok = true, count = names.Count, scenes = names };
+                    }
+
                     case "exportmap":   // the game's painted world map -> HelloHallownest_export/map (map.png + map.json)
                         deferred = DevMap.Run(Log, deferredResult);
                         return null;
