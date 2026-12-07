@@ -44,6 +44,16 @@ Inclusion: vertical natural wall dressing, including the tutorial shell chunks a
 Examples: `wall_07_0002_02`, `tut_wall_r_0005_01`, `cliffs_layered_05_0001_a`, `stagdoor_0003_Color-Balance-1-copy-15`.
 Not to confuse with: a carved column, a built brick wall, and foreground rock that only frames the view.
 
+### Terrain > Walls > Breakable built walls
+Definition: a built (dressed or carved stone) wall the player breaks to open a passage (the user, 2026-12-06; D-031).
+Inclusion: the intact barricade; its broken pieces share the leaf. Function `breakable (intact)` / `(broken piece)`.
+Examples: `FK_break__0000_wall_default`, `cr10_break_wall`. Not to confuse with: built walls that never break.
+
+### Terrain > Walls > Breakable rock walls
+Definition: a natural rock, shell or overgrown wall the player breaks (the user, 2026-12-06; D-031).
+Inclusion: the intact plug and its broken pieces. Examples: `break0000`, `clif_break_02`, `grass_break_wall`.
+Not to confuse with: rock and shell walls that never break, and breakable floors.
+
 ### Terrain > Walls > Built walls
 Definition: dressed brick or carved stone used as a wall face.
 Inclusion: artificial wall panels. A free-standing column is a support, not a wall.
@@ -91,6 +101,17 @@ Definition: a drawn body or surface of water that does no damage: pools, lakes, 
 Inclusion: the water graphic; waterfalls carved as rock stay rock.
 Examples: `hot_spring_layers_0030_Layer-9` (hot-spring pool surface), the Blue Lake surface.
 Not to confuse with: acid (hurts), fog over water (Rendering > Fog and mist).
+
+### Terrain > Backdrops > Interior back walls
+Definition: the built wall that closes an enclosed space right behind the play area: a hall, shaft, shop, cell or
+room interior (the user, 2026-12-06; D-032). Near background (about z 1-5), little parallax.
+Examples: `cd_room_BG_01`, `cd_room_BG_02`, `cd_BG_well_shaft`, `well_extension_0001_1`.
+Not to confuse with: distant land (far geology seen through the room), and entrance backgrounds.
+
+### Terrain > Backdrops > Cave back walls
+Definition: the natural rock layer that closes a cave behind the play area, nearer than distant land (the user,
+2026-12-06; D-032). Examples: `fung_acid_bg_01`.
+Not to confuse with: distant land, and loose rock in front of it.
 
 ### Terrain > Distant land
 Definition: a large far rock hill or cave mass, the geology behind the room.

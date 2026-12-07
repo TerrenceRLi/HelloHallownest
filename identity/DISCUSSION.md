@@ -624,14 +624,26 @@ backgrounds` are added to taxonomy.md. The user assigns the sprites in the categ
 there: structural pieces with at least half their placements framing a room-edge transition, near the play layer. In
 equivalence, an entrance maps to the target's own entrance frames, so the player still reads the way out.
 
-### D-031 · Rename "Breakable and collapsing floors" to cover breakable walls? · [open: question for the user]
+### D-031 · Breakable walls get their own leaves · [closed]
 Opened by: Claude, 2026-12-06 23:08
 
 The user moved three breakable walls (`ancient_wall_cliffs`, `break0000`, `ancient_wall_pieces_0000_a_slug`) into
 `Terrain > Floors > Breakable and collapsing floors`. Proposal: rename the leaf `Terrain > Breakable terrain` (walls and
 floors you break or that collapse) so its name matches its content. Waiting on the user.
 
-## For the user
+**Ruling (the user, 2026-12-06 23:10):** "some built walls and rock/shell walls are breakable, you should separate
+them." Added `Terrain > Walls > Breakable built walls` and `Breakable rock walls`; the 14 breakable walls (including
+the three in breakable floors) moved there; broken pieces go with their wall. The floors leaf stays floors-only.
+
+### D-032 · Room and cave backdrops are not distant land (the user's categories) · [closed]
+Opened by: the user, 2026-12-06 23:10 (relayed by Claude)
+
+The user asked where room backgrounds (`cd_room_BG_01/02`), the well's backgrounds (`well_extension_0001_1`,
+`cd_BG_well_shaft`) and `fung_acid_bg_01` belong: "these might not be the same as distant lands". **Ruling:** new
+`Terrain > Backdrops > Interior back walls` and `Terrain > Backdrops > Cave back walls`; those five moved. Other
+candidates are outlined in the category editor for the user to place.
+
+
 
 - (D-003, D-004 answered: yes, done.)
 - From D-002 (Black Egg Temple floors): **answered by the user, 2026-12-06 09:20.**
