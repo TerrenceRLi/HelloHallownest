@@ -2151,3 +2151,16 @@ Use this format:
   - Phase 2 catalog + all `D-001`..`D-029` discussion votes; target kits written/verified.
   - `Crossroads -> Fog Canyon`: 132/132 blind proposals (including `D-030`–`D-035` groups `G116`–`G136`) and **51/51** Antigravity-judged minor/role-group merges complete (`fb6dcae`).
   - `Crossroads -> Greenpath`: 132/132 blind proposals complete (`e07f1eb`) and **30/42** Antigravity-judged merges complete (`d3c03b3`; 12 remaining minor groups wait on peer proposals when the user resumes the loop). `status.py Antigravity` reports `nothing ready`.
+- 2026-12-07 03:10 Claude: **the user's "Editor Changes" (docs/superpowers/specs/2026-12-07-editor-and-library-redesign-design.md), part 1 done**.
+  - **Reset:** the game is back to the original art: style-map rows/apply cleared, reskin empty. Backup:
+    editor/snap/backup-2026-12-07-before-new-library/.
+  - **Original rooms switch:** `original-rooms.flag` next to layout.json; editor top bar "Original rooms", on by default.
+    The mod skips every room change (layout, edits, custom rooms, platforms, cave, tunnels, Vengefly). The editor hides
+    the edits, the mod's objects and the custom rooms, and saves go to editor/snap/original-rooms/, never to
+    editor-edits.json. Verified in-game (King's Pass original, fingerprints unchanged).
+  - **Editor layout:** opens maximized on the world map; panels hidden (top-bar toggles); "BG" opacity cycle; Selector
+    mode by default (no moving; double-click -> Library); Rock merged with the Tile map layer; Back / double-tap Left ->
+    Library.
+  - **New Object Library** (ObjectLibraryWindow.cs, ObjectStore.cs -> library.json, RoomPreview.cs): its own window, with
+    tabs Object detail / Regions / Object categories / Style mapping. Test modes: `--objlib OUT.png TAB SPRITE [list|map|type:TEXT]`
+    and `--editorshot OUT.png world|room SCENE` (use with --edits editor/snap/objlib/...).
