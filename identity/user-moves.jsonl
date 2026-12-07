@@ -78,3 +78,22 @@
 {"time": "2026-12-06 23:06", "sprite": "grass_break_wall", "from": "Terrain > Walls > Rock and shell walls", "to": "Terrain > Walls > Breakable rock walls", "by": "Claude, on the user's instruction"}
 {"time": "2026-12-06 23:06", "sprite": "church_pieces_0011_a", "from": "Architecture > Supports > Arches", "to": "Architecture > Openings > Entrances"}
 {"time": "2026-12-06 23:06", "sprite": "crossroads_false_door_0001_3", "from": "Architecture > Supports > Arches", "to": "Architecture > Openings > Entrances"}
+{"time": "2026-12-06 23:07", "sprite": "fung_new_0140_Layer-228", "from": "Architecture > Openings > Windows", "to": "Architecture > Landmarks > No Eyes temple"}
+{"time": "2026-12-06 23:07", "sprite": "fung_new_0139_Layer-230_broken", "from": "Architecture > Openings > Windows", "to": "Architecture > Landmarks > No Eyes temple"}
+{"time": "2026-12-06 23:07", "sprite": "fung_new_0139_Layer-230", "from": "Architecture > Openings > Windows", "to": "Architecture > Landmarks > No Eyes temple"}
+{"time": "2026-12-06 23:07", "sprite": "fung_new_0137_Layer-232", "from": "Architecture > Openings > Windows", "to": "Architecture > Landmarks > No Eyes temple"}
+{"time": "2026-12-06 23:07", "sprite": "Fung_Temple_0011_6", "from": "Architecture > Openings > Windows", "to": "Architecture > Landmarks > Teacher's Archives"}
+{"time": "2026-12-06 23:07", "sprite": "Fung_Temple_0012_7", "from": "Architecture > Openings > Windows", "to": "Architecture > Landmarks > Teacher's Archives"}
+{"time": "2026-12-06 23:07", "sprite": "Fung_Temple_0010_5", "from": "Architecture > Openings > Windows", "to": "Architecture > Landmarks > Teacher's Archives"}
+{"time": "2026-12-06 23:07", "sprite": "Fung_Temple_0039_34", "from": "Architecture > Openings > Doorway backings", "to": "Architecture > Landmarks > Teacher's Archives"}
+{"time": "2026-12-06 23:07", "sprite": "queen_room_back", "from": "Architecture > Openings > Doorway backings", "to": "Architecture > Landmarks > White Lady's cocoon"}
+{"time": "2026-12-06 23:08", "sprite": "queen_0013_a", "from": "Terrain > Ceilings > Cave roofs and stalactites", "to": "Architecture > Landmarks > White Lady's cocoon"}
+{"time": "2026-12-06 23:10", "sprite": "church_pieces_0012_a", "from": "Architecture > Supports > Pillars and columns", "to": "Architecture > Openings > Entrance backgrounds"}
+{"time": "2026-12-06 23:10", "sprite": "crossroads_false_door_0003_1", "from": "Architecture > Supports > Pillars and columns", "to": "Architecture > Openings > Entrance backgrounds"}
+{"time": "2026-12-06 23:10", "sprite": "crossroads_false_door_0002_2", "from": "Architecture > Supports > Pillars and columns", "to": "Architecture > Openings > Entrances"}
+{"time": "2026-12-06 23:10", "sprite": "Hallownest_Gate_0010_10", "from": "Architecture > Supports > Pillars and columns", "to": "Architecture > Openings > Entrance backgrounds"}
+{"time": "2026-12-06 23:10", "sprite": "crossroads_false_door_0000_4", "from": "Architecture > Supports > Pillars and columns", "to": "Architecture > Openings > Entrances"}
+{"time": "2026-12-06 23:10", "sprite": "fung_pillar_wall_0002_1", "from": "Architecture > Supports > Pillars and columns", "to": "Architecture > Openings > Entrance backgrounds"}
+{"time": "2026-12-06 23:10", "sprite": "fung_pillar_wall_0000_3", "from": "Architecture > Supports > Pillars and columns", "to": "Architecture > Openings > Entrances"}
+{"time": "2026-12-06 23:10", "sprite": "fung_pillar_wall_0001_2", "from": "Architecture > Supports > Pillars and columns", "to": "Architecture > Openings > Entrances"}
+{"time": "2026-12-06 23:16", "sprite": "Mighty_Zote_0016_6", "from": "Architecture > Landmarks > Dirtmouth", "to": "Terrain > Frames > Interior foreground frames", "by": "Claude, on the user's instruction"}

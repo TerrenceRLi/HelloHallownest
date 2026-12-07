@@ -102,6 +102,13 @@ Inclusion: the water graphic; waterfalls carved as rock stay rock.
 Examples: `hot_spring_layers_0030_Layer-9` (hot-spring pool surface), the Blue Lake surface.
 Not to confuse with: acid (hurts), fog over water (Rendering > Fog and mist).
 
+### Terrain > Frames > Interior foreground frames
+Definition: the dark enclosure drawn at or in front of the play layer that frames an interior room: its arched walls,
+ceiling and floor edge cut out around the space (the user, 2026-12-06; D-034). The counterpart of an interior back
+wall, which closes the room from behind.
+Examples: `Mighty_Zote_0016_6` (Bretta's basement frame).
+Not to confuse with: interior back walls, entrances, and black silhouette fills.
+
 ### Terrain > Backdrops > Interior back walls
 Definition: the built wall that closes an enclosed space right behind the play area: a hall, shaft, shop, cell or
 room interior (the user, 2026-12-06; D-032). Near background (about z 1-5), little parallax.
