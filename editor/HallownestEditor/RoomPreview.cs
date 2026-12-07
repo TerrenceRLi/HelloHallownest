@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -119,56 +119,85 @@ namespace HallownestEditor
                 Canvas.SetLeft(r, x0); Canvas.SetTop(r, y0); boxes.Children.Add(r); n++;
             }
             int rooms = p?.Uses.Select(u => u.room).Distinct().Count() ?? 0;
-            info.Text = $"{room} ({Library.StyleOf(room)}{(Library.SubAreaOf(room) is string a ? " › " + a : "")}): {n} placement{(n == 1 ? "" : "s")} here · used in {rooms} room{(rooms == 1 ? "" : "s")}";
+            string mapNote = MapCanvas.HasMap && !MapCanvas.OnMap(room) ? " · not on the game's map (an interior or added room)" : "";
+            info.Text = $"{room} ({Library.StyleOf(room)}{(Library.SubAreaOf(room) is string a ? " › " + a : "")}): {n} placement{(n == 1 ? "" : "s")} here · used in {rooms} room{(rooms == 1 ? "" : "s")}{mapNote}";
         }
 
         public MapCanvas Mini => mini;
     }
 
-    // The in-game map: every exported room as a rectangle at its world-map position (MapLayout), rooms that use the
-    // selected object highlighted, the previewed room outlined. Used small (thumbnail) and full size (FullMap).
+    // The in-game map: the game's own painted world map (mod dev command `exportmap` ->
+    // HelloHallownest_export/map/map.png + map.json), the rooms that use the selected object tinted and outlined, the
+    // previewed room outlined in white. Used small (thumbnail) and full size (FullMap). (The user, 2026-12-07: "do the
+    // game's painted map".)
     public class MapCanvas : FrameworkElement
     {
         public HashSet<string> Highlight = new();
         public string Current;
         public bool Labels;
         public event Action<string> RoomClicked;
-        Rect world; double scale; Point offset;
 
+        static string Dir => System.IO.Path.Combine(Paths.ExportRoot, "map");
+        static BitmapSource small, big; static double mapW, mapH; static List<(string name, Rect r)> pieces;
+        static bool loaded;
+        static void Load()
+        {
+            if (loaded) return; loaded = true; pieces = new();
+            try
+            {
+                var j = System.Text.Json.JsonDocument.Parse(File.ReadAllText(System.IO.Path.Combine(Dir, "map.json"))).RootElement;
+                mapW = j.GetProperty("width").GetDouble(); mapH = j.GetProperty("height").GetDouble();
+                foreach (var r in j.GetProperty("rooms").EnumerateArray())
+                {
+                    string n = r.GetProperty("name").GetString();
+                    if (n == "Map_Arrow") continue;
+                    double x0 = r.GetProperty("x0").GetDouble(), y0 = r.GetProperty("y0").GetDouble(), x1 = r.GetProperty("x1").GetDouble(), y1 = r.GetProperty("y1").GetDouble();
+                    pieces.Add((n, new Rect(x0, y0, Math.Max(1, x1 - x0), Math.Max(1, y1 - y0))));
+                }
+                BitmapSource Decode(int w) { var b = new BitmapImage(); b.BeginInit(); b.UriSource = new Uri(System.IO.Path.Combine(Dir, "map.png")); b.DecodePixelWidth = w; b.CacheOption = BitmapCacheOption.OnLoad; b.EndInit(); b.Freeze(); return b; }
+                small = Decode(700); big = Decode(3200);
+            }
+            catch (Exception) { pieces = new(); small = big = null; }
+        }
+        public static bool HasMap { get { Load(); return big != null; } }
+        public static bool OnMap(string room) { Load(); return pieces.Any(p => p.name == room); }
+
+        double scale; Point offset;
         protected override void OnRender(DrawingContext dc)
         {
-            dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(220, 16, 18, 28)), new Pen(new SolidColorBrush(Color.FromRgb(80, 90, 130)), 1), new Rect(0, 0, ActualWidth, ActualHeight));
-            var pos = MapLayout.Positions; var rooms = MapLayout.Rooms;
-            if (pos.Count == 0) return;
-            double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
-            foreach (var (s, p) in pos)
+            Load();
+            dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(16, 17, 24)), new Pen(new SolidColorBrush(Color.FromRgb(80, 90, 130)), 1), new Rect(0, 0, ActualWidth, ActualHeight));
+            if (big == null)
             {
-                if (!rooms.TryGetValue(s, out var ri)) continue;
-                minX = Math.Min(minX, p.X); minY = Math.Min(minY, p.Y); maxX = Math.Max(maxX, p.X + ri.w); maxY = Math.Max(maxY, p.Y + ri.h);
+                dc.DrawText(new FormattedText("The game's map hasn't been exported yet (tools/identity/exportmap.py).", System.Globalization.CultureInfo.InvariantCulture,
+                    FlowDirection.LeftToRight, new Typeface("Segoe UI"), 11, Brushes.Silver, 1.0), new Point(6, 6));
+                return;
             }
-            world = new Rect(minX, minY, maxX - minX, maxY - minY);
-            double pad = 6;
-            scale = Math.Min((ActualWidth - 2 * pad) / world.Width, (ActualHeight - 2 * pad) / world.Height);
-            offset = new Point(pad + (ActualWidth - 2 * pad - world.Width * scale) / 2, pad + (ActualHeight - 2 * pad - world.Height * scale) / 2);
-            var dim = new SolidColorBrush(Color.FromRgb(70, 76, 100)); var hi = new SolidColorBrush(Color.FromRgb(255, 140, 60));
-            var cur = new Pen(Brushes.White, Labels ? 2.5 : 1.5);
-            foreach (var (s, p) in pos)
+            double pad = 4;
+            scale = Math.Min((ActualWidth - 2 * pad) / mapW, (ActualHeight - 2 * pad) / mapH);
+            offset = new Point((ActualWidth - mapW * scale) / 2, (ActualHeight - mapH * scale) / 2);
+            dc.DrawImage(Labels ? big : small, new Rect(offset.X, offset.Y, mapW * scale, mapH * scale));
+            var fill = new SolidColorBrush(Color.FromArgb(110, 255, 120, 40)); var hi = new Pen(new SolidColorBrush(Color.FromRgb(255, 140, 60)), Labels ? 2.5 : 1.5);
+            var cur = new Pen(Brushes.White, Labels ? 3 : 2);
+            foreach (var (n, r) in pieces)
             {
-                if (!rooms.TryGetValue(s, out var ri)) continue;
-                var r = ToScreen(new Rect(p.X, p.Y, ri.w, ri.h));
-                bool h = Highlight.Contains(s);
-                dc.DrawRectangle(h ? hi : dim, s == Current ? cur : null, r);
-                if (Labels && h && r.Width > 18)
-                    dc.DrawText(new FormattedText(s, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 10, Brushes.White, 1.0), new Point(r.X + 2, r.Y + 1));
+                bool h = Highlight.Contains(n);
+                if (!h && n != Current) continue;
+                var sr = ToScreen(r);
+                if (h) dc.DrawRectangle(fill, hi, sr);
+                if (n == Current) dc.DrawRectangle(null, cur, Inflate(sr, 2));
+                if (Labels && h)
+                    dc.DrawText(new FormattedText(n, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 11, Brushes.White, 1.0), new Point(sr.X + 2, sr.Bottom + 1));
             }
         }
-        Rect ToScreen(Rect w) => new(offset.X + (w.X - world.X) * scale, offset.Y + (world.Bottom - w.Bottom) * scale, Math.Max(1, w.Width * scale), Math.Max(1, w.Height * scale));
+        static Rect Inflate(Rect r, double d) { r.Inflate(d, d); return r; }
+        Rect ToScreen(Rect m) => new(offset.X + m.X * scale, offset.Y + m.Y * scale, Math.Max(2, m.Width * scale), Math.Max(2, m.Height * scale));
 
         public string RoomAt(Point at)
         {
-            foreach (var (s, p) in MapLayout.Positions)
-                if (MapLayout.Rooms.TryGetValue(s, out var ri) && ToScreen(new Rect(p.X, p.Y, ri.w, ri.h)).Contains(at)) return s;
-            return null;
+            Load();
+            // the smallest piece under the cursor (rooms overlap their area's background art)
+            return pieces.Where(p => ToScreen(p.r).Contains(at)).OrderBy(p => p.r.Width * p.r.Height).Select(p => p.name).FirstOrDefault();
         }
         protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
         {

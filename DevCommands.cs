@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
@@ -356,6 +356,10 @@ namespace HelloHallownest
 
                     case "reskin":   // replaced pictures in this room (editor Library -> Reskin)
                         return new { ok = true, state = Reskin.State(scene) };
+
+                    case "exportmap":   // the game's painted world map -> HelloHallownest_export/map (map.png + map.json)
+                        deferred = DevMap.Run(Log, deferredResult);
+                        return null;
 
                     case "sprites":   // every sprite of this room, once, untransformed -> HelloHallownest_export/sprites (editor library)
                         deferred = DevSprites.Run(scene, Log, deferredResult);
