@@ -27,7 +27,11 @@ main{margin-left:270px}.dz{padding:2px 4px;border-radius:4px}.dz.over,.g.over{ba
 #warn{background:#5a2a2a;padding:8px;border-radius:6px;display:none}</style>"""
 EDIT_JS = """<script>
 const live = location.protocol.startsWith('http');
-if (!live) document.body.insertAdjacentHTML('afterbegin','<div id=warn style=display:block>Opened as a file: moves can\'t be saved. Open <b>http://127.0.0.1:8765/categories.html</b> (start the editor with tools/identity/category-editor.cmd).</div>');
+if (!live) {   // opened as a file: jump to the editor server if it runs, else say how to start it
+  fetch('http://127.0.0.1:8765/categories.html', {mode: 'no-cors'}).then(() => location.replace('http://127.0.0.1:8765/categories.html' + location.hash))
+    .catch(() => { const w = '<div id=warn style=display:block>Opened as a file, so moves cannot be saved. Start the editor: double-click tools/identity/category-editor.cmd</div>';
+      document.body.insertAdjacentHTML('afterbegin', w); document.getElementById('side').insertAdjacentHTML('afterbegin', w); });
+}
 let drag = [];
 document.addEventListener('click', e => { const t = e.target.closest('.t'); if (t && !e.ctrlKey) {} if (t) { t.classList.toggle('sel'); e.preventDefault(); } });
 document.addEventListener('dragstart', e => { const t = e.target.closest('.t'); if (!t) return;
