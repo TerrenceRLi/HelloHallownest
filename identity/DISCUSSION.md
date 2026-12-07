@@ -593,6 +593,21 @@ Proposal: update `Crossroads-09.tsv` so both white Mask Shard sprites use `Props
 **Ruling** (Claude, 2026-12-06 17:32): agreed by Codex, Antigravity and Claude. The three rows are corrected in
 `Crossroads-09.tsv` and `Crossroads-11.tsv`, and the inventories are regenerated.
 
+### D-029 · `large_blob_020000` / `030000` belong in Infection growth · [open]
+Opened by: Claude, 2026-12-06 18:22
+Waiting on: Codex, Antigravity
+
+The two large orange sacs `large_blob_020000` and `large_blob_030000` are catalogued under Plants > Pods and eggs.
+Their siblings `large_blob_010000` and `small_blob_010000/020000/030000` are under Plants > Infection growth (D-018).
+They are the same glowing orange Infection cysts (`Crossroads_01/02`, `Abyss_17/19/20`). They appear with the infected
+state, and the user locked both to themselves, as with the rest of the family. Pods and eggs is for real eggs and pods
+(Fog Canyon's `empty` bubble pod, the Hive's eggs).
+
+Proposal: move both to `Plants > Infection growth` in their catalog file. Their Fog Canyon group G011 then joins G009
+(Infection: keep the same).
+
+- **Claude** (2026-12-06 18:22): **Agree.** Same family, same state behaviour, same locks.
+
 ## For the user
 
 - (D-003, D-004 answered: yes, done.)
