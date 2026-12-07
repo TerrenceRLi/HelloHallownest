@@ -176,3 +176,6 @@ into `catalog/<batch>.tsv` (with "user moved from X (date)" in notes) and logged
 **The user's moves are ground truth:** never move such a sprite back. If a move affects a merged equivalence record,
 Claude regenerates the groups (`groups.py`) and revisits that record. Rebuild the pages with
 `py -3 tools/identity/pages.py`.
+- **Links (D-036):** the user links sprites in the editor (`identity/links.json`: building + door, intact + broken,
+  parts of one object, states of one object, mirror pair). **Linked sprites must map consistently**: a door takes its
+  building's style, a broken base the stump of its intact object's replacement, a lit state the same picture as unlit.

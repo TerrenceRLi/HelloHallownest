@@ -275,6 +275,12 @@ Inclusion: the frame or the pane as an object.
 Examples: `fung temple window arch small`.
 Not to confuse with: `window_glows`, and a dark doorway backing.
 
+### Architecture > Openings > Building doors
+Definition: the door of a building: the door leaf, its frame or surround as part of a house, shop, hut, temple or
+station (the user, 2026-12-06; D-036). Link it to its building in the category editor.
+Examples: `bretta_door_ext`, `door`, `Ouiji_Cave_0012_ouiji_ext_door`.
+Not to confuse with: doorway backings (the dark recess behind), entrances (room-edge exits), building exteriors.
+
 ### Architecture > Openings > Doorway backings
 Definition: a shaped dark interior set behind a door or alcove so the opening reads as deep.
 Inclusion: a backing cut to the opening, not a plain black rectangle and not a secret mask.
