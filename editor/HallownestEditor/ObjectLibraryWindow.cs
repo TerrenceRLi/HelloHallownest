@@ -496,6 +496,18 @@ namespace HallownestEditor
                 ObjectStore.SetRegionStyle("Mine Shaft", "Greenpath"); log.AppendLine($"set Greenpath: {ObjectStore.StyleOfRegion("Mine Shaft")}");
                 ObjectStore.Undo(); log.AppendLine($"undo: {ObjectStore.StyleOfRegion("Mine Shaft")}");
                 TestList(); var cm = StyleMenu("Mine Shaft"); cm.IsOpen = true; log.AppendLine($"menu items: {cm.Items.Count}"); cm.IsOpen = false;
+                UpdateLayout();
+                // what a right-click on the region's title lands on, and the menu it would open
+                var head = sections.Children.OfType<StackPanel>().Where(b => (string)b.Tag == "Mine Shaft").Select(b => b.Children[0] as FrameworkElement).FirstOrDefault();
+                if (head == null) log.AppendLine("no Mine Shaft section");
+                else
+                {
+                    var win = Window.GetWindow(this); var pt = head.TranslatePoint(new Point(30, head.ActualHeight / 2), win);
+                    var hit = VisualTreeHelper.HitTest(win, pt)?.VisualHit as DependencyObject; var chain = new List<string>(); ContextMenu found = null;
+                    for (var d = hit; d != null && chain.Count < 6; d = VisualTreeHelper.GetParent(d)) { chain.Add(d.GetType().Name); if (found == null && d is FrameworkElement fe && fe.ContextMenu != null) found = fe.ContextMenu; }
+                    log.AppendLine($"right-click on title hits: {string.Join(" < ", chain)}; context menu: {(found != null ? "yes" : "NO")}");
+                    if (found != null) { found.PlacementTarget = head; found.IsOpen = true; UpdateLayout(); log.AppendLine($"opened with {found.Items.Count} items, first: {(found.Items[0] as MenuItem)?.Header}"); found.IsOpen = false; }
+                }
                 return log.ToString();
             }
             public string TestRebuild()
