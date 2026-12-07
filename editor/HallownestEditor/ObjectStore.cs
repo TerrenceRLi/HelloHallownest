@@ -40,6 +40,8 @@ namespace HallownestEditor
             catch (JsonException) { Data = new(); }
             foreach (var e in Data.sprites.Values)
                 if (e.region != null) { e.regions ??= new(); if (!e.regions.Contains(e.region)) e.regions.Insert(0, e.region); e.region = null; }
+            keepEmpty.Clear();
+            Prune(null);
             undo.Clear(); redo.Clear();
         }
 
@@ -73,6 +75,7 @@ namespace HallownestEditor
             public List<(string sprite, Field f, string[] before, string[] after)> sets = new();
             public List<(Field f, string name)> addedNames = new();
             public List<(string region, string before, string after)> styles = new();
+            public List<(Field f, string name, string style)> prunedNames = new();   // names left without members, removed
         }
         static readonly Stack<Step> undo = new(), redo = new();
         public static bool CanUndo => undo.Count > 0;
@@ -117,13 +120,28 @@ namespace HallownestEditor
                 Set(s, f, after); step.sets.Add((s, f, before, after));
             }
             if (step.sets.Count == 0 && step.addedNames.Count == 0) return;
+            Prune(step);
             undo.Push(step); redo.Clear(); Save();
+        }
+
+        // A region or category nothing uses any more disappears from the lists and the suggestions (the user, 2026-12-07:
+        // a mistyped "Life" stayed in the Tab options). Names made with "+ New" stay while this session lasts, to drag into.
+        static readonly HashSet<(Field, string)> keepEmpty = new();
+        static void Prune(Step step)
+        {
+            foreach (var f in new[] { Field.Region, Field.Category })
+                foreach (var n in Names(f).Where(n => !keepEmpty.Contains((f, n)) && !Members(n, f).Any()).ToList())
+                {
+                    string style = f == Field.Region ? Data.regions.First(r => r.name == n).style : null;
+                    if (f == Field.Region) Data.regions.RemoveAll(r => r.name == n); else Data.categories.Remove(n);
+                    step?.prunedNames.Add((f, n, style));
+                }
         }
 
         public static void AddCategoryName(Field f, string name)
         {
             name = name?.Trim(); if (string.IsNullOrEmpty(name) || Names(f).Contains(name)) return;
-            AddName(f, name); var st = new Step { label = $"new {f}: {name}" }; st.addedNames.Add((f, name)); undo.Push(st); redo.Clear(); Save();
+            AddName(f, name); keepEmpty.Add((f, name)); var st = new Step { label = $"new {f}: {name}" }; st.addedNames.Add((f, name)); undo.Push(st); redo.Clear(); Save();
         }
 
         // A region's area style chosen by the user (null = automatic, from where its objects are used).
@@ -140,8 +158,10 @@ namespace HallownestEditor
         static void Replay(Step s, bool back)
         {
             if (!back) foreach (var (f, n) in s.addedNames) AddName(f, n);
+            if (back) foreach (var (f, n, st) in s.prunedNames) { AddName(f, n); if (f == Field.Region) Data.regions.Last().style = st; }
             foreach (var (sp, f, before, after) in back ? Enumerable.Reverse(s.sets) : s.sets) Set(sp, f, back ? before : after);
             if (back) foreach (var (f, n) in s.addedNames) RemoveName(f, n);
+            if (!back) foreach (var (f, n, _) in s.prunedNames) { if (f == Field.Region) Data.regions.RemoveAll(r => r.name == n); else Data.categories.Remove(n); }
             foreach (var (rg, before, after) in s.styles) if (Data.regions.FirstOrDefault(r => r.name == rg) is RegionInfo ri) ri.style = back ? before : after;
         }
 

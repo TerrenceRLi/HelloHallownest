@@ -92,6 +92,7 @@ namespace HallownestEditor
             if (mode == "chips") regions.TestChips();
             if (mode == "listkeys") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestListKeys());
             if (mode == "regions") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), regions.TestRegions());
+            if (mode == "prune") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), regions.TestPrune());
             if (mode == "style") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), regions.TestStyle());
             if (mode == "rebuild") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestRebuild());
             if (mode != null && mode.StartsWith("type:")) File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestType(mode[5..]));
@@ -486,6 +487,22 @@ namespace HallownestEditor
                 OpenOne(a); log.AppendLine($"double-click {a}: one by one shows {Current} ({L(a)}), queue {queue.Count}");
                 if (Multi) Confirm(); else { entry.Text = "Domes"; Submit(); }
                 log.AppendLine($"after confirm/submit: {a} {L(a)}, showing {Current}, still queued: {queue.Contains(a)}");
+                return log.ToString();
+            }
+            public string TestPrune()
+            {
+                var log = new System.Text.StringBuilder(); string N() => string.Join("|", ObjectStore.Names(field));
+                log.AppendLine($"start: {N()}");
+                string sp = Current; entry.Text = "Life"; lastEnter = DateTime.MinValue; HandleKey(Key.Enter);
+                log.AppendLine($"typed Life + Enter on {sp}: {N()}");
+                HandleKey(Key.Back); log.AppendLine($"Backspace (removes Life from it): {N()}");
+                ObjectStore.Undo(); log.AppendLine($"undo: {N()}; {sp} -> {ObjectStore.Get(sp, field)}");
+                ObjectStore.Redo(); log.AppendLine($"redo: {N()}");
+                ObjectStore.AddCategoryName(field, "Empty on purpose"); ObjectStore.AddTo(new[] { "02" }, field, "Dirtmouth");
+                log.AppendLine($"+ New 'Empty on purpose', then another change: {N()}");
+                var only = ObjectStore.Members("Teacher's Archives", field).ToList();
+                ObjectStore.RemoveFrom(only, field, "Teacher's Archives"); log.AppendLine($"removed all of Teacher's Archives: {N()}");
+                ObjectStore.Undo(); log.AppendLine($"undo: {N()}");
                 return log.ToString();
             }
             public string TestStyle()
