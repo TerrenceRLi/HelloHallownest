@@ -72,6 +72,7 @@ namespace HallownestEditor
             public string label;
             public List<(string sprite, Field f, string[] before, string[] after)> sets = new();
             public List<(Field f, string name)> addedNames = new();
+            public List<(string region, string before, string after)> styles = new();
         }
         static readonly Stack<Step> undo = new(), redo = new();
         public static bool CanUndo => undo.Count > 0;
@@ -125,6 +126,15 @@ namespace HallownestEditor
             AddName(f, name); var st = new Step { label = $"new {f}: {name}" }; st.addedNames.Add((f, name)); undo.Push(st); redo.Clear(); Save();
         }
 
+        // A region's area style chosen by the user (null = automatic, from where its objects are used).
+        public static void SetRegionStyle(string region, string style)
+        {
+            var info = Data.regions.FirstOrDefault(r => r.name == region); if (info == null || info.style == style) return;
+            var st = new Step { label = $"{region}: style {style ?? "automatic"}" }; st.styles.Add((region, info.style, style));
+            info.style = style; undo.Push(st); redo.Clear(); Save();
+        }
+        public static string RegionStyleChoice(string region) => Data.regions.FirstOrDefault(r => r.name == region)?.style;
+
         public static void Undo() { if (undo.Count == 0) return; var s = undo.Pop(); Replay(s, back: true); redo.Push(s); Save(); }
         public static void Redo() { if (redo.Count == 0) return; var s = redo.Pop(); Replay(s, back: false); undo.Push(s); Save(); }
         static void Replay(Step s, bool back)
@@ -132,6 +142,7 @@ namespace HallownestEditor
             if (!back) foreach (var (f, n) in s.addedNames) AddName(f, n);
             foreach (var (sp, f, before, after) in back ? Enumerable.Reverse(s.sets) : s.sets) Set(sp, f, back ? before : after);
             if (back) foreach (var (f, n) in s.addedNames) RemoveName(f, n);
+            foreach (var (rg, before, after) in s.styles) if (Data.regions.FirstOrDefault(r => r.name == rg) is RegionInfo ri) ri.style = back ? before : after;
         }
 
         static void Set(string sprite, Field f, string[] v)
@@ -151,6 +162,7 @@ namespace HallownestEditor
         }
 
         // A region's area style: the user's choice, else the style most of its sprites are used in.
+        public const string NoStyle = "No area style yet";
         public static string StyleOfRegion(string region)
         {
             var info = Data.regions.FirstOrDefault(r => r.name == region);
@@ -163,7 +175,7 @@ namespace HallownestEditor
                 var st = MainStyle(p);
                 if (st != null) votes[st] = votes.GetValueOrDefault(st) + 1;
             }
-            return votes.Count == 0 ? "Unassigned" : votes.OrderByDescending(kv => kv.Value).First().Key;
+            return votes.Count == 0 ? NoStyle : votes.OrderByDescending(kv => kv.Value).First().Key;
         }
         static Dictionary<string, Library.Picture> pics; static int picsCount = -1;
         public static Library.Picture Pic(string key)
@@ -172,7 +184,13 @@ namespace HallownestEditor
             if (pics == null || picsCount != Library.Pictures.Count) { pics = Library.Pictures.GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.First()); picsCount = Library.Pictures.Count; }
             return pics.GetValueOrDefault(key);
         }
-        public static string MainStyle(Library.Picture p) =>
-            p.Uses.Where(u => u.visible).GroupBy(u => Library.StyleOf(u.room)).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key;
+        // The style an object is mostly used in. Visible placements count; an object that's only ever hidden in its rooms
+        // (a breakable's broken pieces, e.g. 1829-1@2x in Crystal Peak) counts its hidden ones.
+        public static string MainStyle(Library.Picture p)
+        {
+            var uses = p.Uses.Where(u => u.visible && Library.StyleOf(u.room) != null).ToList();
+            if (uses.Count == 0) uses = p.Uses.Where(u => Library.StyleOf(u.room) != null).ToList();
+            return uses.GroupBy(u => Library.StyleOf(u.room)).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key;
+        }
     }
 }

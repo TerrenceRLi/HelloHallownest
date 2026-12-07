@@ -92,6 +92,7 @@ namespace HallownestEditor
             if (mode == "chips") regions.TestChips();
             if (mode == "listkeys") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestListKeys());
             if (mode == "regions") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), regions.TestRegions());
+            if (mode == "style") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), regions.TestStyle());
             if (mode == "rebuild") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestRebuild());
             if (mode != null && mode.StartsWith("type:")) File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestType(mode[5..]));
             if (sprite != null && ActivePreview is RoomPreview p) { if (tab != 0) p.ShowSprite(sprite); if (mode == "map") OpenMap(p); }
@@ -487,6 +488,16 @@ namespace HallownestEditor
                 log.AppendLine($"after confirm/submit: {a} {L(a)}, showing {Current}, still queued: {queue.Contains(a)}");
                 return log.ToString();
             }
+            public string TestStyle()
+            {
+                var log = new System.Text.StringBuilder();
+                ObjectStore.AddTo(new[] { "1829-1@2x" }, field, "Mine Shaft");
+                log.AppendLine($"Mine Shaft (only 1829-1@2x, hidden uses): {ObjectStore.StyleOfRegion("Mine Shaft")}");
+                ObjectStore.SetRegionStyle("Mine Shaft", "Greenpath"); log.AppendLine($"set Greenpath: {ObjectStore.StyleOfRegion("Mine Shaft")}");
+                ObjectStore.Undo(); log.AppendLine($"undo: {ObjectStore.StyleOfRegion("Mine Shaft")}");
+                TestList(); var cm = StyleMenu("Mine Shaft"); cm.IsOpen = true; log.AppendLine($"menu items: {cm.Items.Count}"); cm.IsOpen = false;
+                return log.ToString();
+            }
             public string TestRebuild()
             {
                 for (int i = 0; i < 3; i++) { styleF.SelectedIndex = (styleF.SelectedIndex + 1) % 4; Build(); }
@@ -707,6 +718,7 @@ namespace HallownestEditor
                 var menuItems = names.Select(n => $"{n}  ({counts[n]})").ToList(); menuItems.Add("Unassigned");
                 menu.ItemsSource = menuItems;
                 menu.SelectionChanged -= MenuJump; menu.SelectionChanged += MenuJump;
+                menu.PreviewMouseRightButtonUp -= MenuRight; menu.PreviewMouseRightButtonUp += MenuRight;
                 var mp = new DockPanel { Background = Panel };
                 var head = new TextBlock { Text = "Jump to · drop here", Foreground = Dim, Margin = new Thickness(6, 4, 6, 4) }; DockPanel.SetDock(head, Dock.Top); mp.Children.Add(head);
                 var add = new DockPanel { Margin = new Thickness(4) }; var addBox = new TextBox(); var addB = new Button { Content = "+ New", Padding = new Thickness(6, 1, 6, 1) };
@@ -722,7 +734,7 @@ namespace HallownestEditor
                 foreach (var n in names)
                 {
                     if (field == ObjectStore.Field.Region && ObjectStore.StyleOfRegion(n) is string st && st != lastStyle)
-                    { sections.Children.Add(new TextBlock { Text = st, FontSize = 16, FontWeight = FontWeights.Bold, Foreground = Accent, Margin = new Thickness(8, 14, 0, 0) }); lastStyle = st; }
+                    { sections.Children.Add(new TextBlock { Text = st, FontSize = 16, FontWeight = FontWeights.Bold, Foreground = Accent, Margin = new Thickness(8, 14, 0, 0), ToolTip = "Area style. Each region's style comes from where its objects are used; right-click a region's title to choose it yourself." }); lastStyle = st; }
                     sections.Children.Add(Section(n, ObjectStore.Members(n, field).Where(pool.Contains).OrderBy(x => x).ToList()));
                 }
                 sections.Children.Add(Section(null, pool.Where(s => ObjectStore.Get(s, field) == null).ToList()));
@@ -740,6 +752,7 @@ namespace HallownestEditor
                 var head = new DockPanel { Tag = n ?? "", Cursor = Cursors.Hand, Background = (n ?? "") == activeSection ? ActiveHead : Brushes.Transparent, ToolTip = Multi && n != null ? "Click to pick this region: Ctrl+V pastes copied objects here" : null };
                 head.Children.Add(new TextBlock { Text = (n ?? "Unassigned") + $":  ({members.Count})", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = n == null ? Dim : Fg, Padding = new Thickness(4, 1, 4, 1) });
                 head.MouseLeftButtonDown += (_, _) => { activeSection = n ?? ""; selected.Clear(); HighlightList(); Keyboard.Focus(listScroll); };
+                if (Multi && n != null) head.ContextMenu = StyleMenu(n);
                 box.Children.Add(head);
                 var wrap = new WrapPanel { Tag = n ?? "", Background = Brushes.Transparent, MinHeight = 30 };
                 int limit = extended.Contains(key) ? int.MaxValue : (n == null ? 60 : 24);
@@ -789,6 +802,27 @@ namespace HallownestEditor
                 return t;
             }
             Point? dragFrom;
+            // regions: right-click a region (its title or its jump-menu entry) to choose its area style
+            ContextMenu StyleMenu(string region)
+            {
+                var cm = new ContextMenu();
+                cm.Opened += (_, _) =>
+                {
+                    cm.Items.Clear();
+                    string chosen = ObjectStore.RegionStyleChoice(region);
+                    cm.Items.Add(new MenuItem { Header = $"Area style of {region}", IsEnabled = false, FontWeight = FontWeights.SemiBold });
+                    var auto = new MenuItem { Header = "Automatic (from where its objects are used)", IsCheckable = true, IsChecked = chosen == null };
+                    auto.Click += (_, _) => { ObjectStore.SetRegionStyle(region, null); w.SetStatus($"{region}: area style automatic (Ctrl+Z to undo)"); };
+                    cm.Items.Add(auto); cm.Items.Add(new Separator());
+                    foreach (var st in Library.Styles)
+                    {
+                        var mi = new MenuItem { Header = st, IsCheckable = true, IsChecked = chosen == st };
+                        mi.Click += (_, _) => { ObjectStore.SetRegionStyle(region, st); w.SetStatus($"{region}: area style {st} (Ctrl+Z to undo)"); };
+                        cm.Items.Add(mi);
+                    }
+                };
+                return cm;
+            }
             static readonly Brush ActiveHead = new SolidColorBrush(Color.FromRgb(60, 75, 125));
             void HighlightList()
             {
@@ -862,6 +896,13 @@ namespace HallownestEditor
                 var item = (e.OriginalSource as DependencyObject) is DependencyObject d ? ItemsControl.ContainerFromElement(menu, d) as ListBoxItem : null;
                 if (item?.Content is not string label) return;
                 DropOn(label == "Unassigned" ? null : label[..label.LastIndexOf("  (", StringComparison.Ordinal)], e);
+            }
+            void MenuRight(object sender, MouseButtonEventArgs e)
+            {
+                if (!Multi) return;
+                var item = (e.OriginalSource as DependencyObject) is DependencyObject d ? ItemsControl.ContainerFromElement(menu, d) as ListBoxItem : null;
+                if (item?.Content is not string label || label == "Unassigned") return;
+                var cm = StyleMenu(label[..label.LastIndexOf("  (", StringComparison.Ordinal)]); cm.PlacementTarget = item; cm.IsOpen = true; e.Handled = true;
             }
             void MenuJump(object sender, SelectionChangedEventArgs e)
             {
