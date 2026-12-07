@@ -92,6 +92,7 @@ namespace HallownestEditor
             if (mode == "chips") regions.TestChips();
             if (mode == "listkeys") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestListKeys());
             if (mode == "regions") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), regions.TestRegions());
+            if (mode == "back") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestBack());
             if (mode == "history") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestHistory());
             if (mode == "prune") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), regions.TestPrune());
             if (mode == "style") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), regions.TestStyle());
@@ -411,6 +412,11 @@ namespace HallownestEditor
             DateTime lastEnter = DateTime.MinValue;
             // Up arrow in the name field: the names submitted before, newest first (Down goes back) (the user, 2026-12-07)
             readonly List<string> history = new(); int historyAt = -1; bool fromHistory;
+            // progress over every sprite of the current style filter; Left arrow goes back through the sprites done (the user, 2026-12-07)
+            readonly TextBlock progress = new() { FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Accent, HorizontalAlignment = HorizontalAlignment.Center };
+            List<string> poolList = new();
+            readonly List<string> doneList = new();
+            string prefill;
             // list
             readonly ListBox menu = new() { Background = Panel, Foreground = Fg, BorderThickness = new Thickness(0) };
             readonly ScrollViewer listScroll = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -490,6 +496,26 @@ namespace HallownestEditor
                 OpenOne(a); log.AppendLine($"double-click {a}: one by one shows {Current} ({L(a)}), queue {queue.Count}");
                 if (Multi) Confirm(); else { entry.Text = "Domes"; Submit(); }
                 log.AppendLine($"after confirm/submit: {a} {L(a)}, showing {Current}, still queued: {queue.Contains(a)}");
+                return log.ToString();
+            }
+            public string TestBack()
+            {
+                var log = new System.Text.StringBuilder(); string G(string x) => ObjectStore.Get(x, field) ?? "-";
+                log.AppendLine($"progress: {progress.Text}; pos: {pos.Text}");
+                var did = new List<string>();
+                foreach (var n in new[] { "Dirtmouth", "Black Egg Temple" })
+                {
+                    did.Add(Current); entry.Text = n; lastEnter = DateTime.MinValue; HandleKey(Key.Enter);
+                    if (Multi) Confirm();
+                }
+                string here = Current;
+                log.AppendLine($"did {did[0]} -> {G(did[0])}, {did[1]} -> {G(did[1])}; now at {here}; progress: {progress.Text}");
+                HandleKey(Key.Left); log.AppendLine($"Left: {Current} ({pos.Text.Split('·')[0].Trim()}), field '{entry.Text}', chips {chips.Children.Count}");
+                HandleKey(Key.Left); log.AppendLine($"Left: {Current}, field '{entry.Text}'");
+                HandleKey(Key.Left); log.AppendLine($"Left again (first one): {Current}");
+                if (Multi) { entry.Text = "Teacher's Archives"; lastEnter = DateTime.MinValue; HandleKey(Key.Enter); Confirm(); }
+                else { entry.Text = "Domes"; HandleKey(Key.Enter); }
+                log.AppendLine($"edited {did[0]} -> {G(did[0])}; back at {Current} (was {here}): {Current == here}; queue has {did[0]}: {queue.Contains(did[0])}, {did[1]}: {queue.Contains(did[1])}");
                 return log.ToString();
             }
             public string TestHistory()
@@ -600,14 +626,15 @@ namespace HallownestEditor
             void BuildOne()
             {
                 body.Children.Clear();
-                queue = Pool().Where(s => unassignedOnly.IsChecked != true || ObjectStore.Get(s, field) == null).ToList();
+                poolList = Pool().ToList();
+                queue = poolList.Where(s => unassignedOnly.IsChecked != true || ObjectStore.Get(s, field) == null).ToList();
                 index = Math.Min(index, Math.Max(0, queue.Count - 1));
                 if (pinned != null) { if (!queue.Contains(pinned)) queue.Insert(index, pinned); index = queue.IndexOf(pinned); }
                 var d = new DockPanel();
                 var bottom = new StackPanel { Background = Bar };
                 var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(8) };
-                var prev = new Button { Content = "◀ Prev", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2), ToolTip = "Up arrow (outside the name field)" };
-                var next = new Button { Content = "Next ▶", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2), ToolTip = "Down arrow (outside the name field)" };
+                var prev = new Button { Content = "◀ Prev", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2), ToolTip = "Page Up" };
+                var next = new Button { Content = "Next ▶", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2), ToolTip = "Page Down" };
                 var submit = new Button { Content = Multi ? "Add (Enter)" : "Submit (Enter)", Margin = new Thickness(4), Padding = new Thickness(10, 2, 10, 2), FontWeight = FontWeights.SemiBold };
                 var clear = new Button { Content = Multi ? "Clear all" : "Clear", Margin = new Thickness(4), Padding = new Thickness(8, 2, 8, 2), ToolTip = $"Remove this sprite's {Noun}{(Multi ? "s" : "")}" };
                 prev.Click += (_, _) => Step(-1); next.Click += (_, _) => Step(1); submit.Click += (_, _) => Submit();
@@ -627,18 +654,18 @@ namespace HallownestEditor
                     confirm.Click += (_, _) => Confirm();
                     row2.Children.Add(submit); row2.Children.Add(confirm); row2.Children.Add(clear);
                     bottom.Children.Add(row); bottom.Children.Add(row2);
-                    bottom.Children.Add(new TextBlock { Text = "Type a region: matching ones drop down (click, scroll, or Tab to take the highlighted one). Enter or Add puts it on this sprite and empties the field for the next one; × or Backspace in the empty field removes one. Confirm, or Enter twice, goes to the next sprite. Up arrow brings back the names you entered before. A new name becomes a new region.", Foreground = Dim, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, Margin = new Thickness(0, 0, 0, 6) });
+                    bottom.Children.Add(new TextBlock { Text = "Type a region: matching ones drop down (click, scroll, or Tab to take the highlighted one). Enter or Add puts it on this sprite and empties the field for the next one; × or Backspace in the empty field removes one. Confirm, or Enter twice, goes to the next sprite. Up arrow brings back the names you entered before; Left arrow in the empty field reopens the last sprite you did. A new name becomes a new region.", Foreground = Dim, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, Margin = new Thickness(0, 0, 0, 6) });
                 }
                 else
                 {
                     row.Children.Add(Free(entry)); row.Children.Add(submit); row.Children.Add(clear); row.Children.Add(next);
                     bottom.Children.Add(row);
-                    bottom.Children.Add(new TextBlock { Text = "Type a name: matching ones drop down (click, scroll, or Tab to take the highlighted one). Enter or Submit assigns it and moves to the next sprite. Up arrow brings back the names you entered before. A new name becomes a new " + Noun + ".", Foreground = Dim, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 6) });
+                    bottom.Children.Add(new TextBlock { Text = "Type a name: matching ones drop down (click, scroll, or Tab to take the highlighted one). Enter or Submit assigns it and moves to the next sprite. Up arrow brings back the names you entered before; Left arrow in the empty field reopens the last sprite you did. A new name becomes a new " + Noun + ".", Foreground = Dim, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, Margin = new Thickness(0, 0, 0, 6) });
                 }
                 suggest.PlacementTarget = entry;
                 DockPanel.SetDock(bottom, Dock.Bottom); d.Children.Add(bottom);
                 var c = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                c.Children.Add(Free(name)); c.Children.Add(Free(pos));
+                c.Children.Add(Free(progress)); c.Children.Add(Free(name)); c.Children.Add(Free(pos));
                 c.Children.Add(new Border { Background = Checker, Child = Free(big), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(10), MaxHeight = 560 });
                 d.Children.Add(c);
                 body.Children.Add(d);
@@ -650,6 +677,8 @@ namespace HallownestEditor
             void Confirm()
             {
                 var s = Current; if (s == null) return;
+                if (ObjectStore.GetList(s, field).Length > 0) MarkDone(s);
+                prefill = null;
                 if (s == pinned || (unassignedOnly.IsChecked == true && ObjectStore.GetList(s, field).Length > 0)) { if (s == pinned) pinned = null; queue.RemoveAt(index); if (index >= queue.Count) index = Math.Max(0, queue.Count - 1); }
                 else index = Math.Min(index + 1, queue.Count - 1);
                 ShowCurrent(); entry.Clear(); suggest.IsOpen = false; entry.Focus();
@@ -663,11 +692,14 @@ namespace HallownestEditor
                 if (listMode.IsChecked == true) return;
                 var s = Current;
                 chips.Children.Clear();
+                int done = poolList.Count(x => ObjectStore.Get(x, field) != null);
+                string sf = styleF.SelectedItem as string;
+                progress.Text = $"Done: {done:N0} / {poolList.Count:N0}" + (poolList.Count > 0 ? $"  ({100.0 * done / poolList.Count:0.#}%)" : "") + (sf != null && sf != "All styles" ? $"  in {sf}" : "");
                 if (s == null) { name.Text = unassignedOnly.IsChecked == true ? $"Every sprite here has a {Noun}." : "No sprites."; big.Source = null; pos.Text = ""; return; }
                 name.Text = s;
                 var have = ObjectStore.Get(s, field);
                 if (Multi) foreach (var r in ObjectStore.GetList(s, field)) chips.Children.Add(Chip(s, r));
-                pos.Text = $"{index + 1} of {queue.Count}" + (have != null && !Multi ? $" · now: {have}" : "") + (StudyNotes.For(s) is StudyNotes.Note n ? $" · study: {n.identity}" : "");
+                pos.Text = string.Join(" · ", new[] { s == pinned ? "reopened to edit" : $"{index + 1} of {queue.Count} left", have != null && !Multi ? $"now: {have}" : null, StudyNotes.For(s) is StudyNotes.Note n ? $"study: {n.identity}" : null }.Where(x => x != null));
                 big.Source = null;
                 if (ObjectStore.Pic(s)?.Image is string img && File.Exists(img))
                 {
@@ -687,6 +719,22 @@ namespace HallownestEditor
                 return new Border { Child = sp, Background = new SolidColorBrush(Color.FromRgb(70, 90, 150)), CornerRadius = new CornerRadius(3), Padding = new Thickness(7, 2, 3, 2), Margin = new Thickness(0, 1, 4, 1) };
             }
 
+            void MarkDone(string s) { doneList.Remove(s); doneList.Add(s); }
+            // Left arrow: reopen the sprite done before the one shown (again: further back)
+            void GoBack()
+            {
+                int at = Current != null ? doneList.LastIndexOf(Current) : -1;
+                int target = (at >= 0 ? at : doneList.Count) - 1;
+                if (target < 0) { w.SetStatus(doneList.Count == 0 ? "Nothing submitted yet in this session." : "That's the first one you did in this session."); return; }
+                var s = doneList[target];
+                // leave a reopened sprite that still has its name; one left empty stays in the queue
+                if (pinned != null && Current == pinned && ObjectStore.Get(pinned, field) != null) { queue.RemoveAt(index); if (index > queue.Count) index = queue.Count; }
+                pinned = s; if (!queue.Contains(s)) queue.Insert(Math.Min(index, queue.Count), s); index = queue.IndexOf(s);
+                ShowCurrent();
+                fromHistory = true; entry.Text = Multi ? "" : ObjectStore.Get(s, field) ?? ""; fromHistory = false; suggest.IsOpen = false;
+                entry.SelectAll(); prefill = Multi ? null : entry.Text; entry.Focus();
+                w.SetStatus($"Reopened {s} ({doneList.Count - target} back). {(Multi ? "Change its regions, then Confirm" : "Type a new name and Enter")} to return; Left again goes further back.");
+            }
             void Remember(string v) { history.Remove(v); history.Insert(0, v); historyAt = -1; }
             void FromHistory(int at)
             {
@@ -698,6 +746,7 @@ namespace HallownestEditor
             void UpdateSuggestions()
             {
                 if (fromHistory) return;
+                if (prefill != null && entry.Text != prefill) prefill = null;
                 historyAt = -1;
                 string q = entry.Text.Trim();
                 var names = ObjectStore.Names(field);
@@ -725,6 +774,7 @@ namespace HallownestEditor
                 else if (e.Key == Key.Down && suggest.IsOpen) { suggestList.SelectedIndex = Math.Min(suggestList.Items.Count - 1, suggestList.SelectedIndex + 1); suggestList.ScrollIntoView(suggestList.SelectedItem); e.Handled = true; }
                 else if (e.Key == Key.Up && suggest.IsOpen) { suggestList.SelectedIndex = Math.Max(0, suggestList.SelectedIndex - 1); suggestList.ScrollIntoView(suggestList.SelectedItem); e.Handled = true; }
                 else if (e.Key == Key.Up) { if (historyAt + 1 < history.Count) FromHistory(historyAt + 1); e.Handled = true; }
+                else if (e.Key == Key.Left && (entry.Text.Length == 0 || (prefill != null && entry.Text == prefill && entry.SelectionLength == entry.Text.Length))) { GoBack(); e.Handled = true; }
                 else if (e.Key == Key.Down && historyAt >= 0) { FromHistory(historyAt - 1); e.Handled = true; }
                 else if (e.Key == Key.Enter && Multi)
                 {
@@ -760,6 +810,7 @@ namespace HallownestEditor
                 bool unassigned = unassignedOnly.IsChecked == true;
                 ObjectStore.Assign(new[] { s }, field, v, $"{s} -> {v}");
                 w.SetStatus($"{s} -> {v} (Ctrl+Z to undo)");
+                MarkDone(s); prefill = null;
                 if (s == pinned) pinned = null;
                 if (unassigned) { queue.RemoveAt(index); if (index >= queue.Count) index = Math.Max(0, queue.Count - 1); }
                 else index = Math.Min(index + 1, queue.Count - 1);
