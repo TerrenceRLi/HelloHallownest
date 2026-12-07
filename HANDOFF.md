@@ -2135,3 +2135,8 @@ Use this format:
     - `Rules` uses `RuleKeep`: pictures that are in Fog Canyon only because Queen's Station uses them don't block the
       user's Crossroads mappings in side rooms.
   - Backups of the pre-change files: editor/snap/identity/backup-0805/.
+- 2026-12-06 17:25 Claude: **Black Egg Temple -> Teacher's Archives applied to the real Fog Canyon column** (the user's
+  request; record identity/equivalence/Crossroads-FogCanyon/G002.md, "Applied" section). 33 one-way cells composed
+  from Archives sprites; 2 locked cells unlocked (the user: locks are not rules, COORDINATION.md). Backup:
+  editor/snap/identity/backup-temple-1651/. `tools/identity/shots.py --fixture DIR OUTDIR ROOMS` shoots rooms in-game
+  with a fixture's edits + reskin (for checking a proposed mapping before it goes into the real one).

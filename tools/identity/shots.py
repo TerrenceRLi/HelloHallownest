@@ -43,7 +43,12 @@ def survey_args(size):
     return x0, y0, x1, y1, round(step, 1)
 
 def main():
+    global FIX, FIX_WIN, OUT
     rooms = sys.argv[1:]
+    # --fixture DIR_WSL OUTDIR: shoot with that fixture's edits + reskin (e.g. a proposed mapping) instead of vanilla
+    if rooms and rooms[0] == "--fixture":
+        FIX = os.path.abspath(rooms[1]); OUT = os.path.abspath(rooms[2]); rooms = rooms[3:]
+        FIX_WIN = subprocess.run(["wslpath", "-w", os.path.join(FIX, "editor-edits.json")], capture_output=True, text=True).stdout.strip()
     if rooms and rooms[0] == "--areas":
         styles = rooms[1].split(","); rooms = []
         for a in json.load(open(os.path.join(REPO, "identity", "areas.json")))["areas"]:
@@ -51,7 +56,7 @@ def main():
     rooms = [r for r in rooms if not os.path.exists(os.path.join(OUT, r + ".png"))]
     if not rooms: print("nothing to do"); return
     os.makedirs(OUT, exist_ok=True); os.makedirs(FIX, exist_ok=True)
-    open(os.path.join(FIX, "editor-edits.json"), "w").write("{}")
+    if not os.path.exists(os.path.join(FIX, "editor-edits.json")): open(os.path.join(FIX, "editor-edits.json"), "w").write("{}")
     if "took" not in sh("tools/lock.sh", "take", "game", "Claude", "identity shots"): print("game lock busy"); return
     if "took" not in sh("tools/lock.sh", "take", "mod-build", "Claude", "identity shots"):
         sh("tools/lock.sh", "release", "game", "Claude"); print("mod-build lock busy"); return

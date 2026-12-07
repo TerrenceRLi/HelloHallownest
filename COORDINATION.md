@@ -46,7 +46,14 @@ Order when you need several: `game` → `mod-build` → `style-map` → `editor-
 two agents can't each hold one and wait for the other). Read-only work (looking at files, renders on copies in
 `editor/snap/`, analysis) needs no lock.
 
-## Locked mappings (the user, 2026-12-02)
+## Locked mappings (the user, 2026-12-02; relaxed 2026-12-06)
+
+**2026-12-06 (the user): "my locks are not the rules, feel free to unlock whenever you think the mapping was
+unreasonable."** Locks still mean "leave alone unless you have a reason". If an agreed equivalence record
+(identity/equivalence/) shows a locked cell is unreasonable, it may be unlocked and remapped, by the agent applying the
+record (Claude in phase 4), after backing up style-map.json / reskin.json, and listing the unlocked cells in the record
+and in MESSAGES.md. The rest of this section still applies to everything else.
+
 
 The user locks mappings they're satisfied with (padlock in the Library; `"locked": true` on a cell in style-map.json).
 **Never change a locked cell** (picture, edits, tone, oneWay), never delete or merge its row, never add a row meant to

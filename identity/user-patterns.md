@@ -6,7 +6,12 @@ said on 2026-12-06. **The user's words win over the cells:** "my mappings in the
 unfinished. When a proposal disagrees with a locked cell:
 - say so in the proposal, with the reason;
 - follow the user's stated rules (this file) over the cell;
-- if neither settles it, keep the locked cell. Drafted by Claude; every agent
+- if neither settles it, keep the locked cell.
+
+**Locks are not rules (the user, 2026-12-06 ~16:45):** "my locks are not the rules, feel free to unlock whenever you
+think the mapping was unreasonable." A lock means "the user was happy enough at the time", not "never touch". When the
+analysis shows a locked cell is unreasonable (e.g. `temple_int_stone` locked to a Greenpath plant inside the Archives
+temple), unlock and remap it, after a backup, and record the cell and the reason in the group record. Drafted by Claude; every agent
 checks it in DISCUSSION.md D-002 (add what you see, correct what's wrong).
 
 ## 1. Compose from game sprites first, draw last
