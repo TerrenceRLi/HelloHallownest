@@ -92,6 +92,7 @@ namespace HallownestEditor
             if (mode == "chips") regions.TestChips();
             if (mode == "listkeys") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestListKeys());
             if (mode == "regions") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), regions.TestRegions());
+            if (mode == "search") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestSearch());
             if (mode == "back") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestBack());
             if (mode == "history") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestHistory());
             if (mode == "prune") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), regions.TestPrune());
@@ -453,6 +454,10 @@ namespace HallownestEditor
                 suggestList.MouseUp += (_, _) => PickSuggestion();
                 entry.TextChanged += (_, _) => UpdateSuggestions();
                 entry.PreviewKeyDown += EntryKey;
+                searchTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+                searchTimer.Tick += (_, _) => { searchTimer.Stop(); if (listMode.IsChecked == true) BuildList(); };
+                listSearch.TextChanged += (_, _) => { searchTimer.Stop(); searchTimer.Start(); };
+                listSearch.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && listSearch.Text.Length > 0) { listSearch.Text = ""; e.Handled = true; } };
                 Build();
             }
 
@@ -496,6 +501,16 @@ namespace HallownestEditor
                 OpenOne(a); log.AppendLine($"double-click {a}: one by one shows {Current} ({L(a)}), queue {queue.Count}");
                 if (Multi) Confirm(); else { entry.Text = "Domes"; Submit(); }
                 log.AppendLine($"after confirm/submit: {a} {L(a)}, showing {Current}, still queued: {queue.Contains(a)}");
+                return log.ToString();
+            }
+            public string TestSearch()
+            {
+                var log = new System.Text.StringBuilder();
+                string Menu() => string.Join(" | ", ((List<ListBoxItem>)menu.ItemsSource).Select(i => (i.Tag is StyleTag ? "#" : "") + i.Content));
+                TestList(); log.AppendLine("all: " + Menu());
+                foreach (var q in new[] { "fog", "temple", "town_layered", "zzz" })
+                { listSearch.Text = q; BuildList(); log.AppendLine($"'{q}': " + Menu() + $"  · sections {sections.Children.OfType<StackPanel>().Count()}, tiles {FindTiles().Count()}"); }
+                listSearch.Text = ""; BuildList();
                 return log.ToString();
             }
             public string TestBack()
@@ -823,18 +838,73 @@ namespace HallownestEditor
             }
 
             // ---- list ----
+            // list search (the user, 2026-12-08): a style, a region/category, or part of an object's name
+            readonly TextBox listSearch = new() { Padding = new Thickness(3, 2, 3, 2), FontSize = 13 };
+            System.Windows.Threading.DispatcherTimer searchTimer;
+            sealed class StyleTag { public string Style; }
+            string SearchQ => listSearch.Text.Trim();
+            static bool Has(string text, string q) => q.Length == 0 || (text ?? "").Contains(q, StringComparison.OrdinalIgnoreCase);
+            // regions: grouped by style, styles and regions alphabetical ("No area style yet" last); categories: alphabetical
+            List<(string style, string name)> OrderedNames()
+            {
+                var names = ObjectStore.Names(field);
+                if (!Multi) return names.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).Select(n => ((string)null, n)).ToList();
+                return names.Select(n => (style: ObjectStore.StyleOfRegion(n), name: n))
+                            .OrderBy(x => x.style == ObjectStore.NoStyle ? 1 : 0).ThenBy(x => x.style, StringComparer.OrdinalIgnoreCase)
+                            .ThenBy(x => x.name, StringComparer.OrdinalIgnoreCase).ToList();
+            }
+
             void BuildList()
             {
+                bool searching = listSearch.IsKeyboardFocusWithin;
                 body.Children.Clear();
-                var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230) }); g.ColumnDefinitions.Add(new ColumnDefinition());
-                var names = ObjectStore.Names(field).OrderBy(n => field == ObjectStore.Field.Region ? ObjectStore.StyleOfRegion(n) : "").ThenBy(n => n).ToList();
-                var counts = names.ToDictionary(n => n, n => ObjectStore.Members(n, field).Count());
-                var menuItems = names.Select(n => $"{n}  ({counts[n]})").ToList(); menuItems.Add("Unassigned");
-                menu.ItemsSource = menuItems;
+                var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(260) }); g.ColumnDefinitions.Add(new ColumnDefinition());
+                string q = SearchQ;
+                var pool = new HashSet<string>(Pool());
+                // what each region/category shows: everything when its style or name matches, else the objects whose name matches
+                var shown = new List<(string style, string name, List<string> members, int total)>();
+                foreach (var (st, n) in OrderedNames())
+                {
+                    var all = ObjectStore.Members(n, field).Where(pool.Contains).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+                    if (q.Length == 0 || Has(n, q) || (st != null && Has(st, q))) shown.Add((st, n, all, all.Count));
+                    else if (all.Where(x => Has(x, q)).ToList() is { Count: > 0 } hits) shown.Add((st, n, hits, all.Count));
+                }
+                var unassigned = pool.Where(x => ObjectStore.Get(x, field) == null).ToList();
+                var unShown = q.Length == 0 || Has("Unassigned", q) ? unassigned : unassigned.Where(x => Has(x, q)).ToList();
+
+                // the menu: style headers (click: jump to the style), then its regions
+                var items = new List<ListBoxItem>(); string lastMenuStyle = null;
+                foreach (var x in shown)
+                {
+                    if (x.style != null && x.style != lastMenuStyle)
+                    {
+                        items.Add(new ListBoxItem { Content = x.style, Tag = new StyleTag { Style = x.style }, Foreground = Accent, FontWeight = FontWeights.Bold, Margin = new Thickness(0, items.Count == 0 ? 0 : 6, 0, 0), ToolTip = "Jump to this style" });
+                        lastMenuStyle = x.style;
+                    }
+                    string count = x.members.Count == x.total ? $"{x.total}" : $"{x.members.Count} of {x.total}";
+                    items.Add(new ListBoxItem { Content = $"{x.name}  ({count})", Tag = x.name, Padding = new Thickness(x.style != null ? 14 : 4, 1, 4, 1) });
+                }
+                if (q.Length == 0 || unShown.Count > 0)
+                    items.Add(new ListBoxItem { Content = q.Length == 0 ? $"Unassigned  ({unassigned.Count})" : $"Unassigned  ({unShown.Count} of {unassigned.Count})", Tag = "", Foreground = Dim, Margin = new Thickness(0, 6, 0, 0) });
+                menu.ItemsSource = items;
                 menu.SelectionChanged -= MenuJump; menu.SelectionChanged += MenuJump;
                 menu.PreviewMouseRightButtonUp -= MenuRight; menu.PreviewMouseRightButtonUp += MenuRight;
+
                 var mp = new DockPanel { Background = Panel };
-                var head = new TextBlock { Text = "Jump to · drop here", Foreground = Dim, Margin = new Thickness(6, 4, 6, 4) }; DockPanel.SetDock(head, Dock.Top); mp.Children.Add(head);
+                var head = new TextBlock { Text = "Jump to · drop here", Foreground = Dim, Margin = new Thickness(6, 4, 6, 2) }; DockPanel.SetDock(head, Dock.Top); mp.Children.Add(head);
+                // search box with a hint and a clear button
+                var sGrid = new Grid { Margin = new Thickness(4, 0, 4, 4) };
+                sGrid.ColumnDefinitions.Add(new ColumnDefinition()); sGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var hint = new TextBlock { Text = Multi ? "Search styles, regions, objects…" : "Search categories, objects…", Foreground = Brushes.Gray, Margin = new Thickness(6, 3, 0, 0), IsHitTestVisible = false, Visibility = q.Length == 0 ? Visibility.Visible : Visibility.Collapsed };
+                var clearS = new Button { Content = "✕", Padding = new Thickness(5, 0, 5, 0), Margin = new Thickness(2, 0, 0, 0), ToolTip = "Clear the search (Esc)" };
+                clearS.Click += (_, _) => { listSearch.Text = ""; listSearch.Focus(); };
+                sGrid.Children.Add(Free(listSearch)); sGrid.Children.Add(hint); Grid.SetColumn(clearS, 1); sGrid.Children.Add(clearS);
+                DockPanel.SetDock(sGrid, Dock.Top); mp.Children.Add(sGrid);
+                if (q.Length > 0)
+                {
+                    var res = new TextBlock { Text = $"{shown.Count} {Noun}{(shown.Count == 1 ? "" : "s")}, {shown.Sum(x => x.members.Count) + unShown.Count} objects", Foreground = Accent, Margin = new Thickness(6, 0, 6, 4) };
+                    DockPanel.SetDock(res, Dock.Top); mp.Children.Add(res);
+                }
                 var add = new DockPanel { Margin = new Thickness(4) }; var addBox = new TextBox(); var addB = new Button { Content = "+ New", Padding = new Thickness(6, 1, 6, 1) };
                 DockPanel.SetDock(addB, Dock.Right); add.Children.Add(addB); add.Children.Add(addBox);
                 addB.Click += (_, _) => { ObjectStore.AddCategoryName(field, addBox.Text); addBox.Text = ""; };
@@ -842,21 +912,23 @@ namespace HallownestEditor
                 mp.Children.Add(Free(menu));
                 menu.AllowDrop = true; menu.DragOver -= MenuDragOver; menu.DragOver += MenuDragOver; menu.Drop -= MenuDrop; menu.Drop += MenuDrop;
                 Grid.SetColumn(mp, 0); g.Children.Add(mp);
+
                 sections.Children.Clear();
-                var pool = new HashSet<string>(Pool());
                 string lastStyle = null;
-                foreach (var n in names)
+                foreach (var x in shown)
                 {
-                    if (field == ObjectStore.Field.Region && ObjectStore.StyleOfRegion(n) is string st && st != lastStyle)
-                    { sections.Children.Add(new TextBlock { Text = st, FontSize = 16, FontWeight = FontWeights.Bold, Foreground = Accent, Margin = new Thickness(8, 14, 0, 0), ToolTip = "Area style. Each region's style comes from where its objects are used; right-click a region's title to choose it yourself." }); lastStyle = st; }
-                    sections.Children.Add(Section(n, ObjectStore.Members(n, field).Where(pool.Contains).OrderBy(x => x).ToList()));
+                    if (x.style != null && x.style != lastStyle)
+                    { sections.Children.Add(new TextBlock { Text = x.style, FontSize = 16, FontWeight = FontWeights.Bold, Foreground = Accent, Margin = new Thickness(8, 14, 0, 0), ToolTip = "Area style. Each region's style comes from where its objects are used; right-click a region's title to choose it yourself." }); lastStyle = x.style; }
+                    sections.Children.Add(Section(x.name, x.members));
                 }
-                sections.Children.Add(Section(null, pool.Where(s => ObjectStore.Get(s, field) == null).ToList()));
+                if (q.Length == 0 || unShown.Count > 0) sections.Children.Add(Section(null, unShown));
+                if (shown.Count == 0 && unShown.Count == 0) sections.Children.Add(new TextBlock { Text = $"Nothing matches \"{q}\".", Foreground = Dim, Margin = new Thickness(10), FontSize = 14 });
                 listScroll.Content = sections;
                 listScroll.AllowDrop = true; listScroll.Focusable = true; listScroll.FocusVisualStyle = null;
                 listScroll.PreviewDragOver -= AutoScroll; listScroll.PreviewDragOver += AutoScroll;
                 Grid.SetColumn(listScroll, 1); g.Children.Add(Free(listScroll));
                 body.Children.Add(g);
+                if (searching) Dispatcher.BeginInvoke(() => { listSearch.Focus(); listSearch.CaretIndex = listSearch.Text.Length; }, DispatcherPriority.Input);
             }
 
             FrameworkElement Section(string n, List<string> members)
@@ -1041,20 +1113,24 @@ namespace HallownestEditor
             void MenuDrop(object sender, DragEventArgs e)
             {
                 var item = (e.OriginalSource as DependencyObject) is DependencyObject d ? ItemsControl.ContainerFromElement(menu, d) as ListBoxItem : null;
-                if (item?.Content is not string label) return;
-                DropOn(label == "Unassigned" ? null : label[..label.LastIndexOf("  (", StringComparison.Ordinal)], e);
+                if (item?.Tag is not string n) return;   // style headers aren't drop targets
+                DropOn(n == "" ? null : n, e);
             }
             void MenuRight(object sender, MouseButtonEventArgs e)
             {
                 if (!Multi) return;
                 var item = (e.OriginalSource as DependencyObject) is DependencyObject d ? ItemsControl.ContainerFromElement(menu, d) as ListBoxItem : null;
-                if (item?.Content is not string label || label == "Unassigned") return;
-                var cm = StyleMenu(label[..label.LastIndexOf("  (", StringComparison.Ordinal)]); cm.PlacementTarget = item; cm.IsOpen = true; e.Handled = true;
+                if (item?.Tag is not string n || n == "") return;
+                var cm = StyleMenu(n); cm.PlacementTarget = item; cm.IsOpen = true; e.Handled = true;
             }
             void MenuJump(object sender, SelectionChangedEventArgs e)
             {
-                if (menu.SelectedItem is not string label) return;
-                string n = label == "Unassigned" ? "" : label[..label.LastIndexOf("  (", StringComparison.Ordinal)];
+                if (menu.SelectedItem is ListBoxItem { Tag: StyleTag stg })
+                {
+                    var hd = sections.Children.OfType<TextBlock>().FirstOrDefault(t => t.Text == stg.Style);
+                    hd?.BringIntoView(new Rect(0, 0, 10, listScroll.ViewportHeight)); return;
+                }
+                if ((menu.SelectedItem as ListBoxItem)?.Tag is not string n) return;
                 activeSection = n; HighlightList();
                 var sec = sections.Children.OfType<StackPanel>().FirstOrDefault(b => (string)b.Tag == n);
                 sec?.BringIntoView(new Rect(0, 0, 10, listScroll.ViewportHeight));
