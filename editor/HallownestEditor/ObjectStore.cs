@@ -138,10 +138,14 @@ namespace HallownestEditor
                 }
         }
 
-        public static void AddCategoryName(Field f, string name)
+        // A new (empty) name; a region can be given its style at once (right-click under a style, 2026-12-08). One undo step.
+        public static void AddCategoryName(Field f, string name, string style = null)
         {
             name = name?.Trim(); if (string.IsNullOrEmpty(name) || Names(f).Contains(name)) return;
-            AddName(f, name); keepEmpty.Add((f, name)); var st = new Step { label = $"new {f}: {name}" }; st.addedNames.Add((f, name)); undo.Push(st); redo.Clear(); Save();
+            AddName(f, name); keepEmpty.Add((f, name)); var st = new Step { label = $"new {f}: {name}" }; st.addedNames.Add((f, name));
+            style = f == Field.Region && style != NoStyle ? CanonStyle(style) : null;
+            if (style != null) { Data.regions.Last().style = style; st.styles.Add((name, null, style)); }
+            undo.Push(st); redo.Clear(); Save();
         }
 
         // A region's area style chosen by the user (null = automatic, from where its objects are used).

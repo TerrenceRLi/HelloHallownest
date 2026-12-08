@@ -93,6 +93,8 @@ namespace HallownestEditor
             if (mode == "listkeys") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestListKeys());
             if (mode == "regions") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), regions.TestRegions());
             if (mode == "search") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestSearch());
+            if (mode == "collapseshot") regions.TestCollapseShot();
+            if (mode == "collapse") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestCollapse());
             if (mode == "back") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestBack());
             if (mode == "history") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestHistory());
             if (mode == "prune") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), regions.TestPrune());
@@ -509,8 +511,26 @@ namespace HallownestEditor
                 string Menu() => string.Join(" | ", ((List<ListBoxItem>)menu.ItemsSource).Select(i => (i.Tag is StyleTag ? "#" : "") + i.Content));
                 TestList(); log.AppendLine("all: " + Menu());
                 foreach (var q in new[] { "fog", "temple", "town_layered", "zzz" })
-                { listSearch.Text = q; BuildList(); log.AppendLine($"'{q}': " + Menu() + $"  · sections {sections.Children.OfType<StackPanel>().Count()}, tiles {FindTiles().Count()}"); }
+                { listSearch.Text = q; BuildList(); log.AppendLine($"'{q}': " + Menu() + $"  · sections {AllSections().Count()}, tiles {FindTiles().Count()}"); }
                 listSearch.Text = ""; BuildList();
+                return log.ToString();
+            }
+            public void TestCollapseShot() { TestList(); listCollapsedStyles.Add("Abyss"); listCollapsedStyles.Add("Ancient Basin"); collapsedSections.Add("Baulder's Habitat"); menuCollapsedStyles.Add("Abyss"); menuCollapsedStyles.Add("Crossroads"); BuildList(); }
+            public string TestCollapse()
+            {
+                var log = new System.Text.StringBuilder();
+                string Menu() => string.Join(" | ", ((List<ListBoxItem>)menu.ItemsSource).Select(i => i.Tag is StyleTag t ? "#" + t.Style : (string)i.Content));
+                TestList(); log.AppendLine($"start: sections {AllSections().Count()}, tiles {FindTiles().Count()}");
+                listCollapsedStyles.Add("Crossroads"); BuildList(); log.AppendLine($"list: Crossroads collapsed: sections {AllSections().Count()}, tiles {FindTiles().Count()}");
+                collapsedSections.Add("Teacher's Archives"); BuildList(); log.AppendLine($"+ section Teacher's Archives collapsed: sections {AllSections().Count()}, tiles {FindTiles().Count()}");
+                menuCollapsedStyles.Add("Fog Canyon"); BuildList(); log.AppendLine("menu, Fog Canyon collapsed: " + Menu());
+                menu.SelectedItem = ((List<ListBoxItem>)menu.ItemsSource).First(i => i.Tag is string t && t == "Black Egg Temple");
+                log.AppendLine($"jump to Black Egg Temple: Crossroads collapsed in list now {listCollapsedStyles.Contains("Crossroads")}");
+                ObjectStore.AddCategoryName(field, "New In Fog", "Fog Canyon"); BuildList();
+                log.AppendLine($"new region in Fog Canyon: style {ObjectStore.StyleOfRegion("New In Fog")}, in menu {Menu().Contains("New In Fog")}");
+                ObjectStore.Undo(); log.AppendLine($"undo: exists {ObjectStore.Names(field).Contains("New In Fog")}");
+                var blk = sections.Children.OfType<StackPanel>().First(b => b.Tag is StyleTag); log.AppendLine($"style block right-click menu: {(blk.ContextMenu?.Items[0] as MenuItem)?.Header}; outside: {(sections.ContextMenu?.Items[0] as MenuItem)?.Header}");
+                listCollapsedStyles.Clear(); collapsedSections.Clear(); menuCollapsedStyles.Clear(); BuildList();
                 return log.ToString();
             }
             public string TestBack()
@@ -573,7 +593,7 @@ namespace HallownestEditor
                 TestList(); var cm = StyleMenu("Mine Shaft"); cm.IsOpen = true; log.AppendLine($"menu items: {cm.Items.Count}"); cm.IsOpen = false;
                 UpdateLayout();
                 // what a right-click on the region's title lands on, and the menu it would open
-                var head = sections.Children.OfType<StackPanel>().Where(b => (string)b.Tag == "Mine Shaft").Select(b => b.Children[0] as FrameworkElement).FirstOrDefault();
+                var head = AllSections().Where(b => (string)b.Tag == "Mine Shaft").Select(b => b.Children[0] as FrameworkElement).FirstOrDefault();
                 if (head == null) log.AppendLine("no Mine Shaft section");
                 else
                 {
@@ -842,6 +862,26 @@ namespace HallownestEditor
             readonly TextBox listSearch = new() { Padding = new Thickness(3, 2, 3, 2), FontSize = 13 };
             System.Windows.Threading.DispatcherTimer searchTimer;
             sealed class StyleTag { public string Style; }
+            // collapsed in the list: styles and sections (regions/categories; "" = Unassigned); collapsed in the menu: styles
+            readonly HashSet<string> listCollapsedStyles = new(), collapsedSections = new(), menuCollapsedStyles = new();
+            static TextBlock Glyph(bool collapsed, double size = 13) => new() { Text = collapsed ? "▸" : "▾", Width = 16, FontSize = size, Foreground = Dim, VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand, ToolTip = collapsed ? "Expand" : "Collapse" };
+            // right-click on empty space: a new region in that style / a new category
+            ContextMenu NewNameMenu(string style)
+            {
+                var cm = new ContextMenu();
+                var mi = new MenuItem { Header = Multi ? (style != null && style != ObjectStore.NoStyle ? $"New region in {style}…" : "New region…") : $"New {Noun}…" };
+                mi.Click += (_, _) =>
+                {
+                    if (AskText(Multi ? "New region" : $"New {Noun}", Multi && style != null && style != ObjectStore.NoStyle ? $"Name of the new region in {style}:" : $"Name of the new {Noun}:", "") is not string nm || nm.Trim().Length == 0) return;
+                    nm = nm.Trim();
+                    if (ObjectStore.Names(field).FirstOrDefault(x => x.Equals(nm, StringComparison.OrdinalIgnoreCase)) is string ex) { w.SetStatus($"{ex} already exists."); return; }
+                    ObjectStore.AddCategoryName(field, nm, style);
+                    activeSection = nm; listCollapsedStyles.Remove(style ?? ""); BuildList();
+                    w.SetStatus($"New {Noun} {nm}{(Multi && style != null && style != ObjectStore.NoStyle ? " in " + style : "")}: drag objects onto it, or pick it (it's selected) and Ctrl+V. An empty one is cleared when the editor restarts. (Ctrl+Z to undo)");
+                };
+                cm.Items.Add(mi);
+                return cm;
+            }
             string SearchQ => listSearch.Text.Trim();
             static bool Has(string text, string q) => q.Length == 0 || (text ?? "").Contains(q, StringComparison.OrdinalIgnoreCase);
             // regions: grouped by style, styles and regions alphabetical ("No area style yet" last); categories: alphabetical
@@ -878,9 +918,15 @@ namespace HallownestEditor
                 {
                     if (x.style != null && x.style != lastMenuStyle)
                     {
-                        items.Add(new ListBoxItem { Content = x.style, Tag = new StyleTag { Style = x.style }, Foreground = Accent, FontWeight = FontWeights.Bold, Margin = new Thickness(0, items.Count == 0 ? 0 : 6, 0, 0), ToolTip = "Jump to this style" });
+                        string stl = x.style; bool mc = menuCollapsedStyles.Contains(stl);
+                        var hp = new StackPanel { Orientation = Orientation.Horizontal };
+                        var gl = Glyph(mc); gl.Foreground = Accent;
+                        gl.PreviewMouseLeftButtonDown += (_, e) => { if (!menuCollapsedStyles.Remove(stl)) menuCollapsedStyles.Add(stl); BuildList(); e.Handled = true; };
+                        hp.Children.Add(gl); hp.Children.Add(new TextBlock { Text = mc ? $"{stl}  ({shown.Count(y => y.style == stl)})" : stl });
+                        items.Add(new ListBoxItem { Content = hp, Tag = new StyleTag { Style = stl }, Foreground = Accent, FontWeight = FontWeights.Bold, Margin = new Thickness(0, items.Count == 0 ? 0 : 6, 0, 0), ToolTip = "Click: jump to this style · arrow: collapse/expand it here" });
                         lastMenuStyle = x.style;
                     }
+                    if (x.style != null && menuCollapsedStyles.Contains(x.style)) continue;
                     string count = x.members.Count == x.total ? $"{x.total}" : $"{x.members.Count} of {x.total}";
                     items.Add(new ListBoxItem { Content = $"{x.name}  ({count})", Tag = x.name, Padding = new Thickness(x.style != null ? 14 : 4, 1, 4, 1) });
                 }
@@ -914,12 +960,31 @@ namespace HallownestEditor
                 Grid.SetColumn(mp, 0); g.Children.Add(mp);
 
                 sections.Children.Clear();
-                string lastStyle = null;
+                sections.Background = Brushes.Transparent; sections.ContextMenu = NewNameMenu(null);   // empty space outside a style
+                var allBar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 4, 0, 0) };
+                var colAll = new Button { Content = "Collapse all", Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(0, 0, 4, 0) };
+                var expAll = new Button { Content = "Expand all", Padding = new Thickness(6, 0, 6, 0) };
+                colAll.Click += (_, _) => { if (Multi) foreach (var x in shown) listCollapsedStyles.Add(x.style); else foreach (var x in shown) collapsedSections.Add(x.name); collapsedSections.Add(""); BuildList(); };
+                expAll.Click += (_, _) => { listCollapsedStyles.Clear(); collapsedSections.Clear(); BuildList(); };
+                allBar.Children.Add(colAll); allBar.Children.Add(expAll);
+                allBar.Children.Add(new TextBlock { Text = Multi ? "   Right-click empty space under a style: new region in that style." : "   Right-click empty space: new category.", Foreground = Dim, VerticalAlignment = VerticalAlignment.Center });
+                sections.Children.Add(allBar);
+                StackPanel block = null; string lastStyle = null;
                 foreach (var x in shown)
                 {
                     if (x.style != null && x.style != lastStyle)
-                    { sections.Children.Add(new TextBlock { Text = x.style, FontSize = 16, FontWeight = FontWeights.Bold, Foreground = Accent, Margin = new Thickness(8, 14, 0, 0), ToolTip = "Area style. Each region's style comes from where its objects are used; right-click a region's title to choose it yourself." }); lastStyle = x.style; }
-                    sections.Children.Add(Section(x.name, x.members));
+                    {
+                        string stl = x.style; bool lc = listCollapsedStyles.Contains(stl);
+                        block = new StackPanel { Background = Brushes.Transparent, Tag = new StyleTag { Style = stl }, ContextMenu = NewNameMenu(stl), Margin = new Thickness(0, 0, 0, 6) };
+                        var sh = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 14, 0, 0), Cursor = Cursors.Hand, Background = Brushes.Transparent, ToolTip = "Click to collapse/expand. Each region's style comes from where its objects are used; right-click a region's title to choose it yourself." };
+                        sh.Children.Add(Glyph(lc, 15)); sh.Children.Add(new TextBlock { Text = stl, FontSize = 16, FontWeight = FontWeights.Bold, Foreground = Accent });
+                        if (lc) { var inStyle = shown.Where(y => y.style == stl).ToList(); sh.Children.Add(new TextBlock { Text = $"   {inStyle.Count} region{(inStyle.Count == 1 ? "" : "s")}, {inStyle.Sum(y => y.members.Count)} objects", Foreground = Dim, VerticalAlignment = VerticalAlignment.Center }); }
+                        sh.MouseLeftButtonDown += (_, _) => { if (!listCollapsedStyles.Remove(stl)) listCollapsedStyles.Add(stl); BuildList(); };
+                        block.Children.Add(sh);
+                        sections.Children.Add(block); lastStyle = x.style;
+                    }
+                    if (x.style != null && listCollapsedStyles.Contains(x.style)) continue;
+                    (x.style != null ? block.Children : sections.Children).Add(Section(x.name, x.members));
                 }
                 if (q.Length == 0 || unShown.Count > 0) sections.Children.Add(Section(null, unShown));
                 if (shown.Count == 0 && unShown.Count == 0) sections.Children.Add(new TextBlock { Text = $"Nothing matches \"{q}\".", Foreground = Dim, Margin = new Thickness(10), FontSize = 14 });
@@ -936,10 +1001,18 @@ namespace HallownestEditor
                 string key = n ?? "\u0001unassigned";
                 var box = new StackPanel { Margin = new Thickness(6, 6, 6, 2), Tag = n ?? "" };
                 var head = new DockPanel { Tag = n ?? "", Cursor = Cursors.Hand, Background = (n ?? "") == activeSection ? ActiveHead : Brushes.Transparent, ToolTip = Multi && n != null ? "Click to pick this region: Ctrl+V pastes copied objects here" : null };
-                head.Children.Add(new TextBlock { Text = (n ?? "Unassigned") + $":  ({members.Count})", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = n == null ? Dim : Fg, Padding = new Thickness(4, 1, 4, 1) });
+                bool sc = collapsedSections.Contains(n ?? "");
+                var gl = Glyph(sc); gl.MouseLeftButtonDown += (_, e) => { if (!collapsedSections.Remove(n ?? "")) collapsedSections.Add(n ?? ""); BuildList(); e.Handled = true; };
+                DockPanel.SetDock(gl, Dock.Left); head.Children.Add(gl);
+                head.Children.Add(new TextBlock { Text = (n ?? "Unassigned") + $":  ({members.Count})", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = n == null ? Dim : Fg, Padding = new Thickness(2, 1, 4, 1) });
                 head.MouseLeftButtonDown += (_, _) => { activeSection = n ?? ""; selected.Clear(); HighlightList(); Keyboard.Focus(listScroll); };
                 if (Multi && n != null) head.ContextMenu = StyleMenu(n);
                 box.Children.Add(head);
+                if (sc)
+                {
+                    box.AllowDrop = true; box.Drop += (_, e) => DropOn(n, e); box.DragOver += (_, e) => { e.Effects = DragDropEffects.Move; e.Handled = true; };
+                    return box;
+                }
                 var wrap = new WrapPanel { Tag = n ?? "", Background = Brushes.Transparent, MinHeight = 30 };
                 int limit = extended.Contains(key) ? int.MaxValue : (n == null ? 60 : 24);
                 foreach (var s in members.Take(limit)) wrap.Children.Add(ListTile(s, n ?? ""));
@@ -952,7 +1025,7 @@ namespace HallownestEditor
                 }
                 else if (extended.Contains(key) && members.Count > 24)
                 {
-                    var less = new Button { Content = "(Collapse)", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(4), Padding = new Thickness(8, 1, 8, 1) };
+                    var less = new Button { Content = "(Show less)", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(4), Padding = new Thickness(8, 1, 8, 1) };
                     less.Click += (_, _) => { extended.Remove(key); BuildList(); };
                     box.Children.Add(less);
                 }
@@ -1045,7 +1118,7 @@ namespace HallownestEditor
             static readonly Brush ActiveHead = new SolidColorBrush(Color.FromRgb(60, 75, 125));
             void HighlightList()
             {
-                foreach (var box in sections.Children.OfType<StackPanel>())
+                foreach (var box in AllSections())
                 {
                     if (box.Children.Count > 0 && box.Children[0] is DockPanel h) h.Background = (string)h.Tag == activeSection ? ActiveHead : Brushes.Transparent;
                     foreach (var wp in box.Children.OfType<WrapPanel>())
@@ -1090,7 +1163,9 @@ namespace HallownestEditor
                 }
                 return false;
             }
-            IEnumerable<Border> FindTiles() => sections.Children.OfType<StackPanel>().SelectMany(b => b.Children.OfType<WrapPanel>()).SelectMany(wp => wp.Children.OfType<Border>());
+            // the section boxes (regions/categories, Unassigned), also those inside style blocks
+            IEnumerable<StackPanel> AllSections() => sections.Children.OfType<StackPanel>().SelectMany(b => b.Tag is StyleTag ? b.Children.OfType<StackPanel>().Where(c => c.Tag is string) : b.Tag is string ? new[] { b } : Enumerable.Empty<StackPanel>());
+            IEnumerable<Border> FindTiles() => AllSections().SelectMany(b => b.Children.OfType<WrapPanel>()).SelectMany(wp => wp.Children.OfType<Border>());
 
             void DropOn(string target, DragEventArgs e)
             {
@@ -1127,12 +1202,16 @@ namespace HallownestEditor
             {
                 if (menu.SelectedItem is ListBoxItem { Tag: StyleTag stg })
                 {
-                    var hd = sections.Children.OfType<TextBlock>().FirstOrDefault(t => t.Text == stg.Style);
+                    var hd = sections.Children.OfType<StackPanel>().FirstOrDefault(b => b.Tag is StyleTag t && t.Style == stg.Style);
                     hd?.BringIntoView(new Rect(0, 0, 10, listScroll.ViewportHeight)); return;
                 }
                 if ((menu.SelectedItem as ListBoxItem)?.Tag is not string n) return;
-                activeSection = n; HighlightList();
-                var sec = sections.Children.OfType<StackPanel>().FirstOrDefault(b => (string)b.Tag == n);
+                activeSection = n;
+                // a region inside a collapsed style or a collapsed section opens first
+                bool opened = collapsedSections.Remove(n) | (Multi && n != "" && listCollapsedStyles.Remove(ObjectStore.StyleOfRegion(n)));
+                if (opened) { BuildList(); Dispatcher.BeginInvoke(() => AllSections().FirstOrDefault(b => (string)b.Tag == n)?.BringIntoView(new Rect(0, 0, 10, listScroll.ViewportHeight)), DispatcherPriority.Loaded); return; }
+                HighlightList();
+                var sec = AllSections().FirstOrDefault(b => (string)b.Tag == n);
                 sec?.BringIntoView(new Rect(0, 0, 10, listScroll.ViewportHeight));
             }
             // dragging near the top or bottom edge scrolls the list
