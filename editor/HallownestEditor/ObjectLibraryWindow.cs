@@ -94,6 +94,8 @@ namespace HallownestEditor
             if (mode == "regions") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), regions.TestRegions());
             if (mode == "search") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestSearch());
             if (mode == "collapseshot") regions.TestCollapseShot();
+            if (mode == "rename") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestRename());
+            if (mode == "groups") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), categories.TestGroups());
             if (mode == "collapse") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestCollapse());
             if (mode == "back") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestBack());
             if (mode == "history") File.WriteAllText(Path.Combine(Paths.DataDir, "typetest.txt"), (tab == 1 ? regions : categories).TestHistory());
@@ -411,6 +413,8 @@ namespace HallownestEditor
             List<string> queue = new(); int index;
             // regions: several per sprite, shown as chips in front of the name field (the user, 2026-12-07)
             bool Multi => field == ObjectStore.Field.Region;
+            string Grp => Multi ? "style" : "group";   // the level above a name: a region's style, a category's group
+            string NoGrp => ObjectStore.NoneOf(field);
             readonly WrapPanel chips = new() { VerticalAlignment = VerticalAlignment.Center };
             DateTime lastEnter = DateTime.MinValue;
             // Up arrow in the name field: the names submitted before, newest first (Down goes back) (the user, 2026-12-07)
@@ -516,6 +520,40 @@ namespace HallownestEditor
                 return log.ToString();
             }
             public void TestCollapseShot() { TestList(); listCollapsedStyles.Add("Abyss"); listCollapsedStyles.Add("Ancient Basin"); collapsedSections.Add("Baulder's Habitat"); menuCollapsedStyles.Add("Abyss"); menuCollapsedStyles.Add("Crossroads"); BuildList(); }
+            public string TestRename()
+            {
+                var log = new System.Text.StringBuilder(); string N() => string.Join("|", ObjectStore.Names(field));
+                TestList();
+                var m = ObjectStore.Members("Black Egg Temple", field).ToList();
+                ObjectStore.SetRegionStyle("Black Egg Temple", "Greenpath");
+                ObjectStore.Rename(field, "Black Egg Temple", "Egg Temple"); RenameViewState("Black Egg Temple", "Egg Temple");
+                log.AppendLine($"rename: {N()}; members {ObjectStore.Members("Egg Temple", field).Count()}/{m.Count}; style {ObjectStore.StyleOfRegion("Egg Temple")}; {m[0]} -> {ObjectStore.Get(m[0], field)}");
+                ObjectStore.Undo(); log.AppendLine($"undo: {N()}; {m[0]} -> {ObjectStore.Get(m[0], field)}; style {ObjectStore.StyleOfRegion("Black Egg Temple")}");
+                ObjectStore.Redo(); log.AppendLine($"redo: {N()}");
+                log.AppendLine($"rename to an existing (dirtmouth): returns {ObjectStore.Rename(field, "Egg Temple", "dirtmouth")}");
+                int before = ObjectStore.Members("Dirtmouth", field).Count();
+                ObjectStore.Merge(field, "Egg Temple", "Dirtmouth"); log.AppendLine($"merge: {N()}; Dirtmouth {before} -> {ObjectStore.Members("Dirtmouth", field).Count()}");
+                ObjectStore.Undo(); log.AppendLine($"undo merge: {N()}; Dirtmouth {ObjectStore.Members("Dirtmouth", field).Count()}, Egg Temple {ObjectStore.Members("Egg Temple", field).Count()}");
+                ObjectStore.Rename(field, "Egg Temple", "egg temple"); log.AppendLine($"case-only rename: {N()}");
+                BuildList(); log.AppendLine($"menu ok: {((List<ListBoxItem>)menu.ItemsSource).Count} items");
+                return log.ToString();
+            }
+            public string TestGroups()
+            {
+                var log = new System.Text.StringBuilder();
+                string Menu() => string.Join(" | ", ((List<ListBoxItem>)menu.ItemsSource).Select(i => i.Tag is StyleTag t ? "#" + t.Style : (string)i.Content));
+                TestList(); log.AppendLine("start: " + Menu());
+                ObjectStore.SetGroup(field, "Domes", "Roofs"); ObjectStore.SetGroup(field, "Stone walls", "Terrain"); BuildList(); log.AppendLine("grouped: " + Menu());
+                ObjectStore.AddCategoryName(field, "Brick walls", "terrain"); ObjectStore.Assign(new[] { "02" }, field, "Brick walls"); BuildList(); log.AppendLine("new in Terrain: " + Menu());
+                ObjectStore.RenameGroup(field, "Terrain", "Walls & floors"); BuildList(); log.AppendLine("group renamed: " + Menu());
+                ObjectStore.Undo(); BuildList(); log.AppendLine("undo: " + Menu());
+                ObjectStore.Rename(field, "Domes", "Dome roofs"); BuildList(); log.AppendLine("category renamed keeps group: " + Menu());
+                listSearch.Text = "roof"; BuildList(); log.AppendLine("search 'roof': " + Menu()); listSearch.Text = ""; 
+                ObjectStore.Assign(ObjectStore.Members("Dome roofs", field).ToList(), field, null); BuildList(); log.AppendLine($"emptied Dome roofs: {Menu()}; groups {string.Join(",", ObjectStore.Data.categoryGroups.Select(kv => kv.Key + "=" + kv.Value))}");
+                ObjectStore.Undo(); BuildList(); log.AppendLine("undo: " + Menu());
+                var blk = sections.Children.OfType<StackPanel>().First(b => b.Tag is StyleTag); log.AppendLine($"right-click under a group: {(blk.ContextMenu?.Items[0] as MenuItem)?.Header}");
+                return log.ToString();
+            }
             public string TestCollapse()
             {
                 var log = new System.Text.StringBuilder();
@@ -589,7 +627,11 @@ namespace HallownestEditor
                 ObjectStore.SetRegionStyle("Mine Shaft", "Shared"); ObjectStore.SetRegionStyle("Dirtmouth", "shared");
                 log.AppendLine($"new style: Mine Shaft {ObjectStore.StyleOfRegion("Mine Shaft")}, Dirtmouth {ObjectStore.StyleOfRegion("Dirtmouth")}, custom [{string.Join("|", ObjectStore.CustomStyles)}]");
                 ObjectStore.Undo(); ObjectStore.Undo(); log.AppendLine($"undo both: Mine Shaft {ObjectStore.StyleOfRegion("Mine Shaft")}, custom [{string.Join("|", ObjectStore.CustomStyles)}]");
-                ObjectStore.Redo(); var cm0 = StyleMenu("Dirtmouth"); cm0.IsOpen = true; log.AppendLine($"menu has: {string.Join(", ", cm0.Items.OfType<MenuItem>().Skip(15).Select(m => m.Header))}"); cm0.IsOpen = false;
+                ObjectStore.Redo(); ObjectStore.Redo();
+                ObjectStore.RenameGroup(field, "Shared", "Common"); log.AppendLine($"rename style Shared -> Common: Mine Shaft {ObjectStore.StyleOfRegion("Mine Shaft")}, Dirtmouth {ObjectStore.StyleOfRegion("Dirtmouth")}");
+                ObjectStore.RenameGroup(field, "Crossroads", "X"); log.AppendLine($"area style rename refused: {ObjectStore.CustomStyles.Contains("X") == false}");
+                ObjectStore.Undo(); log.AppendLine($"undo: Mine Shaft {ObjectStore.StyleOfRegion("Mine Shaft")}");
+                var cm0 = StyleMenu("Dirtmouth"); cm0.IsOpen = true; log.AppendLine($"menu has: {string.Join(", ", cm0.Items.OfType<MenuItem>().Skip(15).Select(m => m.Header))}"); cm0.IsOpen = false;
                 TestList(); var cm = StyleMenu("Mine Shaft"); cm.IsOpen = true; log.AppendLine($"menu items: {cm.Items.Count}"); cm.IsOpen = false;
                 UpdateLayout();
                 // what a right-click on the region's title lands on, and the menu it would open
@@ -862,6 +904,7 @@ namespace HallownestEditor
             readonly TextBox listSearch = new() { Padding = new Thickness(3, 2, 3, 2), FontSize = 13 };
             System.Windows.Threading.DispatcherTimer searchTimer;
             sealed class StyleTag { public string Style; }
+            System.Windows.Threading.DispatcherTimer pendingToggle;
             // collapsed in the list: styles and sections (regions/categories; "" = Unassigned); collapsed in the menu: styles
             readonly HashSet<string> listCollapsedStyles = new(), collapsedSections = new(), menuCollapsedStyles = new();
             static TextBlock Glyph(bool collapsed, double size = 13) => new() { Text = collapsed ? "▸" : "▾", Width = 16, FontSize = size, Foreground = Dim, VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand, ToolTip = collapsed ? "Expand" : "Collapse" };
@@ -869,15 +912,16 @@ namespace HallownestEditor
             ContextMenu NewNameMenu(string style)
             {
                 var cm = new ContextMenu();
-                var mi = new MenuItem { Header = Multi ? (style != null && style != ObjectStore.NoStyle ? $"New region in {style}…" : "New region…") : $"New {Noun}…" };
+                bool inG = style != null && style != NoGrp;
+                var mi = new MenuItem { Header = inG ? $"New {Noun} in {style}…" : $"New {Noun}…" };
                 mi.Click += (_, _) =>
                 {
-                    if (AskText(Multi ? "New region" : $"New {Noun}", Multi && style != null && style != ObjectStore.NoStyle ? $"Name of the new region in {style}:" : $"Name of the new {Noun}:", "") is not string nm || nm.Trim().Length == 0) return;
+                    if (AskText($"New {Noun}", inG ? $"Name of the new {Noun} in {style}:" : $"Name of the new {Noun}:", "") is not string nm || nm.Trim().Length == 0) return;
                     nm = nm.Trim();
                     if (ObjectStore.Names(field).FirstOrDefault(x => x.Equals(nm, StringComparison.OrdinalIgnoreCase)) is string ex) { w.SetStatus($"{ex} already exists."); return; }
                     ObjectStore.AddCategoryName(field, nm, style);
                     activeSection = nm; listCollapsedStyles.Remove(style ?? ""); BuildList();
-                    w.SetStatus($"New {Noun} {nm}{(Multi && style != null && style != ObjectStore.NoStyle ? " in " + style : "")}: drag objects onto it, or pick it (it's selected) and Ctrl+V. An empty one is cleared when the editor restarts. (Ctrl+Z to undo)");
+                    w.SetStatus($"New {Noun} {nm}{(inG ? " in " + style : "")}: drag objects onto it, or pick it (it's selected) and Ctrl+V. An empty one is cleared when the editor restarts. (Ctrl+Z to undo)");
                 };
                 cm.Items.Add(mi);
                 return cm;
@@ -888,9 +932,8 @@ namespace HallownestEditor
             List<(string style, string name)> OrderedNames()
             {
                 var names = ObjectStore.Names(field);
-                if (!Multi) return names.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).Select(n => ((string)null, n)).ToList();
-                return names.Select(n => (style: ObjectStore.StyleOfRegion(n), name: n))
-                            .OrderBy(x => x.style == ObjectStore.NoStyle ? 1 : 0).ThenBy(x => x.style, StringComparer.OrdinalIgnoreCase)
+                return names.Select(n => (style: ObjectStore.GroupOf(field, n), name: n))
+                            .OrderBy(x => x.style == NoGrp ? 1 : 0).ThenBy(x => x.style, StringComparer.OrdinalIgnoreCase)
                             .ThenBy(x => x.name, StringComparer.OrdinalIgnoreCase).ToList();
             }
 
@@ -923,7 +966,7 @@ namespace HallownestEditor
                         var gl = Glyph(mc); gl.Foreground = Accent;
                         gl.PreviewMouseLeftButtonDown += (_, e) => { if (!menuCollapsedStyles.Remove(stl)) menuCollapsedStyles.Add(stl); BuildList(); e.Handled = true; };
                         hp.Children.Add(gl); hp.Children.Add(new TextBlock { Text = mc ? $"{stl}  ({shown.Count(y => y.style == stl)})" : stl });
-                        items.Add(new ListBoxItem { Content = hp, Tag = new StyleTag { Style = stl }, Foreground = Accent, FontWeight = FontWeights.Bold, Margin = new Thickness(0, items.Count == 0 ? 0 : 6, 0, 0), ToolTip = "Click: jump to this style · arrow: collapse/expand it here" });
+                        items.Add(new ListBoxItem { Content = hp, Tag = new StyleTag { Style = stl }, Foreground = Accent, FontWeight = FontWeights.Bold, Margin = new Thickness(0, items.Count == 0 ? 0 : 6, 0, 0), ToolTip = $"Click: jump to this {Grp} · arrow: collapse/expand it here · double-click: rename" });
                         lastMenuStyle = x.style;
                     }
                     if (x.style != null && menuCollapsedStyles.Contains(x.style)) continue;
@@ -935,13 +978,14 @@ namespace HallownestEditor
                 menu.ItemsSource = items;
                 menu.SelectionChanged -= MenuJump; menu.SelectionChanged += MenuJump;
                 menu.PreviewMouseRightButtonUp -= MenuRight; menu.PreviewMouseRightButtonUp += MenuRight;
+                menu.MouseDoubleClick -= MenuDouble; menu.MouseDoubleClick += MenuDouble;
 
                 var mp = new DockPanel { Background = Panel };
                 var head = new TextBlock { Text = "Jump to · drop here", Foreground = Dim, Margin = new Thickness(6, 4, 6, 2) }; DockPanel.SetDock(head, Dock.Top); mp.Children.Add(head);
                 // search box with a hint and a clear button
                 var sGrid = new Grid { Margin = new Thickness(4, 0, 4, 4) };
                 sGrid.ColumnDefinitions.Add(new ColumnDefinition()); sGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                var hint = new TextBlock { Text = Multi ? "Search styles, regions, objects…" : "Search categories, objects…", Foreground = Brushes.Gray, Margin = new Thickness(6, 3, 0, 0), IsHitTestVisible = false, Visibility = q.Length == 0 ? Visibility.Visible : Visibility.Collapsed };
+                var hint = new TextBlock { Text = Multi ? "Search styles, regions, objects…" : "Search groups, categories, objects…", Foreground = Brushes.Gray, Margin = new Thickness(6, 3, 0, 0), IsHitTestVisible = false, Visibility = q.Length == 0 ? Visibility.Visible : Visibility.Collapsed };
                 var clearS = new Button { Content = "✕", Padding = new Thickness(5, 0, 5, 0), Margin = new Thickness(2, 0, 0, 0), ToolTip = "Clear the search (Esc)" };
                 clearS.Click += (_, _) => { listSearch.Text = ""; listSearch.Focus(); };
                 sGrid.Children.Add(Free(listSearch)); sGrid.Children.Add(hint); Grid.SetColumn(clearS, 1); sGrid.Children.Add(clearS);
@@ -964,10 +1008,10 @@ namespace HallownestEditor
                 var allBar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 4, 0, 0) };
                 var colAll = new Button { Content = "Collapse all", Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(0, 0, 4, 0) };
                 var expAll = new Button { Content = "Expand all", Padding = new Thickness(6, 0, 6, 0) };
-                colAll.Click += (_, _) => { if (Multi) foreach (var x in shown) listCollapsedStyles.Add(x.style); else foreach (var x in shown) collapsedSections.Add(x.name); collapsedSections.Add(""); BuildList(); };
+                colAll.Click += (_, _) => { foreach (var x in shown) listCollapsedStyles.Add(x.style); collapsedSections.Add(""); BuildList(); };
                 expAll.Click += (_, _) => { listCollapsedStyles.Clear(); collapsedSections.Clear(); BuildList(); };
                 allBar.Children.Add(colAll); allBar.Children.Add(expAll);
-                allBar.Children.Add(new TextBlock { Text = Multi ? "   Right-click empty space under a style: new region in that style." : "   Right-click empty space: new category.", Foreground = Dim, VerticalAlignment = VerticalAlignment.Center });
+                allBar.Children.Add(new TextBlock { Text = $"   Right-click empty space under a {Grp}: new {Noun} there. Double-click a title to rename it.", Foreground = Dim, VerticalAlignment = VerticalAlignment.Center });
                 sections.Children.Add(allBar);
                 StackPanel block = null; string lastStyle = null;
                 foreach (var x in shown)
@@ -976,10 +1020,18 @@ namespace HallownestEditor
                     {
                         string stl = x.style; bool lc = listCollapsedStyles.Contains(stl);
                         block = new StackPanel { Background = Brushes.Transparent, Tag = new StyleTag { Style = stl }, ContextMenu = NewNameMenu(stl), Margin = new Thickness(0, 0, 0, 6) };
-                        var sh = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 14, 0, 0), Cursor = Cursors.Hand, Background = Brushes.Transparent, ToolTip = "Click to collapse/expand. Each region's style comes from where its objects are used; right-click a region's title to choose it yourself." };
-                        sh.Children.Add(Glyph(lc, 15)); sh.Children.Add(new TextBlock { Text = stl, FontSize = 16, FontWeight = FontWeights.Bold, Foreground = Accent });
-                        if (lc) { var inStyle = shown.Where(y => y.style == stl).ToList(); sh.Children.Add(new TextBlock { Text = $"   {inStyle.Count} region{(inStyle.Count == 1 ? "" : "s")}, {inStyle.Sum(y => y.members.Count)} objects", Foreground = Dim, VerticalAlignment = VerticalAlignment.Center }); }
-                        sh.MouseLeftButtonDown += (_, _) => { if (!listCollapsedStyles.Remove(stl)) listCollapsedStyles.Add(stl); BuildList(); };
+                        var sh = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 14, 0, 0), Cursor = Cursors.Hand, Background = Brushes.Transparent, ToolTip = Multi ? "Click: collapse/expand · double-click: rename (styles you made) · right-click: new region here. Each region's style comes from where its objects are used; right-click a region's title to choose it yourself." : "Click: collapse/expand · double-click: rename · right-click: new category here. Right-click a category's title to choose its group." };
+                        var sg = Glyph(lc, 15); sg.MouseLeftButtonDown += (_, e) => { if (!listCollapsedStyles.Remove(stl)) listCollapsedStyles.Add(stl); BuildList(); e.Handled = true; };
+                        sh.Children.Add(sg); sh.Children.Add(new TextBlock { Text = stl, FontSize = 16, FontWeight = FontWeights.Bold, Foreground = Accent });
+                        if (lc) { var inStyle = shown.Where(y => y.style == stl).ToList(); sh.Children.Add(new TextBlock { Text = $"   {inStyle.Count} {Noun}{(inStyle.Count == 1 ? "" : "s")}, {inStyle.Sum(y => y.members.Count)} objects", Foreground = Dim, VerticalAlignment = VerticalAlignment.Center }); }
+                        sh.MouseLeftButtonDown += (_, e) =>
+                        {
+                            if (e.ClickCount == 2) { pendingToggle?.Stop(); RenameGroupDialog(stl); return; }
+                            pendingToggle?.Stop();
+                            pendingToggle = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
+                            pendingToggle.Tick += (_, _) => { pendingToggle.Stop(); if (!listCollapsedStyles.Remove(stl)) listCollapsedStyles.Add(stl); BuildList(); };
+                            pendingToggle.Start();
+                        };
                         block.Children.Add(sh);
                         sections.Children.Add(block); lastStyle = x.style;
                     }
@@ -1005,8 +1057,13 @@ namespace HallownestEditor
                 var gl = Glyph(sc); gl.MouseLeftButtonDown += (_, e) => { if (!collapsedSections.Remove(n ?? "")) collapsedSections.Add(n ?? ""); BuildList(); e.Handled = true; };
                 DockPanel.SetDock(gl, Dock.Left); head.Children.Add(gl);
                 head.Children.Add(new TextBlock { Text = (n ?? "Unassigned") + $":  ({members.Count})", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = n == null ? Dim : Fg, Padding = new Thickness(2, 1, 4, 1) });
-                head.MouseLeftButtonDown += (_, _) => { activeSection = n ?? ""; selected.Clear(); HighlightList(); Keyboard.Focus(listScroll); };
-                if (Multi && n != null) head.ContextMenu = StyleMenu(n);
+                head.MouseLeftButtonDown += (_, e) =>
+                {
+                    if (e.ClickCount == 2 && n != null) { RenameDialog(n); e.Handled = true; return; }
+                    activeSection = n ?? ""; selected.Clear(); HighlightList(); Keyboard.Focus(listScroll);
+                };
+                if (n != null) head.ToolTip = (Multi ? "Click to pick this region (Ctrl+V pastes here). " : "") + $"Double-click to rename. Right-click: its {Grp}.";
+                if (n != null) head.ContextMenu = StyleMenu(n);
                 box.Children.Add(head);
                 if (sc)
                 {
@@ -1062,44 +1119,50 @@ namespace HallownestEditor
             }
             Point? dragFrom;
             // regions: right-click a region (its title or its jump-menu entry) to choose its area style
-            ContextMenu StyleMenu(string region)
+            // right-click a region/category (title or menu entry): choose its style/group
+            ContextMenu StyleMenu(string name)
             {
                 var cm = new ContextMenu();
                 cm.Opened += (_, _) =>
                 {
                     cm.Items.Clear();
-                    string chosen = ObjectStore.RegionStyleChoice(region);
-                    cm.Items.Add(new MenuItem { Header = $"Area style of {region}", IsEnabled = false, FontWeight = FontWeights.SemiBold });
-                    var auto = new MenuItem { Header = "Automatic (from where its objects are used)", IsCheckable = true, IsChecked = chosen == null };
-                    auto.Click += (_, _) => { ObjectStore.SetRegionStyle(region, null); w.SetStatus($"{region}: area style automatic (Ctrl+Z to undo)"); };
+                    string chosen = ObjectStore.GroupChoice(field, name);
+                    void Pick(string g) { ObjectStore.SetGroup(field, name, g); w.SetStatus($"{name}: {Grp} {ObjectStore.GroupOf(field, name)} (Ctrl+Z to undo)"); }
+                    cm.Items.Add(new MenuItem { Header = Multi ? $"Area style of {name}" : $"Group of {name}", IsEnabled = false, FontWeight = FontWeights.SemiBold });
+                    var auto = new MenuItem { Header = Multi ? "Automatic (from where its objects are used)" : "No group", IsCheckable = true, IsChecked = chosen == null };
+                    auto.Click += (_, _) => Pick(null);
                     cm.Items.Add(auto); cm.Items.Add(new Separator());
-                    foreach (var st in Library.Styles)
-                    {
-                        var mi = new MenuItem { Header = st, IsCheckable = true, IsChecked = chosen == st };
-                        mi.Click += (_, _) => { ObjectStore.SetRegionStyle(region, st); w.SetStatus($"{region}: area style {st} (Ctrl+Z to undo)"); };
-                        cm.Items.Add(mi);
-                    }
-                    var custom = ObjectStore.CustomStyles;
+                    if (Multi)
+                        foreach (var st in Library.Styles)
+                        { var mi = new MenuItem { Header = st, IsCheckable = true, IsChecked = chosen == st }; mi.Click += (_, _) => Pick(st); cm.Items.Add(mi); }
+                    var custom = ObjectStore.CustomGroups(field);
                     if (custom.Count > 0)
                     {
-                        cm.Items.Add(new Separator()); cm.Items.Add(new MenuItem { Header = "Your styles", IsEnabled = false, FontWeight = FontWeights.SemiBold });
+                        if (Multi) { cm.Items.Add(new Separator()); cm.Items.Add(new MenuItem { Header = "Your styles", IsEnabled = false, FontWeight = FontWeights.SemiBold }); }
                         foreach (var st in custom)
-                        {
-                            var mi = new MenuItem { Header = st, IsCheckable = true, IsChecked = chosen == st };
-                            mi.Click += (_, _) => { ObjectStore.SetRegionStyle(region, st); w.SetStatus($"{region}: style {st} (Ctrl+Z to undo)"); };
-                            cm.Items.Add(mi);
-                        }
+                        { var mi = new MenuItem { Header = st, IsCheckable = true, IsChecked = chosen == st }; mi.Click += (_, _) => Pick(st); cm.Items.Add(mi); }
+                        cm.Items.Add(new Separator());
                     }
-                    cm.Items.Add(new Separator());
-                    var add = new MenuItem { Header = "New style…", ToolTip = "A style of your own, e.g. for objects that belong to no area (black solids)" };
-                    add.Click += (_, _) =>
-                    {
-                        if (AskText("New style", $"A name for the new style (for {region}):", "") is string nm && nm.Trim().Length > 0)
-                        { ObjectStore.SetRegionStyle(region, nm); w.SetStatus($"{region}: style {ObjectStore.RegionStyleChoice(region)} (Ctrl+Z to undo)"); }
-                    };
+                    var add = new MenuItem { Header = $"New {Grp}…", ToolTip = Multi ? "A style of your own, e.g. for objects that belong to no area (black solids)" : "A group of categories, e.g. Terrain, Props" };
+                    add.Click += (_, _) => { if (AskText($"New {Grp}", $"A name for the new {Grp} (for {name}):", "") is string nm && nm.Trim().Length > 0) Pick(nm.Trim()); };
                     cm.Items.Add(add);
                 };
                 return cm;
+            }
+            // double-click a style/group title: rename it (the game's area styles keep their names)
+            void RenameGroupDialog(string g)
+            {
+                if (g == NoGrp) { w.SetStatus($"\"{g}\" holds the {Noun}s without a {Grp}: right-click a {Noun}'s title to give it one."); return; }
+                if (ObjectStore.IsAreaStyle(field, g))
+                {
+                    MessageBox.Show(Window.GetWindow(this), $"{g} is one of the game's area styles, so it keeps its name (the reskin uses it).\n\nStyles you made yourself can be renamed: right-click a region's title and choose New style… to make one.", "Rename style", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+                if (AskText($"Rename {Grp}", $"New name for {g}:", g) is not string nm || nm.Trim().Length == 0 || nm.Trim() == g) return;
+                ObjectStore.RenameGroup(field, g, nm.Trim());
+                if (listCollapsedStyles.Remove(g)) listCollapsedStyles.Add(nm.Trim());
+                if (menuCollapsedStyles.Remove(g)) menuCollapsedStyles.Add(nm.Trim());
+                w.SetStatus($"Renamed {Grp} {g} to {nm.Trim()} (Ctrl+Z to undo)");
             }
             // a small "type a name" dialog
             string AskText(string title, string prompt, string initial)
@@ -1114,6 +1177,28 @@ namespace HallownestEditor
                 win.Content = sp; ok.Click += (_, _) => win.DialogResult = true;
                 win.Loaded += (_, _) => { box.Focus(); box.SelectAll(); };
                 return win.ShowDialog() == true ? box.Text : null;
+            }
+            // double-click a title (list or menu): rename; an existing name merges after asking
+            void RenameDialog(string old)
+            {
+                if (AskText($"Rename {Noun}", $"New name for {old}:", old) is not string nm || nm.Trim().Length == 0 || nm.Trim() == old) return;
+                nm = nm.Trim();
+                if (ObjectStore.Rename(field, old, nm) is string taken)
+                {
+                    if (MessageBox.Show(Window.GetWindow(this), $"{taken} already exists.\n\nMerge {old} into {taken}? All of {old}'s objects go to {taken} (Ctrl+Z undoes it).", $"Merge {Noun}s", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                    ObjectStore.Merge(field, old, taken); nm = taken;
+                    w.SetStatus($"Merged {old} into {taken} (Ctrl+Z to undo)");
+                }
+                else w.SetStatus($"Renamed {old} to {nm} (Ctrl+Z to undo)");
+                RenameViewState(old, nm);
+            }
+            void RenameViewState(string old, string nm)
+            {
+                if (activeSection == old) activeSection = nm;
+                if (collapsedSections.Remove(old)) collapsedSections.Add(nm);
+                if (extended.Remove(old)) extended.Add(nm);
+                foreach (var k in selected.Where(kv => kv.Value == old).Select(kv => kv.Key).ToList()) selected[k] = nm;
+                if (listMode.IsChecked == true) BuildList();
             }
             static readonly Brush ActiveHead = new SolidColorBrush(Color.FromRgb(60, 75, 125));
             void HighlightList()
@@ -1191,9 +1276,14 @@ namespace HallownestEditor
                 if (item?.Tag is not string n) return;   // style headers aren't drop targets
                 DropOn(n == "" ? null : n, e);
             }
+            void MenuDouble(object sender, MouseButtonEventArgs e)
+            {
+                var item = (e.OriginalSource as DependencyObject) is DependencyObject d ? ItemsControl.ContainerFromElement(menu, d) as ListBoxItem : null;
+                if (item?.Tag is string n && n != "") { RenameDialog(n); e.Handled = true; }
+                else if (item?.Tag is StyleTag stg) { RenameGroupDialog(stg.Style); e.Handled = true; }
+            }
             void MenuRight(object sender, MouseButtonEventArgs e)
             {
-                if (!Multi) return;
                 var item = (e.OriginalSource as DependencyObject) is DependencyObject d ? ItemsControl.ContainerFromElement(menu, d) as ListBoxItem : null;
                 if (item?.Tag is not string n || n == "") return;
                 var cm = StyleMenu(n); cm.PlacementTarget = item; cm.IsOpen = true; e.Handled = true;
@@ -1208,7 +1298,7 @@ namespace HallownestEditor
                 if ((menu.SelectedItem as ListBoxItem)?.Tag is not string n) return;
                 activeSection = n;
                 // a region inside a collapsed style or a collapsed section opens first
-                bool opened = collapsedSections.Remove(n) | (Multi && n != "" && listCollapsedStyles.Remove(ObjectStore.StyleOfRegion(n)));
+                bool opened = collapsedSections.Remove(n) | (n != "" && listCollapsedStyles.Remove(ObjectStore.GroupOf(field, n)));
                 if (opened) { BuildList(); Dispatcher.BeginInvoke(() => AllSections().FirstOrDefault(b => (string)b.Tag == n)?.BringIntoView(new Rect(0, 0, 10, listScroll.ViewportHeight)), DispatcherPriority.Loaded); return; }
                 HighlightList();
                 var sec = AllSections().FirstOrDefault(b => (string)b.Tag == n);

@@ -28,6 +28,7 @@ namespace HallownestEditor
             public List<RegionInfo> regions { get; set; } = new();
             public List<string> categories { get; set; } = new();
             public Dictionary<string, Entry> sprites { get; set; } = new();
+            public Dictionary<string, string> categoryGroups { get; set; } = new();   // object category -> its group (2026-12-08)
         }
 
         public static FileData Data = new();
@@ -76,6 +77,8 @@ namespace HallownestEditor
             public List<(Field f, string name)> addedNames = new();
             public List<(string region, string before, string after)> styles = new();
             public List<(Field f, string name, string style)> prunedNames = new();   // names left without members, removed
+            public List<(Field f, string from, string to)> renames = new();
+            public List<(string category, string before, string after)> groups = new();
         }
         static readonly Stack<Step> undo = new(), redo = new();
         public static bool CanUndo => undo.Count > 0;
@@ -132,8 +135,8 @@ namespace HallownestEditor
             foreach (var f in new[] { Field.Region, Field.Category })
                 foreach (var n in Names(f).Where(n => !keepEmpty.Contains((f, n)) && !Members(n, f).Any()).ToList())
                 {
-                    string style = f == Field.Region ? Data.regions.First(r => r.name == n).style : null;
-                    if (f == Field.Region) Data.regions.RemoveAll(r => r.name == n); else Data.categories.Remove(n);
+                    string style = f == Field.Region ? Data.regions.First(r => r.name == n).style : Data.categoryGroups.GetValueOrDefault(n);
+                    if (f == Field.Region) Data.regions.RemoveAll(r => r.name == n); else { Data.categories.Remove(n); Data.categoryGroups.Remove(n); }
                     step?.prunedNames.Add((f, n, style));
                 }
         }
@@ -143,8 +146,8 @@ namespace HallownestEditor
         {
             name = name?.Trim(); if (string.IsNullOrEmpty(name) || Names(f).Contains(name)) return;
             AddName(f, name); keepEmpty.Add((f, name)); var st = new Step { label = $"new {f}: {name}" }; st.addedNames.Add((f, name));
-            style = f == Field.Region && style != NoStyle ? CanonStyle(style) : null;
-            if (style != null) { Data.regions.Last().style = style; st.styles.Add((name, null, style)); }
+            if (f == Field.Region && style != null && style != NoStyle) { var rs = CanonStyle(style); Data.regions.Last().style = rs; st.styles.Add((name, null, rs)); }
+            if (f == Field.Category && style != null && style != NoGroup) { var g = CanonGroup(style); Data.categoryGroups[name] = g; st.groups.Add((name, null, g)); }
             undo.Push(st); redo.Clear(); Save();
         }
 
@@ -166,15 +169,47 @@ namespace HallownestEditor
             return Library.Styles.Concat(CustomStyles).FirstOrDefault(x => x.Equals(style, StringComparison.OrdinalIgnoreCase)) ?? style;
         }
 
+        // Rename a region/category (double-click its title, 2026-12-08); every object keeps it, a region keeps its style.
+        // Returns the existing name if `to` is already taken by another one (the caller asks, then calls Merge).
+        public static string Rename(Field f, string from, string to)
+        {
+            to = to?.Trim(); if (string.IsNullOrEmpty(to) || to == from || !Names(f).Contains(from)) return null;
+            var taken = Names(f).FirstOrDefault(n => n != from && n.Equals(to, StringComparison.OrdinalIgnoreCase));
+            if (taken != null) return taken;
+            var step = new Step { label = $"rename {from} -> {to}" };
+            step.renames.Add((f, from, to)); RenameName(f, from, to);
+            foreach (var sp in Members(from, f).ToList())
+            {
+                var before = GetList(sp, f); var after = before.Select(x => x == from ? to : x).ToArray();
+                Set(sp, f, after); step.sets.Add((sp, f, before, after));
+            }
+            undo.Push(step); redo.Clear(); Save();
+            return null;
+        }
+        // Merge: every object of `from` goes to `into`; `from` then has no members and is removed (one undo step).
+        public static void Merge(Field f, string from, string into) => Move(Members(from, f).ToList(), f, from, into, $"merge {from} into {into}");
+        static void RenameName(Field f, string from, string to)
+        {
+            if (f == Field.Region) { foreach (var r in Data.regions) if (r.name == from) r.name = to; }
+            else
+            {
+                int i = Data.categories.IndexOf(from); if (i >= 0) Data.categories[i] = to;
+                if (Data.categoryGroups.Remove(from, out var gr)) Data.categoryGroups[to] = gr;
+            }
+            if (keepEmpty.Remove((f, from))) keepEmpty.Add((f, to));
+        }
+
         public static void Undo() { if (undo.Count == 0) return; var s = undo.Pop(); Replay(s, back: true); redo.Push(s); Save(); }
         public static void Redo() { if (redo.Count == 0) return; var s = redo.Pop(); Replay(s, back: false); undo.Push(s); Save(); }
         static void Replay(Step s, bool back)
         {
+            foreach (var (f, from, to) in s.renames) RenameName(f, back ? to : from, back ? from : to);
             if (!back) foreach (var (f, n) in s.addedNames) AddName(f, n);
-            if (back) foreach (var (f, n, st) in s.prunedNames) { AddName(f, n); if (f == Field.Region) Data.regions.Last().style = st; }
+            if (back) foreach (var (f, n, st) in s.prunedNames) { AddName(f, n); if (f == Field.Region) Data.regions.Last().style = st; else if (st != null) Data.categoryGroups[n] = st; }
             foreach (var (sp, f, before, after) in back ? Enumerable.Reverse(s.sets) : s.sets) Set(sp, f, back ? before : after);
             if (back) foreach (var (f, n) in s.addedNames) RemoveName(f, n);
-            if (!back) foreach (var (f, n, _) in s.prunedNames) { if (f == Field.Region) Data.regions.RemoveAll(r => r.name == n); else Data.categories.Remove(n); }
+            if (!back) foreach (var (f, n, _) in s.prunedNames) { if (f == Field.Region) Data.regions.RemoveAll(r => r.name == n); else { Data.categories.Remove(n); Data.categoryGroups.Remove(n); } }
+            foreach (var (c, before, after) in s.groups) { var v = back ? before : after; if (v == null) Data.categoryGroups.Remove(c); else Data.categoryGroups[c] = v; }
             foreach (var (rg, before, after) in s.styles) if (Data.regions.FirstOrDefault(r => r.name == rg) is RegionInfo ri) ri.style = back ? before : after;
         }
 
@@ -196,6 +231,42 @@ namespace HallownestEditor
 
         // A region's area style: the user's choice, else the style most of its sprites are used in.
         public const string NoStyle = "No area style yet";
+        public const string NoGroup = "No group yet";
+
+        // ---- the level above a name: a region's style, a category's group (one API for both tabs, 2026-12-08) ----
+        public static string NoneOf(Field f) => f == Field.Region ? NoStyle : NoGroup;
+        public static string GroupOf(Field f, string name) => f == Field.Region ? StyleOfRegion(name) : Data.categoryGroups.GetValueOrDefault(name) ?? NoGroup;
+        public static string GroupChoice(Field f, string name) => f == Field.Region ? RegionStyleChoice(name) : Data.categoryGroups.GetValueOrDefault(name);
+        public static List<string> CustomGroups(Field f) => f == Field.Region ? CustomStyles : Data.categoryGroups.Values.Distinct().OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+        static string CanonGroup(string g) { g = g?.Trim(); return string.IsNullOrEmpty(g) ? null : Data.categoryGroups.Values.FirstOrDefault(x => x.Equals(g, StringComparison.OrdinalIgnoreCase)) ?? g; }
+        public static void SetGroup(Field f, string name, string group)
+        {
+            if (f == Field.Region) { SetRegionStyle(name, group); return; }
+            if (!Data.categories.Contains(name)) return;
+            group = CanonGroup(group); var before = Data.categoryGroups.GetValueOrDefault(name); if (before == group) return;
+            var st = new Step { label = $"{name}: group {group ?? "none"}" }; st.groups.Add((name, before, group));
+            if (group == null) Data.categoryGroups.Remove(name); else Data.categoryGroups[name] = group;
+            undo.Push(st); redo.Clear(); Save();
+        }
+        // Rename a style of your own / a group: every region / category in it follows (merges into an existing one). One undo step.
+        public static bool IsAreaStyle(Field f, string g) => f == Field.Region && Library.Styles.Contains(g);
+        public static void RenameGroup(Field f, string from, string to)
+        {
+            to = to?.Trim(); if (string.IsNullOrEmpty(to) || to == from || IsAreaStyle(f, from) || from == NoneOf(f)) return;
+            var st = new Step { label = $"rename {from} -> {to}" };
+            if (f == Field.Region)
+            {
+                to = CanonStyle(to);
+                foreach (var r in Data.regions.Where(r => r.style == from)) { st.styles.Add((r.name, from, to)); r.style = to; }
+            }
+            else
+            {
+                to = CanonGroup(to);
+                foreach (var c in Data.categoryGroups.Where(kv => kv.Value == from).Select(kv => kv.Key).ToList()) { st.groups.Add((c, from, to)); Data.categoryGroups[c] = to; }
+            }
+            if (st.styles.Count + st.groups.Count == 0) return;
+            undo.Push(st); redo.Clear(); Save();
+        }
         public static string StyleOfRegion(string region)
         {
             var info = Data.regions.FirstOrDefault(r => r.name == region);
