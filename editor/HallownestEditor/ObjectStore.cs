@@ -186,6 +186,30 @@ namespace HallownestEditor
             undo.Push(step); redo.Clear(); Save();
             return null;
         }
+        // Delete a region/category (2026-12-09): its objects lose just that name (one undo step, brings it all back).
+        public static void DeleteName(Field f, string name)
+        {
+            if (!Names(f).Contains(name)) return;
+            keepEmpty.Remove((f, name));
+            var step = new Step { label = $"delete {name}" };
+            foreach (var sp in Members(name, f).ToList())
+            {
+                var before = GetList(sp, f); var after = before.Where(x => x != name).ToArray();
+                Set(sp, f, after); step.sets.Add((sp, f, before, after));
+            }
+            Prune(step);
+            undo.Push(step); redo.Clear(); Save();
+        }
+        // Delete a style you made / a group: its regions go back to automatic, its categories to no group.
+        public static void DeleteGroup(Field f, string g)
+        {
+            if (IsAreaStyle(f, g) || g == NoneOf(f)) return;
+            var st = new Step { label = $"delete {g}" };
+            if (f == Field.Region) foreach (var r in Data.regions.Where(r => r.style == g)) { st.styles.Add((r.name, g, null)); r.style = null; }
+            else foreach (var c in Data.categoryGroups.Where(kv => kv.Value == g).Select(kv => kv.Key).ToList()) { st.groups.Add((c, g, null)); Data.categoryGroups.Remove(c); }
+            if (st.styles.Count + st.groups.Count == 0) return;
+            undo.Push(st); redo.Clear(); Save();
+        }
         // Merge: every object of `from` goes to `into`; `from` then has no members and is removed (one undo step).
         public static void Merge(Field f, string from, string into) => Move(Members(from, f).ToList(), f, from, into, $"merge {from} into {into}");
         static void RenameName(Field f, string from, string to)
