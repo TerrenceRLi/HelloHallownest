@@ -1,0 +1,551 @@
+[
+  {
+    "sprite": "FK_break__0000_wall_default",
+    "from": "Crossroads",
+    "style": "Greenpath",
+    "row": "Keep FK_break__0000_wall_de (Fog Canyon)",
+    "note": null,
+    "added": "2026-12-03 02:24",
+    "status": "queued"
+  },
+  {
+    "sprite": "ancient_wall_pieces_0002_a",
+    "from": "Crossroads",
+    "style": "Greenpath",
+    "row": "Cr\u2192Fo ancient_wall_pieces_0002 (generated)",
+    "note": null,
+    "added": "2026-12-03 02:50",
+    "status": "queued"
+  },
+  {
+    "sprite": "ancient_wall_pieces_0006_a",
+    "from": "Crossroads",
+    "style": "Greenpath",
+    "row": "Cr\u2192Fo ancient_wall_pieces_0006 (generated)",
+    "note": null,
+    "added": "2026-12-03 02:50",
+    "status": "queued"
+  },
+  {
+    "sprite": "cd_archbase_01",
+    "from": "Crossroads",
+    "style": "Greenpath",
+    "row": "Cr\u2192Gr cd_archbase_01 (generated)",
+    "note": null,
+    "added": "2026-12-03 02:50",
+    "status": "queued"
+  },
+  {
+    "sprite": "hot_spring_layers_0075_01-copy-64",
+    "from": "Crossroads",
+    "style": "Greenpath",
+    "row": "Cr\u2192Fo hot_spring_layers_0075_0 (generated)",
+    "note": null,
+    "added": "2026-12-03 02:53",
+    "status": "queued"
+  },
+  {
+    "sprite": "fungd_pole_back",
+    "from": "Crossroads",
+    "style": "Greenpath",
+    "row": "Pillar D",
+    "note": null,
+    "added": "2026-12-03 02:57",
+    "status": "queued"
+  },
+  {
+    "sprite": "stagdoor_0002_Color-Balance-1-copy-7",
+    "from": "Crossroads",
+    "style": "Greenpath",
+    "row": "Building U",
+    "note": null,
+    "added": "2026-12-03 02:57",
+    "status": "queued"
+  },
+  {
+    "sprite": "hot_spring_layers_0050_01-copy-21",
+    "from": "Crossroads",
+    "style": "Greenpath",
+    "row": "Cr\u2192Fo hot_spring_layers_0050_0 (generated)",
+    "note": null,
+    "added": "2026-12-03 03:11",
+    "status": "queued"
+  },
+  {
+    "sprite": "crossroads_false_door_0001_3",
+    "from": "Crossroads",
+    "style": "Greenpath",
+    "row": "Cr\u2192Fo crossroads_false_door_00 (generated)",
+    "note": null,
+    "added": "2026-12-03 03:13",
+    "status": "queued"
+  },
+  {
+    "sprite": "crossroads_false_door_0002_2",
+    "from": "Crossroads",
+    "style": "Greenpath",
+    "row": "Cr\u2192Fo crossroads_false_door_00 (generated)",
+    "note": null,
+    "added": "2026-12-03 03:13",
+    "status": "queued"
+  },
+  {
+    "sprite": "statue_02",
+    "from": "Crossroads",
+    "style": "Greenpath",
+    "row": "Cr\u2192Gr statue_02 (generated)",
+    "note": null,
+    "added": "2026-12-03 03:16",
+    "status": "queued"
+  },
+  {
+    "sprite": "statue_07",
+    "from": "Crossroads",
+    "style": "Greenpath",
+    "row": "Archive Tube S",
+    "note": null,
+    "added": "2026-12-03 03:27",
+    "status": "queued"
+  },
+  {
+    "sprite": "statue_07_base",
+    "from": "Crossroads",
+    "style": "Greenpath",
+    "row": "Decoration CU",
+    "note": "broken base for statue_07 (draw after statue_07)",
+    "added": "2026-12-03 03:27",
+    "status": "queued"
+  },
+  {
+    "sprite": "lamp_01",
+    "from": "Crossroads",
+    "style": "Greenpath",
+    "row": "Keep lamp_01 (Fog Canyon)",
+    "note": null,
+    "added": "2026-12-03 03:29",
+    "status": "queued"
+  },
+  {
+    "sprite": "u_chart_0004_1",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Object HF",
+    "note": " | Claude REDO: still the scrolled iron frame - redraw as dark navy stalks/coral-like curls with pearl bulbs and pearl clusters (mapping-notes/refs/fogcanyon-refs.png), no iron curls",
+    "added": "2026-12-04 03:03",
+    "status": "queued"
+  },
+  {
+    "sprite": "u_chart_0003_4",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Object HE",
+    "note": " | Claude REDO: still the scrolled iron frame - redraw as dark navy stalks/coral-like curls with pearl bulbs and pearl clusters (mapping-notes/refs/fogcanyon-refs.png), no iron curls",
+    "added": "2026-12-04 03:03",
+    "status": "queued"
+  },
+  {
+    "sprite": "mine_entrance_0014_19",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Object J",
+    "note": " | Claude REDO: still an iron chain - Fog Canyon has no ironwork: make it a hanging strand of small glossy pearls on a dark navy cord/stalk (cf. fog_canyon_plants_0011_2 stalk with pearl bulbs), same length and width",
+    "added": "2026-12-04 03:06",
+    "status": "queued"
+  },
+  {
+    "sprite": "Main_tent_chain_02",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Pillar H",
+    "note": " | Claude REDO: still an iron chain - Fog Canyon has no ironwork: make it a hanging strand of small glossy pearls on a dark navy cord/stalk (cf. fog_canyon_plants_0011_2 stalk with pearl bulbs), same length and width",
+    "added": "2026-12-04 03:11",
+    "status": "queued"
+  },
+  {
+    "sprite": "elev_chain",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Keep elev_chain (Fog Canyon)",
+    "note": " | Claude REDO: still an iron chain - Fog Canyon has no ironwork: make it a hanging strand of small glossy pearls on a dark navy cord/stalk (cf. fog_canyon_plants_0011_2 stalk with pearl bulbs), same length and width",
+    "added": "2026-12-04 03:20",
+    "status": "queued"
+  },
+  {
+    "sprite": "u_chart_0000_3",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Object HC",
+    "note": " | Claude REDO: still the scrolled iron frame - redraw as dark navy stalks/coral-like curls with pearl bulbs and pearl clusters (mapping-notes/refs/fogcanyon-refs.png), no iron curls",
+    "added": "2026-12-04 03:30",
+    "status": "queued"
+  },
+  {
+    "sprite": "cd_dead_guardians_01_0000_08",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Object CU",
+    "note": "mawlek (a boss from the game)",
+    "added": "2026-12-05 03:21",
+    "status": "queued"
+  },
+  {
+    "sprite": "cd_dead_guardians_01_0001_07",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Object CV",
+    "note": "mawlek (a boss from the game)",
+    "added": "2026-12-05 03:21",
+    "status": "queued"
+  },
+  {
+    "sprite": "cd_dead_guardians_01_0002_06",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Object CB",
+    "note": "mawlek (a boss from the game)",
+    "added": "2026-12-05 03:21",
+    "status": "queued"
+  },
+  {
+    "sprite": "cd_dead_guardians_01_0003_05",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Object CW",
+    "note": "mawlek (a boss from the game)",
+    "added": "2026-12-05 03:21",
+    "status": "queued"
+  },
+  {
+    "sprite": "cd_dead_guardians_01_0004_04",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Object CC",
+    "note": "mawlek (a boss from the game)",
+    "added": "2026-12-05 03:21",
+    "status": "queued"
+  },
+  {
+    "sprite": "cd_dead_guardians_01_0005_03",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Object BK",
+    "note": "mawlek (a boss from the game)",
+    "added": "2026-12-05 03:21",
+    "status": "queued"
+  },
+  {
+    "sprite": "cd_dead_guardians_01_0006_02",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Object CD",
+    "note": "mawlek (a boss from the game)",
+    "added": "2026-12-05 03:21",
+    "status": "queued"
+  },
+  {
+    "sprite": "cd_egg_guard_corpse_01",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Decoration AO",
+    "note": "mawlek (a boss from the game)",
+    "added": "2026-12-05 03:21",
+    "status": "queued"
+  },
+  {
+    "sprite": "cd_egg_guard_corpse_02",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Decoration CL",
+    "note": "mawlek (a boss from the game)",
+    "added": "2026-12-05 03:21",
+    "status": "queued"
+  },
+  {
+    "sprite": "cd_egg_guard_corpse_03",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Decoration BT",
+    "note": "mawlek (a boss from the game)",
+    "added": "2026-12-05 03:21",
+    "status": "queued"
+  },
+  {
+    "sprite": "cd_egg_guard_corpse_04",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Decoration BZ",
+    "note": "mawlek (a boss from the game)",
+    "added": "2026-12-05 03:21",
+    "status": "queued"
+  },
+  {
+    "sprite": "outside_arena_0000_Layer-5",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Background EW",
+    "note": null,
+    "added": "2026-12-05 03:36",
+    "status": "queued"
+  },
+  {
+    "sprite": "outside_arena_0001_Layer-6",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Background EX",
+    "note": null,
+    "added": "2026-12-05 03:36",
+    "status": "queued"
+  },
+  {
+    "sprite": "outside_arena_0002_Layer-7",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Background EY",
+    "note": null,
+    "added": "2026-12-05 03:36",
+    "status": "queued"
+  },
+  {
+    "sprite": "outside_arena_0003_Layer-1",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Background EZ",
+    "note": null,
+    "added": "2026-12-05 03:36",
+    "status": "queued"
+  },
+  {
+    "sprite": "outside_arena_0004_Layer-8",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Background FA",
+    "note": null,
+    "added": "2026-12-05 03:36",
+    "status": "queued"
+  },
+  {
+    "sprite": "stag_depot_0000_a",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Building BY",
+    "note": "stag corpse",
+    "added": "2026-12-05 03:36",
+    "status": "queued"
+  },
+  {
+    "sprite": "stag_depot_0003_a",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Building DY",
+    "note": "stag corpse",
+    "added": "2026-12-05 03:36",
+    "status": "queued"
+  },
+  {
+    "sprite": "stag_depot_0004_a",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Building DZ",
+    "note": "stag corpse",
+    "added": "2026-12-05 03:36",
+    "status": "queued"
+  },
+  {
+    "sprite": "stag_depot_0005_a",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Building BZ",
+    "note": "stag corpse",
+    "added": "2026-12-05 03:36",
+    "status": "queued"
+  },
+  {
+    "sprite": "stag_depot_0006_a",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Building CY",
+    "note": "stag corpse",
+    "added": "2026-12-05 03:36",
+    "status": "queued"
+  },
+  {
+    "sprite": "stag_depot_0007_a",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Building GO",
+    "note": "stag corpse",
+    "added": "2026-12-05 03:36",
+    "status": "queued"
+  },
+  {
+    "sprite": "stag_eggs_0004_Layer-8",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Building GQ",
+    "note": "stag egg piece",
+    "added": "2026-12-05 03:36",
+    "status": "queued"
+  },
+  {
+    "sprite": "stag_eggs_0005_Layer-9",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Building GR",
+    "note": "stag egg piece",
+    "added": "2026-12-05 03:36",
+    "status": "queued"
+  },
+  {
+    "sprite": "stag_eggs_0006_Layer-3",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Building GS",
+    "note": "stag egg piece",
+    "added": "2026-12-05 03:36",
+    "status": "queued"
+  },
+  {
+    "sprite": "stag_eggs_0003_Layer-7",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Building AN",
+    "note": "stag egg",
+    "added": "2026-12-05 03:37",
+    "status": "queued"
+  },
+  {
+    "sprite": "stag_eggs_0002_Layer-6",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Building AX",
+    "note": "stag egg",
+    "added": "2026-12-05 03:37",
+    "status": "queued"
+  },
+  {
+    "sprite": "stag_eggs_0001_Layer-5",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Building AD",
+    "note": "stag egg",
+    "added": "2026-12-05 03:37",
+    "status": "queued"
+  },
+  {
+    "sprite": "stag_eggs_0000_Layer-4",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Building CC",
+    "note": "stag egg",
+    "added": "2026-12-05 03:37",
+    "status": "queued"
+  },
+  {
+    "sprite": "town_grave_cross_bits_01_0028_Color-Balance-1-copy-25",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Building IB",
+    "note": "dirtmouth bg house",
+    "added": "2026-12-05 03:39",
+    "status": "queued"
+  },
+  {
+    "sprite": "town_grave_cross_bits_01_0031_Color-Balance-1-copy-27",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Building ID",
+    "note": "dirtmouth bg house",
+    "added": "2026-12-05 03:39",
+    "status": "queued"
+  },
+  {
+    "sprite": "town_grave_cross_bits_01_0033_Color-Balance-1-copy-29",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Building IE",
+    "note": "dirtmouth bg house",
+    "added": "2026-12-05 03:39",
+    "status": "queued"
+  },
+  {
+    "sprite": "ancient_wall_pieces_0006_Color-Balance-1-copy-11",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Cr\u2192Fo ancient_wall_pieces_0006 (generated)",
+    "note": null,
+    "added": "2026-12-05 04:29",
+    "status": "queued"
+  },
+  {
+    "sprite": "grimm_pole_bit",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Cr\u2192Fo grimm_pole_bit (generated)",
+    "note": null,
+    "added": "2026-12-05 04:32",
+    "status": "queued"
+  },
+  {
+    "sprite": "Sly_Storeroom_0020_75",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Cr\u2192Fo Sly_Storeroom_0020_75 (generated)",
+    "note": null,
+    "added": "2026-12-05 04:33",
+    "status": "queued"
+  },
+  {
+    "sprite": "stag_depot_0018_a",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Cr\u2192Fo stag_depot_0018_a (generated)",
+    "note": null,
+    "added": "2026-12-05 04:33",
+    "status": "queued"
+  },
+  {
+    "sprite": "hot_spring_layers_0081_01-copy-74",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Cr\u2192Fo hot_spring_layers_0081_0 (generated)",
+    "note": "check fung_wall_02 as reference, use the same texture and pattern",
+    "added": "2026-12-05 05:46",
+    "status": "queued"
+  },
+  {
+    "sprite": "cd_pillar_03",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Cr\u2192Fo cd_pillar_03 (generated)",
+    "note": "use my joint object version of Cr\u2192Fo cd_pillar_01 (generated), and only take the base of it and show the top of the base is broken as the original sprite",
+    "added": "2026-12-05 06:00",
+    "status": "queued"
+  },
+  {
+    "sprite": "cd_archway_01_broken",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Cr\u2192Fo cd_archway_01_broken (generated)",
+    "note": "check and use my joint object version of Cr\u2192Fo cd_archway_01 (generated), onlu make a crack in the middle of the archway like the original sprite",
+    "added": "2026-12-05 06:03",
+    "status": "queued"
+  },
+  {
+    "sprite": "station_pole",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Plant GM",
+    "note": null,
+    "added": "2026-12-05 06:30",
+    "status": "queued"
+  },
+  {
+    "sprite": "stag_depot_0023_a",
+    "from": "Crossroads",
+    "style": "Fog Canyon",
+    "row": "Cr\u2192Fo stag_depot_0023_a (generated)",
+    "note": null,
+    "added": "2026-12-05 06:37",
+    "status": "queued"
+  }
+]
